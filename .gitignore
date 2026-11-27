@@ -36,3 +36,9 @@ research/
 # protótipos: capturas e relatório gerados pela validação Playwright
 docs/prototipos/screenshots/
 docs/prototipos/relatorio-validacao.json
+
+# Marco 0: artefatos locais de build e testes
+apps/api/var/
+*.tsbuildinfo
+playwright-report/
+test-results/

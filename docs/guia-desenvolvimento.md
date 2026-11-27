@@ -588,7 +588,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - pgdata_ecommerce:/var/lib/postgresql/data
+      - pgdata_ecommerce:/var/lib/postgresql  # PostgreSQL 18+: PGDATA = /var/lib/postgresql/18/docker
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ecommerce_app -d ecommerce"]

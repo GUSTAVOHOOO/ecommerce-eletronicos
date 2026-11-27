@@ -1,0 +1,9 @@
+# .github/CODEOWNERS
+# Qualquer mudança no contrato OpenAPI ou tipos gerados exige ambos os desenvolvedores (ADR-0004, RNF-MAN-03)
+/packages/contrato/    @dev-frontend @dev-backend
+/docs/contrato/        @dev-frontend @dev-backend
+
+# Donos padrão por aplicação
+/apps/web/             @dev-frontend
+/apps/api/             @dev-backend
+/infra/                @dev-backend

@@ -1,0 +1,34 @@
+{
+  "name": "loja-eletronicos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo da Loja de Eletrônicos (Next.js 16 BFF, NestJS API e contrato OpenAPI 3.1)",
+  "packageManager": "pnpm@10.19.0",
+  "engines": {
+    "node": ">=20.19.0",
+    "pnpm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel --if-present --filter ./apps/* dev",
+    "lint": "pnpm -r --if-present lint",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "contrato:lint": "pnpm --filter @loja/contrato lint",
+    "contrato:gerar": "pnpm --filter @loja/contrato gerar",
+    "contrato:mock": "pnpm --filter @loja/contrato mock",
+    "contrato:proxy": "pnpm --filter @loja/contrato proxy",
+    "contrato:verificar": "pnpm --filter @loja/contrato verificar",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down"
+  },
+  "pnpm": {
+    "overrides": {
+      "lodash": ">=4.18.0"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-qxc2-j82w-r537"
+      ]
+    }
+  }
+}

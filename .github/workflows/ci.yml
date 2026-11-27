@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  qualidade-e-contrato:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres_super_ci
+          POSTGRES_DB: ecommerce
+          TZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d ecommerce"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # 1. Instalação estrita pelo lockfile e auditoria de segurança (RNF-SEG-23)
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Auditoria de vulnerabilidades (nível high+)
+        run: pnpm audit --audit-level=high
+
+      # 2. Validação OpenAPI 3.1 + verificação de tipos gerados sem diff (RNF-COM-03, RNF-MAN-01)
+      - name: Validar contrato OpenAPI 3.1 com Redocly
+        run: pnpm contrato:lint
+
+      - name: Conferir tipos gerados de @loja/contrato sem divergência
+        run: |
+          pnpm contrato:gerar
+          git diff --exit-code packages/contrato/
+
+      # 3. Lint e checagem de tipos em todo o monorepo (RNF-MAN-04)
+      - name: Lint e Typecheck
+        run: |
+          pnpm lint
+          pnpm typecheck
+
+      # 4. Inicializar papéis do PostgreSQL 18 e rodar migrações como ecommerce_owner (D-70, RNF-MAN-06)
+      - name: Inicializar papéis PostgreSQL 18 e migrar esquema
+        env:
+          PGPASSWORD: postgres_super_ci
+          DATABASE_URL_MIGRATIONS: postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce
+          DATABASE_URL_API: postgresql://ecommerce_app:ecommerce_app_dev@localhost:5432/ecommerce
+        run: |
+          psql -h localhost -U postgres -d ecommerce -f infra/postgres/init/01-papeis.sql
+          psql -h localhost -U postgres -d ecommerce -f infra/postgres/inspecao.sql
+          pnpm --filter api --if-present db:migrate
+
+      # 5. Testes unitários (Vitest no front + Jest no back) e e2e da API contra PostgreSQL 18 real
+      - name: Testes unitários (web + api)
+        run: pnpm test
+
+      - name: Testes ponta a ponta da API (PostgreSQL real + validação de contrato)
+        env:
+          NODE_ENV: test
+          DATABASE_URL_MIGRATIONS: postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce
+          DATABASE_URL_API: postgresql://ecommerce_app:ecommerce_app_dev@localhost:5432/ecommerce
+          JWT_SECRET: ci_jwt_secret_apenas_para_testes_automatizados_0123456789abcdef
+          WEBHOOK_HMAC_SECRET: ci_webhook_secret_apenas_para_testes_automatizados_abcdef0123
+          BFF_PROXY_SHARED_SECRET: ci_bff_proxy_secret_apenas_para_testes_automatizados_fedcba98
+          APP_BASE_URL: http://localhost:3000
+          SMTP_HOST: localhost
+          SMTP_PORT: "1025"
+          SMTP_FROM: nao-responda@loja-eletronicos.local
+          STORAGE_DIR: /tmp/loja-ci-storage
+          VIACEP_BASE_URL: http://localhost:19999/ws
+        run: pnpm --filter api --if-present test:e2e

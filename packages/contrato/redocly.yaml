@@ -1,0 +1,9 @@
+# Configuração do Redocly CLI para validação do contrato OpenAPI 3.1 (RNF-COM-03).
+# Referência: docs/guia-desenvolvimento.md, ADR-0001 e ADR-0004.
+extends:
+  - recommended
+
+rules:
+  # Regra de estilo opcional: o servidor local http://localhost:3001/v1 é intencional
+  # em desenvolvimento conforme D-29 e D-30 (docs/guia-desenvolvimento.md §1.4).
+  no-server-example.com: off

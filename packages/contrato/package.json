@@ -1,0 +1,31 @@
+{
+  "name": "@loja/contrato",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Contrato OpenAPI 3.1 e tipos TypeScript gerados da API da Loja de Eletrônicos",
+  "type": "module",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./openapi.yaml": "./openapi.yaml"
+  },
+  "scripts": {
+    "lint": "redocly lint openapi.yaml",
+    "gerar": "openapi-typescript openapi.yaml -o src/gerado/api.d.ts",
+    "generate": "pnpm run gerar",
+    "mock": "prism mock openapi.yaml -p 4010",
+    "mock:dinamico": "prism mock openapi.yaml -p 4010 -d",
+    "proxy": "prism proxy openapi.yaml http://localhost:3001/v1 -p 4010 --errors",
+    "verificar": "pnpm run gerar && git diff --exit-code -- src/gerado/api.d.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@redocly/cli": "^2.84.0",
+    "@stoplight/prism-cli": "^5.16.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  }
+}
