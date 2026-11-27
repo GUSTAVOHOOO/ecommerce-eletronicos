@@ -10,14 +10,14 @@ A documentação base do projeto — glossário, 71 decisões ([`decisoes.md`](d
 |---|---|---|---|
 | **Fase 1** | Guia do Front-end e BFF | **Concluída** | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) e [`frontend.md`](frontend.md) |
 | **Fase 2** | Design System, Protótipos de Tela e Guia de Ambiente | **Concluída** | [`../DESIGN.md`](../DESIGN.md), [`prototipos/`](prototipos/index.html), [`guia-desenvolvimento.md`](guia-desenvolvimento.md) e [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) |
-| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Em execução (atual, logo após a Fase 2)** | [`plano-de-implementacao.md`](plano-de-implementacao.md) (concluído) e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
+| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Concluída (pendente: Compose com Docker e primeiro CI no GitHub)** | [`plano-de-implementacao.md`](plano-de-implementacao.md) e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
 
 ```mermaid
 flowchart TD
     BASE["Documentação Base Concluída (Glossário, 71 Decisões, 11 ADRs, 108 RN, 41 UC, Modelo de Dados, Requisitos e OpenAPI 3.1)"]
     F1["Fase 1 - Concluída: Guia do Front-end e BFF (docs/pesquisa/05-frontend-bff.md e docs/frontend.md)"]
     F2["Fase 2 - Concluída: Design System (DESIGN.md), 13 Protótipos (docs/prototipos/) e Guia de Ambiente (docs/guia-desenvolvimento.md)"]
-    F3["Fase 3 - Em execução (atual): Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
+    F3["Fase 3 - Concluída (pendente Docker e CI): Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
     DEV_FE["Dev Front-end (Next.js 16 BFF + Prism Mock)"]
     DEV_BE["Dev Back-end (NestJS + TypeORM + PostgreSQL 18)"]
     GATE["Integração Semanal por Marco (packages/contrato + prism proxy --errors)"]
@@ -154,7 +154,7 @@ Documento operacional único para subir o ambiente e testar todos os fluxos de f
 
 ---
 
-## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Em execução — atual)
+## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Concluída — pendências de Docker e CI)
 
 **Sequência:** executada imediatamente após a conclusão da Fase 2.
 
@@ -194,9 +194,21 @@ Escopo técnico fechado do Marco 0 que inaugura o código do repositório:
   - Remoção imediata de `cacheComponents` e `partialPrefetching` do `next.config.ts` (`DEC-10`), mantendo `headers()` de segurança (`PROD-02`, `RNF-SEG-19`).
   - Estrutura de pastas conforme `STACK-05`, `lib/env.ts` validado na subida (`API-08`, `PROD-01`), esqueleto de `lib/api.ts` consumindo tipos de `@loja/contrato` (`packages/contrato`), Vitest (`DEC-06`) e Playwright prontos para receber os testes dos Marcos 1 a 4.
 
+### Entregáveis produzidos na Fase 3
+
+| Entregável | Conteúdo e evidência de verificação |
+|---|---|
+| [`plano-de-implementacao.md`](plano-de-implementacao.md) | 5 Marcos semanais Front × Back com backlog em fatias verticais; as 98 operações do `openapi.yaml` distribuídas por Marco (conferidas 1:1 por `operationId`) e os 89 casos de teste como critérios de aceite. |
+| Raiz do monorepo e infraestrutura | `pnpm-workspace.yaml`, scripts raiz, `docker-compose.yml` (PostgreSQL 18 com volume em `/var/lib/postgresql` + Mailpit), `infra/postgres/init/01-papeis.sql`, `infra/postgres/inspecao.sql`, `.github/CODEOWNERS`, template de PR e `.github/workflows/ci.yml`. |
+| `packages/contrato` (`@loja/contrato`) | Redocly lint com 0 erros (1 aviso: `EventoSseSaida` não referenciado), tipos gerados com `openapi-typescript` sem divergência (`pnpm contrato:verificar`) e `prism mock` respondendo 200 nas rotas públicas de catálogo. |
+| `apps/api` | NestJS + TypeORM (`synchronize: false`, DataSources separados para `ecommerce_owner` e `ecommerce_app`), validação Zod do `.env` com saída `ENV_INVALIDO` nomeando as variáveis, 10 módulos de `D-68`, logger JSON com `X-Correlation-Id`, `ValidationPipe` estrito, Problem Details RFC 9457, CLI `dev:simular-webhook` restrito a desenvolvimento/teste e `GET /saude` fora de `/v1` (o contrato não declara healthcheck). |
+| `apps/web` | Next.js 16 App Router sem `src/`, `shadcn/ui` sobre `@base-ui/react`, `globals.css` e fontes do `DESIGN.md`, alternador de tema sem FOUC, `lib/env.ts`, `lib/api.ts` tipado por `@loja/contrato`, `headers()` de segurança + CSP report-only, vitrine `/design-system`, Vitest e Playwright + axe (0 violações WCAG 2.2 AA em `/` e `/design-system`). |
+
+Verificação conjunta no monorepo integrado: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm contrato:lint`, `pnpm contrato:verificar`, `pnpm audit --audit-level=high` e `build` de `apps/api` e `apps/web` concluídos sem erro.
+
 ### Critérios de saída da Fase 3
 
-- [ ] `docs/plano-de-implementacao.md` fechado e acordado pelos 2 desenvolvedores com definição de cada marco e seus critérios de aceite.
-- [ ] Monorepo `pnpm` inicializado com `docker-compose.yml` subindo PostgreSQL 18 (2 papéis confirmados via inspeção de `GRANT`s, `D-70`) e Mailpit sem intervenção manual.
-- [ ] `packages/contrato` validando `openapi.yaml` com Redocly, gerando tipos TypeScript sem divergências e subindo `prism mock` com sucesso (`RNF-COM-03`, `RNF-COM-04`, `RNF-MAN-01`).
-- [ ] `apps/api` e `apps/web` inicializados (sem `cacheComponents`, `DEC-10`; com `synchronize: false`, `ADR-0011`), falhando explicitamente quando falta variável de ambiente (`RNF-FLX-02`), e passando no pipeline inicial do GitHub Actions com `CODEOWNERS` ativo em `packages/contrato/` (`RNF-MAN-03`, `RNF-MAN-04`).
+- [x] `docs/plano-de-implementacao.md` fechado com definição de cada marco e seus critérios de aceite (acordo formal dos 2 desenvolvedores no gate do Marco 0).
+- [ ] Monorepo `pnpm` inicializado com `docker-compose.yml` subindo PostgreSQL 18 (2 papéis confirmados via inspeção de `GRANT`s, `D-70`) e Mailpit sem intervenção manual. *Monorepo e arquivos prontos; falta subir o Compose e rodar `infra/postgres/inspecao.sql` e `pnpm --filter api migration:run` (Docker indisponível na máquina durante a execução).*
+- [x] `packages/contrato` validando `openapi.yaml` com Redocly, gerando tipos TypeScript sem divergências e subindo `prism mock` com sucesso (`RNF-COM-03`, `RNF-COM-04`, `RNF-MAN-01`).
+- [ ] `apps/api` e `apps/web` inicializados (sem `cacheComponents`, `DEC-10`; com `synchronize: false`, `ADR-0011`), falhando explicitamente quando falta variável de ambiente (`RNF-FLX-02`), e passando no pipeline inicial do GitHub Actions com `CODEOWNERS` ativo em `packages/contrato/` (`RNF-MAN-03`, `RNF-MAN-04`). *Apps inicializados e verificados localmente; falta o primeiro push para o GitHub Actions rodar e a ativação da proteção de branch com `CODEOWNERS` (trocar os marcadores `@dev-frontend`/`@dev-backend` pelos usuários reais).*
