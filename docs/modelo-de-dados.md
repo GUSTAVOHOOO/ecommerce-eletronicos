@@ -11,7 +11,6 @@ O esquema é criado por migrações escritas à mão, com o `synchronize` do Typ
 3. [Dicionário de dados](#3-dicionário-de-dados)
 4. [Operações que dependem do esquema](#4-operações-que-dependem-do-esquema)
 5. [Regras garantidas pelo banco × regras garantidas pela aplicação](#5-regras-garantidas-pelo-banco--regras-garantidas-pela-aplicação)
-6. [Decisões pendentes](#6-decisões-pendentes)
 
 ---
 
@@ -32,9 +31,7 @@ Toda tabela tem `id uuid PRIMARY KEY DEFAULT uuidv7()`. Escolhemos a versão 7, 
 2. **Paginação.** A paginação por cursor da pesquisa 02 ordena por `(criado_em, id)`. Com o v7, a ordem do `id` acompanha a de `criado_em`, e o desempate fica estável.
 3. **Sem custo de segurança relevante.** O v7 revela o instante de criação, que a loja já mostra (data do Pedido, data da Avaliação). Nenhuma autorização depende de o `id` ser difícil de adivinhar: o dono de cada recurso é conferido em toda consulta (RN-CON-08).
 
-Duas coisas continuam aleatórias e não são chaves primárias: os tokens de sessão, de verificação e de recuperação, guardados só como hash SHA-256 (ADR-0010), e a `Idempotency-Key`, que é um UUID v4 gerado pelo BFF (ADR-0007).
-
-> **Decisão pendente (P-24):** a função `uuidv7()` existe a partir do PostgreSQL 18. Este modelo assume a imagem `postgres:18` no Docker Compose (D-29). Se a versão tiver de ser menor, a API passa a gerar o UUID v7 antes do `INSERT` e o `DEFAULT` sai das migrações.
+Duas coisas continuam aleatórias e não são chaves primárias: os tokens de sessão, de verificação e de recuperação, guardados só como hash SHA-256 (ADR-0010), e a `Idempotency-Key`, que é um UUID v4 gerado pelo BFF (ADR-0007). O Docker Compose usa PostgreSQL 18 (`postgres:18`), com `DEFAULT uuidv7()` nativo nas migrações (D-29, D-64).
 
 **Exceção:** `pedidos.numero` é um `bigint` sequencial, mostrado ao Cliente e usado na busca do Administrador (UC-ADM-08). Ele não substitui o `id`, que continua sendo a chave usada nas rotas e nas chaves estrangeiras.
 
@@ -42,7 +39,7 @@ Duas coisas continuam aleatórias e não são chaves primárias: os tokens de se
 
 - Todo instante é `timestamptz`, gravado em UTC (D-37). A conexão da API usa `SET TIME ZONE 'UTC'`, e a conversão para `America/Sao_Paulo` acontece só na exibição, no front.
 - As tabelas que mudam têm `criado_em timestamptz NOT NULL DEFAULT now()` e `atualizado_em timestamptz NOT NULL DEFAULT now()`. O `atualizado_em` é mantido por um gatilho `BEFORE UPDATE` (`definir_atualizado_em()`), e não pelo TypeORM, porque várias escritas críticas são SQL direto pelo `QueryRunner` (ADR-0011) e passariam por fora do `@UpdateDateColumn`.
-- As tabelas só de inserção (`movimentacoes_estoque`, `historico_pedido`, `itens_pedido`, `auditoria`, `webhook_eventos_processados`) têm só `criado_em`. As tabelas de token e de Notificação também não têm `atualizado_em`: a única mudança que sofrem é registrada numa coluna própria (`usado_em`, `revogado_em`, `lida_em`).
+- As tabelas só de inserção (`movimentacoes_estoque`, `historico_pedido`, `itens_pedido`, `auditoria`, `webhook_eventos_processados`, `idempotency_keys`) têm só `criado_em`. As tabelas de token e de Notificação também não têm `atualizado_em`: a única mudança que sofrem é registrada numa coluna própria (`usado_em`, `revogado_em`, `lida_em`).
 
 ### Dinheiro
 
@@ -607,7 +604,6 @@ erDiagram
         uuid chave "UUID v4 do BFF"
         text operacao
         bytea corpo_hash "SHA-256"
-        text status "EM_ANDAMENTO ou CONCLUIDA"
         smallint resposta_status
         jsonb resposta_corpo
         timestamptz expira_em "24 h"
@@ -635,7 +631,7 @@ erDiagram
 erDiagram
     usuarios |o--o{ auditoria : "é autor de"
     usuarios |o--o{ configuracoes_loja : "alterou por último"
-    usuarios ||--o{ exportacoes_dados : "Cliente pede"
+    usuarios ||--o| exportacoes_dados : "Cliente guarda a mais recente"
 
     auditoria {
         uuid id PK
@@ -729,7 +725,7 @@ Tokens de renovação opacos, de 7 dias, trocados a cada uso (ADR-0010). Tokens 
 | `sessao_id` | `uuid` | não | | | Igual para todos os tokens de uma mesma sessão. Usado para revogar a sessão inteira. |
 | `token_hash` | `bytea` | não | | `uq_tokens_renovacao_hash`, `ck_tokens_renovacao_hash` | SHA-256 do token. O token em si nunca é gravado (ADR-0010). |
 | `expira_em` | `timestamptz` | não | | `ck_tokens_renovacao_prazo` | Fim da validade, 7 dias depois da emissão (ADR-0010). |
-| `usado_em` | `timestamptz` | sim | | | Quando o token foi trocado por um novo. Um token com `usado_em` apresentado de novo revoga a sessão (UC-CON-03 *b). |
+| `usado_em` | `timestamptz` | sim | | | Quando o token foi trocado por um novo. Na renovação concorrente, reapresentá-lo dentro de 10 s devolve o mesmo par novo sem revogar (D-48); fora dessa janela, revoga a sessão inteira (UC-CON-03 *b). |
 | `substituido_por_id` | `uuid` | sim | | FK `tokens_renovacao(id)` | Token emitido na troca. |
 | `revogado_em` | `timestamptz` | sim | | | Quando a sessão foi encerrada. |
 | `motivo_revogacao` | `text` | sim | | `ck_tokens_renovacao_motivo` | `LOGOUT`, `TROCA_SENHA`, `MUDANCA_PAPEL`, `DESATIVACAO`, `REUSO_DETECTADO` ou `EXCLUSAO_CONTA` (RN-CON-09). |
@@ -782,7 +778,7 @@ Tokens de renovação opacos, de 7 dias, trocados a cada uso (ADR-0010). Tokens 
 | `ck_tokens_recuperacao_estado` | `CHECK (usado_em IS NULL OR invalidado_em IS NULL)` | RN-CON-12 (vale uma vez só) |
 | `ix_tokens_recuperacao_usuario` | `(usuario_id, criado_em DESC)` | RN-CON-12 (no máximo 3 links a cada 15 minutos) |
 
-> **Decisão pendente (P-07):** as regras não dizem o que acontece com os outros links abertos quando um deles é usado. O modelo assume que, na troca da senha, a API marca `invalidado_em` em todos os outros tokens abertos do Usuário, já que a troca encerra todas as sessões (RN-CON-09).
+Ao concluir uma recuperação de senha, a API marca `invalidado_em` em todos os outros tokens de recuperação abertos do Usuário (RN-CON-12, D-47) e encerra todas as sessões (RN-CON-09, D-41).
 
 #### `tentativas_login`
 
@@ -828,11 +824,11 @@ Categorias e Subcategorias, em no máximo dois níveis (RN-CAT-01).
 | `uq_categorias_id_nivel` | `UNIQUE (id, nivel)` | Alvo das chaves estrangeiras compostas. |
 | `ck_categorias_hierarquia` | `CHECK ((categoria_pai_id IS NULL AND nivel = 1 AND nivel_pai IS NULL) OR (categoria_pai_id IS NOT NULL AND nivel = 2 AND nivel_pai = 1))` | RN-CAT-01 |
 | `fk_categorias_pai` | `FOREIGN KEY (categoria_pai_id, nivel_pai) REFERENCES categorias (id, nivel) ON DELETE RESTRICT`. O pai precisa ser de nível 1, então não existe Subcategoria dentro de Subcategoria. | RN-CAT-01, RN-CAT-03 (não exclui Categoria com Subcategorias) |
-| `uq_categorias_nome` | `UNIQUE INDEX (categoria_pai_id, lower(nome)) NULLS NOT DISTINCT` | UC-ADM-01 3a (o nome não se repete no mesmo nível) |
+| `uq_categorias_nome` | `UNIQUE INDEX (categoria_pai_id, lower(nome)) NULLS NOT DISTINCT` | RN-CAT-03, D-65, UC-ADM-01 3a (nome único entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas) |
 | `uq_categorias_slug` | `UNIQUE INDEX (categoria_pai_id, slug) NULLS NOT DISTINCT` | UC-CAT-01 (URL única) |
 | `ix_categorias_menu` | `(categoria_pai_id, ordem)` | UC-ADM-01 passo 4 (ordem do menu) |
 
-> **Decisão pendente (P-25):** UC-ADM-01 diz que o nome "não se repete no mesmo nível". O modelo lê "mesmo nível" como "entre as Categorias irmãs": duas Categorias de primeiro nível não podem ter o mesmo nome, e duas Subcategorias da mesma Categoria também não, mas "Acessórios" pode existir em Informática e em Celulares.
+Duas Categorias de primeiro nível não podem ter o mesmo nome, nem duas Subcategorias da mesma Categoria, sem diferenciar maiúsculas de minúsculas; o mesmo nome pode existir sob Categorias pai diferentes (RN-CAT-03, D-65).
 
 #### `produtos`
 
@@ -1226,6 +1222,7 @@ Cada tentativa de pagar um Pedido (RN-PAG-04). O Pagamento tem um ciclo próprio
 | `expira_em` | `timestamptz` | sim | | `ck_pagamentos_expira` | Expiração do PIX ou vencimento do boleto, igual ao fim do Prazo de Pagamento (UC-COM-02, UC-COM-04). |
 | `motivo_recusa` | `varchar(200)` | sim | | `ck_pagamentos_recusa` | Motivo mostrado ao Cliente (UC-COM-03 4a). |
 | `aprovado_em` | `timestamptz` | sim | | `ck_pagamentos_aprovado` | |
+| `duplicado_para_estorno` | `boolean` | não | `false` | `uq_pagamentos_aprovado` | `true` quando um segundo Pagamento é aprovado num Pedido já Pago e aguarda Estorno automático por webhook (RN-PAG-08, D-46, D-54). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
 | `atualizado_em` | `timestamptz` | não | `now()` | | |
 
@@ -1234,7 +1231,7 @@ Cada tentativa de pagar um Pedido (RN-PAG-04). O Pagamento tem um ciclo próprio
 | `fk_pagamentos_pedido_valor` | `FOREIGN KEY (pedido_id, valor_centavos) REFERENCES pedidos (id, total_centavos)` | RN-PRC-13 (o valor cobrado é o total calculado do Pedido) |
 | `uq_pagamentos_id_valor` | `UNIQUE (id, valor_centavos)` | Alvo de `fk_estornos_pagamento_valor` |
 | `uq_pagamentos_referencia` | `UNIQUE (referencia_externa)` | ADR-0008 (o webhook encontra um Pagamento só) |
-| `uq_pagamentos_aprovado` | `UNIQUE (pedido_id) WHERE status = 'APROVADO'` | RN-PAG-05 (no máximo um Pagamento aprovado por Pedido) |
+| `uq_pagamentos_aprovado` | `UNIQUE (pedido_id) WHERE status = 'APROVADO' AND NOT duplicado_para_estorno` | RN-PAG-05 (no máximo um Pagamento aprovado principal por Pedido), permitindo registrar um segundo Pagamento confirmado para Estorno automático enquanto aguarda o webhook `ESTORNO_CONCLUIDO` (RN-PAG-08, D-46, D-54) |
 | `uq_pagamentos_pendente` | `UNIQUE (pedido_id) WHERE status = 'PENDENTE'` | RN-PAG-05 (enquanto houver um pendente, não pode haver outro), UC-COM-02 e UC-COM-04 (garantia mínima) |
 | `ck_pagamentos_status` | `CHECK (status IN ('PENDENTE', 'APROVADO', 'RECUSADO', 'EXPIRADO', 'CANCELADO', 'ESTORNADO'))` | RN-PAG-04 a RN-PAG-08 |
 | `ck_pagamentos_parcelas` | `CHECK (parcelas BETWEEN 1 AND 12 AND (forma = 'CARTAO_CREDITO' OR parcelas = 1))` | RN-PAG-02 |
@@ -1251,7 +1248,7 @@ BEGIN
   IF (OLD.status, NEW.status) NOT IN (
        ('PENDENTE',  'APROVADO'), ('PENDENTE', 'RECUSADO'),
        ('PENDENTE',  'EXPIRADO'), ('PENDENTE', 'CANCELADO'),
-       ('EXPIRADO',  'APROVADO'), ('CANCELADO', 'APROVADO'),  -- confirmação tardia (RN-PAG-08)
+       ('EXPIRADO',  'APROVADO'), ('CANCELADO', 'APROVADO'),  -- confirmação tardia (RN-PAG-08, D-55)
        ('APROVADO',  'ESTORNADO')) THEN
     RAISE EXCEPTION 'Transição de Pagamento inválida: % para %', OLD.status, NEW.status
       USING ERRCODE = 'check_violation';
@@ -1265,7 +1262,7 @@ CREATE TRIGGER tg_pagamentos_transicao
   EXECUTE FUNCTION validar_transicao_pagamento();
 ```
 
-A confirmação que chega depois do cancelamento do Pedido aprova o Pagamento expirado ou cancelado, e a API pede o Estorno na mesma transação. O Pedido continua Cancelado (RN-PAG-08, ADR-0009). O índice `uq_pagamentos_aprovado` só vê o `APROVADO`, então um Pagamento que já foi estornado não impede o registro de outra confirmação tardia, que também é estornada.
+Na confirmação tardia depois do cancelamento do Pedido, o Pagamento passa de `EXPIRADO` ou `CANCELADO` para `APROVADO` e depois para `ESTORNADO` na conclusão do Estorno, mantendo o Pedido Cancelado (RN-PAG-08, D-55, ADR-0009). O mesmo Estorno automático se aplica se um segundo Pagamento for confirmado num Pedido já Pago (RN-PAG-08, D-54). O índice `uq_pagamentos_aprovado` só vê o `APROVADO`, então um Pagamento que já foi estornado não impede o registro de outra confirmação tardia, que também é estornada.
 
 #### `estornos`
 
@@ -1285,10 +1282,10 @@ A confirmação que chega depois do cancelamento do Pedido aprova o Pagamento ex
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
 | `fk_estornos_pagamento_valor` | `FOREIGN KEY (pagamento_id, valor_centavos) REFERENCES pagamentos (id, valor_centavos)` | RN-CAN-03 (o Estorno é do valor total pago) |
-| `uq_estornos_um_por_pagamento` | `UNIQUE (pagamento_id) WHERE status <> 'FALHOU'` | RN-CAN-03 (o total estornado nunca passa do valor pago), UC-COM-06 e UC-ADM-08 (cancelar duas vezes não gera dois Estornos) |
+| `uq_estornos_um_por_pagamento` | `UNIQUE (pagamento_id)` | RN-CAN-03 (um único Estorno por Pagamento; o total estornado nunca passa do valor pago), UC-COM-06 e UC-ADM-08 (cancelar duas vezes não gera dois Estornos) |
 | `ck_estornos_conclusao` | `CHECK ((status = 'CONCLUIDO') = (concluido_em IS NOT NULL))` | RN-CAN-03 |
 
-Um Estorno que falhou pode ser pedido de novo, numa nova linha. O Estorno não tem endpoint próprio e usa o próprio `id` como chave de idempotência na chamada ao gateway (ADR-0007).
+O Estorno não tem endpoint próprio e usa o próprio `id` como chave de idempotência na chamada ao gateway (ADR-0007). Um Estorno pendente ou em `FALHOU` é tentado novamente na mesma linha pelo job a cada minuto com `FOR UPDATE SKIP LOCKED`, sem limite de tentativas, voltando a `SOLICITADO` com o mesmo `id` até a chegada do webhook `ESTORNO_CONCLUIDO` (D-46, D-57).
 
 ### 3.6 Estoque
 
@@ -1418,7 +1415,7 @@ A resolução é um `UPDATE ocorrencias SET status = 'RESOLVIDA', ... WHERE id =
 |---|---|---|---|---|---|
 | `id` | `uuid` | não | `uuidv7()` | PK | |
 | `usuario_id` | `uuid` | não | | FK `usuarios(id)` | Destinatário. Cada Usuário só vê as próprias (UC-COM-08). |
-| `tipo` | `text` | não | | `ck_notificacoes_tipo` | `STATUS_PEDIDO` e `PAGAMENTO_RECUSADO` para o Cliente (RN-NOT-01), `PEDIDO_PAGO` para o Operador Logístico (RN-NOT-02), `ESTOQUE_MINIMO` e `OCORRENCIA_ABERTA` para o Administrador (RN-NOT-03). |
+| `tipo` | `text` | não | | `ck_notificacoes_tipo` | `STATUS_PEDIDO`, `PAGAMENTO_RECUSADO` e `ESTORNO_CONCLUIDO` para o Cliente (RN-NOT-01, D-59), `PEDIDO_PAGO` para o Operador Logístico (RN-NOT-02), `ESTOQUE_MINIMO` e `OCORRENCIA_ABERTA` para o Administrador (RN-NOT-03). |
 | `titulo` | `varchar(120)` | não | | | |
 | `texto` | `varchar(500)` | não | | | |
 | `pedido_id` | `uuid` | sim | | FK `pedidos(id)` | Assunto, para o link da Notificação (UC-COM-08, passo 5). |
@@ -1430,20 +1427,20 @@ A resolução é um `UPDATE ocorrencias SET status = 'RESOLVIDA', ... WHERE id =
 
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
-| `ck_notificacoes_tipo` | `CHECK ((tipo IN ('STATUS_PEDIDO', 'PAGAMENTO_RECUSADO', 'PEDIDO_PAGO') AND pedido_id IS NOT NULL) OR (tipo = 'ESTOQUE_MINIMO' AND produto_id IS NOT NULL) OR (tipo = 'OCORRENCIA_ABERTA' AND ocorrencia_id IS NOT NULL AND pedido_id IS NOT NULL))` | RN-NOT-01 a RN-NOT-03 |
+| `ck_notificacoes_tipo` | `CHECK ((tipo IN ('STATUS_PEDIDO', 'PAGAMENTO_RECUSADO', 'ESTORNO_CONCLUIDO', 'PEDIDO_PAGO') AND pedido_id IS NOT NULL) OR (tipo = 'ESTOQUE_MINIMO' AND produto_id IS NOT NULL) OR (tipo = 'OCORRENCIA_ABERTA' AND ocorrencia_id IS NOT NULL AND pedido_id IS NOT NULL))` | RN-NOT-01 a RN-NOT-03, D-59 |
 | `uq_notificacoes_evento` | `UNIQUE (evento_id, usuario_id)` | ADR-0008 (a entrega é pelo menos uma vez; publicar o mesmo evento de novo não duplica a Notificação) |
 | `ix_notificacoes_usuario` | `(usuario_id, criado_em DESC)` | UC-COM-08 passo 3 |
 | `ix_notificacoes_nao_lidas` | `(usuario_id) WHERE lida_em IS NULL` | UC-COM-08 passo 1 (contador do sino), extensão 4a |
 
 #### `outbox_eventos`
 
-Eventos gravados na mesma transação que muda o Status do Pedido, para publicação no SSE e criação das Notificações (ADR-0008). O Pagamento recusado, o Estoque Mínimo e a Ocorrência aberta também passam pelo outbox, porque também geram Notificação (RN-NOT-01, RN-NOT-03) e chegam por SSE (D-27).
+Eventos gravados na mesma transação que muda o Status do Pedido, para publicação no SSE e criação das Notificações (ADR-0008). O Pagamento recusado, o Estorno concluído (D-59), o Estoque Mínimo e a Ocorrência aberta também passam pelo outbox, porque também geram Notificação (RN-NOT-01, RN-NOT-03) e chegam por SSE (D-27).
 
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
 | `id` | `uuid` | não | `uuidv7()` | PK | |
 | `sequencia` | `bigint` | não | `GENERATED ALWAYS AS IDENTITY` | `uq_outbox_sequencia` | Ordem de publicação e `id` do evento SSE, usado no `Last-Event-ID` da reconexão (ADR-0006, ADR-0008). |
-| `tipo` | `text` | não | | `CHECK (tipo IN ('PEDIDO_STATUS_ALTERADO', 'PAGAMENTO_RECUSADO', 'ESTOQUE_MINIMO_ATINGIDO', 'OCORRENCIA_ABERTA'))` | |
+| `tipo` | `text` | não | | `CHECK (tipo IN ('PEDIDO_STATUS_ALTERADO', 'PAGAMENTO_RECUSADO', 'ESTORNO_CONCLUIDO', 'ESTOQUE_MINIMO_ATINGIDO', 'OCORRENCIA_ABERTA'))` | |
 | `agregado_tipo` | `text` | não | | `CHECK (agregado_tipo IN ('PEDIDO', 'PRODUTO', 'OCORRENCIA'))` | Entidade de que o evento trata. |
 | `agregado_id` | `uuid` | não | | | `id` da entidade. Não é chave estrangeira porque aponta para tabelas diferentes conforme o tipo. |
 | `payload` | `jsonb` | não | | | Dados do evento: Status novo, número do Pedido etc. Sem dados de cartão nem tokens (RNF-SEG-22). |
@@ -1458,7 +1455,7 @@ Eventos gravados na mesma transação que muda o Status do Pedido, para publica�
 | `ix_outbox_pendentes` | `(sequencia) WHERE publicado_em IS NULL` | ADR-0008 (o publicador lê os pendentes em ordem com `FOR UPDATE SKIP LOCKED`) |
 | `ix_outbox_agregado` | `(agregado_tipo, agregado_id, sequencia)` | ADR-0006 (reenviar os eventos de um Pedido depois de `Last-Event-ID`) |
 
-> **Decisão pendente (P-05):** nenhuma regra fixa por quanto tempo os eventos publicados ficam no outbox (7 dias aqui frente a 24 horas em `UC-SIS-04` e `docs/fluxos/04-sequencias-sistema.md`). O modelo assume que um job apaga os eventos publicados há mais de 7 dias, prazo maior que o de qualquer reconexão SSE. As Notificações geradas continuam, porque `notificacoes.evento_id` é `ON DELETE SET NULL`.
+Um job de limpeza apaga os eventos publicados há mais de 24 horas (D-45), prazo em que o `Last-Event-ID` permanece atendido. As Notificações geradas continuam, porque `notificacoes.evento_id` é `ON DELETE SET NULL`.
 
 #### `webhook_eventos_processados`
 
@@ -1467,7 +1464,7 @@ Eventos gravados na mesma transação que muda o Status do Pedido, para publica�
 | `id` | `uuid` | não | `uuidv7()` | PK | |
 | `provedor` | `varchar(40)` | não | | `uq_webhook_evento` | Gateway que enviou, como `simulador` (ADR-0003). |
 | `evento_id` | `varchar(100)` | não | | `uq_webhook_evento` | Identificador do evento no provedor. |
-| `tipo` | `varchar(60)` | não | | | Tipo do evento: aprovado, recusado, expirado. |
+| `tipo` | `varchar(60)` | não | | | Tipo do evento: aprovado, recusado, expirado, estorno concluído, estorno falhou (D-46). |
 | `pagamento_id` | `uuid` | sim | | FK `pagamentos(id)` | Pagamento afetado. Nulo se a referência não corresponder a nenhum Pagamento. |
 | `criado_em` | `timestamptz` | não | `now()` | | Recebimento. |
 
@@ -1486,22 +1483,19 @@ O registro entra com `INSERT ... ON CONFLICT (provedor, evento_id) DO NOTHING RE
 | `chave` | `uuid` | não | | `uq_idempotency_usuario_chave`, `ck_idempotency_v4` | Valor do cabeçalho `Idempotency-Key`, um UUID v4 gerado pelo BFF (ADR-0007, D-16). |
 | `operacao` | `text` | não | | `CHECK (operacao IN ('CRIAR_PEDIDO', 'CRIAR_PAGAMENTO'))` | Os dois endpoints que exigem a chave (ADR-0007). |
 | `corpo_hash` | `bytea` | não | | `CHECK (octet_length(corpo_hash) = 32)` | SHA-256 da operação, do recurso da rota e do corpo. Outro corpo com a mesma chave recebe `422` (ADR-0007). |
-| `status` | `text` | não | `'EM_ANDAMENTO'` | `ck_idempotency_resposta` | `EM_ANDAMENTO` ou `CONCLUIDA`. Uma segunda requisição com a chave em andamento recebe `409` (ADR-0007). |
-| `resposta_status` | `smallint` | sim | | `ck_idempotency_resposta` | Status HTTP gravado. |
-| `resposta_corpo` | `jsonb` | sim | | | Corpo gravado, devolvido igual na repetição (ADR-0007). |
+| `resposta_status` | `smallint` | não | | `CHECK (resposta_status BETWEEN 100 AND 599)` | Status HTTP gravado na mesma transação do negócio (ADR-0007, D-44). |
+| `resposta_corpo` | `jsonb` | não | | | Corpo gravado, devolvido igual na repetição (ADR-0007). |
 | `recurso_id` | `uuid` | sim | | | `id` do Pedido ou Pagamento criado. |
 | `expira_em` | `timestamptz` | não | | `CHECK (expira_em > criado_em)` | 24 horas depois da criação (ADR-0007). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
-| `atualizado_em` | `timestamptz` | não | `now()` | | |
 
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
 | `uq_idempotency_usuario_chave` | `UNIQUE (usuario_id, chave)` | ADR-0007, RN-PED-07, RN-CAN-03 |
 | `ck_idempotency_v4` | `CHECK (substr(chave::text, 15, 1) = '4')` | ADR-0007 (UUID v4) |
-| `ck_idempotency_resposta` | `CHECK (status IN ('EM_ANDAMENTO', 'CONCLUIDA') AND (status = 'CONCLUIDA') = (resposta_status IS NOT NULL))` | ADR-0007 |
 | `ix_idempotency_expira` | `(expira_em)` | ADR-0007 (job que apaga as chaves com mais de 24 horas) |
 
-O fluxo está na [seção 4.3](#43-idempotency-key).
+A linha só é inserida na conclusão da transação de negócio, sem estado `EM_ANDAMENTO`, usando `pg_try_advisory_xact_lock` para requisições concorrentes (ADR-0007, D-44). O fluxo está na [seção 4.3](#43-idempotency-key).
 
 ### 3.9 Auditoria e configurações
 
@@ -1557,16 +1551,16 @@ A migração inicial insere a linha com os valores das regras. Como o Pedido gua
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
 | `id` | `uuid` | não | `uuidv7()` | PK | |
-| `cliente_id` | `uuid` | não | | FK `usuarios(id)` | Titular dos dados (RN-LEG-04). |
+| `cliente_id` | `uuid` | não | | FK `usuarios(id)`, `uq_exportacoes_cliente` | Titular dos dados (RN-LEG-04, RN-LEG-07, D-66). |
 | `conteudo` | `jsonb` | não | | | Dados da conta, Endereços, Pedidos, Avaliações, Lista de Desejos e consentimento (UC-CON-08, passo 3). Nunca senha nem tokens. |
 | `tamanho_bytes` | `integer` | não | | `CHECK (tamanho_bytes > 0)` | Tamanho do arquivo para download. |
 | `criado_em` | `timestamptz` | não | `now()` | | |
 
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
-| `ix_exportacoes_cliente` | `(cliente_id, criado_em DESC)` | RN-LEG-07 (uma nova exportação a cada 24 horas), UC-CON-08 3a (baixar a anterior) |
+| `uq_exportacoes_cliente` | `UNIQUE (cliente_id)` | RN-LEG-07, D-66 (guarda apenas a exportação mais recente de cada Cliente, apagando a anterior ao gerar uma nova; base da regra de 24 horas e do download anterior em UC-CON-08 3a) |
 
-> **Decisão pendente (P-26):** as regras não dizem quantas exportações ficam guardadas. O modelo assume que a API guarda só a mais recente, apagando a anterior quando gera outra, e que a exclusão da conta apaga todas, já que o arquivo tem dados pessoais.
+A API guarda só a exportação mais recente de cada Cliente, apagando a anterior ao gerar uma nova; a exclusão da conta apaga essa exportação (RN-LEG-07, D-66).
 
 ---
 
@@ -1615,14 +1609,11 @@ HAVING p.estoque <> COALESCE(SUM(m.quantidade), 0);
 
 ### 4.3 Idempotency-Key
 
-A requisição com a chave passa por duas etapas (ADR-0007):
+A requisição com a chave roda numa única transação, usando `pg_try_advisory_xact_lock` sobre `(usuario_id, chave)` (ADR-0007, D-44), sem estado `EM_ANDAMENTO`:
 
-1. **Registro.** `INSERT INTO idempotency_keys (...) VALUES (..., 'EM_ANDAMENTO', ...) ON CONFLICT (usuario_id, chave) DO NOTHING`, numa transação curta e já confirmada. Se a linha já existe: com outro `corpo_hash`, responde `422`; com `EM_ANDAMENTO`, responde `409`; com `CONCLUIDA`, devolve `resposta_status` e `resposta_corpo`.
-2. **Execução.** A transação do negócio cria o Pedido ou o Pagamento e, antes do `COMMIT`, muda a chave para `CONCLUIDA` com a resposta. A conclusão da chave e o efeito entram juntos, como a ADR-0007 pede.
-
-Se a chave fosse inserida só dentro da transação do negócio, uma segunda requisição esperaria o fim da primeira no índice único, e a resposta `409` de "em andamento" nunca aconteceria. Por isso o registro é uma etapa separada.
-
-> **Decisão pendente (P-04, P-21):** este fluxo em duas transações com estado `EM_ANDAMENTO` diverge da estratégia de transação única com `pg_try_advisory_xact_lock` descrita na ADR-0007 (P-04). Além disso, caso se mantenha o modelo em duas transações, a ADR-0007 não diz o que fazer com uma chave que fica em `EM_ANDAMENTO` porque a API caiu no meio da execução (P-21): este modelo assume que, se a transação do negócio falha, a API apaga a linha da chave para liberar a nova tentativa, e que uma chave em `EM_ANDAMENTO` com `atualizado_em` mais antigo que 60 segundos pode ser retomada pela próxima requisição com a mesma chave e o mesmo corpo.
+1. **Trava imediata.** No início da transação (`BEGIN`), a API tenta adquirir `pg_try_advisory_xact_lock(hashtextextended(usuario_id::text || ':' || chave::text, 0))`. Se retornar `false`, outra requisição com a mesma chave está em andamento; a API desfaz a transação e responde `409` na hora. Se a conexão da primeira requisição cair, o PostgreSQL libera o lock automaticamente junto com o rollback (D-61).
+2. **Consulta.** Com o lock adquirido, a API busca `(usuario_id, chave)` em `idempotency_keys`: se existir com outro `corpo_hash`, responde `422`; se existir com o mesmo `corpo_hash`, devolve `resposta_status` e `resposta_corpo` gravados.
+3. **Execução e gravação.** Se a chave não existir, a API executa a operação de negócio (criação do Pedido ou Pagamento), insere a linha concluída em `idempotency_keys` com `resposta_status` e `resposta_corpo`, e executa `COMMIT` na mesma transação (ADR-0007). Se a transação falhar, nada fica gravado e o lock é liberado para uma nova tentativa.
 
 ### 4.4 Anonimização da conta (LGPD)
 
@@ -1657,9 +1648,7 @@ Nenhuma chave estrangeira quebra, porque a linha de `usuarios` continua existind
 | `movimentacoes_estoque` | O Estoque precisa continuar sendo a soma das Movimentações (RN-EST-01). |
 | `auditoria` | Trilha das ações do painel. |
 
-O e-mail e o CPF ficam nulos, o que os libera para um novo cadastro (UC-CON-09, garantia de sucesso), já que os índices únicos não comparam nulos. O `CHECK` `ck_usuarios_anonimizado` impede que uma linha marcada como anonimizada guarde algum desses dados.
-
-> **Decisão pendente (P-27):** as regras dizem que os Pedidos ficam guardados por 5 anos (RN-LEG-05), mas não dizem o que acontece depois. O modelo não tem expurgo automático no MVP.
+O e-mail e o CPF ficam nulos, o que os libera para um novo cadastro (UC-CON-09, garantia de sucesso), já que os índices únicos não comparam nulos. O `CHECK` `ck_usuarios_anonimizado` impede que uma linha marcada como anonimizada guarde algum desses dados. O expurgo automático dos Pedidos após os 5 anos de guarda fiscal (RN-LEG-05) fica fora do MVP (D-67).
 
 ### 4.5 Bloqueio de login (RN-CON-10)
 
@@ -1689,7 +1678,7 @@ RETURNING falhas;
 |---|---|---|
 | RN-CAT-01 | Banco | `ck_categorias_hierarquia` e `fk_categorias_pai` composta. |
 | RN-CAT-02 | Banco | `fk_produtos_subcategoria` composta com `categoria_nivel = 2`. |
-| RN-CAT-03 | Banco | Chaves estrangeiras `RESTRICT` de `categorias` e `produtos`. |
+| RN-CAT-03 | Banco | Chaves estrangeiras `RESTRICT` de `categorias` e `produtos`, e índice único `uq_categorias_nome` entre Categorias irmãs (D-65). |
 | RN-CAT-04 | Banco e aplicação | `CHECK` de preço, peso, Estoque Mínimo e textos não vazios. A API valida antes, campo a campo. |
 | RN-CAT-05 | Banco e aplicação | Máximo de 8 imagens pelo banco (`ck_imagens_ordem` e `uq_imagens_ordem`). Pelo menos 1 imagem para ativar, pela API. |
 | RN-CAT-06 | Aplicação | Tipo, tamanho e *magic bytes* conferidos antes da conversão (RNF-SEG-20). |
@@ -1774,28 +1763,14 @@ RETURNING falhas;
 | RN-CON-09 | Aplicação | Revogação por `ix_tokens_renovacao_ativos`. |
 | RN-CON-10 | Banco e aplicação | Um contador por e-mail (`uq_tentativas_login_email`), atualizado pela API. |
 | RN-CON-11 | Banco e aplicação | Um token aberto por `uq_tokens_verificacao_aberto`. Validade e intervalo de 60 segundos pela API. |
-| RN-CON-12 | Aplicação | Validade, uso único e limite de 3 envios. |
+| RN-CON-12 | Aplicação | Validade, uso único, limite de 3 envios e invalidação dos outros links abertos ao concluir (D-47). |
 | RN-CON-13 | Aplicação | Resposta uniforme. `tentativas_login` não depende de a conta existir. |
 | RN-NOT-01 a RN-NOT-03 | Banco e aplicação | Destinatários escolhidos pela API. `ck_notificacoes_tipo` e `uq_notificacoes_evento` contra duplicação. |
 | RN-NOT-04 | Banco | `lida_em`. |
-| RN-LEG-04, RN-LEG-07 | Aplicação | Geração da exportação e intervalo de 24 horas. |
+| RN-LEG-04, RN-LEG-07 | Aplicação | Geração da exportação, intervalo de 24 horas e guarda apenas da mais recente, apagada na exclusão da conta (D-66). |
 | RN-LEG-05 | Banco e aplicação | `ck_usuarios_anonimizado` e chaves estrangeiras preservadas. A sequência da [seção 4.4](#44-anonimização-da-conta-lgpd) é da API. |
 | RN-LEG-06 | Banco | `consentimento_marketing` com padrão `false`. |
 | RN-LEG-08 | Aplicação | Conferência dos Status antes da exclusão. A Avaliação continua ligada ao Usuário anonimizado. |
-| ADR-0007 | Banco e aplicação | `uq_idempotency_usuario_chave`, `ck_idempotency_v4` e o fluxo de duas etapas. |
+| ADR-0007 | Banco e aplicação | `uq_idempotency_usuario_chave`, `ck_idempotency_v4` e `pg_try_advisory_xact_lock` numa única transação (D-44). |
 | ADR-0008 | Banco e aplicação | `uq_webhook_evento`, outbox com `ix_outbox_pendentes` e `uq_notificacoes_evento`. Assinatura e prazo de 5 minutos pela API. |
 | ADR-0009 | Banco e aplicação | `ix_pedidos_expiracao` com `FOR UPDATE SKIP LOCKED`. |
-
----
-
-## 6. Decisões pendentes
-
-Decisões que os documentos ainda não fecham e que este modelo resolveu pelo caminho mais simples. Cada uma está marcada no ponto em que aparece e consolidada em [`pendencias.md`](pendencias.md).
-
-1. **P-24 — PostgreSQL 18** para usar `uuidv7()` como padrão da chave primária ([convenções](#chave-primária-id-uuid-versão-7)).
-2. **P-25 — Nome de Categoria único entre irmãs**, como leitura de "mesmo nível" do UC-ADM-01 ([`categorias`](#categorias)).
-3. **P-07 — Usar um link de recuperação invalida os outros abertos** ([`tokens_recuperacao_senha`](#tokens_recuperacao_senha)).
-4. **P-05 — Eventos publicados ficam 7 dias no outbox** ([`outbox_eventos`](#outbox_eventos); em aberto frente às 24 horas de `UC-SIS-04` e `docs/fluxos/04-sequencias-sistema.md`).
-5. **P-26 — Só a exportação mais recente fica guardada**, e a exclusão da conta apaga todas ([`exportacoes_dados`](#exportacoes_dados)).
-6. **P-04 e P-21 — Estratégia de idempotência e chave abandonada:** duas transações com estado `EM_ANDAMENTO` frente ao `pg_try_advisory_xact_lock` da ADR-0007, além da limpeza em falha e retomada depois de 60 segundos ([seção 4.3](#43-idempotency-key)).
-7. **P-27 — Sem expurgo automático** dos Pedidos depois de 5 anos no MVP ([seção 4.4](#44-anonimização-da-conta-lgpd)).

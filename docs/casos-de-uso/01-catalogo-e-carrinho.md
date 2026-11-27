@@ -178,10 +178,10 @@ flowchart TD
 - **4b.** Um item foi desativado: o sistema o marca como indisponível e não o inclui no subtotal. O ator só pode removê-lo.
 - **4c.** O Estoque de um item ficou menor que a quantidade: o sistema avisa e sugere a quantidade disponível.
 - **7a.** O Cupom não existe, venceu, esgotou, já foi usado pelo Cliente, exige valor mínimo maior ou não tem item elegível: o sistema mostra o motivo exato e não aplica o desconto.
-- **9a.** O ator é Visitante: o sistema pede que ele entre ou se cadastre (UC-CON-03, UC-CON-01). Depois de entrar, os Carrinhos são unidos e o ator volta ao Carrinho.
+- **9a.** O ator é Visitante: o sistema pede que ele entre ou se cadastre (UC-CON-03, UC-CON-01). Depois de entrar, os Carrinhos são unidos (RN-CAR-04): se a união mudou alguma coisa (RN-CAR-05), o ator volta ao Carrinho para ver os avisos; se não mudou nada, segue direto para o Endereço de Entrega (UC-COM-01, D-42).
 - **\*a.** O Carrinho do Visitante fica 30 dias sem uso: o sistema o descarta.
 
-**Regras:** RN-CAR-01 a RN-CAR-05, RN-PED-03, RN-PRC-03 a RN-PRC-11, RN-FRT-03, RN-FRT-04.
+**Regras:** RN-CAR-01 a RN-CAR-05, RN-PED-03, RN-PRC-03 a RN-PRC-11, RN-FRT-03, RN-FRT-04, D-42.
 
 ```mermaid
 flowchart TD
@@ -209,7 +209,9 @@ flowchart TD
     N -- "Não" --> R{"Ator está logado?"}
     R -- "Não" --> S["Pede para entrar ou cadastrar"]
     S --> T["Carrinhos unidos depois do login"]
-    T --> H
+    T --> T2{"União mudou alguma coisa?"}
+    T2 -- "Sim" --> H
+    T2 -- "Não" --> U
     R -- "Sim" --> U(["Segue para UC-COM-01"])
 ```
 

@@ -21,15 +21,17 @@ flowchart LR
     end
 
     subgraph API["API NestJS (/v1)"]
-        AUTH["Auth"]
+        AUTH["Auth (sessão)"]
+        CONTA["Conta (dados, Endereços, LGPD e consentimento)"]
         CAT["Catálogo"]
         CAR["Carrinho"]
         PED["Pedidos"]
         PAG["Pagamentos"]
         EST["Estoque"]
         LOG["Logística"]
-        NOT["Notificações e fluxo SSE"]
-        ADM["Administração"]
+        NOT["Notificações (inclui SSE)"]
+        ADM["Administração (painel)"]
+        INT["Integrações (e-mail e ViaCEP)"]
         JOB["Job de expiração (@nestjs/schedule)"]
         RELAY["Relay do outbox"]
         GW["Gateway simulado"]
@@ -44,7 +46,7 @@ flowchart LR
     NAV -- "HTTPS GET /imagens/..." --> IMG
     NAV -- "SSE (EventSource) com cookie" --> SSEP
 
-    RSC & SA & RH -- "HTTPS, Authorization: Bearer, correlationId" --> AUTH & CAT & CAR & PED & PAG & LOG & ADM
+    RSC & SA & RH -- "HTTPS, Authorization: Bearer, correlationId" --> AUTH & CONTA & CAT & CAR & PED & PAG & LOG & ADM
     IMG -- "HTTPS GET da imagem (público)" --> CAT
     SSEP -- "SSE com Bearer e Last-Event-ID" --> NOT
 
@@ -52,18 +54,20 @@ flowchart LR
     PED -. "cria Pagamento" .-> PAG
     LOG -. "muda Status" .-> PED
     ADM -. "usa" .-> CAT & EST & PED
+    AUTH -. "envio de e-mail" .-> INT
+    CONTA -. "consulta de CEP" .-> INT
 
     PAG -- "chamada interna (interface de gateway)" --> GW
     GW -- "webhook HMAC-SHA256" --> PAG
 
-    AUTH & CAT & CAR & PED & PAG & EST & LOG & NOT & ADM -- "SQL (TypeORM e QueryRunner)" --> PG
+    AUTH & CONTA & CAT & CAR & PED & PAG & EST & LOG & NOT & ADM -- "SQL (TypeORM e QueryRunner)" --> PG
     JOB -- "SQL, FOR UPDATE SKIP LOCKED" --> PG
     RELAY -- "SQL, FOR UPDATE SKIP LOCKED" --> PG
     RELAY -- "publica evento" --> NOT
 
     CAT -- "leitura e escrita (interface de armazenamento)" --> DISK
-    AUTH -- "HTTPS (consulta de CEP)" --> VIACEP
-    AUTH -- "SMTP (verificação e recuperação)" --> MAIL
+    INT -- "HTTPS (consulta de CEP)" --> VIACEP
+    INT -- "SMTP (verificação e recuperação)" --> MAIL
 ```
 
 | Ligação | Protocolo | Origem |
@@ -75,12 +79,12 @@ flowchart LR
 | Gateway → API | Webhook HTTP assinado com HMAC-SHA256 sobre o corpo bruto, com timestamp. | ADR-0008 |
 | API, job e relay → PostgreSQL | SQL pelo TypeORM, e SQL parametrizado pelo `QueryRunner` no `UPDATE` atômico de Estoque e no `SKIP LOCKED`. | ADR-0011 |
 | API → disco | Interface de armazenamento, arquivos WebP com nome UUID. | D-22 |
-| API → ViaCEP | HTTPS, com preenchimento manual se falhar. | D-24 |
-| API → Mailpit | SMTP, só para verificação de e-mail e recuperação de senha. | D-04, RN-NOT-04 |
+| API (Integrações) → ViaCEP | HTTPS, com preenchimento manual se falhar. | D-24, D-68 |
+| API (Integrações) → Mailpit | SMTP, só para verificação de e-mail e recuperação de senha. | D-04, D-68, RN-NOT-04 |
 
-> **Decisão pendente (P-28):** os documentos não dizem em que módulo ficam os Endereços de Entrega, a consulta ao ViaCEP e o envio de e-mail. O diagrama os coloca no módulo Auth, junto com os dados da conta. O fluxo SSE fica no módulo Notificações, que também recebe os eventos do relay. O módulo do painel aparece como "Administração", para não usar a palavra "admin" (GLOSSARY.md).
+Os módulos da API NestJS separam **Auth** (sessão e autenticação), **Conta** (dados pessoais, Endereços de Entrega, LGPD e consentimento), **Integrações** (e-mail e ViaCEP), **Notificações** (incluindo o fluxo SSE) e **Administração** (painel), além dos módulos de domínio de catálogo e compra (D-68).
 
-**Regras:** ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0009, ADR-0010, ADR-0011, D-04, D-22, D-24, D-29, D-30, D-39.
+**Regras:** ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0009, ADR-0010, ADR-0011, D-04, D-22, D-24, D-29, D-30, D-39, D-68.
 
 ---
 
@@ -102,7 +106,7 @@ sequenceDiagram
     end
     BFF->>BFF: lê o token de acesso e gera o correlationId
     BFF->>API: GET /v1/pedidos/123, Authorization: Bearer, correlationId
-    API->>API: valida assinatura e validade do JWT
+    API->>API: valida assinatura, validade e sessao_id do JWT (D-49)
     API->>API: confere papel e dono do recurso (RN-CON-08)
     alt Sucesso
         API->>PG: SELECT com parâmetros

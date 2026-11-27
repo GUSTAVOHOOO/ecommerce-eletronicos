@@ -7,7 +7,7 @@ Decisões de produto tomadas nas rodadas de grilling. Na fase de escrita, cada u
 | # | Decisão | Destino |
 |---|---|---|
 | D-01 | Senha: 8 caracteres no mínimo para o Cliente e 12 para as contas internas, com lista de senhas vazadas, sem regra de composição e até 64 caracteres. TOTP fora do MVP. | ADR-0010 |
-| D-02 | Sessão: JWT de acesso de 15 min e token de renovação rotativo de 7 dias. Logout, troca de senha e mudança de papel revogam a sessão. | ADR-0010 |
+| D-02 | Sessão: JWT de acesso de 15 min e token de renovação rotativo de 7 dias. Logout, troca de senha e mudança de papel revogam a sessão (atualizada em D-41: troca de senha mantém a sessão atual e encerra as outras; recuperação encerra todas). | ADR-0010 |
 | D-03 | Cookie `__Host-`, `HttpOnly`, `Secure`, `SameSite=Lax`, com checagem de `Origin` nas mutações. | ADR-0010 |
 | D-04 | E-mail só para recuperação de senha e verificação de cadastro (Mailpit em desenvolvimento). O e-mail precisa estar verificado antes do primeiro Pedido. Os avisos de Pedido são só Notificação no app. | RN / RF |
 | D-05 | O Carrinho do Visitante fica no banco, identificado por cookie httpOnly do BFF, e expira em 30 dias sem uso. No login, os carrinhos se unem: quantidades repetidas são somadas até o limite do Estoque, e um aviso mostra o que mudou. | RN / RF |
@@ -39,7 +39,7 @@ Decisões de produto tomadas nas rodadas de grilling. Na fase de escrita, cada u
 | D-26 | A Promoção define o preço promocional final, sem períodos sobrepostos para o mesmo Produto. O Cupom percentual pode ter um teto de desconto em reais. | RN |
 | D-27 | Notificações: o Cliente recebe cada mudança de Status e o aviso de Pagamento recusado. O Operador recebe cada novo Pedido Pago. O Administrador recebe o aviso de Estoque Mínimo e de Ocorrência aberta. Todas têm marcação de lida e chegam por SSE. | RN / RF |
 | D-28 | O painel do Administrador mostra receita do dia e do mês, Pedidos por Status, ticket médio, Produtos abaixo do Estoque Mínimo e Pedidos Pagos há mais de 2 dias úteis sem envio. A taxa de conversão fica de fora. | RF |
-| D-29 | O ambiente local roda com Docker Compose (PostgreSQL, API, web e Mailpit). O GitHub Actions roda lint, testes e a validação do `openapi.yaml` em cada PR. O deploy de demonstração é opcional. | RNF |
+| D-29 | O ambiente local roda com Docker Compose (PostgreSQL 18 conforme D-64, API, web e Mailpit). O GitHub Actions roda lint, testes e a validação do `openapi.yaml` em cada PR. O deploy de demonstração é opcional. | RNF |
 | D-30 | Rotas com prefixo `/v1`. Paginação por `page` e `size` (no máximo 50), com o total de itens na resposta. | RNF / contrato |
 
 ## Rodada 3 (2026-11-26)

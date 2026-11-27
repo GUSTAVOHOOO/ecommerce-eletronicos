@@ -30,17 +30,13 @@ O cartão não passa por este caso de uso: o gateway responde na hora (UC-COM-03
 - **2a.** Assinatura inválida: a API responde `401` e não grava nada (RNF-SEG-16).
 - **2b.** O timestamp tem mais de 5 minutos: a API trata o aviso como repetição maliciosa, responde `400` e não grava nada (ADR-0008, RNF-SEG-16).
 - **3a.** O evento é repetido, porque o gateway entregou o mesmo aviso de novo: o `UNIQUE` recusa a gravação, a transação é desfeita e a API responde `200` sem repetir nenhum efeito (RN-PAG-06).
-- **4a.** O valor do evento é diferente do valor do Pagamento: a API não aprova o Pagamento nem muda o Pedido.
+- **4a.** O valor do evento é diferente do valor do Pagamento: a API grava o evento como recebido, responde `200`, não aprova o Pagamento nem muda o Pedido, e registra o erro nos logs com `correlationId` (D-39, D-53). O Administrador confere o Pagamento pelo UC-ADM-08.
 - **5a.** O evento chega fora de ordem, por exemplo um aviso de "pendente" depois do aviso de aprovação: o Pagamento já está aprovado e não volta, então o evento é gravado como recebido, nada mais muda, e a API responde `200` (RN-PAG-07).
 - **5b.** O evento é de recusa ou de expiração do PIX ou do boleto: o Pagamento passa a recusado, o Pedido continua em Aguardando Pagamento, e a API grava o evento no outbox. O Cliente recebe uma Notificação de Pagamento recusado (RN-NOT-01) e pode tentar de novo enquanto houver Prazo de Pagamento (RN-PAG-04). Se o prazo passar, o Pedido é cancelado pelo UC-SIS-02.
-- **6a.** O Pagamento é aprovado depois de o Pedido ter sido cancelado, pela expiração (UC-SIS-02) ou pelo Cliente (UC-COM-06): o Pagamento fica aprovado, porque o dinheiro entrou, mas o Pedido continua Cancelado e a API pede o Estorno do valor total (RN-PAG-08, ADR-0009, UC-SIS-03).
-- **6b.** O Pedido já está Pago por outro Pagamento: o Pedido não muda, e a API pede o Estorno deste segundo Pagamento (UC-SIS-03).
+- **6a.** O Pagamento é aprovado depois de o Pedido ter sido cancelado, pela expiração (UC-SIS-02) ou pelo Cliente (UC-COM-06): o Pagamento passa de Expirado ou Cancelado para Aprovado (D-55), porque o dinheiro entrou, mas o Pedido continua Cancelado e a API pede o Estorno do valor total (RN-PAG-08, ADR-0009, UC-SIS-03).
+- **6b.** O Pedido já está Pago por outro Pagamento: o Status do Pedido não muda e a API pede o Estorno automático deste segundo Pagamento, como na RN-PAG-08 (D-54, UC-SIS-03).
 
-> **Decisão pendente (P-13):** a resposta da extensão 4a não está definida. Este caso de uso adota o caminho mais simples: a API grava o evento como recebido, para que o gateway não reenvie, responde `200` e registra o erro nos logs da API, com o `correlationId` (D-39). O Administrador confere o Pagamento pelo UC-ADM-08.
-
-> **Decisão pendente (P-14):** a extensão 6b não está nas regras. A RN-PAG-05 impede dois Pagamentos pendentes, mas um provedor real pode confirmar um Pagamento que a loja já tinha cancelado. Este caso de uso aplica o mesmo tratamento da RN-PAG-08: o segundo Pagamento é estornado.
-
-**Regras:** RN-PAG-04 a RN-PAG-08, RN-PED-08, RN-PED-09, RN-NOT-01, RN-NOT-02, ADR-0003, ADR-0008, ADR-0009.
+**Regras:** RN-PAG-04 a RN-PAG-08, RN-PED-08, RN-PED-09, RN-NOT-01, RN-NOT-02, D-53, D-54, D-55, ADR-0003, ADR-0008, ADR-0009.
 
 ```mermaid
 flowchart TD
@@ -65,7 +61,7 @@ flowchart TD
     L -- "Aprovação" --> O{"Pagamento já aprovado ou estornado?"}
     O -- "Sim: fora de ordem" --> P["Nada muda; 200"]
     P --> Z
-    O -- "Não" --> Q["Pagamento pendente para aprovado"]
+    O -- "Não" --> Q["Pagamento passa a aprovado (Pendente, Expirado ou Cancelado)"]
     Q --> R{"Status do Pedido"}
     R -- "Aguardando Pagamento" --> S["Pedido Pago, Histórico e evento no outbox"]
     R -- "Cancelado" --> T["Pedido segue Cancelado; pede Estorno: UC-SIS-03"]
@@ -92,7 +88,7 @@ flowchart TD
    1. muda o Status para Cancelado e grava o Histórico do Pedido, com o Sistema como autor e a observação "Prazo de Pagamento esgotado";
    2. grava uma Movimentação de devolução para cada item, com a mesma quantidade reservada, na ordem do `produto_id` (RN-EST-04, ADR-0005);
    3. devolve o uso do Cupom, se houver (RN-PRC-14);
-   4. marca como expirado o Pagamento pendente, se houver;
+   4. marca como expirado o Pagamento pendente, se houver (D-56);
    5. grava o evento no outbox (ADR-0008).
 4. O job confirma a transação de cada Pedido.
 5. O UC-SIS-04 publica os eventos: cada Cliente recebe uma Notificação do cancelamento (RN-NOT-01), e a tela de pagamento aberta mostra "Prazo esgotado" (UC-COM-02, extensão 4a).
@@ -142,14 +138,14 @@ flowchart TD
 - **Objetivo:** devolver ao Cliente o valor pago de um Pedido Cancelado, pelo mesmo meio do Pagamento.
 - **Pré-condições:** o Pedido está Cancelado e tem um Pagamento aprovado que ainda não foi estornado.
 - **Garantia mínima:** o total estornado nunca passa do valor pago. Pedir o mesmo Estorno mais de uma vez nunca gera dois Estornos (RN-CAN-03, ADR-0007). Uma falha do gateway não perde o Estorno.
-- **Garantia de sucesso:** o Estorno está concluído pelo mesmo meio do Pagamento, o Pagamento está estornado, e o Cliente vê a situação do Estorno no Pedido (UC-COM-05, extensão 4a).
+- **Garantia de sucesso:** o Estorno está concluído pelo mesmo meio do Pagamento, o Pagamento está estornado, o Cliente recebeu uma Notificação (RN-NOT-01, D-59) e vê a situação do Estorno no Pedido (UC-COM-05, extensão 4a).
 
 **Fluxo principal**
 
 1. O caso de uso que cancelou o Pedido, ou o UC-SIS-01, pede o Estorno do Pagamento aprovado.
-2. O sistema confere que a soma dos Estornos daquele Pagamento, mais o novo, não passa do valor pago, e grava o Estorno pendente com o valor total pago (RN-CAN-03).
-3. O sistema pede o Estorno ao gateway pelo mesmo meio do Pagamento, usando o identificador do Estorno como chave de idempotência.
-4. O gateway faz o Estorno conforme a forma de pagamento (pesquisa 04, "Cancelamento e estorno"):
+2. O sistema confere que a soma dos Estornos daquele Pagamento, mais o novo, não passa do valor pago, e grava o Estorno em Solicitado com o valor total pago na mesma transação do cancelamento (RN-CAN-03).
+3. O sistema pede o Estorno ao gateway pelo mesmo meio do Pagamento, usando o identificador do Estorno como chave de idempotência (ADR-0007). O Estorno permanece em Solicitado até o retorno por webhook (D-46).
+4. O gateway processa o Estorno conforme a forma de pagamento (pesquisa 04, "Cancelamento e estorno"):
 
    | Forma | Mecanismo | Prazo para o Cliente |
    |---|---|---|
@@ -157,26 +153,20 @@ flowchart TD
    | Cartão de crédito | Cancelamento da autorização, se ainda não foi capturada, ou estorno à adquirente, se já foi. Vale para todas as parcelas. | A loja comunica a administradora do cartão na hora (Decreto 7.962, art. 5º, § 3º). O crédito aparece na fatura atual ou numa das duas seguintes. |
    | Boleto | Não existe reversão automática. O valor vai por transferência ou PIX para a conta do Cliente titular. | 3 a 10 dias úteis depois que o Cliente informa os dados bancários. |
 
-5. O gateway confirma o Estorno.
-6. Numa transação, o sistema marca o Estorno como concluído e o Pagamento como estornado. O Pagamento estornado nunca volta para pendente (RN-PAG-07).
-7. O Cliente vê o Estorno concluído no Pedido, com a forma e o prazo de crédito (UC-COM-05).
+5. O gateway envia o webhook assinado `ESTORNO_CONCLUIDO` para `POST /v1/webhooks/pagamentos`, validado e deduplicado com as mesmas regras de assinatura, timestamp e `(provedor, evento_id)` do UC-SIS-01 (ADR-0008, D-46).
+6. Numa transação, o sistema marca o Estorno como Concluído, marca o Pagamento como Estornado e grava o evento `ESTORNO_CONCLUIDO` no outbox (ADR-0008, D-59). O Pagamento estornado nunca volta para pendente (RN-PAG-07).
+7. O UC-SIS-04 publica o evento: o Cliente recebe uma Notificação de Estorno concluído (RN-NOT-01, D-59) e vê o Estorno concluído no Pedido, com a forma e o prazo de crédito (UC-COM-05).
 
 **Extensões**
 
 - **1a.** O mesmo Estorno é pedido de novo, por clique duplo no cancelamento, nova tentativa do BFF ou reentrega do webhook: o sistema encontra o Estorno já gravado para aquele Pagamento e o devolve, sem criar outro (RN-CAN-03, ADR-0007).
 - **1b.** O Pedido não tem Pagamento aprovado, porque foi cancelado em Aguardando Pagamento: não há Estorno a fazer (UC-COM-06, passo 5).
 - **2a.** O valor pedido passaria do valor pago: o sistema recusa e não grava nada (RN-CAN-03).
-- **3a.** O gateway falha ou não responde: o Estorno continua pendente, com a tentativa registrada. O Relógio tenta de novo, com a mesma chave de idempotência, até o gateway confirmar. O Administrador vê o Estorno pendente no Pedido (UC-ADM-08).
-- **3b.** O gateway responde que já processou aquela chave, porque a resposta anterior se perdeu: o sistema trata como confirmado e segue do passo 6.
-- **4a.** O Pagamento foi por boleto: o Estorno fica pendente até a transferência ao titular ser feita. Com um provedor real, ela depende dos dados bancários do Cliente (ver P-18 abaixo).
+- **3a.** O gateway falha na solicitação, não responde ou envia o webhook `ESTORNO_FALHOU`: o Estorno fica em Falhou (ou pendente de envio), com a tentativa registrada. Um job do Relógio roda a cada minuto com `FOR UPDATE SKIP LOCKED`, sem limite de tentativas, reenviando os Estornos pendentes ou com falha com a mesma chave de idempotência até o gateway aceitar e confirmar por webhook (D-46, D-57). O Administrador vê os Estornos com falha no detalhe do Pedido (UC-ADM-08).
+- **3b.** O gateway responde que já processou aquela chave, porque a resposta anterior se perdeu: o sistema mantém o Estorno em Solicitado aguardando o webhook `ESTORNO_CONCLUIDO` (ou ignora de forma idempotente se o webhook já chegou).
+- **4a.** O Pagamento foi por boleto: no gateway simulado (ADR-0003), o Estorno de boleto não pede dados bancários ao Cliente e confirma por webhook `ESTORNO_CONCLUIDO`; a coleta de dados bancários fica documentada como necessária para um gateway real (D-58).
 
-> **Decisão pendente (P-17):** nenhuma ADR define como o Estorno pendente é tentado de novo. Este caso de uso adota o caminho mais simples, coerente com a ADR-0008 e a ADR-0009: o Estorno pendente é gravado na mesma transação do cancelamento, e um job do Relógio, a cada minuto, com `FOR UPDATE SKIP LOCKED`, pede ao gateway os Estornos pendentes, sem limite de tentativas.
-
-> **Decisão pendente (P-18):** para o boleto, a pesquisa 04 mostra que não é possível estornar "pelo mesmo meio", como pede a RN-CAN-03, e que a transferência exige os dados bancários do Cliente. Os documentos não dizem como o Cliente informa esses dados. Como o gateway é simulado (ADR-0003), este caso de uso adota o caminho mais simples: o simulador registra a transferência para o titular sem pedir dados bancários, e confirma o Estorno pelo mesmo webhook do UC-SIS-01.
-
-> **Decisão pendente (P-19):** a RN-NOT-01 não prevê Notificação quando o Estorno é concluído. Este caso de uso segue a regra como está: o Cliente acompanha o Estorno pela tela do Pedido.
-
-**Regras:** RN-CAN-03, RN-PAG-07, RN-PAG-08, ADR-0003, ADR-0007, ADR-0008.
+**Regras:** RN-CAN-03, RN-PAG-07, RN-PAG-08, RN-NOT-01, D-46, D-57, D-58, D-59, ADR-0003, ADR-0007, ADR-0008.
 
 ```mermaid
 flowchart TD
@@ -186,20 +176,18 @@ flowchart TD
     B -- "Não" --> D{"Total estornado passaria do valor pago?"}
     D -- "Sim" --> E["Recusa; nada gravado"]
     E --> Z
-    D -- "Não" --> F["Grava o Estorno pendente com o valor total pago"]
+    D -- "Não" --> F["Grava o Estorno Solicitado com o valor total pago"]
     F --> G["Pede ao gateway pelo mesmo meio, com a chave do Estorno"]
-    G --> H{"Gateway respondeu?"}
-    H -- "Não ou erro" --> I["Estorno segue pendente; tentativa registrada"]
-    I --> J["Relógio tenta de novo com a mesma chave"]
+    G --> H{"Gateway aceitou o pedido?"}
+    H -- "Não ou erro" --> I["Estorno Falhou ou pendente; visível no UC-ADM-08"]
+    I --> J["Job a cada minuto com SKIP LOCKED reenvia com a mesma chave"]
     J --> G
-    H -- "Sim" --> K{"Forma de pagamento"}
-    K -- "PIX" --> L["Estorno ligado ao PIX original; minutos"]
-    K -- "Cartão" --> M["Cancela autorização ou estorna à adquirente; fatura atual ou seguintes"]
-    K -- "Boleto" --> N["Transferência ao titular; 3 a 10 dias úteis"]
-    L & M & N --> O["Gateway confirma, inclusive chave já processada"]
-    O --> P["Estorno concluído e Pagamento estornado"]
-    P --> Q["Cliente vê o Estorno no Pedido"]
-    Q --> Z
+    H -- "Sim" --> K["Estorno permanece Solicitado até o webhook (PIX, cartão e boleto)"]
+    K --> L{"Webhook assinado do gateway"}
+    L -- "ESTORNO_FALHOU" --> I
+    L -- "ESTORNO_CONCLUIDO" --> M["Transação: Estorno Concluído, Pagamento Estornado e evento no outbox"]
+    M --> N["UC-SIS-04 envia Notificação ao Cliente; Cliente vê no Pedido"]
+    N --> Z
 ```
 
 ---
@@ -214,12 +202,12 @@ flowchart TD
 
 **Fluxo principal**
 
-1. O Relógio dispara o processo de publicação dentro da API.
-2. Numa transação, o processo lê os eventos ainda não publicados, na ordem em que foram gravados, com `FOR UPDATE SKIP LOCKED`.
+1. A cada 1 segundo, o Relógio dispara o processo de publicação (relay) dentro da API (ADR-0008, D-60).
+2. Numa transação, o processo lê lotes de até 50 eventos ainda não publicados, na ordem em que foram gravados, com `FOR UPDATE SKIP LOCKED` (D-60).
 3. Para cada evento, o processo define os destinatários e cria uma Notificação não lida para cada um:
    - mudança de Status de um Pedido: o Cliente dono do Pedido (RN-NOT-01);
    - Pedido que passou a Pago: além do Cliente, todos os Operadores Logísticos ativos (RN-NOT-02);
-   - Pagamento recusado: o Cliente dono do Pedido (RN-NOT-01);
+   - Pagamento recusado ou Estorno concluído: o Cliente dono do Pedido (RN-NOT-01, D-59);
    - Ocorrência aberta ou Produto no Estoque Mínimo: todos os Administradores ativos (RN-NOT-03, RN-EST-06).
 4. O processo marca o evento como publicado e confirma a transação.
 5. A API envia o evento pelo fluxo SSE às conexões abertas dos destinatários, com o identificador do evento no campo `id`. O Route Handler do Next repassa o fluxo ao navegador (ADR-0006, ADR-0002).
@@ -228,32 +216,28 @@ flowchart TD
 **Extensões**
 
 - **2a.** Não há eventos novos: o processo termina e espera o próximo disparo.
-- **2b.** Duas instâncias da API rodam o processo ao mesmo tempo: o `SKIP LOCKED` faz cada evento ser lido por uma instância só, e as Notificações não se repetem.
+- **2b.** Caso existam várias instâncias da API rodando o relay como proteção: o `SKIP LOCKED` faz cada evento ser lido por uma instância só, e as Notificações não se repetem (D-43).
 - **3a.** A criação de uma Notificação falha: a transação é desfeita, o evento continua não publicado e é lido de novo no próximo disparo. Como a Notificação e a marcação de publicado estão na mesma transação, a nova leitura não duplica Notificações.
 - **5a.** O destinatário não está com a loja aberta: a Notificação fica guardada, e ele a vê quando abrir o sino (UC-COM-08).
 - **5b.** A API cai depois do `COMMIT` e antes da entrega por SSE: a Notificação já existe. Quando o navegador reconectar, ele recebe o evento pela extensão 5c.
-- **5c.** A conexão SSE cai: o navegador reconecta sozinho e envia o cabeçalho `Last-Event-ID` com o último evento que recebeu. O Next repassa o cabeçalho à API, que reenvia os eventos daquele Usuário com identificador maior. O navegador ignora os que já viu (ADR-0008).
-- **5d.** O destinatário está conectado a outra instância da API: aquela instância entrega o evento às conexões abertas nela.
+- **5c.** A conexão SSE cai: o navegador reconecta sozinho e envia o cabeçalho `Last-Event-ID` com o último evento que recebeu. O Next repassa o cabeçalho à API, que reenvia os eventos daquele Usuário com identificador maior a partir dos `outbox_eventos` publicados, guardados por 24 horas (D-45). Se o `Last-Event-ID` for mais antigo que 24 horas, o navegador recarrega o Pedido e o contador do sino. O navegador ignora os que já viu (ADR-0008).
+- **5d.** Entrega SSE entre múltiplas instâncias da API: no MVP a API roda em uma única instância; a entrega de eventos SSE entre instâncias (`LISTEN/NOTIFY`) fica como evolução, mantendo-se o `FOR UPDATE SKIP LOCKED` como proteção no banco (D-43, ADR-0008, RNF-FLX-05).
 
-> **Decisão pendente (P-20):** a ADR-0008 não define de quanto em quanto tempo o processo roda nem o tamanho do lote. Este caso de uso adota o caminho mais simples: o Relógio dispara o processo a cada segundo, com lotes de até 50 eventos, como o job da ADR-0009.
-
-> **Decisão pendente (P-03, P-05):** a ADR-0008 não diz como uma instância entrega um evento publicado por outra (extensão 5d, em aberto frente a RNF-FLX-05 — P-03) nem por quanto tempo os eventos publicados ficam guardados para o reenvio da extensão 5c (24 horas aqui frente a 7 dias em `docs/modelo-de-dados.md` — P-05). Este caso de uso adota o caminho mais simples: cada instância lê da tabela `outbox_eventos` os eventos já publicados com identificador maior que o último que entregou e os envia às suas conexões, usando o mesmo mecanismo do `Last-Event-ID`. Os eventos publicados ficam guardados por 24 horas, como as chaves da ADR-0007. Se o `Last-Event-ID` for mais antigo que isso, o navegador recarrega o Pedido e o contador do sino.
-
-**Regras:** RN-NOT-01 a RN-NOT-04, RN-EST-06, ADR-0002, ADR-0006, ADR-0008.
+**Regras:** RN-NOT-01 a RN-NOT-04, RN-EST-06, D-43, D-45, D-59, D-60, ADR-0002, ADR-0006, ADR-0008.
 
 ```mermaid
 flowchart TD
-    A(["Relógio dispara a publicação"]) --> B["Transação: lê eventos não publicados com FOR UPDATE SKIP LOCKED"]
+    A(["Relógio: a cada 1 segundo"]) --> B["Transação: lê até 50 eventos não publicados com FOR UPDATE SKIP LOCKED"]
     B --> C{"Há eventos?"}
     C -- "Não" --> Z(["Fim"])
-    C -- "Sim" --> D["Eventos travados por outra instância ficam de fora"]
+    C -- "Sim" --> D["SKIP LOCKED protege contra leitura duplicada"]
     D --> E{"Tipo do evento"}
     E -- "Mudança de Status" --> F["Notificação ao Cliente do Pedido"]
     F --> G{"Passou a Pago?"}
     G -- "Sim" --> H["Notificação a todos os Operadores Logísticos ativos"]
     G -- "Não" --> K
     H --> K
-    E -- "Pagamento recusado" --> I["Notificação ao Cliente do Pedido"]
+    E -- "Pagamento recusado ou Estorno concluído" --> I["Notificação ao Cliente do Pedido"]
     E -- "Ocorrência ou Estoque Mínimo" --> J["Notificação a todos os Administradores ativos"]
     I & J --> K["Marca o evento como publicado"]
     K --> L{"Transação confirmou?"}
@@ -265,7 +249,7 @@ flowchart TD
     O -- "Sim" --> Q["Navegador atualiza o Pedido e o sino"]
     P & Q --> Z
     R(["Conexão SSE cai"]) --> S["Navegador reconecta com Last-Event-ID"]
-    S --> T["Next repassa; API reenvia os eventos com id maior"]
+    S --> T["Next repassa; API reenvia eventos publicados nas últimas 24 h com id maior"]
     T --> U["Navegador ignora os que já viu"]
     U --> Q
 ```

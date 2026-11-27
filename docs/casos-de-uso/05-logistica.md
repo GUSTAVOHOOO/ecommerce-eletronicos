@@ -142,9 +142,9 @@ flowchart TD
 - **4b.** Uma Ocorrência foi aberta no Pedido depois que a tela foi carregada: o sistema responde `409`, nada muda, e mostra a Ocorrência.
 - **4c.** Outro Operador Logístico expediu o Pedido um instante antes: o sistema responde `409`, nada muda, e mostra o Pedido Enviado com a Transportadora e o Código de Rastreio já gravados.
 
-> **Decisão pendente (P-22):** os documentos não preveem corrigir a Transportadora ou o Código de Rastreio depois que o Pedido passou a Enviado. Este caso de uso adota o caminho mais simples: os dois ficam fixos depois da expedição, e o Operador Logístico confere os dados antes de confirmar.
+Depois que o Pedido passa a Enviado, a Transportadora e o Código de Rastreio não podem ser corrigidos; o Operador Logístico confere os dados antes de confirmar (RN-LOG-01, D-62).
 
-**Regras:** RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01, ADR-0008.
+**Regras:** RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01, D-62, ADR-0008.
 
 ```mermaid
 flowchart TD

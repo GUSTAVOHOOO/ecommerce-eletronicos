@@ -121,7 +121,7 @@ flowchart TD
 - **2c.** A conta está desativada: o sistema mostra a mesma mensagem de 2a.
 - **3a.** É o primeiro acesso de uma conta interna com senha temporária: o sistema exige a troca de senha antes de liberar qualquer outra tela.
 - **\*a.** Durante a sessão, o token de acesso vence: o BFF usa o token de renovação para obter um novo par, sem o ator perceber.
-- **\*b.** Um token de renovação já usado é apresentado de novo: o sistema revoga a sessão inteira e pede login.
+- **\*b.** Um token de renovação já usado é apresentado de novo: dentro da janela de tolerância de 10 s para renovação concorrente, o sistema devolve o mesmo par novo sem revogar a sessão (D-48); fora dessa janela, revoga a sessão inteira e pede login.
 
 **Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, RN-CAR-04, RN-CAR-05.
 
@@ -163,7 +163,7 @@ flowchart TD
 2. O sistema responde "se houver uma conta com esse e-mail, enviamos um link".
 3. Se a conta existir e estiver ativa, o sistema envia um link com token de uso único, válido por 30 minutos.
 4. O ator abre o link e informa a nova senha duas vezes.
-5. O sistema valida a senha (RN-CON-03), troca o hash, invalida o token e encerra todas as sessões do Usuário.
+5. O sistema valida a senha (RN-CON-03), troca o hash, invalida o token usado e todos os outros links de recuperação abertos do Usuário (RN-CON-12, D-47) e encerra todas as sessões do Usuário (RN-CON-09, D-41).
 6. O sistema pede que o ator entre com a nova senha (UC-CON-03).
 
 **Extensões**
@@ -172,7 +172,7 @@ flowchart TD
 - **4a.** O token venceu ou já foi usado: o sistema explica e oferece um novo pedido.
 - **5a.** A senha é inválida ou está na lista de vazadas: o sistema explica e pede outra.
 
-**Regras:** RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13, RNF-SEG-13.
+**Regras:** RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13, D-41, D-47, RNF-SEG-13.
 
 ```mermaid
 flowchart TD
@@ -189,7 +189,7 @@ flowchart TD
     I --> J{"Senha válida e fora da lista de vazadas?"}
     J -- "Não" --> K["Explica e pede outra"]
     K --> I
-    J -- "Sim" --> L["Troca o hash e invalida o token"]
+    J -- "Sim" --> L["Troca o hash e invalida o token e outros links abertos"]
     L --> M["Encerra todas as sessões do Usuário"]
     M --> N(["Pede login: UC-CON-03"])
 ```
@@ -301,7 +301,7 @@ flowchart TD
 2. O ator altera nome ou telefone e salva.
 3. O sistema valida e guarda.
 4. Para trocar a senha, o ator informa a senha atual e a nova duas vezes.
-5. O sistema confere a senha atual, valida a nova (RN-CON-03), troca o hash e encerra as outras sessões, mantendo a atual.
+5. O sistema confere a senha atual, valida a nova (RN-CON-03), troca o hash e encerra as outras sessões, mantendo a atual (RN-CON-09, D-41).
 
 **Extensões**
 
@@ -353,7 +353,7 @@ flowchart TD
 
 1. O Cliente abre "Privacidade" e pede a exportação.
 2. O sistema pede a senha de novo.
-3. O sistema monta um arquivo JSON com dados da conta, Endereços, Pedidos, Avaliações, Lista de Desejos e consentimentos.
+3. O sistema monta um arquivo JSON com dados da conta, Endereços, Pedidos, Avaliações, Lista de Desejos e consentimentos, guardando apenas a exportação mais recente do Cliente e apagando a anterior (RN-LEG-07, D-66).
 4. O Cliente baixa o arquivo.
 
 **Extensões**

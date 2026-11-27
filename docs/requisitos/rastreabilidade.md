@@ -91,7 +91,7 @@ Contém todas as **108 regras de negócio** de [`../regras-de-negocio.md`](../re
 | RN-CAR-02 | UC-CAR-01 | RF-CAR-04 | — | TC-CAR-03 | `GET /v1/carrinho` |
 | RN-CAR-03 | UC-CAR-01 | RF-CAR-02, RF-CAR-06 | — | TC-CAR-02, TC-CAR-05 | `GET /v1/carrinho`, `POST /v1/carrinho/itens` (+ job interno de limpeza após 30 dias) |
 | RN-CAR-04 | UC-CAR-01, UC-CON-01, UC-CON-03 | RF-CAR-06, RF-CON-01 | RNF-INT-10 | TC-CAR-05, TC-CON-01 | `POST /v1/carrinho/uniao` |
-| RN-CAR-05 | UC-CAR-01, UC-CON-03 | RF-CAR-06 | — | TC-CAR-05 | `POST /v1/carrinho/uniao` |
+| RN-CAR-05 | UC-CAR-01, UC-CON-03 | RF-CAR-06 | RNF-INT-10 | TC-CAR-05 | `POST /v1/carrinho/uniao` |
 | RN-CAR-06 | UC-CAT-02, UC-CAR-02 | RF-CAT-08, RF-CAR-07 | — | TC-CAT-04, TC-CAR-06 | `GET /v1/lista-desejos`, `POST /v1/lista-desejos/itens`, `DELETE /v1/lista-desejos/itens/{produtoId}` |
 | RN-CAR-07 | UC-CAR-02, UC-ADM-02 | RF-CAR-08, RF-ADM-04 | — | TC-CAR-06, TC-ADM-04 | `GET /v1/lista-desejos`, `POST /v1/admin/produtos/{produtoId}/desativacao` |
 
@@ -142,7 +142,7 @@ Contém todas as **108 regras de negócio** de [`../regras-de-negocio.md`](../re
 |---|---|---|---|---|---|
 | RN-CAN-01 | UC-COM-06, UC-ADM-08 | RF-CAN-01, RF-CAN-04 | RNF-INT-15 | TC-CAN-01, TC-CAN-04 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento` |
 | RN-CAN-02 | UC-ADM-08, UC-ADM-09 | RF-CAN-04, RF-ADM-12 | — | TC-CAN-04, TC-ADM-12 | `POST /v1/admin/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/ocorrencias/{ocorrenciaId}/resolucao` |
-| RN-CAN-03 | UC-COM-06, UC-ADM-08, UC-SIS-01, UC-SIS-03 | RF-PAG-07, RF-PAG-08, RF-CAN-01, RF-CAN-03, RF-CAN-04, RF-SIS-05 | RNF-CON-05, RNF-CON-09 | TC-PAG-06, TC-PAG-07, TC-CAN-01, TC-CAN-03, TC-CAN-04, TC-SIS-06 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/ocorrencias/{ocorrenciaId}/resolucao`, `POST /v1/webhooks/pagamentos` (Estorno sem endpoint próprio, ADR-0007) |
+| RN-CAN-03 | UC-COM-06, UC-ADM-08, UC-SIS-01, UC-SIS-03 | RF-PAG-07, RF-PAG-08, RF-CAN-01, RF-CAN-03, RF-CAN-04, RF-SIS-05 | RNF-CON-05, RNF-CON-09 | TC-PAG-06, TC-PAG-07, TC-NOT-03, TC-CAN-01, TC-CAN-03, TC-CAN-04, TC-SIS-06 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/ocorrencias/{ocorrenciaId}/resolucao`, `POST /v1/webhooks/pagamentos` (Estorno sem endpoint próprio, ADR-0007) |
 | RN-CAN-04 | UC-LOG-02 | RF-CAN-05, RF-LOG-03 | — | TC-CAN-05, TC-LOG-03, TC-SEG-03 | `POST /v1/operacao/pedidos/{pedidoId}/ocorrencias` (cancelamento recusado com `403` em `POST /v1/pedidos/{pedidoId}/cancelamento` e `POST /v1/admin/pedidos/{pedidoId}/cancelamento`) |
 | RN-CAN-05 | UC-COM-05, UC-COM-06, UC-LOG-04 | RF-PED-07, RF-CAN-02, RF-LOG-05 | — | TC-PED-09, TC-CAN-02, TC-LOG-05 | `GET /v1/pedidos/{pedidoId}`, `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento` |
 | RN-CAN-06 | UC-COM-06, UC-ADM-08, UC-SIS-02 | RF-CAN-01, RF-CAN-04, RF-SIS-06 | — | TC-CAN-01, TC-CAN-04, TC-SIS-07 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento` (+ job interno de expiração) |
@@ -180,7 +180,7 @@ Contém todas as **108 regras de negócio** de [`../regras-de-negocio.md`](../re
 | RN-CON-06 | UC-CON-03, UC-CON-09, UC-ADM-07 | RF-CON-02, RF-CON-05, RF-ADM-10, RF-LEG-04 | RNF-SEG-10 | TC-CON-02, TC-CON-05, TC-ADM-10, TC-LEG-04 | `POST /v1/auth/login`, `POST /v1/auth/renovacao`, `POST /v1/conta/exclusao`, `GET /v1/admin/contas-internas`, `PATCH /v1/admin/contas-internas/{usuarioId}` |
 | RN-CON-07 | UC-ADM-07 | RF-ADM-10 | — | TC-ADM-10 | `PATCH /v1/admin/contas-internas/{usuarioId}` |
 | RN-CON-08 | UC-CAR-02, UC-CON-06, UC-CON-08, UC-COM-05, UC-COM-07 | RF-CAR-07, RF-CON-11, RF-CON-13, RF-PED-07, RF-AVA-01, RF-AVA-02, RF-LEG-03 | RNF-SEG-01 | TC-CAR-06, TC-CON-11, TC-PED-09, TC-AVA-01, TC-AVA-02, TC-LEG-03, TC-SEG-01 | `GET /v1/conta`, `PATCH /v1/conta`, `GET /v1/conta/enderecos`, `POST /v1/conta/enderecos`, `PATCH /v1/conta/enderecos/{enderecoId}`, `DELETE /v1/conta/enderecos/{enderecoId}`, `POST /v1/conta/exportacao`, `GET /v1/lista-desejos`, `POST /v1/lista-desejos/itens`, `DELETE /v1/lista-desejos/itens/{produtoId}`, `GET /v1/pedidos`, `GET /v1/pedidos/{pedidoId}`, `POST /v1/pedidos/{pedidoId}/cancelamento`, `GET /v1/pedidos/{pedidoId}/comprovante`, `POST /v1/pedidos/{pedidoId}/pagamentos`, `GET /v1/pedidos/{pedidoId}/pagamentos`, `GET /v1/pedidos/{pedidoId}/pagamentos/{pagamentoId}`, `GET /v1/avaliacoes/minhas`, `POST /v1/produtos/{produtoId}/avaliacoes`, `PATCH /v1/avaliacoes/{avaliacaoId}` |
-| RN-CON-09 | UC-CON-03, UC-CON-04, UC-CON-05, UC-CON-07, UC-CON-09, UC-ADM-07 | RF-CON-07, RF-CON-09, RF-CON-10, RF-CON-12, RF-ADM-09, RF-ADM-10, RF-LEG-04 | RNF-SEG-10, RNF-SEG-13 | TC-CON-07, TC-CON-09, TC-CON-10, TC-CON-12, TC-ADM-09, TC-ADM-10, TC-LEG-04 | `POST /v1/auth/login`, `POST /v1/auth/renovacao`, `POST /v1/auth/logout`, `POST /v1/auth/recuperacao-senha/confirmacao`, `PUT /v1/conta/senha`, `POST /v1/conta/exclusao`, `PATCH /v1/admin/contas-internas/{usuarioId}`, `POST /v1/admin/contas-internas/{usuarioId}/redefinicao-senha` |
+| RN-CON-09 | UC-CON-03, UC-CON-04, UC-CON-05, UC-CON-07, UC-CON-09, UC-ADM-07 | RF-CON-07, RF-CON-09, RF-CON-10, RF-CON-12, RF-ADM-09, RF-ADM-10, RF-LEG-04 | RNF-SEG-09, RNF-SEG-10, RNF-SEG-13 | TC-CON-07, TC-CON-09, TC-CON-10, TC-CON-12, TC-ADM-09, TC-ADM-10, TC-LEG-04 | `POST /v1/auth/login`, `POST /v1/auth/renovacao`, `POST /v1/auth/logout`, `POST /v1/auth/recuperacao-senha/confirmacao`, `PUT /v1/conta/senha`, `POST /v1/conta/exclusao`, `PATCH /v1/admin/contas-internas/{usuarioId}`, `POST /v1/admin/contas-internas/{usuarioId}/redefinicao-senha` |
 | RN-CON-10 | UC-CON-03, UC-CON-07 | RF-CON-06 | RNF-SEG-14 | TC-CON-06, TC-CON-12 | `POST /v1/auth/login`, `PUT /v1/conta/senha` |
 | RN-CON-11 | UC-CON-02 | RF-CON-03, RF-CON-04 | RNF-SEG-14 | TC-CON-03, TC-CON-04 | `POST /v1/auth/verificacao-email`, `POST /v1/auth/verificacao-email/reenvio` |
 | RN-CON-12 | UC-CON-04 | RF-CON-09 | RNF-SEG-13, RNF-SEG-14 | TC-CON-09 | `POST /v1/auth/recuperacao-senha`, `POST /v1/auth/recuperacao-senha/confirmacao` |
@@ -190,22 +190,22 @@ Contém todas as **108 regras de negócio** de [`../regras-de-negocio.md`](../re
 
 | RN | UC | RF | RNF | TC | Endpoint |
 |---|---|---|---|---|---|
-| RN-NOT-01 | UC-COM-03, UC-COM-04, UC-COM-06, UC-COM-08, UC-LOG-01, UC-LOG-03, UC-LOG-04, UC-SIS-01, UC-SIS-02, UC-SIS-04 | RF-PAG-04, RF-CAN-01, RF-LOG-02, RF-LOG-04, RF-LOG-05, RF-SIS-03, RF-SIS-04, RF-SIS-06, RF-SIS-07 | RNF-DES-04, RNF-INT-07 | TC-PED-10, TC-PAG-03, TC-CAN-01, TC-NOT-01, TC-LOG-02, TC-LOG-04, TC-LOG-05, TC-SIS-04, TC-SIS-05, TC-SIS-07, TC-SIS-08 | `GET /v1/notificacoes`, `GET /v1/notificacoes/stream` (geradas via outbox nas mutações de Pedido/Pagamento e no job de expiração) |
+| RN-NOT-01 | UC-COM-03, UC-COM-04, UC-COM-06, UC-COM-08, UC-LOG-01, UC-LOG-03, UC-LOG-04, UC-SIS-01, UC-SIS-02, UC-SIS-03, UC-SIS-04 | RF-PAG-04, RF-PAG-07, RF-CAN-01, RF-LOG-02, RF-LOG-04, RF-LOG-05, RF-SIS-03, RF-SIS-04, RF-SIS-06, RF-SIS-07 | RNF-DES-04, RNF-INT-07 | TC-PED-10, TC-PAG-03, TC-PAG-06, TC-CAN-01, TC-NOT-01, TC-NOT-03, TC-LOG-02, TC-LOG-04, TC-LOG-05, TC-SIS-04, TC-SIS-05, TC-SIS-07, TC-SIS-08 | `GET /v1/notificacoes`, `GET /v1/notificacoes/stream` (geradas via outbox nas mutações de Pedido/Pagamento, no webhook `ESTORNO_CONCLUIDO` e no job de expiração) |
 | RN-NOT-02 | UC-COM-08, UC-LOG-01, UC-SIS-01, UC-SIS-04 | RF-LOG-01, RF-SIS-03, RF-SIS-07 | RNF-DES-04 | TC-PED-10, TC-NOT-01, TC-LOG-01, TC-SIS-04, TC-SIS-08 | `GET /v1/notificacoes`, `GET /v1/notificacoes/stream` |
 | RN-NOT-03 | UC-COM-08, UC-ADM-03, UC-LOG-02, UC-SIS-04 | RF-ADM-05, RF-LOG-03, RF-SIS-07 | RNF-DES-04 | TC-NOT-01, TC-ADM-05, TC-LOG-03, TC-SIS-08 | `GET /v1/notificacoes`, `GET /v1/notificacoes/stream`, `POST /v1/operacao/pedidos/{pedidoId}/ocorrencias`, `POST /v1/admin/produtos/{produtoId}/movimentacoes-estoque` |
-| RN-NOT-04 | UC-COM-08, UC-SIS-04 | RF-NOT-01, RF-NOT-02, RF-NOT-03, RF-SIS-07 | — | TC-NOT-01, TC-NOT-02, TC-SIS-08 | `GET /v1/notificacoes`, `PATCH /v1/notificacoes/{notificacaoId}/leitura`, `POST /v1/notificacoes/leitura-todas`, `GET /v1/notificacoes/stream` |
+| RN-NOT-04 | UC-COM-08, UC-SIS-04 | RF-NOT-01, RF-NOT-02, RF-NOT-03, RF-SIS-07 | — | TC-NOT-01, TC-NOT-02, TC-NOT-03, TC-SIS-08 | `GET /v1/notificacoes`, `PATCH /v1/notificacoes/{notificacaoId}/leitura`, `POST /v1/notificacoes/leitura-todas`, `GET /v1/notificacoes/stream` |
 
 ### RN-LEG: Obrigações legais e dados pessoais
 
 | RN | UC | RF | RNF | TC | Endpoint |
 |---|---|---|---|---|---|
-| RN-LEG-01 | sem cobertura (não há caso de uso dedicado em `docs/casos-de-uso/`; regra transversal às páginas públicas da loja, vinculada a UC-CAT-01 e UC-CAT-02 no RF-LEG-01 — ver P-23) | RF-LEG-01 | — | TC-LEG-01 | `GET /v1/pedidos/{pedidoId}/comprovante` (rodapé e página de contato são estáticos no front, D-40) |
+| RN-LEG-01 | UC-CAT-01, UC-CAT-02 (vinculados por D-63; sem UC dedicado) | RF-LEG-01 | — | TC-LEG-01 | `GET /v1/pedidos/{pedidoId}/comprovante` (rodapé e página de contato são estáticos no front, D-40) |
 | RN-LEG-02 | UC-CAT-02 | RF-CAT-06, RF-LEG-02 | RNF-ADQ-05 | TC-CAT-03, TC-LEG-02 | `GET /v1/produtos/{slug}` |
 | RN-LEG-03 | UC-CAT-02, UC-COM-05, UC-COM-06 | RF-CAT-06, RF-LEG-02 | — | TC-CAT-03, TC-LEG-02 | `GET /v1/produtos/{slug}`, `GET /v1/pedidos/{pedidoId}/comprovante` |
 | RN-LEG-04 | UC-CON-08 | RF-LEG-03 | RNF-SEG-18 | TC-LEG-03 | `POST /v1/conta/exportacao` |
 | RN-LEG-05 | UC-CON-09 | RF-LEG-04 | RNF-SEG-18 | TC-LEG-04 | `POST /v1/conta/exclusao` |
 | RN-LEG-06 | UC-CON-01 (coleta no cadastro), UC-CON-07 (ext. 2b, alteração e retirada) | RF-LEG-05 | RNF-INT-15, RNF-SEG-17 | TC-LEG-05 | `POST /v1/auth/cadastro`, `GET /v1/conta`, `PATCH /v1/conta` |
-| RN-LEG-07 | UC-CON-08 | RF-LEG-03 | RNF-SEG-18 | TC-LEG-03 | `POST /v1/conta/exportacao` |
+| RN-LEG-07 | UC-CON-08, UC-CON-09 | RF-LEG-03, RF-LEG-04 | RNF-SEG-18 | TC-LEG-03, TC-LEG-04 | `POST /v1/conta/exportacao`, `POST /v1/conta/exclusao` |
 | RN-LEG-08 | UC-CON-09 | RF-LEG-04 | RNF-SEG-18 | TC-LEG-04 | `POST /v1/conta/exclusao` |
 
 ---
@@ -232,7 +232,7 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 | RF-CAR-03 | RN-CAR-01, RN-PRC-03, RN-PRC-13, D-25, RNF-INT-13 | `GET /v1/carrinho`, `PATCH /v1/carrinho/itens/{produtoId}`, `DELETE /v1/carrinho/itens/{produtoId}` |
 | RF-CAR-04 | RN-CAR-02, RN-CAT-08, RN-EST-01, D-25, UC-CAR-01 (ext. 4a, 4b, 4c) | `GET /v1/carrinho` |
 | RF-CAR-05 | RN-PRC-04 a RN-PRC-11, RN-PRC-13, RN-FRT-03, RN-FRT-04, D-06, D-11, D-26 | `GET /v1/carrinho`, `POST /v1/frete/calcular` |
-| RF-CAR-06 | RN-CAR-03, RN-CAR-04, RN-CAR-05, RN-PED-03, D-05, D-10 | `POST /v1/carrinho/uniao` |
+| RF-CAR-06 | RN-CAR-03, RN-CAR-04, RN-CAR-05, RN-PED-03, D-05, D-10, D-42 | `POST /v1/carrinho/uniao` |
 | RF-CAR-07 | RN-CAR-06, RN-CON-08, RN-PRC-03, D-34 | `GET /v1/lista-desejos`, `POST /v1/lista-desejos/itens`, `DELETE /v1/lista-desejos/itens/{produtoId}`, `POST /v1/carrinho/itens` |
 | RF-CAR-08 | RN-CAR-07, RN-CAT-08, D-34 | `GET /v1/lista-desejos` |
 | RF-CON-01 | RN-CON-01 a RN-CON-04, RN-CAR-04, D-01, D-04, D-05, D-33, ADR-0010 | `POST /v1/auth/cadastro`, `POST /v1/carrinho/uniao` |
@@ -241,12 +241,12 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 | RF-CON-04 | RN-CON-11, D-04, UC-CON-02 (ext. 1a) | `POST /v1/auth/verificacao-email/reenvio` |
 | RF-CON-05 | RN-CON-01, RN-CON-06, D-02, D-03, ADR-0002, ADR-0010 | `POST /v1/auth/login` |
 | RF-CON-06 | RN-CON-10, RN-CON-13, RNF-SEG-14 | `POST /v1/auth/login`, `PUT /v1/conta/senha` |
-| RF-CON-07 | RN-CON-09, D-02, ADR-0010 | `POST /v1/auth/renovacao` |
-| RF-CON-08 | RN-CON-03, RN-CON-05, D-01, D-19, ADR-0010 | `POST /v1/auth/login`, `GET /v1/conta`, `PUT /v1/conta/senha` |
-| RF-CON-09 | RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13, D-01, D-02, D-04, ADR-0010 | `POST /v1/auth/recuperacao-senha`, `POST /v1/auth/recuperacao-senha/confirmacao` |
-| RF-CON-10 | RN-CON-09, D-02, ADR-0002, ADR-0010 | `POST /v1/auth/logout` |
+| RF-CON-07 | RN-CON-09, D-02, D-48, D-49, ADR-0010 | `POST /v1/auth/renovacao` |
+| RF-CON-08 | RN-CON-03, RN-CON-05, D-01, D-19, D-51, ADR-0010 | `POST /v1/auth/login`, `GET /v1/conta`, `PUT /v1/conta/senha` |
+| RF-CON-09 | RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13, D-01, D-02, D-04, D-41, D-47, ADR-0010 | `POST /v1/auth/recuperacao-senha`, `POST /v1/auth/recuperacao-senha/confirmacao` |
+| RF-CON-10 | RN-CON-09, D-02, D-41, ADR-0002, ADR-0010 | `POST /v1/auth/logout` |
 | RF-CON-11 | RN-FRT-05, RN-FRT-06, RN-PED-02, RN-CON-08, D-24, D-33 | `GET /v1/cep/{cep}`, `GET /v1/conta/enderecos`, `POST /v1/conta/enderecos`, `PATCH /v1/conta/enderecos/{enderecoId}`, `DELETE /v1/conta/enderecos/{enderecoId}` |
-| RF-CON-12 | RN-CON-03, RN-CON-09, D-01, D-02, ADR-0010 | `GET /v1/conta`, `PATCH /v1/conta`, `PUT /v1/conta/senha` |
+| RF-CON-12 | RN-CON-03, RN-CON-09, D-01, D-02, D-41, ADR-0010 | `GET /v1/conta`, `PATCH /v1/conta`, `PUT /v1/conta/senha` |
 | RF-CON-13 | RN-CON-08, RNF-SEG-01 | `GET /v1/pedidos/{pedidoId}`, `PATCH /v1/conta/enderecos/{enderecoId}`, `DELETE /v1/conta/enderecos/{enderecoId}`, `DELETE /v1/lista-desejos/itens/{produtoId}`, `PATCH /v1/avaliacoes/{avaliacaoId}` (transversal às rotas autenticadas do Cliente) |
 | RF-PED-01 | RN-PED-01, RN-CON-04, D-04 | `POST /v1/pedidos/revisao`, `POST /v1/pedidos`, `POST /v1/auth/verificacao-email/reenvio` |
 | RF-PED-02 | RN-PED-05, RN-PRC-03 a RN-PRC-13, RN-FRT-03, RN-FRT-04, RN-PAG-01, RN-PAG-02, RN-PAG-10, D-06, D-07, D-11, D-13, D-16, ADR-0007, Decreto 7.962 art. 4º, Lei 10.962, Decreto 5.903 art. 9º | `GET /v1/conta/enderecos`, `POST /v1/pedidos/revisao` |
@@ -262,8 +262,8 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 | RF-PAG-04 | RN-PAG-03, RN-PAG-04, RN-NOT-01, D-08, D-27 | `POST /v1/pedidos/{pedidoId}/pagamentos` |
 | RF-PAG-05 | RN-PAG-05, ADR-0007, UC-COM-03 (ext. 4b) | `POST /v1/pedidos/{pedidoId}/pagamentos` |
 | RF-PAG-06 | RN-PAG-01, RN-PAG-03, RN-PAG-04, RN-PAG-05, D-08, ADR-0003 | `POST /v1/pedidos/{pedidoId}/pagamentos`, `GET /v1/pedidos/{pedidoId}/pagamentos`, `GET /v1/pedidos/{pedidoId}/pagamentos/{pagamentoId}` |
-| RF-PAG-07 | RN-CAN-03, RN-PAG-07, RN-PAG-08, D-09, D-15, ADR-0003, ADR-0007, ADR-0009, Decreto 7.962 art. 5º § 3º | — (interno: Estorno sem endpoint próprio pela ADR-0007; nasce no cancelamento ou webhook e é confirmado por `POST /v1/webhooks/pagamentos`) |
-| RF-PAG-08 | RN-CAN-03, ADR-0007, ADR-0008, ADR-0009, UC-SIS-03 (ext. 3a) | — (interno: job agendado de retentativa de Estorno pendente, UC-SIS-03) |
+| RF-PAG-07 | RN-CAN-03, RN-PAG-07, RN-PAG-08, RN-NOT-01, D-09, D-15, D-46, D-54, D-58, D-59, ADR-0003, ADR-0007, ADR-0008, ADR-0009, Decreto 7.962 art. 5º § 3º | — (interno: Estorno sem endpoint próprio pela ADR-0007; nasce no cancelamento ou webhook e é confirmado por `POST /v1/webhooks/pagamentos`) |
+| RF-PAG-08 | RN-CAN-03, D-46, D-57, ADR-0007, ADR-0008, ADR-0009, UC-SIS-03 (ext. 3a) | — (interno: job agendado a cada minuto com `FOR UPDATE SKIP LOCKED` de retentativa de Estorno pendente ou com falha, UC-SIS-03) |
 | RF-CAN-01 | RN-CAN-01, RN-CAN-03, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PED-08, RN-PED-09, RN-NOT-01, D-06, D-09, D-13, D-27, ADR-0005, ADR-0007, ADR-0008 | `POST /v1/pedidos/{pedidoId}/cancelamento` |
 | RF-CAN-02 | RN-CAN-05, RN-PED-08, D-09, D-13, CDC art. 49 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento` |
 | RF-CAN-03 | RN-CAN-03, RN-EST-04, RN-PRC-14, D-09, ADR-0007 | `POST /v1/pedidos/{pedidoId}/cancelamento`, `POST /v1/admin/pedidos/{pedidoId}/cancelamento` |
@@ -275,7 +275,7 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 | RF-NOT-01 | RN-NOT-04, D-27, ADR-0002, ADR-0006, ADR-0008 | `GET /v1/notificacoes`, `GET /v1/notificacoes/stream` |
 | RF-NOT-02 | RN-NOT-04, D-27, UC-COM-08 (ext. 5a) | `PATCH /v1/notificacoes/{notificacaoId}/leitura` |
 | RF-NOT-03 | RN-NOT-04, D-27, UC-COM-08 (ext. 4a) | `POST /v1/notificacoes/leitura-todas` |
-| RF-ADM-01 | RN-CAT-01, RN-CAT-03, D-31 | `GET /v1/admin/categorias`, `POST /v1/admin/categorias`, `PATCH /v1/admin/categorias/{categoriaId}`, `DELETE /v1/admin/categorias/{categoriaId}` |
+| RF-ADM-01 | RN-CAT-01, RN-CAT-03, D-31, D-65 | `GET /v1/admin/categorias`, `POST /v1/admin/categorias`, `PATCH /v1/admin/categorias/{categoriaId}`, `DELETE /v1/admin/categorias/{categoriaId}` |
 | RF-ADM-02 | RN-CAT-02, RN-CAT-04, RN-CAT-09, RN-PED-02, D-31, D-32 | `GET /v1/admin/produtos`, `POST /v1/admin/produtos`, `GET /v1/admin/produtos/{produtoId}`, `PATCH /v1/admin/produtos/{produtoId}` |
 | RF-ADM-03 | RN-CAT-05, RN-CAT-06, D-22, D-32, RNF-SEG-20 | `POST /v1/admin/produtos/{produtoId}/imagens`, `PATCH /v1/admin/produtos/{produtoId}/imagens`, `DELETE /v1/admin/produtos/{produtoId}/imagens/{imagemId}`, `GET /v1/imagens/{arquivo}` |
 | RF-ADM-04 | RN-CAT-05, RN-CAT-07, RN-CAT-08, RN-CAR-07, D-22, D-32, D-34 | `POST /v1/admin/produtos/{produtoId}/ativacao`, `POST /v1/admin/produtos/{produtoId}/desativacao` |
@@ -284,27 +284,27 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 | RF-ADM-07 | RN-PRC-04, RN-PRC-05, RN-PRC-07, RN-PRC-14, RN-PRC-15, D-06, D-26 | `GET /v1/admin/cupons`, `POST /v1/admin/cupons`, `GET /v1/admin/cupons/{cupomId}`, `PATCH /v1/admin/cupons/{cupomId}`, `GET /v1/admin/cupons/{cupomId}/usos` |
 | RF-ADM-08 | RN-FRT-01, RN-FRT-02, RN-FRT-04, RN-FRT-07, RN-PED-02, RN-PED-03, RN-PED-04, RN-PAG-02, D-07, D-10, D-11 | `GET /v1/admin/frete/regioes`, `PUT /v1/admin/frete/regioes/{digitoCep}`, `GET /v1/admin/configuracoes`, `PUT /v1/admin/configuracoes` |
 | RF-ADM-09 | RN-CON-01, RN-CON-03, RN-CON-05, RN-CON-09, D-01, D-02, D-19, ADR-0010 | `GET /v1/admin/contas-internas`, `POST /v1/admin/contas-internas`, `PATCH /v1/admin/contas-internas/{usuarioId}`, `POST /v1/admin/contas-internas/{usuarioId}/redefinicao-senha` |
-| RF-ADM-10 | RN-CON-01, RN-CON-06, RN-CON-07, RN-CON-09, D-02, D-19, ADR-0010 | `PATCH /v1/admin/contas-internas/{usuarioId}` |
-| RF-ADM-11 | RN-LOG-06, RN-PED-09, D-28 | `GET /v1/admin/pedidos`, `GET /v1/admin/pedidos/{pedidoId}` |
+| RF-ADM-10 | RN-CON-01, RN-CON-06, RN-CON-07, RN-CON-09, D-02, D-19, D-50, ADR-0010 | `PATCH /v1/admin/contas-internas/{usuarioId}` |
+| RF-ADM-11 | RN-LOG-06, RN-PED-09, D-28, D-57 | `GET /v1/admin/pedidos`, `GET /v1/admin/pedidos/{pedidoId}` |
 | RF-ADM-12 | RN-LOG-02, RN-LOG-03, RN-LOG-04, RN-CAN-02, RN-PED-09, D-09, D-17 | `GET /v1/admin/ocorrencias`, `GET /v1/admin/ocorrencias/{ocorrenciaId}`, `POST /v1/admin/ocorrencias/{ocorrenciaId}/resolucao` |
 | RF-ADM-13 | RN-LOG-06, RN-EST-06, D-28 | `GET /v1/admin/painel`, `GET /v1/admin/produtos`, `GET /v1/admin/pedidos`, `GET /v1/admin/ocorrencias` |
 | RF-ADM-14 | RN-CON-01, pesquisa 04, `04-administracao.md` | — (interno: trilha de auditoria gravada automaticamente nas rotas de escrita de `/v1/admin/*`) |
 | RF-LOG-01 | RN-LOG-03, RN-LOG-06, RN-NOT-02, D-17, D-27, D-28, ADR-0006 | `GET /v1/operacao/pedidos`, `GET /v1/operacao/pedidos/{pedidoId}`, `GET /v1/notificacoes/stream` |
 | RF-LOG-02 | RN-PED-08, RN-PED-09, RN-LOG-03, RN-NOT-01, D-17, D-27, ADR-0008 | `POST /v1/operacao/pedidos/{pedidoId}/separacao` |
 | RF-LOG-03 | RN-LOG-02, RN-LOG-03, RN-LOG-04, RN-CAN-04, RN-NOT-03, D-17, D-27, ADR-0008 | `POST /v1/operacao/pedidos/{pedidoId}/ocorrencias` |
-| RF-LOG-04 | RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01, D-18, D-27, ADR-0008 | `POST /v1/operacao/pedidos/{pedidoId}/expedicao` |
+| RF-LOG-04 | RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01, D-18, D-27, D-62, ADR-0008 | `POST /v1/operacao/pedidos/{pedidoId}/expedicao` |
 | RF-LOG-05 | RN-PED-08, RN-PED-09, RN-LOG-05, RN-AVA-01, RN-CAN-05, RN-NOT-01, D-12, D-13, D-18, D-27, ADR-0008 | `POST /v1/operacao/pedidos/{pedidoId}/entrega` |
 | RF-SIS-01 | RN-PAG-06, ADR-0008, RNF-SEG-16 | `POST /v1/webhooks/pagamentos` |
-| RF-SIS-02 | RN-PAG-06, RN-PAG-07, ADR-0008, RNF-CON-07, RNF-SEG-16, pesquisa 03 | `POST /v1/webhooks/pagamentos` |
+| RF-SIS-02 | RN-PAG-06, RN-PAG-07, D-53, ADR-0008, RNF-CON-07, RNF-SEG-16, pesquisa 03 | `POST /v1/webhooks/pagamentos` |
 | RF-SIS-03 | RN-PAG-06, RN-PAG-07, RN-PED-08, RN-PED-09, RN-NOT-01, RN-NOT-02, D-27, ADR-0003, ADR-0008 | `POST /v1/webhooks/pagamentos` |
 | RF-SIS-04 | RN-PAG-04, RN-NOT-01, D-08, D-27, ADR-0008 | `POST /v1/webhooks/pagamentos` |
-| RF-SIS-05 | RN-PAG-08, RN-CAN-03, D-15, ADR-0009, UC-SIS-01 (ext. 6a, 6b) | `POST /v1/webhooks/pagamentos` |
-| RF-SIS-06 | RN-PAG-03, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PED-08, RN-PED-09, RN-NOT-01, D-06, D-08, D-09, D-27, ADR-0005, ADR-0008, ADR-0009 | — (interno: job agendado a cada minuto com `FOR UPDATE SKIP LOCKED`, ADR-0009) |
-| RF-SIS-07 | RN-NOT-01 a RN-NOT-04, RN-EST-06, D-27, ADR-0002, ADR-0006, ADR-0008 | `GET /v1/notificacoes/stream` (alimentado pelo relay interno do outbox transacional, ADR-0008) |
-| RF-LEG-01 | RN-LEG-01, D-13, D-40, Decreto 7.962 art. 2º | — (interno: rodapé institucional e página de contato estática no front, D-40; identificação também presente em `GET /v1/pedidos/{pedidoId}/comprovante`) |
+| RF-SIS-05 | RN-PAG-08, RN-CAN-03, D-15, D-54, D-55, ADR-0009, UC-SIS-01 (ext. 6a, 6b) | `POST /v1/webhooks/pagamentos` |
+| RF-SIS-06 | RN-PAG-03, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PED-08, RN-PED-09, RN-NOT-01, D-06, D-08, D-09, D-27, D-56, ADR-0005, ADR-0008, ADR-0009 | — (interno: job agendado a cada minuto com `FOR UPDATE SKIP LOCKED`, ADR-0009) |
+| RF-SIS-07 | RN-NOT-01 a RN-NOT-04, RN-EST-06, D-27, D-43, D-45, D-59, D-60, ADR-0002, ADR-0006, ADR-0008 | `GET /v1/notificacoes/stream` (alimentado pelo relay interno do outbox transacional a cada 1 s em lotes de até 50, retido por 24 h, ADR-0008) |
+| RF-LEG-01 | RN-LEG-01, D-13, D-40, D-63, Decreto 7.962 art. 2º | — (interno: rodapé institucional e página de contato estática no front, D-40; identificação também presente em `GET /v1/pedidos/{pedidoId}/comprovante`) |
 | RF-LEG-02 | RN-LEG-02, RN-LEG-03, RN-CAT-09, RN-PAG-10, D-13, CDC arts. 26 II, 49 e 50, Lei 10.962 art. 2º, Decreto 5.903 art. 9º | `GET /v1/produtos/{slug}`, `POST /v1/pedidos/revisao`, `GET /v1/pedidos/{pedidoId}`, `GET /v1/pedidos/{pedidoId}/comprovante` |
-| RF-LEG-03 | RN-LEG-04, RN-LEG-07, RN-CON-08, D-14, LGPD art. 18 | `POST /v1/conta/exportacao` |
-| RF-LEG-04 | RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09, D-14, LGPD art. 16 e 18, CTN art. 173 | `POST /v1/conta/exclusao` |
+| RF-LEG-03 | RN-LEG-04, RN-LEG-07, RN-CON-08, D-14, D-66, LGPD art. 18 | `POST /v1/conta/exportacao` |
+| RF-LEG-04 | RN-LEG-05, RN-LEG-07, RN-LEG-08, RN-CON-06, RN-CON-09, D-14, D-66, D-67, LGPD art. 16 e 18, CTN art. 173 | `POST /v1/conta/exclusao` |
 | RF-LEG-05 | RN-LEG-06, D-14, LGPD art. 8º | `POST /v1/auth/cadastro`, `PATCH /v1/conta` |
 
 ---
@@ -315,23 +315,21 @@ Contém todos os **90 requisitos funcionais** de [`funcionais.md`](funcionais.md
 
 | Artefato | Total no projeto | Cobertos por RF | Cobertos por TC | Com rota no `openapi.yaml` | Percentual coberto |
 |---|---|---|---|---|---|
-| **Regras de Negócio (RN)** | 108 | 108 | 108 | 108 (100% mapeadas a endpoints ou processos internos) | 100,0% por TC |
+| **Regras de Negócio (RN)** | 108 | 108 | 108 | 108 (100% mapeadas a endpoints ou processos internos) | 100,0% por UC, RF e TC |
 | **Casos de Uso (UC)** | 41 | 41 | 41 | 38 com rota HTTP direta + 3 processos internos (`UC-SIS-02`, `UC-SIS-03`, `UC-SIS-04`) | 100,0% por TC |
 | **Requisitos Funcionais (RF)** | 90 (80 Must, 10 Should) | — | 90 (80 Must, 10 Should) | **84 com rota HTTP direta (93,3%)** + **6 internos/estáticos (6,7%)** | 100,0% por TC e 100,0% mapeados |
-| **Casos de Teste de Aceitação (TC)** | 88 | — | — | — | — |
+| **Casos de Teste de Aceitação (TC)** | 89 | — | — | — | — |
 | **Operações no `openapi.yaml`** | 98 | 98 | — | 98 | 100,0% rastreadas |
 
 Os **6 RF sem rota HTTP própria** (`— (interno: ...)`) são:
 
 - `RF-PAG-02`: comportamento de tela ao receber expiração por `GET /v1/notificacoes/stream` e refazer o Carrinho com `POST /v1/carrinho/itens`.
-- `RF-PAG-07`: Estorno sem endpoint próprio (ADR-0007), acionado internamente no cancelamento ou webhook e confirmado por `POST /v1/webhooks/pagamentos`.
-- `RF-PAG-08`: job agendado de retentativa de Estorno pendente (`UC-SIS-03`).
+- `RF-PAG-07`: Estorno sem endpoint próprio (ADR-0007), acionado internamente no cancelamento ou webhook e confirmado por `POST /v1/webhooks/pagamentos` (`ESTORNO_CONCLUIDO`, D-46, D-59).
+- `RF-PAG-08`: job agendado a cada minuto com `FOR UPDATE SKIP LOCKED` de retentativa de Estorno pendente ou com falha (`UC-SIS-03`, D-57).
 - `RF-ADM-14`: trilha de auditoria gravada internamente em toda escrita de `/v1/admin/*`.
-- `RF-SIS-06`: job agendado de expiração do Prazo de Pagamento (`@nestjs/schedule`, ADR-0009).
-- `RF-LEG-01`: rodapé institucional e página de contato estática no front (D-40).
+- `RF-SIS-06`: job agendado de expiração do Prazo de Pagamento (`@nestjs/schedule`, ADR-0009, D-56).
+- `RF-LEG-01`: rodapé institucional e página de contato estática no front (D-40, vinculado a `UC-CAT-01` e `UC-CAT-02` por D-63).
 
 ### Itens sem cobertura ou com cobertura parcial
 
-| Item | O que ficou sem cobertura | Motivo |
-|---|---|---|
-| **RN-LEG-01** | Caso de uso (`UC`) | Não existe caso de uso dedicado em `docs/casos-de-uso/` para o rodapé institucional e a página de contato estática (D-40; ver pendência P-23 em [`../pendencias.md`](../pendencias.md)). A regra está coberta por `RF-LEG-01` (vinculado às telas públicas `UC-CAT-01` e `UC-CAT-02`) e testada por `TC-LEG-01`. |
+**Nenhum item sem cobertura.** As 108 regras de negócio (incluindo as atualizações da rodada 4 de `decisoes.md`, D-41 a D-71), os 41 casos de uso, os 90 requisitos funcionais e as 98 operações do contrato estão 100% cobertos. A regra `RN-LEG-01` (rodapé institucional e página de contato estática, D-40) foi formalmente vinculada a `UC-CAT-01` e `UC-CAT-02` sem caso de uso dedicado pela decisão **D-63**.

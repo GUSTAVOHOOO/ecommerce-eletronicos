@@ -86,13 +86,11 @@ sequenceDiagram
     NAV->>NAV: ignora ids já vistos
 ```
 
-> **Decisão pendente (P-05):** os documentos não dizem de onde vêm os eventos reenviados depois de uma reconexão, nem por quanto tempo eles ficam guardados (24 horas aqui e no UC-SIS-04 frente a 7 dias em `docs/modelo-de-dados.md`). A proposta aqui é ler os próprios `outbox_eventos` publicados, filtrados pelo Usuário, e apagá-los depois de 24 horas, o mesmo prazo das chaves de idempotência (ADR-0007).
+Os eventos publicados em `outbox_eventos` ficam guardados por 24 horas para atender à reconexão com `Last-Event-ID` (D-45). O relay roda a cada 1 segundo em lotes de até 50 eventos (ADR-0008, D-60). No MVP a API roda em uma única instância, ficando a distribuição de SSE entre instâncias (`LISTEN/NOTIFY`) como evolução (D-43).
 
-> **Decisão pendente (P-20):** o intervalo do ciclo do relay não está definido. A proposta é 1 segundo, que basta para o requisito de tempo real (ADR-0006).
+Todo evento que gera Notificação (mudanças de Status do Pedido, Pagamento recusado, Estorno concluído, Ocorrência aberta e Produto no Estoque Mínimo) passa pelo mesmo `outbox_eventos` (ADR-0008, D-27, D-59).
 
-Todo evento que gera Notificação (mudanças de Status do Pedido, Pagamento recusado, Ocorrência aberta e Produto no Estoque Mínimo) passa pelo mesmo `outbox_eventos` (ADR-0008, D-27).
-
-**Regras:** RN-NOT-01 a RN-NOT-04, ADR-0006, ADR-0008, UC-COM-02, UC-COM-08.
+**Regras:** RN-NOT-01 a RN-NOT-04, D-43, D-45, D-59, D-60, ADR-0006, ADR-0008, UC-COM-02, UC-COM-08, UC-SIS-04.
 
 ---
 
@@ -153,19 +151,17 @@ sequenceDiagram
     BFF-->>NAV: apaga o cookie e pede login
 ```
 
-> **Decisão pendente (P-08):** duas requisições do mesmo navegador, como duas abas abertas, podem tentar renovar o mesmo token ao mesmo tempo, e a segunda pareceria reuso. A proposta é uma janela de tolerância de poucos segundos em que o token recém-trocado devolve o mesmo par novo, em vez de revogar a sessão.
-
-> **Decisão pendente (P-09):** o JWT de acesso já emitido continua válido até vencer, no máximo 15 minutos depois de a sessão ser revogada. A proposta é colocar o id da sessão no JWT e conferir se ela foi revogada a cada requisição, para cumprir "perde as sessões abertas" (RN-CON-06) na hora.
+Para evitar falso positivo de reuso em requisições concorrentes (como duas abas abertas renovando ao mesmo tempo), há uma janela de tolerância de 10 segundos em que reapresentar o token recém-trocado devolve o mesmo par novo sem revogar a sessão (ADR-0010, D-48, RNF-SEG-10). Além disso, o JWT de acesso leva o `sessao_id` e a API confere se a sessão está ativa a cada requisição, fazendo qualquer revogação valer na hora (ADR-0010, D-49, RNF-SEG-09).
 
 O status HTTP `429` (`LOGIN_BLOQUEADO`) para o bloqueio por tentativas está fixado em `openapi.yaml` (`POST /v1/auth/login`) e RNF-SEG-14.
 
-**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, ADR-0010, RNF-SEG-14, UC-CON-03, `openapi.yaml`.
+**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, D-48, D-49, ADR-0010, RNF-SEG-09, RNF-SEG-10, RNF-SEG-14, UC-CON-03, `openapi.yaml`.
 
 ---
 
 ## Sair, trocar a senha e revogar sessões
 
-No logout, o Next pede à API a revogação do token de renovação e apaga o cookie mesmo que a API não responda (UC-CON-05). Na troca de senha, a API confere a senha atual, valida a nova (RN-CON-03), troca o hash e encerra as outras sessões, mantendo a atual (UC-CON-07). Quando um Administrador muda o papel de uma conta interna ou a desativa, todas as sessões dela são encerradas (RN-CON-09, UC-ADM-07). A próxima renovação dessa conta falha e o Next pede login.
+No logout, o Next pede à API a revogação da sessão atual e apaga o cookie mesmo que a API não responda (UC-CON-05). Na troca de senha pelo próprio Usuário, a API confere a senha atual, valida a nova (RN-CON-03), troca o hash e encerra as outras sessões, mantendo a atual (RN-CON-09, D-41, UC-CON-07). Quando um Administrador muda o papel de uma conta interna ou a desativa, todas as sessões dela são encerradas (RN-CON-09, UC-ADM-07). Como a API confere o `sessao_id` a cada requisição (D-49), a próxima requisição dessa conta já recebe `401` na hora e o Next pede login.
 
 ```mermaid
 sequenceDiagram
@@ -209,13 +205,13 @@ sequenceDiagram
     else Permitido
         API->>PG: UPDATE papel ou situação e revoga todas as sessões da conta 7
         API-->>BFF: 200
-        Note over API,PG: Na próxima renovação, a conta 7 recebe 401 e precisa entrar de novo
+        Note over API,PG: Na próxima requisição, a conta 7 recebe 401 na hora (D-49) e precisa entrar de novo
     end
 ```
 
-> **Decisão pendente (P-01):** a troca de senha encerra "todas as sessões" em RN-CON-09, na ADR-0010 e em RNF-SEG-10, mas o UC-CON-07 e o `openapi.yaml` (`PUT /v1/conta/senha`) mantêm a sessão atual. O diagrama segue o UC-CON-07, que é mais específico. A recuperação de senha encerra todas (UC-CON-04).
+A troca de senha pelo próprio Usuário (`PUT /v1/conta/senha`, UC-CON-07) mantém a sessão atual e encerra apenas as demais; já a recuperação de senha (UC-CON-04), a mudança de papel, a desativação e a exclusão da conta encerram todas as sessões (RN-CON-09, ADR-0010, D-41).
 
-**Regras:** RN-CON-03, RN-CON-06, RN-CON-07, RN-CON-09, ADR-0010, UC-CON-05, UC-CON-07, UC-ADM-07.
+**Regras:** RN-CON-03, RN-CON-06, RN-CON-07, RN-CON-09, D-41, D-49, ADR-0010, UC-CON-04, UC-CON-05, UC-CON-07, UC-ADM-07.
 
 ---
 
@@ -289,8 +285,8 @@ sequenceDiagram
     else Nova senha inválida ou vazada
         API-->>BFF: 422 Problem Details
     else Tudo certo
-        API->>PG: UPDATE hash da senha e invalida o token
-        API->>PG: revoga todas as sessões do Usuário (RN-CON-09)
+        API->>PG: UPDATE hash da senha e invalida o token e outros links abertos (D-47)
+        API->>PG: revoga todas as sessões do Usuário (RN-CON-09, D-41)
         API-->>BFF: 204
         BFF-->>NAV: pede login com a nova senha (UC-CON-03)
     end
@@ -298,7 +294,7 @@ sequenceDiagram
 
 Os status HTTP `422` (`CADASTRO_NAO_CONCLUIDO`, recusa genérica para e-mail ou CPF já cadastrado, RN-CON-13) e `410` (`TOKEN_EXPIRADO_OU_USADO`, link vencido ou já usado) estão fixados no `openapi.yaml`.
 
-**Regras:** RN-CON-02, RN-CON-03, RN-CON-09, RN-CON-11 a RN-CON-13, RN-LEG-06, RN-NOT-04, UC-CON-01, UC-CON-02, UC-CON-04, `openapi.yaml`.
+**Regras:** RN-CON-02, RN-CON-03, RN-CON-09, RN-CON-11 a RN-CON-13, RN-LEG-06, RN-NOT-04, D-41, D-47, UC-CON-01, UC-CON-02, UC-CON-04, `openapi.yaml`.
 
 ---
 
@@ -456,7 +452,7 @@ sequenceDiagram
     autonumber
     participant NAV as Navegador
     participant BFF as Next (BFF)
-    participant API as API (Auth)
+    participant API as API (Conta)
     participant PG as PostgreSQL
 
     NAV->>BFF: confirma a exclusão e informa a senha
@@ -484,6 +480,6 @@ sequenceDiagram
     end
 ```
 
-> **Decisão pendente (P-27):** os documentos não dizem quem apaga os Pedidos depois dos 5 anos de guarda (RN-LEG-05). A proposta é deixar esse expurgo fora do MVP, já que nenhum Pedido de demonstração chega a essa idade.
+O expurgo automático dos Pedidos após os 5 anos de retenção fiscal (RN-LEG-05) fica fora do MVP (D-67).
 
-**Regras:** RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09, RN-PED-02, UC-CON-09, `docs/modelo-de-dados.md` (seção 4.4).
+**Regras:** RN-LEG-05, RN-LEG-07, RN-LEG-08, RN-CON-06, RN-CON-09, RN-PED-02, D-66, D-67, D-68, UC-CON-09, `docs/modelo-de-dados.md` (seção 4.4).

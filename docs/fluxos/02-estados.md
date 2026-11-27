@@ -85,17 +85,15 @@ stateDiagram-v2
     end note
 ```
 
-> **Decisão pendente (P-15):** o diagrama trata a confirmação que chega depois do cancelamento (RN-PAG-08) como uma transição de Expirado ou Cancelado para Aprovado. O dinheiro entrou, então o Pagamento precisa constar como Aprovado para que o Estorno tenha o que devolver. O Pedido continua Cancelado.
+Na confirmação tardia depois do cancelamento (RN-PAG-08, D-55), o Pagamento passa de Expirado ou Cancelado para Aprovado (registrando que o valor entrou) e depois para Estornado, mantendo o Pedido Cancelado. Quando o Prazo de Pagamento vence, o job de expiração marca o Pagamento pendente como Expirado na mesma transação que cancela o Pedido (ADR-0009, D-56, UC-SIS-02).
 
-> **Decisão pendente (P-16):** os documentos não dizem quem marca o Pagamento pendente como Expirado quando o Prazo de Pagamento vence. A proposta é que o job de expiração faça isso na mesma transação que cancela o Pedido (ADR-0009), como o cancelamento manual faz no UC-COM-06, passo 4.
-
-**Regras:** RN-PAG-03 a RN-PAG-08, RN-CAN-03, ADR-0003, ADR-0008, UC-COM-02, UC-COM-03, UC-COM-04.
+**Regras:** RN-PAG-03 a RN-PAG-08, RN-CAN-03, D-55, D-56, ADR-0003, ADR-0008, ADR-0009, UC-COM-02, UC-COM-03, UC-COM-04, UC-SIS-02.
 
 ---
 
 ## Estorno
 
-O Estorno nasce Solicitado quando um Pedido Pago ou Em Separação é cancelado (RN-CAN-03), ou quando uma confirmação chega para um Pedido já Cancelado (RN-PAG-08). Ele devolve o valor total pago, pelo mesmo meio do Pagamento, e nunca passa do valor pago. Quando o gateway conclui, o Pagamento passa a Estornado. Se o gateway falhar, o Estorno fica em Falhou e volta a Solicitado numa nova tentativa, sempre com a mesma chave de idempotência, para que nenhuma repetição devolva o valor duas vezes (ADR-0007).
+O Estorno nasce Solicitado quando um Pedido Pago ou Em Separação é cancelado (RN-CAN-03), ou quando uma confirmação chega para um Pedido já Cancelado ou já Pago (RN-PAG-08, D-54). Ele devolve o valor total pago, pelo mesmo meio do Pagamento, e nunca passa do valor pago. O Estorno permanece em Solicitado até o retorno por webhook do gateway (`ESTORNO_CONCLUIDO` ou `ESTORNO_FALHOU`), para todos os meios de pagamento (D-46). Quando o webhook `ESTORNO_CONCLUIDO` chega, o Estorno passa a Concluído, o Pagamento passa a Estornado e um evento entra no outbox para notificar o Cliente (RN-NOT-01, D-59). Se o gateway falhar ou enviar `ESTORNO_FALHOU`, o Estorno fica em Falhou e um job a cada minuto com `FOR UPDATE SKIP LOCKED`, sem limite de tentativas, tenta de novo com a mesma chave de idempotência (ADR-0007, D-57). O detalhe do Pedido no painel (UC-ADM-08) mostra os Estornos com falha (D-57).
 
 ```mermaid
 stateDiagram-v2
@@ -103,22 +101,20 @@ stateDiagram-v2
     state "Concluído" as CON
     state "Falhou" as FAL
 
-    [*] --> SOL : Pedido pago cancelado (RN-CAN-03) ou confirmação tardia (RN-PAG-08)
-    SOL --> CON : gateway confirma a devolução do valor
-    SOL --> FAL : gateway recusa ou não responde
-    FAL --> SOL : nova tentativa com a mesma chave (ADR-0007)
+    [*] --> SOL : Pedido pago cancelado (RN-CAN-03) ou confirmação tardia/duplicada (RN-PAG-08)
+    SOL --> CON : webhook ESTORNO_CONCLUIDO do gateway (D-46)
+    SOL --> FAL : erro na chamada ou webhook ESTORNO_FALHOU (D-46)
+    FAL --> SOL : job a cada minuto com SKIP LOCKED e mesma chave (ADR-0007, D-57)
     CON --> [*]
 
     note right of CON
-        Pagamento passa a Estornado.
-        Total estornado nunca passa
-        do valor pago (RN-CAN-03).
+        Pagamento passa a Estornado e evento
+        no outbox notifica o Cliente (RN-NOT-01, D-59).
+        Total estornado nunca passa do valor pago.
     end note
 ```
 
-> **Decisão pendente (P-17):** os documentos não dizem quem dispara a nova tentativa de um Estorno que falhou, nem quantas vezes. A proposta mais simples é o sistema tentar de novo a cada minuto, junto com o job de expiração, e o Administrador ver o Estorno com falha no Pedido (UC-ADM-08, passo 3).
-
-**Regras:** RN-CAN-03, RN-PAG-08, ADR-0007, UC-COM-06, UC-ADM-08.
+**Regras:** RN-CAN-03, RN-PAG-08, RN-NOT-01, D-46, D-54, D-57, D-59, ADR-0007, ADR-0008, UC-COM-06, UC-ADM-08, UC-SIS-03.
 
 ---
 
@@ -180,11 +176,9 @@ stateDiagram-v2
     ANO --> [*]
 ```
 
-> **Decisão pendente (P-10):** nenhum caso de uso descreve o Administrador desativando um Cliente. O diagrama mostra a desativação só nas contas internas (UC-ADM-07). Para o Cliente, a única saída é a exclusão pela LGPD (UC-CON-09), que também desativa o Usuário.
+O Administrador só desativa contas internas (UC-ADM-07, RN-CON-06, D-50); o Cliente sai da loja pela exclusão de conta pela LGPD (UC-CON-09), que anonimiza os dados pessoais e desativa o Usuário. O primeiro Administrador criado pelo seed também começa com senha temporária e troca obrigatória no primeiro acesso (RN-CON-05, D-51).
 
-> **Decisão pendente (P-11):** o seed cria o primeiro Administrador (D-19), mas os documentos não dizem se ele também começa com senha temporária. O diagrama supõe que sim, igual às outras contas internas.
-
-**Regras:** RN-CON-04 a RN-CON-07, RN-CON-09, RN-PED-01, RN-LEG-05, RN-LEG-08, UC-CON-01, UC-CON-02, UC-CON-07, UC-CON-09, UC-ADM-07.
+**Regras:** RN-CON-04 a RN-CON-07, RN-CON-09, RN-PED-01, RN-LEG-05, RN-LEG-08, D-50, D-51, UC-CON-01, UC-CON-02, UC-CON-07, UC-CON-09, UC-ADM-07.
 
 ---
 

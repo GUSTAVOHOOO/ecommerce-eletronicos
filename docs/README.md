@@ -5,7 +5,7 @@
 ## Ordem de leitura recomendada
 
 1. **Glossário** ([`../GLOSSARY.md`](../GLOSSARY.md)) — termos oficiais do domínio e palavras a evitar.
-2. **Decisões de produto** ([`decisoes.md`](decisoes.md)) — registro das decisões `D-01` a `D-40` tomadas nas rodadas de grilling.
+2. **Decisões de produto** ([`decisoes.md`](decisoes.md)) — registro das decisões `D-01` a `D-71` tomadas nas rodadas de grilling.
 3. **ADRs** ([`adr/`](adr/)) — decisões de arquitetura `ADR-0001` a `ADR-0011`.
 4. **Regras de negócio** ([`regras-de-negocio.md`](regras-de-negocio.md)) — políticas, cálculos e restrições `RN-xxx-nn` independentes de tela ou endpoint.
 5. **Casos de uso** ([`casos-de-uso/README.md`](casos-de-uso/README.md)) — fluxos interativos e automáticos `UC-xxx-nn` com fluxogramas por ator.
@@ -14,7 +14,7 @@
 8. **Requisitos e rastreabilidade** ([`requisitos/`](requisitos/)) — requisitos funcionais (`RF`), não funcionais (`RNF`), casos de teste (`TC`) e matriz de rastreabilidade.
 9. **Contrato da API** ([`contrato/dtos.md`](contrato/dtos.md) e [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml)) — especificação OpenAPI 3.1 (fonte da verdade), DTOs e catálogo de erros.
 10. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação e legislação.
-11. **Pendências em aberto** ([`pendencias.md`](pendencias.md)) — contradições escritas e decisões `P-01` a `P-31` que ainda precisam de definição.
+11. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
 
 ## Como os documentos se relacionam
 
@@ -58,9 +58,9 @@ flowchart TD
 | Documento | Descrição |
 |---|---|
 | [`../GLOSSARY.md`](../GLOSSARY.md) | Vocabulário oficial do domínio (papéis, catálogo, compra, pós-venda e Estoque) e lista de termos a evitar. |
-| [`decisoes.md`](decisoes.md) | Registro consolidado das 40 decisões de produto (`D-01` a `D-40`) tomadas nas três rodadas de grilling. |
+| [`decisoes.md`](decisoes.md) | Registro consolidado das 71 decisões de produto (`D-01` a `D-71`) tomadas nas quatro rodadas de grilling. |
 | [`regras-de-negocio.md`](regras-de-negocio.md) | Catálogo das 108 regras de negócio (`RN-CAT` a `RN-LEG`), tabela de transições de Status e itens fora do escopo. |
-| [`pendencias.md`](pendencias.md) | Lista única das contradições escritas e decisões em aberto (`P-01` a `P-31`) agrupadas por tema. |
+| [`pendencias.md`](pendencias.md) | Registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`. |
 
 ### Decisões de Arquitetura (ADRs)
 
@@ -107,8 +107,8 @@ flowchart TD
 |---|---|
 | [`requisitos/funcionais.md`](requisitos/funcionais.md) | Especificação dos 90 requisitos funcionais (`RF-CAT` a `RF-LEG`) no formato ISO/IEC/IEEE 29148 com prioridade MoSCoW e verificação. |
 | [`requisitos/nao-funcionais.md`](requisitos/nao-funcionais.md) | Especificação dos requisitos não funcionais (`RNF-ADQ` a `RNF-FLX`) pela ISO/IEC 25010:2023 e OWASP ASVS 5.0.0, com métricas e escopo de MVP. |
-| [`requisitos/casos-de-teste.md`](requisitos/casos-de-teste.md) | Catálogo dos 88 casos de teste de aceitação (`TC-CAT` a `TC-SEG`) cobrindo fluxos críticos Playwright, concorrência, segurança e contrato. |
-| [`requisitos/rastreabilidade.md`](requisitos/rastreabilidade.md) | Matrizes bidirecionais ligando todas as 108 RN, 41 UC, 90 RF, RNF, 88 TC e 98 operações do `openapi.yaml`, com relatório de cobertura. |
+| [`requisitos/casos-de-teste.md`](requisitos/casos-de-teste.md) | Catálogo dos 89 casos de teste de aceitação (`TC-CAT` a `TC-SEG`) cobrindo fluxos críticos Playwright, concorrência, segurança e contrato. |
+| [`requisitos/rastreabilidade.md`](requisitos/rastreabilidade.md) | Matrizes bidirecionais ligando todas as 108 RN, 41 UC, 90 RF, RNF, 89 TC e 98 operações do `openapi.yaml`, com relatório de cobertura. |
 
 ### Contrato da API
 

@@ -123,8 +123,8 @@ As 98 rotas abaixo cobrem todos os casos de uso interativos e de webhook de `doc
 **Casos de uso de sistema sem rota HTTP própria**
 
 - **UC-SIS-02 (Expirar Prazo de Pagamento):** job agendado (`@nestjs/schedule`) rodando a cada minuto com `FOR UPDATE SKIP LOCKED` (ADR-0009, RN-PAG-03).
-- **UC-SIS-03 (Estornar Pagamento):** o Estorno não possui rota própria (ADR-0007). Nasce automaticamente no cancelamento (`cancelarMeuPedido`, `adminCancelarPedido`, `adminResolverOcorrencia` com cancelamento) ou na confirmação tardia via `receberWebhookPagamento` (RN-PAG-08). A chamada ao gateway usa o `id` do Estorno como chave de idempotência, e a confirmação assíncrona chega por `POST /v1/webhooks/pagamentos`.
-- **UC-SIS-04 (Publicar eventos e Notificações):** relay transacional que lê `outbox_eventos`, grava `notificacoes` (consultadas em `GET /v1/notificacoes`) e publica no fluxo SSE `GET /v1/notificacoes/stream` (ADR-0006, ADR-0008).
+- **UC-SIS-03 (Estornar Pagamento):** o Estorno não possui rota própria (ADR-0007). Nasce automaticamente no cancelamento (`cancelarMeuPedido`, `adminCancelarPedido`, `adminResolverOcorrencia` com cancelamento) ou na confirmação tardia/duplicada via `receberWebhookPagamento` (RN-PAG-08, D-54). A chamada ao gateway usa o `id` do Estorno como chave de idempotência, o Estorno permanece `SOLICITADO` até o webhook (`ESTORNO_CONCLUIDO` ou `ESTORNO_FALHOU`) para todos os meios de pagamento (D-46), e a conclusão grava evento `ESTORNO_CONCLUIDO` no outbox para notificar o Cliente (RN-NOT-01, D-59).
+- **UC-SIS-04 (Publicar eventos e Notificações):** relay transacional que roda a cada 1 segundo em lotes de até 50 eventos (D-60), lê `outbox_eventos` (publicados retidos por 24 horas para `Last-Event-ID`, D-45), grava `notificacoes` (consultadas em `GET /v1/notificacoes`) e publica no fluxo SSE `GET /v1/notificacoes/stream` (ADR-0006, ADR-0008).
 
 ---
 
@@ -503,8 +503,8 @@ DTOs de saída representam o contrato exato serializado pela API e validado nos 
 | `ComprovantePedidoSaida` | `loja` (`IdentificacaoLojaSaida`), `pedidoId`, `numero`, `criadoEm`, `clienteNome`, `status`, `formaPagamento`, `parcelas`, totais, `enderecoEntrega`, `itens`, `avisoGarantiaLegal`, `avisoDireitoArrependimento` | compostos | Sim | Comprovante legal imprimível (RN-PED-10, RN-LEG-01, RN-LEG-03) | `@ValidateNested()`, `@IsString()` |
 | `AvaliacaoPublicaSaida` / `AvaliacoesPublicasPaginadasSaida` | `id`, `autorNome`, `nota`, `comentario`, `criadoEm`, `atualizadoEm` + paginação | `uuid`, `string`, `integer`, `date-time` | Sim (`comentario` aceita `null`) | Apenas visíveis; autor anonimizado aparece como `"Cliente"` (RN-AVA-04, RN-LEG-08) | `@IsUUID()`, `@IsInt() @Min(1) @Max(5)` |
 | `AvaliacaoClienteSaida` / `AvaliacoesClientePaginadasSaida` | `id`, `produtoId`, `produtoNome`, `nota`, `comentario`, `oculta`, `motivoOcultacao`, `criadoEm`, `atualizadoEm` + paginação | compostos | Sim | Autor vê própria Avaliação mesmo oculta com motivo (RN-AVA-05) | `@IsUUID()`, `@IsBoolean()`, `@IsInt() @Min(1) @Max(5)` |
-| `NotificacaoSaida` / `NotificacoesPaginadasSaida` | `id`, `tipo`, `titulo`, `texto`, `pedidoId`, `produtoId`, `ocorrenciaId`, `lidaEm`, `criadoEm` + `{ itens, page, size, total, totalNaoLidas }` | compostos | Sim | Notificações internas com contador do sino (UC-COM-08, RN-NOT-01 a RN-NOT-04) | `@IsUUID()`, `@IsEnum(TipoNotificacao)`, `@IsInt() @Min(0)` |
-| `EventoSseSaida` | `sequencia`, `tipo`, `pedidoId`, `numeroPedido`, `statusNovo`, `produtoId`, `ocorrenciaId`, `notificacaoId`, `titulo`, `texto`, `criadoEm` | compostos | Sim (referências específicas aceitam `null`) | Payload JSON do campo `data:` no SSE com `id: <sequencia>` (ADR-0006, ADR-0008) | `@IsInt()`, `@IsEnum(TipoEventoOutbox)`, `@IsISO8601()` |
+| `NotificacaoSaida` / `NotificacoesPaginadasSaida` | `id`, `tipo`, `titulo`, `texto`, `pedidoId`, `produtoId`, `ocorrenciaId`, `lidaEm`, `criadoEm` + `{ itens, page, size, total, totalNaoLidas }` | compostos | Sim | Notificações internas com contador do sino, incluindo `ESTORNO_CONCLUIDO` (UC-COM-08, RN-NOT-01 a RN-NOT-04, D-59) | `@IsUUID()`, `@IsEnum(TipoNotificacao)`, `@IsInt() @Min(0)` |
+| `EventoSseSaida` | `sequencia`, `tipo`, `pedidoId`, `numeroPedido`, `statusNovo`, `produtoId`, `ocorrenciaId`, `notificacaoId`, `titulo`, `texto`, `criadoEm` | compostos | Sim (referências específicas aceitam `null`) | Payload JSON do campo `data:` no SSE com `id: <sequencia>`, incluindo `ESTORNO_CONCLUIDO` (ADR-0006, ADR-0008, D-59) | `@IsInt()`, `@IsEnum(TipoEventoOutbox)`, `@IsISO8601()` |
 
 ### 3.5 Administração, Operação Logística e Webhooks
 
@@ -541,7 +541,7 @@ Todas as respostas `4xx` e `5xx` utilizam `Content-Type: application/problem+jso
 | `NAO_AUTENTICADO` | `401` | Token JWT ausente, malformado, assinatura inválida ou expirado (15 min). | ADR-0010, RNF-SEG-09 |
 | `CREDENCIAIS_INVALIDAS` | `401` | E-mail ou senha incorretos, conta desativada (resposta uniforme) ou senha atual incorreta em troca/exportação/exclusão. | RN-CON-06, RN-CON-13, UC-CON-03, UC-CON-07 |
 | `TOKEN_RENOVACAO_INVALIDO` | `401` | Token de renovação inexistente ou expirado (mais de 7 dias). | ADR-0010, RNF-SEG-10 |
-| `SESSAO_REVOGADA` | `401` | Sessão já revogada ou reuso detectado de token de renovação já rotacionado. | RN-CON-09, ADR-0010, RNF-SEG-10 |
+| `SESSAO_REVOGADA` | `401` | Sessão já revogada ou reuso detectado de token de renovação já rotacionado fora da janela de tolerância de 10 s (D-48). | RN-CON-09, ADR-0010, D-48, D-49, RNF-SEG-10 |
 | `WEBHOOK_ASSINATURA_INVALIDA` | `401` | Assinatura HMAC-SHA256 em `X-Webhook-Signature` não confere com o corpo bruto. | ADR-0008, RNF-SEG-16, UC-SIS-01 2a |
 | `ACESSO_NEGADO` | `403` | Usuário autenticado não tem o papel exigido em `x-papeis`. | RN-CON-01, RNF-SEG-02 |
 | `EMAIL_NAO_VERIFICADO` | `403` | Cliente tenta revisar ou criar Pedido antes de verificar o e-mail. | RN-CON-04, RN-PED-01 |

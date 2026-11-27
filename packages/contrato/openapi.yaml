@@ -148,9 +148,10 @@ paths:
         - Autenticação
       summary: Renovar par de tokens de sessão
       description: |
-        Troca um token de renovação opaco por um novo par de tokens. Reapresentar um token já trocado
-        revoga toda a família de sessão.
-        UC-CON-03 (*a, *b); RN-CON-06, RN-CON-09, ADR-0010, RNF-SEG-10.
+        Troca um token de renovação opaco por um novo par de tokens. Na renovação concorrente, reapresentar o
+        mesmo token recém-trocado dentro da janela de tolerância de 10 s devolve o mesmo par novo sem revogar
+        a sessão (D-48); fora dessa janela, reapresentar um token já trocado revoga toda a família de sessão.
+        UC-CON-03 (*a, *b); RN-CON-06, RN-CON-09, ADR-0010, D-48, RNF-SEG-10.
       security: []
       x-papeis: []
       parameters:
@@ -163,7 +164,7 @@ paths:
               $ref: '#/components/schemas/RenovarSessaoEntrada'
       responses:
         '200':
-          description: Novo par de tokens emitido.
+          description: Novo par de tokens emitido (ou mesmo par novo dentro da janela de tolerância de 10 s, D-48).
           content:
             application/json:
               schema:
@@ -171,7 +172,7 @@ paths:
         '400':
           $ref: '#/components/responses/ErroValidacao400'
         '401':
-          description: Token de renovação inválido, expirado ou reutilizado (sessão revogada).
+          description: Token de renovação inválido, expirado ou reutilizado fora da janela de tolerância de 10 s (sessão revogada, D-48).
           content:
             application/problem+json:
               schema:
@@ -186,8 +187,8 @@ paths:
         - Autenticação
       summary: Encerrar sessão atual
       description: |
-        Revoga o token de renovação e encerra as sessões ativas do Usuário conforme política de revogação.
-        UC-CON-05; RN-CON-09, ADR-0010.
+        Revoga o token de renovação e encerra a sessão atual do Usuário (RN-CON-09, D-41, D-49).
+        UC-CON-05; RN-CON-09, ADR-0010, D-41, D-49.
       x-papeis:
         - cliente
         - administrador
@@ -318,8 +319,9 @@ paths:
       summary: Definir nova senha com token de recuperação
       description: |
         Valida o token de uso único (30 min) e a política de senha (RN-CON-03), atualiza o hash Argon2id,
-        invalida o token e encerra todas as sessões do Usuário.
-        UC-CON-04; RN-CON-03, RN-CON-09, RN-CON-12, RNF-SEG-13.
+        invalida o token usado e todos os outros links de recuperação abertos do Usuário (D-47) e encerra
+        todas as sessões do Usuário (D-41).
+        UC-CON-04; RN-CON-03, RN-CON-09, RN-CON-12, D-41, D-47, RNF-SEG-13.
       security: []
       x-papeis: []
       parameters:
@@ -419,9 +421,9 @@ paths:
       summary: Alterar a própria senha
       description: |
         Troca a senha do Usuário autenticado, validando a senha atual (dispensada apenas no primeiro acesso
-        de conta interna com senha temporária), aplicando a política de senha (RN-CON-03) e encerrando
-        as demais sessões.
-        UC-CON-07; RN-CON-03, RN-CON-05, RN-CON-09, RN-CON-10.
+        de conta interna com senha temporária), aplicando a política de senha (RN-CON-03), mantendo a sessão
+        atual e encerrando as demais sessões (D-41).
+        UC-CON-07; RN-CON-03, RN-CON-05, RN-CON-09, RN-CON-10, D-41.
       x-papeis:
         - cliente
         - administrador
@@ -2058,9 +2060,9 @@ paths:
       description: |
         Abre um fluxo Server-Sent Events (`text/event-stream`) repassado pelo Route Handler do Next (ADR-0006)
         para entregar mudanças de Status do Pedido e Notificações do Usuário autenticado em tempo real.
-        Suporta reconexão com `Last-Event-ID` (sequência do outbox transacional, ADR-0008).
-        Limitado a 5 conexões simultâneas por Usuário (RNF-SEG-14).
-        UC-COM-02, UC-COM-05, UC-COM-08, UC-SIS-04; RN-NOT-01 a RN-NOT-04, ADR-0006, ADR-0008, RNF-DES-04, RNF-SEG-14.
+        Suporta reconexão com `Last-Event-ID` (sequência do outbox transacional, retido por 24 horas, ADR-0008, D-45).
+        Limitado a 5 conexões simultâneas por Usuário (RNF-SEG-14, D-52).
+        UC-COM-02, UC-COM-05, UC-COM-08, UC-SIS-04; RN-NOT-01 a RN-NOT-04, D-43, D-45, D-52, D-59, ADR-0006, ADR-0008, RNF-DES-04, RNF-SEG-14.
       x-papeis:
         - cliente
         - administrador
@@ -2070,7 +2072,7 @@ paths:
         - name: Last-Event-ID
           in: header
           required: false
-          description: Sequência do último evento SSE recebido antes da reconexão (`outbox_eventos.sequencia`, ADR-0008).
+          description: Sequência do último evento SSE recebido antes da reconexão (`outbox_eventos.sequencia`, retido por 24 horas, ADR-0008, D-45).
           schema:
             type: string
             pattern: '^[0-9]+$'
@@ -2078,7 +2080,7 @@ paths:
         '200':
           description: |
             Fluxo contínuo Server-Sent Events. Cada evento possui `id` (sequência inteira), `event`
-            (`PEDIDO_STATUS_ALTERADO`, `PAGAMENTO_RECUSADO`, `ESTOQUE_MINIMO_ATINGIDO` ou `OCORRENCIA_ABERTA`)
+            (`PEDIDO_STATUS_ALTERADO`, `PAGAMENTO_RECUSADO`, `ESTORNO_CONCLUIDO`, `ESTOQUE_MINIMO_ATINGIDO` ou `OCORRENCIA_ABERTA`)
             e `data` em JSON conforme `EventoSseSaida`.
           content:
             text/event-stream:
@@ -2349,12 +2351,16 @@ paths:
         - Webhooks
       summary: Receber evento assinado do gateway de pagamento
       description: |
-        Recebe confirmações assíncronas de Pagamento (PIX e boleto) e de Estorno enviadas pelo gateway simulado.
+        Recebe confirmações assíncronas de Pagamento (PIX e boleto) e de Estorno (`ESTORNO_CONCLUIDO` e `ESTORNO_FALHOU`,
+        para todos os meios de pagamento, D-46) enviadas pelo gateway simulado.
         Valida a assinatura HMAC-SHA256 sobre o corpo bruto (`rawBody`) em tempo constante (`timingSafeEqual`),
         recusa timestamps com mais de 5 minutos (`400`) e deduplica eventos por `(provedor, eventoId)` na mesma
-        transação (RN-PAG-06). Transições de Pagamento só avançam (RN-PAG-07). Confirmação para Pedido já Cancelado
-        mantém o Pedido Cancelado e solicita Estorno automático (RN-PAG-08).
-        UC-SIS-01, UC-SIS-03; RN-PAG-06, RN-PAG-07, RN-PAG-08, RN-PED-08, RN-PED-09, ADR-0003, ADR-0008, RNF-SEG-16.
+        transação (RN-PAG-06). Valor divergente grava o evento, responde `200`, não aprova e registra erro nos logs
+        com `correlationId` (D-53). Transições de Pagamento só avançam (RN-PAG-07). Confirmação para Pedido já Cancelado
+        ou já Pago mantém o Status do Pedido e solicita Estorno automático (RN-PAG-08, D-54). Ao receber `ESTORNO_CONCLUIDO`,
+        marca o Estorno como concluído, o Pagamento como estornado e grava evento `ESTORNO_CONCLUIDO` no outbox para
+        notificar o Cliente (RN-NOT-01, D-59).
+        UC-SIS-01, UC-SIS-03; RN-PAG-06, RN-PAG-07, RN-PAG-08, RN-PED-08, RN-PED-09, RN-NOT-01, D-46, D-53, D-54, D-59, ADR-0003, ADR-0008, RNF-SEG-16.
       security: []
       x-papeis: []
       parameters:
@@ -2498,8 +2504,9 @@ paths:
       summary: Criar Categoria ou Subcategoria
       description: |
         Cria uma Categoria de nível 1 (`categoriaPaiId` omitido/nulo) ou uma Subcategoria de nível 2
-        (`categoriaPaiId` apontando para uma Categoria de nível 1). Recusa 3º nível e nome repetido no mesmo nível.
-        UC-ADM-01; RN-CAT-01, RN-CAT-03.
+        (`categoriaPaiId` apontando para uma Categoria de nível 1). Recusa 3º nível e nome repetido entre
+        Categorias irmãs, sem diferenciar maiúsculas de minúsculas (RN-CAT-03, D-65).
+        UC-ADM-01; RN-CAT-01, RN-CAT-03, D-65.
       x-papeis:
         - administrador
       parameters:
@@ -2526,7 +2533,7 @@ paths:
         '404':
           $ref: '#/components/responses/ErroNaoEncontrado404'
         '409':
-          description: Nome ou slug já existe no mesmo nível (UC-ADM-01 3a).
+          description: Nome ou slug já existe entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas (UC-ADM-01 3a, RN-CAT-03, D-65).
           content:
             application/problem+json:
               schema:
@@ -2574,7 +2581,7 @@ paths:
         '404':
           $ref: '#/components/responses/ErroNaoEncontrado404'
         '409':
-          description: Nome já existe no mesmo nível (UC-ADM-01 3a).
+          description: Nome já existe entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas (UC-ADM-01 3a, RN-CAT-03, D-65).
           content:
             application/problem+json:
               schema:
@@ -4400,19 +4407,21 @@ components:
       enum:
         - STATUS_PEDIDO
         - PAGAMENTO_RECUSADO
+        - ESTORNO_CONCLUIDO
         - PEDIDO_PAGO
         - ESTOQUE_MINIMO
         - OCORRENCIA_ABERTA
-      description: Tipo da Notificação gerada para cada papel (RN-NOT-01 a RN-NOT-03).
+      description: Tipo da Notificação gerada para cada papel (RN-NOT-01 a RN-NOT-03, D-59).
 
     TipoEventoOutbox:
       type: string
       enum:
         - PEDIDO_STATUS_ALTERADO
         - PAGAMENTO_RECUSADO
+        - ESTORNO_CONCLUIDO
         - ESTOQUE_MINIMO_ATINGIDO
         - OCORRENCIA_ABERTA
-      description: Tipo de evento entregue pelo fluxo SSE a partir do outbox transacional (ADR-0008).
+      description: Tipo de evento entregue pelo fluxo SSE a partir do outbox transacional (ADR-0008, D-59).
 
     TipoEventoWebhook:
       type: string

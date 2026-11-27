@@ -15,7 +15,7 @@ Políticas, cálculos e restrições que o sistema precisa respeitar, qualquer q
 |---|---|---|
 | RN-CAT-01 | As Categorias têm no máximo dois níveis: Categoria e Subcategoria. | Glossário |
 | RN-CAT-02 | Todo Produto pertence a exatamente uma Subcategoria. | D-31 |
-| RN-CAT-03 | Uma Categoria ou Subcategoria só pode ser excluída se não tiver Subcategorias nem Produtos, nem mesmo Desativados. Ela pode ser renomeada e reordenada a qualquer momento. | D-31 |
+| RN-CAT-03 | Uma Categoria ou Subcategoria só pode ser excluída se não tiver Subcategorias nem Produtos, nem mesmo Desativados. Ela pode ser renomeada e reordenada a qualquer momento. O nome é único entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas. | D-31, D-65 |
 | RN-CAT-04 | Um Produto precisa ter nome, marca, descrição, preço maior que zero, Subcategoria, peso em gramas maior que zero e Estoque Mínimo maior ou igual a zero, com 5 como padrão. | D-32 |
 | RN-CAT-05 | Um Produto só pode ser ativado se tiver pelo menos 1 imagem. Ele pode ter no máximo 8 imagens. | D-22, D-32 |
 | RN-CAT-06 | Uma imagem de Produto precisa ser JPEG, PNG ou WebP e ter até 5 MB. | D-22, RNF-SEG-20 |
@@ -120,7 +120,7 @@ Entregue e Cancelado são finais.
 | RN-PAG-05 | Um Pedido tem no máximo um Pagamento aprovado. Enquanto houver um Pagamento pendente (PIX ou boleto em aberto), não pode haver outro. | D-08, ADR-0007 |
 | RN-PAG-06 | A confirmação de PIX e boleto chega de forma assíncrona. O mesmo aviso de confirmação, recebido mais de uma vez, tem efeito uma vez só. | ADR-0008 |
 | RN-PAG-07 | Um Pagamento aprovado ou estornado nunca volta para pendente. | ADR-0008 |
-| RN-PAG-08 | Se um Pagamento for aprovado depois de o Pedido ter sido cancelado, o Pedido continua Cancelado e o valor é estornado. | D-15, ADR-0009 |
+| RN-PAG-08 | Se um Pagamento for aprovado depois de o Pedido ter sido cancelado, ou se um segundo Pagamento for aprovado num Pedido já Pago, o Status do Pedido não muda e o valor desse Pagamento é estornado automaticamente. | D-15, D-54, ADR-0009 |
 | RN-PAG-09 | O sistema nunca guarda número completo de cartão nem CVV. Do cartão ficam só a bandeira e os 4 últimos dígitos. | ADR-0003, RNF-SEG-15 |
 | RN-PAG-10 | Quando há parcelamento, a loja mostra o preço à vista em destaque, o número de parcelas, o valor de cada uma e o total. A loja nunca mostra o preço só em parcelas. | D-13, Lei 10.962, Decreto 5.903 art. 9º |
 
@@ -139,7 +139,7 @@ Entregue e Cancelado são finais.
 
 | ID | Regra | Origem |
 |---|---|---|
-| RN-LOG-01 | Para marcar um Pedido como Enviado, o Operador Logístico escolhe a Transportadora (Correios, Jadlog, Loggi ou Entrega própria) e informa o Código de Rastreio. | D-18 |
+| RN-LOG-01 | Para marcar um Pedido como Enviado, o Operador Logístico escolhe a Transportadora (Correios, Jadlog, Loggi ou Entrega própria) e informa o Código de Rastreio. Depois que o Pedido passa a Enviado, a Transportadora e o Código de Rastreio não podem ser corrigidos. | D-18, D-62 |
 | RN-LOG-02 | O Operador Logístico pode abrir uma Ocorrência num Pedido Pago ou Em Separação. A Ocorrência tem tipo (estoque divergente, avaria ou endereço inválido) e descrição. | D-17 |
 | RN-LOG-03 | Abrir uma Ocorrência não muda o Status, mas impede que o Pedido avance enquanto ela estiver aberta. | D-17 |
 | RN-LOG-04 | Só o Administrador resolve uma Ocorrência, de uma de duas formas: liberando a separação, o que exige uma observação, ou cancelando o Pedido (RN-CAN-02). | D-17 |
@@ -164,21 +164,21 @@ Entregue e Cancelado são finais.
 | RN-CON-02 | O cadastro de Cliente pede nome, CPF, e-mail, telefone e senha. O CPF precisa ter dígitos verificadores válidos e é único entre os Clientes. O e-mail é único entre todos os Usuários, de qualquer papel. | D-33 |
 | RN-CON-03 | A senha tem de 8 a 64 caracteres para Cliente e de 12 a 64 para Administrador e Operador Logístico. Não há regra de composição, e a senha é recusada se estiver numa lista de senhas vazadas. | D-01, ADR-0010 |
 | RN-CON-04 | O Cliente precisa verificar o e-mail antes do primeiro Pedido. | D-04 |
-| RN-CON-05 | O primeiro Administrador é criado na instalação. As outras contas de Administrador e de Operador Logístico só podem ser criadas por um Administrador, com uma senha temporária que precisa ser trocada no primeiro acesso. | D-19, Glossário |
-| RN-CON-06 | Contas nunca são excluídas, só desativadas. Uma conta desativada não entra e perde as sessões abertas. | D-19, ADR-0010 |
+| RN-CON-05 | O primeiro Administrador é criado na instalação (seed) e, como as outras contas de Administrador e de Operador Logístico criadas por um Administrador, começa com senha temporária que precisa ser trocada no primeiro acesso. | D-19, D-51, Glossário |
+| RN-CON-06 | Contas nunca são excluídas fisicamente. O Administrador só desativa contas internas (Administrador e Operador Logístico); o Cliente sai da loja pela exclusão de conta (RN-LEG-05). Uma conta desativada ou excluída não entra e perde as sessões abertas. | D-19, D-50, ADR-0010 |
 | RN-CON-07 | Um Administrador não pode desativar a própria conta, e o sistema sempre mantém pelo menos um Administrador ativo. | D-19 |
 | RN-CON-08 | Um Cliente só vê e altera os próprios Pedidos, Endereços, Carrinho, Lista de Desejos e Avaliações. | RNF-SEG-01 |
-| RN-CON-09 | Logout, troca de senha, mudança de papel e desativação encerram todas as sessões do Usuário. | D-02, ADR-0010 |
+| RN-CON-09 | Logout encerra a sessão atual; a troca de senha pelo próprio Usuário mantém a sessão atual e encerra as outras; recuperação de senha, redefinição de senha pelo Administrador, mudança de papel, desativação e exclusão da conta encerram todas as sessões do Usuário. | D-02, D-41, ADR-0010 |
 | RN-CON-10 | Depois de 5 tentativas de login erradas para o mesmo e-mail em 15 minutos, novas tentativas para esse e-mail ficam bloqueadas por 15 minutos. | UC-CON-03, RNF-SEG-14 |
 | RN-CON-11 | O link de verificação de e-mail vale por 24 horas e uma vez só. Um novo envio invalida o anterior e só pode ser pedido uma vez a cada 60 segundos. | UC-CON-02 |
-| RN-CON-12 | O link de recuperação de senha vale por 30 minutos e uma vez só. Para o mesmo e-mail, no máximo 3 links são enviados a cada 15 minutos. | UC-CON-04, RNF-SEG-13 |
+| RN-CON-12 | O link de recuperação de senha vale por 30 minutos e uma vez só. Para o mesmo e-mail, no máximo 3 links são enviados a cada 15 minutos. Concluir uma recuperação de senha invalida todos os outros links de recuperação abertos do Usuário. | UC-CON-04, D-47, RNF-SEG-13 |
 | RN-CON-13 | As respostas de cadastro, login e recuperação de senha nunca revelam se um e-mail ou um CPF já tem conta na loja. | UC-CON-01, UC-CON-03, UC-CON-04 |
 
 ## RN-NOT: Notificação
 
 | ID | Regra | Origem |
 |---|---|---|
-| RN-NOT-01 | O Cliente recebe uma Notificação a cada mudança de Status dos seus Pedidos e a cada Pagamento recusado. | D-27 |
+| RN-NOT-01 | O Cliente recebe uma Notificação a cada mudança de Status dos seus Pedidos, a cada Pagamento recusado e quando um Estorno é concluído (`ESTORNO_CONCLUIDO`). | D-27, D-59 |
 | RN-NOT-02 | Os Operadores Logísticos recebem uma Notificação a cada Pedido que passa a Pago. | D-27 |
 | RN-NOT-03 | Os Administradores recebem uma Notificação quando um Produto chega ao Estoque Mínimo (RN-EST-06) e quando uma Ocorrência é aberta. | D-27 |
 | RN-NOT-04 | A Notificação existe só dentro do app e pode ser marcada como lida. O e-mail é usado só para verificação de cadastro e recuperação de senha. | D-04, D-27 |
@@ -193,7 +193,7 @@ Entregue e Cancelado são finais.
 | RN-LEG-04 | O Cliente pode exportar seus dados pessoais. | D-14, LGPD art. 18 |
 | RN-LEG-05 | O Cliente pode pedir a exclusão da conta. Os dados pessoais da conta são anonimizados, e os Pedidos, com o Endereço de Entrega gravado em cada um, ficam guardados por 5 anos. | D-14, LGPD art. 16, CTN art. 173 |
 | RN-LEG-06 | O consentimento é pedido só para comunicação de marketing, e o Cliente pode retirá-lo a qualquer momento. | D-14, LGPD art. 8º |
-| RN-LEG-07 | O Cliente pode gerar uma nova exportação dos seus dados no máximo uma vez a cada 24 horas. | UC-CON-08 |
+| RN-LEG-07 | O Cliente pode gerar uma nova exportação dos seus dados no máximo uma vez a cada 24 horas. Fica guardada só a exportação mais recente de cada Cliente (apagando a anterior ao gerar uma nova), e a exclusão da conta apaga essa exportação. | UC-CON-08, D-66 |
 | RN-LEG-08 | A conta só pode ser excluída quando todos os Pedidos do Cliente estiverem Entregues ou Cancelados. Depois da exclusão, as Avaliações dele aparecem como de "Cliente". | UC-CON-09 |
 
 ## Fora do escopo
@@ -210,3 +210,4 @@ Estes itens foram excluídos de propósito. Cada um tem justificativa, para que 
 | Desconto no PIX | Criaria mais uma regra de combinação com Cupom. | D-07 |
 | Segundo fator (TOTP) | Fica como evolução, com a justificativa na ADR-0010. | D-01 |
 | Filtro por Especificação | Pede um modelo de atributos por Categoria. | D-20 |
+| Expurgo automático de Pedidos após 5 anos | Os Pedidos ficam guardados por 5 anos por obrigação fiscal (RN-LEG-05), mas o expurgo automático depois desse prazo fica fora do MVP. | D-67 |

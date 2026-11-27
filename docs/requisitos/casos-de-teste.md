@@ -137,13 +137,13 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-CAR-05 | RN-PRC-04 a RN-PRC-11, RN-PRC-13, RN-FRT-03, RN-FRT-04 | RNF-ADQ-03.
 - **Nível do teste:** ponta a ponta da API.
 
-### TC-CAR-05 — Autenticação a partir do Carrinho e união do Carrinho do Visitante com o do Cliente
-- **Objetivo:** verificar redirecionamento para entrada quando Visitante tenta finalizar compra, união dos Carrinhos e aviso das alterações resultantes.
-- **Pré-condições:** Cliente possui no seu Carrinho 3 unidades de Produto A (Estoque 4) e 1 unidade de Produto B (Desativado recentemente); Visitante adiciona 2 unidades de A e 1 de C (que mudou de preço).
+### TC-CAR-05 — Autenticação a partir do Carrinho, união dos Carrinhos e redirecionamento condicional
+- **Objetivo:** verificar redirecionamento para entrada quando Visitante tenta finalizar compra, união dos Carrinhos, retorno ao Carrinho quando há alterações (RN-CAR-05) e avanço direto para Endereço de Entrega quando nada mudou (D-42).
+- **Pré-condições:** cenário A: Cliente possui no seu Carrinho 3 unidades de Produto A (Estoque 4) e 1 unidade de Produto B (Desativado recentemente); Visitante adiciona 2 unidades de A e 1 de C (que mudou de preço). Cenário B: Cliente tem Carrinho vazio e Visitante adiciona 1 unidade de Produto D ativo, sem alteração de preço nem de Estoque.
 - **Passos:**
-  1. Como Visitante no Carrinho, clicar em finalizar compra.
-  2. Entrar com as credenciais do Cliente.
-- **Resultado esperado:** após entrar na conta, o Carrinho unido contém 4 unidades de A (limitado ao Estoque 4), 1 de C e sem B; o sistema exibe aviso listando a redução de A, a retirada do Produto Desativado B e a alteração de preço de C, mantendo o fluxo de finalização sem voltar à home.
+  1. No cenário A, como Visitante no Carrinho, clicar em finalizar compra e entrar com as credenciais do Cliente.
+  2. No cenário B, como Visitante no Carrinho, clicar em finalizar compra e entrar com as credenciais do Cliente.
+- **Resultado esperado:** no cenário A, o Carrinho unido contém 4 unidades de A (limitado ao Estoque 4), 1 de C e sem B, e o sistema retorna ao Carrinho exibindo os avisos de redução de A, retirada do Produto Desativado B e alteração de preço de C; no cenário B, como a união nada alterou, o sistema segue direto para a etapa de Endereço de Entrega sem passar pela home nem pelo Carrinho (D-42).
 - **RF e RN cobertos:** RF-CAR-06 | RN-CAR-03, RN-CAR-04, RN-CAR-05, RN-PED-03 | RNF-INT-10.
 - **Nível do teste:** Playwright.
 
@@ -175,7 +175,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 
 ### TC-CON-02 — Não enumeração de contas em cadastro, entrada e recuperação de senha
 - **Objetivo:** verificar que respostas de cadastro, entrada e recuperação de senha nunca revelam se e-mail ou CPF já pertence a uma conta.
-- **Pré-condições:** existe Cliente ativo (`ativo@loja.test`, CPF X) e Cliente desativado (`inativo@loja.test`).
+- **Pré-condições:** existe Cliente ativo (`ativo@loja.test`, CPF X) e conta interna desativada (`inativo@loja.test`, RN-CON-06, D-50).
 - **Passos:**
   1. Tentar cadastrar com e-mail `ativo@loja.test` e CPF novo; depois com e-mail novo e CPF X.
   2. Tentar entrar com `naoexiste@loja.test`, com `ativo@loja.test` e senha errada, e com `inativo@loja.test` e senha correta.
@@ -227,15 +227,16 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-CON-06 | RN-CON-10, RN-CON-13 | RNF-SEG-14.
 - **Nível do teste:** ponta a ponta da API.
 
-### TC-CON-07 — Renovação rotativa do token e detecção de reuso
-- **Objetivo:** verificar rotação transparente do token de renovação e revogação integral da sessão ao reapresentar token já trocado.
+### TC-CON-07 — Renovação rotativa do token, janela de tolerância de 10 s e detecção de reuso
+- **Objetivo:** verificar rotação transparente do token de renovação, tolerância de 10 s para renovação concorrente (D-48) e revogação integral da sessão ao reapresentar token já trocado fora dessa janela.
 - **Pré-condições:** sessão aberta com token de renovação R1 (hash SHA-256 salvo no banco).
 - **Passos:**
   1. Avançar o relógio em 16 minutos (JWT de acesso vencido) e acionar renovação com R1, obtendo R2.
-  2. Reapresentar o token R1 já trocado.
-  3. Tentar usar o token R2 depois do passo 2.
-- **Resultado esperado:** passo 1 emite novo JWT e R2; passo 2 responde `401` e revoga toda a família de sessão; passo 3 responde `401` exigindo novo acesso.
-- **RF e RN cobertos:** RF-CON-07 | RN-CON-09 | RNF-SEG-10.
+  2. Reapresentar R1 dentro de 5 segundos da troca (simulando duas abas concorrentes).
+  3. Avançar o relógio em 15 segundos (fora da janela de 10 s) e reapresentar R1 novamente.
+  4. Tentar usar o token R2 e o JWT de acesso emitido no passo 1 depois do passo 3.
+- **Resultado esperado:** passo 1 emite novo JWT e R2; passo 2 devolve o mesmo par novo sem revogar a sessão (D-48); passo 3 responde `401` e revoga toda a família de sessão; passo 4 responde `401` na hora (D-49), exigindo novo acesso.
+- **RF e RN cobertos:** RF-CON-07 | RN-CON-09 | RNF-SEG-09, RNF-SEG-10.
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-CON-08 — Primeiro acesso de conta interna com senha temporária
@@ -249,16 +250,16 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-CON-08 | RN-CON-03, RN-CON-05 | RNF-SEG-08.
 - **Nível do teste:** Playwright.
 
-### TC-CON-09 — Recuperação de senha: prazo de 30 min, limite de 3 envios e encerramento de sessões
-- **Objetivo:** verificar envio de link de recuperação, limite de 3 pedidos em 15 minutos, expiração em 30 minutos, uso único e revogação de todas as sessões.
+### TC-CON-09 — Recuperação de senha: prazo de 30 min, limite de 3 envios, invalidação de links abertos e encerramento de sessões
+- **Objetivo:** verificar envio de link de recuperação, limite de 3 pedidos em 15 minutos, expiração em 30 minutos, uso único, invalidação dos demais links abertos (D-47) e revogação imediata de todas as sessões (D-41, D-49).
 - **Pré-condições:** Cliente com 2 sessões ativas em dispositivos distintos.
 - **Passos:**
-  1. Solicitar recuperação de senha 4 vezes seguidas em 1 minuto para o mesmo e-mail.
+  1. Solicitar recuperação de senha 4 vezes seguidas em 1 minuto para o mesmo e-mail (recebendo tokens T1, T2 e T3).
   2. Tentar usar um token com 31 minutos (relógio controlado).
-  3. Redefinir a senha com o último token válido e tentar reutilizar esse token.
+  3. Redefinir a senha com o último token válido (T3) e tentar reutilizar T3 e também T2 (outro link ainda dentro dos 30 min).
   4. Fazer chamadas autenticadas usando as 2 sessões anteriores.
-- **Resultado esperado:** passo 1 retorna resposta genérica nas 4 vezes, mas envia no máximo 3 e-mails no Mailpit; passo 2 recusa o token vencido; passo 3 atualiza o hash e recusa o reuso do token; passo 4 retorna `401` em ambas as sessões anteriores.
-- **RF e RN cobertos:** RF-CON-09 | RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13 | RNF-SEG-13.
+- **Resultado esperado:** passo 1 retorna resposta genérica nas 4 vezes, mas envia no máximo 3 e-mails no Mailpit; passo 2 recusa o token vencido; passo 3 atualiza o hash e recusa tanto o reuso de T3 quanto o uso de T2 (D-47); passo 4 retorna `401` na hora em ambas as sessões anteriores (D-41, D-49).
+- **RF e RN cobertos:** RF-CON-09 | RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13 | RNF-SEG-09, RNF-SEG-10, RNF-SEG-13.
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-CON-10 — Logout revogando sessão na API e apagando cookie no BFF sob falha
@@ -283,14 +284,14 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-CON-12 — Alteração de dados pessoais e troca de senha em "Minha conta"
-- **Objetivo:** verificar atualização de nome e telefone, imutabilidade de e-mail/CPF nessa tela e validação da senha atual com revogação de sessões.
+- **Objetivo:** verificar atualização de nome e telefone, imutabilidade de e-mail/CPF nessa tela e validação da senha atual mantendo a sessão atual e revogando imediatamente as demais (D-41, D-49).
 - **Pré-condições:** Cliente com 2 sessões ativas (S1 e S2).
 - **Passos:**
   1. Enviar `PATCH` alterando nome e telefone; depois tentar alterar `email` e `cpf` na mesma rota.
   2. Tentar trocar a senha informando senha atual incorreta.
-  3. Trocar a senha informando senha atual correta e nova senha válida pela sessão S1; testar a sessão S2.
-- **Resultado esperado:** passo 1 atualiza nome e telefone e recusa alteração de e-mail/CPF; passo 2 recusa a troca contabilizando falha (RN-CON-10); passo 3 atualiza o hash e revoga a sessão S2 (retornando `401`).
-- **RF e RN cobertos:** RF-CON-12 | RN-CON-03, RN-CON-09, RN-CON-10.
+  3. Trocar a senha em `PUT /v1/conta/senha` informando senha atual correta e nova senha válida pela sessão S1; testar em seguida as sessões S1 e S2.
+- **Resultado esperado:** passo 1 atualiza nome e telefone e recusa alteração de e-mail/CPF; passo 2 recusa a troca contabilizando falha (RN-CON-10); passo 3 atualiza o hash, mantém a sessão S1 ativa (`200` em chamadas subsequentes) e revoga imediatamente a sessão S2 (retornando `401`, D-41, D-49).
+- **RF e RN cobertos:** RF-CON-12 | RN-CON-03, RN-CON-09, RN-CON-10 | RNF-SEG-09, RNF-SEG-10.
 - **Nível do teste:** ponta a ponta da API.
 
 ---
@@ -475,25 +476,25 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-PAG-06 | RN-PAG-01, RN-PAG-03, RN-PAG-04, RN-PAG-05.
 - **Nível do teste:** ponta a ponta da API.
 
-### TC-PAG-06 — Estorno idempotente do valor total e limite de valor estornado
-- **Objetivo:** verificar que o Estorno devolve o valor total pago pelo mesmo meio, nunca ultrapassa o valor pago e marca o Pagamento como estornado de forma irreversível.
-- **Pré-condições:** Pedido `Pago` (R$ 450,00) via PIX ou cartão, recém-cancelado.
+### TC-PAG-06 — Estorno idempotente do valor total, limite estornado e conclusão assíncrona por webhook
+- **Objetivo:** verificar que o Estorno devolve o valor total pago pelo mesmo meio, nunca ultrapassa o valor pago, permanece `SOLICITADO` até o webhook `ESTORNO_CONCLUIDO` para todos os meios (D-46) e marca o Pagamento como estornado de forma irreversível.
+- **Pré-condições:** Pedido `Pago` (R$ 450,00) via PIX, cartão ou boleto, recém-cancelado.
 - **Passos:**
-  1. Acionar o pedido de Estorno duas vezes seguidas para o mesmo Pagamento.
+  1. Acionar o pedido de Estorno duas vezes seguidas para o mesmo Pagamento e conferir o estado logo após a resposta do gateway.
   2. Tentar solicitar um Estorno adicional que faria a soma passar de R$ 450,00.
-  3. Após confirmação do gateway, verificar o estado do Estorno e do Pagamento.
-- **Resultado esperado:** apenas 1 Estorno de R$ 450,00 é criado e enviado ao gateway; o passo 2 é recusado sem gravar nada; no passo 3, o Estorno fica `concluído` e o Pagamento `estornado` (RN-PAG-07).
-- **RF e RN cobertos:** RF-PAG-07 | RN-CAN-03, RN-PAG-07, RN-PAG-08 | RNF-CON-05, RNF-CON-09.
+  3. Enviar webhook assinado `ESTORNO_CONCLUIDO` para `POST /v1/webhooks/pagamentos` e verificar o estado do Estorno e do Pagamento.
+- **Resultado esperado:** no passo 1, apenas 1 Estorno de R$ 450,00 é criado e permanece `SOLICITADO` até o webhook (D-46); o passo 2 é recusado sem gravar nada; no passo 3, o Estorno fica `CONCLUIDO`, o Pagamento fica `ESTORNADO` (RN-PAG-07) e um evento `ESTORNO_CONCLUIDO` entra no outbox (D-59).
+- **RF e RN cobertos:** RF-PAG-07 | RN-CAN-03, RN-PAG-07, RN-PAG-08, RN-NOT-01 | RNF-CON-05, RNF-CON-09.
 - **Nível do teste:** ponta a ponta da API.
 
-### TC-PAG-07 — Retentativa automática de Estorno pendente após falha do gateway
-- **Objetivo:** verificar que uma falha temporária do gateway não perde o Estorno e que o agendador reenvia com a mesma chave de idempotência até confirmar.
-- **Pré-condições:** Pedido `Pago` cancelado enquanto o gateway simulado está configurado para retornar erro na primeira chamada de Estorno e sucesso na segunda.
+### TC-PAG-07 — Retentativa automática de Estorno após falha do gateway ou webhook `ESTORNO_FALHOU`
+- **Objetivo:** verificar que uma falha do gateway (na chamada ou via webhook `ESTORNO_FALHOU`) não perde o Estorno, aparece no detalhe administrativo (UC-ADM-08) e é reenviada pelo job a cada minuto com `FOR UPDATE SKIP LOCKED` e a mesma chave até o webhook `ESTORNO_CONCLUIDO` (D-46, D-57).
+- **Pré-condições:** Pedido `Pago` cancelado enquanto o gateway simulado está configurado para retornar erro (ou enviar webhook `ESTORNO_FALHOU`) na primeira tentativa e confirmar na segunda.
 - **Passos:**
-  1. Cancelar o Pedido e conferir o estado do Estorno logo após a falha do gateway.
-  2. Restaurar o gateway e disparar o job de retentativa de Estornos pendentes.
-- **Resultado esperado:** no passo 1, o Estorno permanece `pendente` com a tentativa registrada; no passo 2, o job reenvia usando a mesma chave de idempotência do Estorno, o gateway confirma e o Estorno passa a `concluído` com o Pagamento `estornado`.
-- **RF e RN cobertos:** RF-PAG-08 | RN-CAN-03.
+  1. Cancelar o Pedido, simular falha do gateway (ou webhook `ESTORNO_FALHOU`) e consultar o detalhe do Pedido no painel do Administrador (`UC-ADM-08`).
+  2. Restaurar o gateway, disparar o job de retentativa de Estornos e enviar o webhook assinado `ESTORNO_CONCLUIDO`.
+- **Resultado esperado:** no passo 1, o Estorno fica em `FALHOU` e aparece claramente no detalhe do Pedido em `UC-ADM-08` (D-57); no passo 2, o job reenvia usando a mesma chave de idempotência do Estorno (`FOR UPDATE SKIP LOCKED`), o Estorno volta a `SOLICITADO` e, ao chegar `ESTORNO_CONCLUIDO`, passa a `CONCLUIDO` com o Pagamento `ESTORNADO`.
+- **RF e RN cobertos:** RF-PAG-08, RF-ADM-11 | RN-CAN-03.
 - **Nível do teste:** ponta a ponta da API.
 
 ---
@@ -614,19 +615,31 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-NOT-02, RF-NOT-03 | RN-NOT-04.
 - **Nível do teste:** ponta a ponta da API.
 
+### TC-NOT-03 — Notificação ao Cliente quando o Estorno é concluído via webhook (`D-59`)
+- **Objetivo:** verificar que a conclusão de um Estorno pelo webhook `ESTORNO_CONCLUIDO` grava evento no outbox, gera Notificação do tipo `ESTORNO_CONCLUIDO` para o Cliente dono do Pedido e entrega o evento em tempo real via SSE.
+- **Pré-condições:** Cliente A autenticado com conexão SSE aberta em `GET /v1/notificacoes/stream` e Pedido `Cancelado` com Estorno em `SOLICITADO`; Cliente B autenticado em sessão distinta.
+- **Passos:**
+  1. Enviar webhook assinado `ESTORNO_CONCLUIDO` em `POST /v1/webhooks/pagamentos` para o Estorno do Cliente A.
+  2. Aguardar a execução do relay do outbox (≤ 2 s) e inspecionar o evento recebido no fluxo SSE e `GET /v1/notificacoes` para o Cliente A e para o Cliente B.
+  3. Reenviar o mesmo webhook (`eventoId` repetido) e conferir a quantidade de Notificações criadas.
+- **Resultado esperado:** no passo 2, o Cliente A recebe evento SSE com `event: ESTORNO_CONCLUIDO` e uma Notificação não lida com `tipo = ESTORNO_CONCLUIDO` vinculada ao `pedidoId` do Pedido cancelado, enquanto o Cliente B não recebe nenhuma Notificação; no passo 3, a reentrega do webhook não duplica a Notificação.
+- **RF e RN cobertos:** RF-PAG-07, RF-SIS-07, RF-NOT-01 | RN-NOT-01, RN-NOT-04, RN-CAN-03 | RNF-DES-04.
+- **Nível do teste:** ponta a ponta da API.
+
 ---
 
 ## TC-ADM: Painel do Administrador
 
-### TC-ADM-01 — Gestão de Categorias e Subcategorias (2 níveis, unicidade e bloqueio de exclusão)
-- **Objetivo:** verificar limite de 2 níveis, recusa de nomes duplicados no mesmo nível, reordenação e bloqueio de exclusão com Subcategorias ou Produtos (inclusive Desativados).
-- **Pré-condições:** Administrador autenticado; Categoria "Informática" com Subcategoria "Notebooks" contendo apenas 1 Produto Desativado.
+### TC-ADM-01 — Gestão de Categorias e Subcategorias (2 níveis, unicidade entre irmãs e bloqueio de exclusão)
+- **Objetivo:** verificar limite de 2 níveis, recusa de nomes duplicados entre Categorias irmãs sem diferenciar maiúsculas de minúsculas (D-65), reordenação e bloqueio de exclusão com Subcategorias ou Produtos (inclusive Desativados).
+- **Pré-condições:** Administrador autenticado; Categoria "Informática" com Subcategoria "Notebooks" contendo apenas 1 Produto Desativado e Categoria "Celulares".
 - **Passos:**
-  1. Tentar criar Subcategoria filha de "Notebooks" (3º nível) e tentar criar outra Categoria chamada "Informática".
-  2. Renomear e alterar a ordem das Categorias e consultar o menu público.
-  3. Tentar excluir "Notebooks" (contendo Produto Desativado) e "Informática" (contendo Subcategoria).
-  4. Criar Subcategoria vazia "Cabos" e excluí-la.
-- **Resultado esperado:** passo 1 recusa 3º nível e nome duplicado; passo 2 reflete a nova ordem no menu; passo 3 recusa ambas as exclusões informando as contagens; passo 4 exclui "Cabos" com sucesso.
+  1. Tentar criar Subcategoria filha de "Notebooks" (3º nível) e tentar criar outra Categoria chamada "informática" (mesmo nome em minúsculas).
+  2. Criar Subcategoria "Acessórios" dentro de "Informática" e outra Subcategoria "Acessórios" dentro de "Celulares"; depois tentar criar "acessórios" novamente dentro de "Informática".
+  3. Renomear e alterar a ordem das Categorias e consultar o menu público.
+  4. Tentar excluir "Notebooks" (contendo Produto Desativado) e "Informática" (contendo Subcategoria).
+  5. Criar Subcategoria vazia "Cabos" e excluí-la.
+- **Resultado esperado:** passo 1 recusa 3º nível e nome duplicado; passo 2 aceita "Acessórios" sob Categorias pai diferentes e recusa "acessórios" duplicada sob a mesma Categoria pai (D-65); passo 3 reflete a nova ordem no menu; passo 4 recusa ambas as exclusões informando as contagens; passo 5 exclui "Cabos" com sucesso.
 - **RF e RN cobertos:** RF-ADM-01 | RN-CAT-01, RN-CAT-03.
 - **Nível do teste:** ponta a ponta da API.
 
@@ -734,7 +747,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Passos:**
   1. Filtrar Pedidos por Status, período, nome/e-mail/CPF do Cliente, número do Pedido e `atrasado=true`.
   2. Abrir o detalhe do Pedido atrasado.
-- **Resultado esperado:** o filtro `atrasado=true` retorna o Pedido `Pago` há mais de 2 dias úteis com indicador de Ocorrência aberta; o detalhe exibe itens, valores, Cliente, Endereço de Entrega, ambas as tentativas de Pagamento, Histórico do Pedido, Ocorrência e Estorno.
+- **Resultado esperado:** o filtro `atrasado=true` retorna o Pedido `Pago` há mais de 2 dias úteis com indicador de Ocorrência aberta; o detalhe exibe itens, valores, Cliente, Endereço de Entrega, ambas as tentativas de Pagamento, Histórico do Pedido, Ocorrência e Estornos (inclusive os com falha, D-57).
 - **RF e RN cobertos:** RF-ADM-11 | RN-LOG-06, RN-PED-09.
 - **Nível do teste:** ponta a ponta da API.
 
@@ -812,7 +825,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
   2. Tentar expedir P2 com Transportadora fora da lista fixa ou com Código de Rastreio vazio.
   3. Expedir P2 com Transportadora `Correios` e código `BR123456789BR`.
   4. Tentar expedir P3 (já `Cancelado`).
-- **Resultado esperado:** passo 1 e passo 4 respondem `409`; passo 2 responde `400`; passo 3 grava Transportadora e Código de Rastreio, muda P2 para `Enviado`, grava Histórico e dispara Notificação ao Cliente com o rastreio.
+- **Resultado esperado:** passo 1 e passo 4 respondem `409`; passo 2 responde `400`; passo 3 grava Transportadora e Código de Rastreio (imutáveis após `Enviado`, D-62), muda P2 para `Enviado`, grava Histórico e dispara Notificação ao Cliente com o rastreio.
 - **RF e RN cobertos:** RF-LOG-04 | RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01 | RNF-ADQ-04.
 - **Nível do teste:** ponta a ponta da API.
 
@@ -902,12 +915,12 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-SIS-08 — Publicação do outbox, tolerância a queda da API e entrega at-least-once por `Last-Event-ID`
-- **Objetivo:** verificar criação única de Notificações por papel em 2 instâncias (`SKIP LOCKED`), resiliência após queda da API entre `COMMIT` e SSE e reenvio de eventos perdidos via `Last-Event-ID`.
-- **Pré-condições:** eventos no `outbox_eventos` de: Pedido `Pago`, Pagamento recusado, Ocorrência aberta e Produto no Estoque Mínimo; 2 instâncias rodando o relay.
+- **Objetivo:** verificar criação única de Notificações por papel com `SKIP LOCKED` (lotes de até 50 a cada 1 s, D-60), resiliência após queda da API entre `COMMIT` e SSE e reenvio de eventos publicados nas últimas 24 horas via `Last-Event-ID` (D-45).
+- **Pré-condições:** eventos no `outbox_eventos` de: Pedido `Pago`, Pagamento recusado, Estorno concluído (D-59), Ocorrência aberta e Produto no Estoque Mínimo; 2 instâncias rodando o relay para validar a proteção de `SKIP LOCKED` (D-43).
 - **Passos:**
   1. Executar o relay simultaneamente nas 2 instâncias.
   2. Simular queda da API logo após gravar um novo evento no outbox (antes do envio SSE), reiniciar a API e reconectar cliente SSE enviando `Last-Event-ID` do penúltimo evento.
-- **Resultado esperado:** no passo 1, cada evento é marcado publicado uma única vez e gera exatamente 1 Notificação por destinatário correto (Cliente, Operadores Logísticos ativos ou Administradores ativos); no passo 2, o evento gravado antes da queda é publicado e entregue ao reconectar com `Last-Event-ID`.
+- **Resultado esperado:** no passo 1, cada evento é marcado publicado uma única vez e gera exatamente 1 Notificação por destinatário correto (Cliente, Operadores Logísticos ativos ou Administradores ativos); no passo 2, o evento gravado antes da queda é publicado e entregue ao reconectar com `Last-Event-ID` dentro da retenção de 24 horas (D-45).
 - **RF e RN cobertos:** RF-SIS-07 | RN-NOT-01, RN-NOT-02, RN-NOT-03, RN-NOT-04, RN-EST-06 | RNF-CON-06, RNF-FLX-05.
 - **Nível do teste:** ponta a ponta da API.
 
@@ -935,26 +948,27 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-LEG-02 | RN-LEG-02, RN-LEG-03, RN-CAT-09, RN-PAG-10 | RNF-ADQ-05.
 - **Nível do teste:** Playwright.
 
-### TC-LEG-03 — Exportação LGPD de dados pessoais em JSON e limite de 24 horas
-- **Objetivo:** verificar exigência de senha, geração imediata do JSON completo do titular sem credenciais e trava de nova geração em 24 horas.
+### TC-LEG-03 — Exportação LGPD de dados pessoais em JSON, limite de 24 horas e guarda apenas da mais recente
+- **Objetivo:** verificar exigência de senha, geração imediata do JSON completo do titular sem credenciais, trava de nova geração em 24 horas e substituição da exportação anterior após 24 horas (D-66).
 - **Pré-condições:** Cliente autenticado com Endereço de Entrega, Pedido, Avaliação, Lista de Desejos e registro de consentimento.
 - **Passos:**
   1. Solicitar exportação com senha incorreta.
   2. Solicitar exportação com senha correta e inspecionar o JSON retornado.
   3. Solicitar nova exportação 1 hora depois.
-- **Resultado esperado:** passo 1 recusa (`401`/`403`); passo 2 retorna JSON contendo apenas os dados do próprio Cliente (conta, Endereços, Pedidos, Avaliações, Lista de Desejos e consentimentos) com zero ocorrências de senha, hash ou tokens; passo 3 não gera novo arquivo e oferece o download do arquivo anterior.
+  4. Avançar o relógio controlado em 25 horas, solicitar nova exportação e consultar `exportacoes_dados`.
+- **Resultado esperado:** passo 1 recusa (`401`/`403`); passo 2 retorna JSON contendo apenas os dados do próprio Cliente (conta, Endereços, Pedidos, Avaliações, Lista de Desejos e consentimentos) com zero ocorrências de senha, hash ou tokens; passo 3 não gera novo arquivo e oferece o download do arquivo anterior; passo 4 gera nova exportação e mantém apenas a mais recente no banco (D-66).
 - **RF e RN cobertos:** RF-LEG-03 | RN-LEG-04, RN-LEG-07, RN-CON-08 | RNF-SEG-18.
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-LEG-04 — Exclusão de conta LGPD: bloqueio por Pedidos ativos, anonimização e retenção por 5 anos
-- **Objetivo:** verificar bloqueio quando há Pedido não finalizado e execução completa da anonimização preservando Pedidos fiscais por 5 anos.
-- **Pré-condições:** Cliente A com 1 Pedido `Em Separação`; Cliente B com 1 Pedido `Entregue`, 1 Avaliação publicada, Carrinho, Lista de Desejos e Notificações.
+- **Objetivo:** verificar bloqueio quando há Pedido não finalizado e execução completa da anonimização (incluindo exclusão da exportação de dados, D-66) preservando Pedidos fiscais por 5 anos.
+- **Pré-condições:** Cliente A com 1 Pedido `Em Separação`; Cliente B com 1 Pedido `Entregue`, 1 Avaliação publicada, Carrinho, Lista de Desejos, Notificações e 1 exportação de dados salva.
 - **Passos:**
   1. Cliente A solicita exclusão da conta com senha correta.
   2. Cliente B solicita exclusão da conta com senha incorreta; depois confirma com senha correta.
   3. Tentar entrar com o e-mail antigo de Cliente B; consultar a página do Produto avaliado por B; consultar o Pedido antigo de B autenticado como Administrador; cadastrar novo Cliente usando o mesmo e-mail e CPF antigos de B.
-- **Resultado esperado:** passo 1 bloqueia listando o Pedido `Em Separação`; passo 2 recusa senha errada e, com senha correta, anonimiza nome, e-mail, CPF, telefone e Endereços salvos de B, apaga Carrinho, Lista de Desejos, Notificações e consentimentos, e revoga todas as sessões; passo 3 recusa acesso antigo de B, exibe a Avaliação de B como de `"Cliente"`, mantém o Pedido e seu Endereço gravado consultáveis pelo Administrador e permite novo cadastro com e-mail/CPF liberados.
-- **RF e RN cobertos:** RF-LEG-04 | RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09 | RNF-SEG-18.
+- **Resultado esperado:** passo 1 bloqueia listando o Pedido `Em Separação`; passo 2 recusa senha errada e, com senha correta, anonimiza nome, e-mail, CPF, telefone e Endereços salvos de B, apaga Carrinho, Lista de Desejos, Notificações, consentimentos e exportações de dados (D-66), e revoga todas as sessões; passo 3 recusa acesso antigo de B, exibe a Avaliação de B como de `"Cliente"`, mantém o Pedido e seu Endereço gravado consultáveis pelo Administrador e permite novo cadastro com e-mail/CPF liberados.
+- **RF e RN cobertos:** RF-LEG-04 | RN-LEG-05, RN-LEG-07, RN-LEG-08, RN-CON-06, RN-CON-09 | RNF-SEG-18.
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-LEG-05 — Consentimento de marketing desmarcado por padrão, registro auditável e retirada

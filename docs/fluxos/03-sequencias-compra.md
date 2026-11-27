@@ -27,11 +27,10 @@ sequenceDiagram
     API->>PG: trava a chave K do Usuário sem esperar
     API->>PG: SELECT em idempotency_keys por (usuario_id, K)
     alt Chave nova (primeira vez)
-        API->>PG: INSERT idempotency_keys (usuario_id, K, hash SHA-256 do corpo)
         API->>PG: confere e-mail verificado e limites (RN-PED-01, RN-PED-03, RN-PED-04)
         API->>API: recalcula subtotal, Cupom, Frete, total e hash (RN-PRC-10, RN-PRC-13)
         alt Hash diferente do revisaoHash da revisão
-            API->>PG: ROLLBACK, a chave também é descartada
+            API->>PG: ROLLBACK
             API-->>BFF: 409 Problem Details com os novos valores (RN-PED-06)
             BFF-->>NAV: mostra o que mudou e pede nova confirmação
         else Valores iguais
@@ -47,7 +46,7 @@ sequenceDiagram
                 API->>PG: INSERT pedido e itens com a cópia dos valores (RN-PED-02)
                 API->>PG: INSERT uso do Cupom, Histórico do Pedido e Prazo de Pagamento
                 API->>PG: esvazia o Carrinho (UC-COM-01, passo 9)
-                API->>PG: UPDATE idempotency_keys com status 201 e corpo
+                API->>PG: INSERT idempotency_keys (usuario_id, K, hash SHA-256, status 201 e corpo)
                 API->>PG: COMMIT
                 API-->>BFF: 201 Pedido em Aguardando Pagamento
                 BFF-->>NAV: segue para o pagamento
@@ -68,9 +67,9 @@ sequenceDiagram
     Note over API,PG: As chaves são apagadas depois de 24 horas (ADR-0007).
 ```
 
-A trava imediata por `pg_try_advisory_xact_lock` sobre `(usuario_id, chave)` vem da ADR-0007 (ver pendência P-04 quanto à comparação com `docs/modelo-de-dados.md`). Para detectar mudanças entre a revisão e a confirmação (RN-PED-06) sem aceitar campos calculados na entrada (RN-PRC-13, RNF-SEG-03), o contrato usa `revisaoHash` retornado por `POST /v1/pedidos/revisao` e reenviado em `POST /v1/pedidos` (`openapi.yaml`).
+A trava imediata por `pg_try_advisory_xact_lock` sobre `(usuario_id, chave)` numa única transação, sem estado `EM_ANDAMENTO`, vem da ADR-0007 e da D-44 (alinhada a `docs/modelo-de-dados.md`, seção 4.3). Para detectar mudanças entre a revisão e a confirmação (RN-PED-06) sem aceitar campos calculados na entrada (RN-PRC-13, RNF-SEG-03), o contrato usa `revisaoHash` retornado por `POST /v1/pedidos/revisao` e reenviado em `POST /v1/pedidos` (`openapi.yaml`).
 
-**Regras:** RN-PED-01 a RN-PED-07, RN-PRC-10, RN-PRC-13, RN-EST-03, ADR-0005, ADR-0007, D-16, D-25, UC-COM-01, `openapi.yaml`.
+**Regras:** RN-PED-01 a RN-PED-07, RN-PRC-10, RN-PRC-13, RN-EST-03, ADR-0005, ADR-0007, D-16, D-25, D-44, UC-COM-01, `openapi.yaml`.
 
 ---
 
@@ -282,7 +281,7 @@ sequenceDiagram
 
 ## Cancelamento com Estorno e Pagamento depois do cancelamento
 
-Quando o Cliente cancela um Pedido Pago ou Em Separação, a API trava o Pedido, confere de novo o Status e, numa transação, muda para Cancelado, grava o Histórico, devolve o Estoque de cada item e o uso do Cupom, e cria o Estorno do valor total pago (RN-CAN-03, RN-CAN-06, UC-COM-06). Um clique duplo encontra o Pedido já Cancelado e não repete os efeitos (UC-COM-06, extensão 4b). O Estorno é pedido ao gateway com uma chave fixa, para que nenhuma repetição devolva o valor duas vezes. Se um Pagamento for aprovado depois que o Pedido foi cancelado, por exemplo um PIX pago no último segundo, o Pedido continua Cancelado e o valor é estornado (RN-PAG-08).
+Quando o Cliente cancela um Pedido Pago ou Em Separação, a API trava o Pedido, confere de novo o Status e, numa transação, muda para Cancelado, grava o Histórico, devolve o Estoque de cada item e o uso do Cupom, e cria o Estorno em Solicitado com o valor total pago (RN-CAN-03, RN-CAN-06, UC-COM-06). Um clique duplo encontra o Pedido já Cancelado e não repete os efeitos (UC-COM-06, extensão 4b). O Estorno é pedido ao gateway com o próprio `id` como chave de idempotência e permanece em Solicitado até o retorno por webhook (`ESTORNO_CONCLUIDO` ou `ESTORNO_FALHOU`), para todos os meios de pagamento (D-46). Quando `ESTORNO_CONCLUIDO` chega, a API marca o Estorno como Concluído, o Pagamento como Estornado e grava um evento no outbox para notificar o Cliente (RN-NOT-01, D-59). Se a chamada falhar ou chegar `ESTORNO_FALHOU`, um job a cada minuto com `FOR UPDATE SKIP LOCKED` tenta de novo sem limite de tentativas (D-57). Se um Pagamento for aprovado depois que o Pedido foi cancelado, por exemplo um PIX pago no último segundo, o Pedido continua Cancelado e o valor é estornado pelo mesmo fluxo (RN-PAG-08).
 
 ```mermaid
 sequenceDiagram
@@ -310,14 +309,24 @@ sequenceDiagram
         API->>PG: devolve o uso do Cupom (RN-PRC-14)
         API->>PG: INSERT estorno Solicitado com o valor pago (RN-CAN-03)
         API->>PG: INSERT outbox_eventos (Pedido Cancelado) e COMMIT
-        API-->>BFF: 200 Pedido Cancelado, Estorno solicitado
+        API-->>BFF: 200 Pedido Cancelado, Estorno Solicitado
         BFF-->>NAV: 'o valor será devolvido pelo mesmo meio'
-        API->>GW: estorna o Pagamento, chave = id do Estorno
-        alt Gateway conclui
-            GW-->>API: Estorno concluído
-            API->>PG: UPDATE estorno Concluído e pagamento Estornado
+        API->>GW: solicita Estorno, chave = id do Estorno (ADR-0007)
+        alt Gateway aceita a solicitação
+            GW-->>API: 202 Estorno aceito (segue Solicitado até o webhook, D-46)
+            GW->>API: POST /v1/webhooks/pagamentos (HMAC-SHA256, ESTORNO_CONCLUIDO ou ESTORNO_FALHOU)
+            alt Webhook ESTORNO_CONCLUIDO
+                API->>PG: BEGIN, INSERT webhook_eventos UNIQUE
+                API->>PG: UPDATE estorno Concluído, UPDATE pagamento Estornado
+                API->>PG: INSERT outbox_eventos (ESTORNO_CONCLUIDO, D-59) e COMMIT
+                API-->>GW: 200
+            else Webhook ESTORNO_FALHOU
+                API->>PG: BEGIN, INSERT webhook_eventos UNIQUE, UPDATE estorno Falhou, COMMIT
+                API-->>GW: 200
+                Note over API,PG: Job a cada minuto com SKIP LOCKED tenta de novo com a mesma chave (D-57).
+            end
         else Gateway falha ou não responde
-            API->>PG: UPDATE estorno Falhou, para nova tentativa
+            API->>PG: UPDATE estorno Falhou, para retentativa pelo job a cada minuto (D-57)
         end
     end
 
@@ -325,16 +334,16 @@ sequenceDiagram
     GW->>API: webhook assinado, PIX ou boleto aprovado
     API->>PG: BEGIN, INSERT webhook_eventos UNIQUE e SELECT pedido FOR UPDATE
     Note over API,PG: Pedido está Cancelado (pelo Cliente ou pelo prazo)
-    API->>PG: UPDATE pagamento Aprovado, Pedido continua Cancelado (RN-PAG-08)
+    API->>PG: UPDATE pagamento Aprovado (D-55), Pedido continua Cancelado (RN-PAG-08)
     API->>PG: INSERT estorno Solicitado e Histórico com observação, COMMIT
     API-->>GW: 200
-    API->>GW: estorna o Pagamento, chave = id do Estorno
-    GW-->>API: Estorno concluído
-    API->>PG: UPDATE estorno Concluído e pagamento Estornado
+    API->>GW: solicita Estorno, chave = id do Estorno
+    GW-->>API: 202 Estorno aceito (segue Solicitado até o webhook, D-46)
+    GW->>API: POST /v1/webhooks/pagamentos (ESTORNO_CONCLUIDO)
+    API->>PG: UPDATE estorno Concluído, pagamento Estornado e outbox (ESTORNO_CONCLUIDO, D-59)
+    API-->>GW: 200
 ```
 
-O Estorno não tem endpoint próprio: nasce do cancelamento (UC-COM-06, UC-ADM-08) ou da confirmação tardia (RN-PAG-08). A proteção do cancelamento vem da checagem de Status com `FOR UPDATE`, e a API usa o id do Estorno como chave de idempotência na chamada ao gateway (ADR-0007).
+O Estorno não tem endpoint próprio: nasce do cancelamento (UC-COM-06, UC-ADM-08) ou da confirmação tardia/duplicada (RN-PAG-08, D-54). A proteção do cancelamento vem da checagem de Status com `FOR UPDATE`, a API usa o id do Estorno como chave de idempotência na chamada ao gateway (ADR-0007), e a conclusão chega sempre por webhook (`ESTORNO_CONCLUIDO` ou `ESTORNO_FALHOU`) em `POST /v1/webhooks/pagamentos`, para todos os meios de pagamento (D-46, `openapi.yaml`).
 
-> **Decisão pendente (P-06):** os documentos não dizem se a resposta do gateway ao Estorno é síncrona ou chega por webhook (em aberto frente ao `openapi.yaml` e ao UC-SIS-03 para boleto, que preveem confirmação por webhook). O diagrama supõe resposta síncrona, como no cartão.
-
-**Regras:** RN-CAN-01, RN-CAN-03, RN-CAN-05, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PAG-07, RN-PAG-08, RN-PED-09, ADR-0007, ADR-0008, ADR-0009, UC-COM-06, UC-ADM-08.
+**Regras:** RN-CAN-01, RN-CAN-03, RN-CAN-05, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PAG-07, RN-PAG-08, RN-PED-09, RN-NOT-01, D-46, D-54, D-55, D-57, D-59, ADR-0007, ADR-0008, ADR-0009, UC-COM-06, UC-ADM-08, UC-SIS-03, `openapi.yaml`.

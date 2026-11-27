@@ -16,13 +16,13 @@ Casos de uso do painel. O ator é sempre o Administrador, e toda alteração fic
 
 1. O Administrador abre "Categorias" e vê a árvore com o número de Produtos de cada uma.
 2. O Administrador cria uma Categoria ou uma Subcategoria dentro de uma Categoria, informando o nome.
-3. O sistema valida que o nome não se repete no mesmo nível e grava.
+3. O sistema valida que o nome não se repete entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas (RN-CAT-03, D-65), e grava.
 4. O Administrador renomeia ou reordena Categorias e Subcategorias, e o sistema grava a nova ordem, que vale no menu da loja.
 
 **Extensões**
 
 - **2a.** O Administrador tenta criar uma Subcategoria dentro de outra Subcategoria: o sistema não oferece essa opção.
-- **3a.** O nome já existe no mesmo nível: o sistema recusa.
+- **3a.** O nome já existe entre Categorias irmãs (sem diferenciar maiúsculas de minúsculas): o sistema recusa.
 - **4a.** O Administrador exclui uma Categoria ou Subcategoria: o sistema só permite se ela estiver vazia. Caso contrário, mostra quantas Subcategorias e Produtos ela tem, incluindo os Desativados.
 
 **Regras:** RN-CAT-01 a RN-CAT-03.
@@ -34,7 +34,7 @@ flowchart TD
     C -- "Criar" --> D{"Nível"}
     D -- "Categoria" --> E["Informa o nome"]
     D -- "Subcategoria" --> F["Escolhe a Categoria e informa o nome"]
-    E & F --> G{"Nome repetido no mesmo nível?"}
+    E & F --> G{"Nome repetido entre Categorias irmãs?"}
     G -- "Sim" --> H["Recusa"]
     G -- "Não" --> I["Grava"]
     C -- "Renomear ou reordenar" --> J["Grava; vale no menu da loja"]
@@ -332,7 +332,7 @@ flowchart TD
 
 1. O Administrador abre "Pedidos" e filtra por Status, período, Cliente (nome, e-mail ou CPF), número do Pedido e "atrasado".
 2. O sistema lista os Pedidos com número, data, Cliente, total, Status e indicação de Ocorrência aberta.
-3. O Administrador abre um Pedido e vê itens, valores, Cliente, Endereço, Pagamentos (com as tentativas recusadas), Histórico, Ocorrências e Estorno.
+3. O Administrador abre um Pedido e vê itens, valores, Cliente, Endereço, Pagamentos (com as tentativas recusadas), Histórico, Ocorrências e Estornos (inclusive os com falha, D-57).
 4. O Administrador escolhe cancelar e informa o motivo.
 5. O sistema aplica o mesmo cancelamento do UC-COM-06, passos 4 a 6, registrando o Administrador como autor e o motivo no Histórico.
 
