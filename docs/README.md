@@ -1,6 +1,6 @@
 # Documentação — Loja de Eletrônicos
 
-Índice completo da documentação de modelagem, arquitetura, requisitos e contrato da API da Loja de Eletrônicos. Todos os documentos usam o vocabulário definido em [`../GLOSSARY.md`](../GLOSSARY.md).
+Índice completo da documentação de modelagem, arquitetura, requisitos, contrato da API, guia do Front-end/BFF e roadmap de pré-implementação da Loja de Eletrônicos. Todos os documentos usam o vocabulário definido em [`../GLOSSARY.md`](../GLOSSARY.md).
 
 ## Ordem de leitura recomendada
 
@@ -13,8 +13,10 @@
 7. **Modelo de dados** ([`modelo-de-dados.md`](modelo-de-dados.md)) — esquema PostgreSQL, diagramas ER, restrições de banco e consultas críticas.
 8. **Requisitos e rastreabilidade** ([`requisitos/`](requisitos/)) — requisitos funcionais (`RF`), não funcionais (`RNF`), casos de teste (`TC`) e matriz de rastreabilidade.
 9. **Contrato da API** ([`contrato/dtos.md`](contrato/dtos.md) e [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml)) — especificação OpenAPI 3.1 (fonte da verdade), DTOs e catálogo de erros.
-10. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação e legislação.
-11. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
+10. **Guia do Front-end e BFF** ([`frontend.md`](frontend.md)) — arquitetura do Next.js 16 App Router como BFF, rotas por papel, cliente HTTP único, sessão em cookies `__Host-`, SSE, formulários e testes (Fase 1 concluída).
+11. **Roadmap de pré-implementação** ([`pre-implementacao.md`](pre-implementacao.md)) — sequência imediata em 3 Fases (Fase 1 concluída, Fase 2 próxima e Fase 3 na sequência) cobrindo Design System, protótipos, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e fundação do monorepo.
+12. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação, legislação e front-end/BFF ([`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md)).
+13. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
 
 ## Como os documentos se relacionam
 
@@ -43,6 +45,15 @@ flowchart TD
     RF --> RAST
     TC --> RAST
     OA --> RAST
+    PESQ --> FE["Guia do Front-end e BFF (docs/frontend.md)"]
+    ADR --> FE
+    FLX --> FE
+    RF --> FE
+    OA --> FE
+    FE --> PRE["Roadmap de Pré-Implementação (docs/pre-implementacao.md)"]
+    OA --> PRE
+    MD --> PRE
+    TC --> PRE
     FLX -. "pontos em aberto" .-> PEND["Pendências (docs/pendencias.md)"]
     MD -. "pontos em aberto" .-> PEND
     RF -. "pontos em aberto" .-> PEND
@@ -117,6 +128,13 @@ flowchart TD
 | [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml) | Especificação OpenAPI 3.1 completa com as 98 rotas `/v1`, schemas, cabeçalhos, papéis (`x-papeis`) e respostas Problem Details. |
 | [`contrato/dtos.md`](contrato/dtos.md) | Catálogo legível das 98 rotas, DTOs de entrada e saída com equivalentes `class-validator`, códigos de erro e sequências exemplares. |
 
+### Arquitetura de Front-end e Pré-implementação
+
+| Documento | Descrição |
+|---|---|
+| [`frontend.md`](frontend.md) | Guia normativo do Front-end e BFF (Next.js 16 App Router): stack, rotas por papel, cliente único `lib/api.ts`, sessão por cookies `__Host-`, SSE, proxy `/imagens/...`, formulários RHF + Zod e testes (Fase 1 concluída). |
+| [`pre-implementacao.md`](pre-implementacao.md) | Roadmap de pré-implementação em 3 Fases (Fase 1 concluída, Fase 2 próxima e Fase 3 na sequência) para os 2 desenvolvedores: Design System, protótipos de tela, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e Marco 0 do monorepo. |
+
 ### Pesquisas de base
 
 | Documento | Descrição |
@@ -125,3 +143,4 @@ flowchart TD
 | [`pesquisa/02-backend-api.md`](pesquisa/02-backend-api.md) | Pesquisa de arquitetura back-end: idempotência, concorrência ACID, cálculo monetário em centavos, outbox e modelo de dados de referência. |
 | [`pesquisa/03-seguranca.md`](pesquisa/03-seguranca.md) | Pesquisa de controles de segurança: OWASP API Top 10, ASVS 5.0.0, NIST SP 800-63B-4, PCI DSS, LGPD e checklist `RNF-SEG`. |
 | [`pesquisa/04-operacao-requisitos.md`](pesquisa/04-operacao-requisitos.md) | Pesquisa de back-office, logística, cancelamento/estorno, legislação brasileira (CDC, Decreto 7.962) e normas de documentação de requisitos. |
+| [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) | Pesquisa de Front-end e BFF (Hyperresearch): Next.js 16 App Router como BFF, cookies `__Host-`, proteção CSRF, SSE em Route Handlers, CSP com *nonce*, acessibilidade WCAG 2.2 AA e desempenho LCP. |
