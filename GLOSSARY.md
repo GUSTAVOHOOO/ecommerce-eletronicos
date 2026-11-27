@@ -95,7 +95,7 @@ _Evitar_: transação, cobrança
 ## Pós-venda
 
 **Estorno**:
-Devolução do valor de um Pedido pago que foi cancelado antes do envio.
+Retorno ao Cliente do valor de um Pagamento aprovado, quando o Pedido é cancelado antes do envio ou quando o Pagamento é aprovado depois de o Pedido já ter sido cancelado.
 _Evitar_: reembolso, devolução (devolução é de produto, e está fora do escopo)
 
 **Código de Rastreio**:

@@ -195,7 +195,7 @@ flowchart TD
 
 - **2a.** O Cliente sai da tela: o boleto continua disponível no Pedido até o vencimento.
 - **4a.** O vencimento passa sem compensação: o Pedido é cancelado pelo UC-SIS-02.
-- **4b.** A compensação chega depois do cancelamento: o Pedido continua Cancelado e o valor é devolvido (RN-PAG-08, UC-SIS-03).
+- **4b.** A compensação chega depois do cancelamento: o Pedido continua Cancelado e o valor é estornado (RN-PAG-08, UC-SIS-03).
 - **\*a.** O Cliente quer trocar para PIX ou cartão: não é possível, porque isso estenderia a reserva de Estoque (RN-PAG-04). Ele pode cancelar o Pedido (UC-COM-06) e comprar de novo.
 
 **Regras:** RN-PAG-03, RN-PAG-04, RN-PAG-05, RN-PAG-08, RN-NOT-01.
@@ -210,7 +210,7 @@ flowchart TD
     F --> Z(["Fim"])
     D -- "Vencimento passa" --> G["UC-SIS-02 cancela o Pedido"]
     G --> H{"Compensação chega depois?"}
-    H -- "Sim" --> I["Pedido segue Cancelado; devolução: UC-SIS-03"]
+    H -- "Sim" --> I["Pedido segue Cancelado; Estorno: UC-SIS-03"]
     H -- "Não" --> Z
     I --> Z
     D -- "Cliente quer outra forma" --> J["Não permitido; oferece cancelar: UC-COM-06"]
@@ -276,7 +276,7 @@ flowchart TD
 **Fluxo principal**
 
 1. Em "Meus Pedidos", o Cliente escolhe "Cancelar Pedido".
-2. O sistema mostra a confirmação, com os itens e a consequência: "nada será cobrado" se o Pedido não foi pago, ou "o valor será devolvido pelo mesmo meio" se foi.
+2. O sistema mostra a confirmação, com os itens e a consequência: "nada será cobrado" se o Pedido não foi pago, ou "o valor será estornado pelo mesmo meio" se foi.
 3. O Cliente confirma.
 4. O sistema confere que o Status ainda permite cancelar e, numa transação, muda o Status para Cancelado, grava o Histórico, devolve o Estoque e o uso do Cupom, e cancela o Pagamento pendente, se houver.
 5. Se o Pedido estava Pago ou Em Separação, o sistema pede o Estorno (UC-SIS-03).
