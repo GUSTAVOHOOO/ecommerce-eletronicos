@@ -180,7 +180,7 @@ apps/web/
 │   ├── ui/                               # Componentes gerados pelo shadcn CLI sobre @base-ui/react (STACK-02, DEC-11)
 │   └── ...                               # Componentes compartilhados (Cabecalho, RodapeLegal, SinoNotificacoes, CampoTexto, BadgeStatus)
 ├── lib/
-│   ├── env.ts                            # Validacao Zod de variaveis de ambiente (API_URL, etc.) — falha ao subir (PROD-01)
+│   ├── env.ts                            # Validacao Zod de variaveis de ambiente (API_BASE_URL, etc.) — falha ao subir (PROD-01)
 │   ├── cookie.ts                         # Nomes e opcoes de cookies (SEM server-only: importado por proxy.ts)
 │   ├── api.ts                            # import 'server-only' — cliente HTTP unico (fetch, Bearer, X-Correlation-Id, Idempotency-Key)
 │   ├── api-error.ts                      # Classe ApiError (status, codigo, detail, correlationId, erros, extensoes RFC 9457)
@@ -270,7 +270,7 @@ O BFF emite três cookies `HttpOnly`, cada um contendo **apenas** um identificad
 
 - **Regras do prefixo `__Host-`:** exige obrigatoriamente `Secure`, `Path=/` e ausência de `Domain`. O navegador não remove o prefixo no cabeçalho `Cookie`, logo `lib/cookie.ts` lê sempre o nome completo.
 - **Limites de tamanho:** cada cookie deve ficar bem abaixo de `4096` octetos (nome + valor) e o cabeçalho `Cookie` total abaixo de `8192` octetos. Sempre definir `Max-Age` explícito (que prevalece sobre `Expires` e evita dessincronização de relógio).
-- **Ressalva de desenvolvimento local no Safari:** Chrome, Firefox e Edge aceitam `Secure` (e portanto `__Host-`) em `http://localhost`, mas o **Safari não suporta a exceção de `Secure` em `http://localhost`**. Em `lib/cookie.ts`, somente quando `process.env.NODE_ENV !== 'production'` e `APP_URL` começa com `http://`, permite-se alternar explicitamente para nomes sem prefixo (`dev_acesso`, `dev_renovacao`, `dev_carrinho`, `secure: false`) ou rodar HTTPS local — mantendo `TC-CON-05` validado em produção/HTTPS com `__Host-` e `Secure`.
+- **Ressalva de desenvolvimento local no Safari:** Chrome, Firefox e Edge aceitam `Secure` (e portanto `__Host-`) em `http://localhost`, mas o **Safari não suporta a exceção de `Secure` em `http://localhost`**. Em `lib/cookie.ts`, somente quando `process.env.NODE_ENV !== 'production'` e `APP_BASE_URL` começa com `http://`, permite-se alternar explicitamente para nomes sem prefixo (`dev_acesso`, `dev_renovacao`, `dev_carrinho`, `secure: false`) ou rodar HTTPS local — mantendo `TC-CON-05` validado em produção/HTTPS com `__Host-` e `Secure`.
 - **Logout resiliente (`TC-CON-10`, `AUTH-09`):** `sair()` chama `POST /v1/auth/logout` com `{ refreshToken }` em `try/finally`, **sempre** apaga `__Host-acesso` e `__Host-renovacao` (mesmo que a API falhe ou dê timeout), emite `Cache-Control: no-store` e redireciona para `/`.
 
 ### 5.2 Como resolver a limitação de escrita de cookies em Server Components
@@ -334,7 +334,7 @@ sequenceDiagram
 
 O Route Handler de SSE é o único canal em tempo real entre a API NestJS e o navegador, preservando `ADR-0002` (token apenas no servidor). Requisitos obrigatórios:
 
-1. **Allowlist fixa e `redirect: 'error'`:** o destino upstream é exclusivamente `${env.API_URL}/v1/notificacoes/stream` (constante interna, zero parâmetro de URL controlável pelo cliente) com `redirect: 'error'` para impedir desvio de `Authorization: Bearer`.
+1. **Allowlist fixa e `redirect: 'error'`:** o destino upstream é exclusivamente `${env.API_BASE_URL}/v1/notificacoes/stream` (constante interna, zero parâmetro de URL controlável pelo cliente) com `redirect: 'error'` para impedir desvio de `Authorization: Bearer`.
 2. **Autenticação e renovação prévia:** lê `__Host-acesso` (tentando `POST /v1/auth/renovacao` se ausente e `__Host-renovacao` existir). Sem sessão válida, responde `401` imediatamente em `application/problem+json` (sem abrir stream). Nunca repassa o cabeçalho `Cookie` do navegador à API.
 3. **Propagação de `Last-Event-ID` e `X-Correlation-Id`:** lê `request.headers.get('Last-Event-ID')` e repassa literalmente ao upstream para replay dos eventos retidos por 24 horas no outbox (`D-45`, `TC-SIS-08`).
 4. **Cancelamento via `AbortSignal`:** passa `signal: request.signal` no `fetch` upstream e encerra o `ReadableStream` em `cancel()`. Ao fechar a aba ou desmontar o componente, a conexão com o NestJS cai imediatamente, liberando o slot de conexão do Usuário (`D-52`).
@@ -346,7 +346,7 @@ O Route Handler de SSE é o único canal em tempo real entre a API NestJS e o na
 6. **Heartbeat de keep-alive:** emite comentário SSE `: keep-alive\n\n` a cada `15` segundos enquanto não houver tráfego, evitando queda silenciosa por proxies intermediários.
 7. **Respostas não-200 e teto de conexões:** se a API responder `401`, `403` ou `429 LIMITE_CONEXOES_SSE` (limite de **5 conexões SSE simultâneas por Usuário**, `D-52`), o Route Handler retorna o mesmo status sem `text/event-stream`. Pela especificação WHATWG, respostas não-200 movem `EventSource.readyState` para `CLOSED` (`2`) sem reconexão infinita.
 8. **Teto HTTP/1.1 de 6 conexões:** em desenvolvimento local (HTTP/1.1), o navegador limita a `6` conexões simultâneas por origem somando todas as abas. Por isso, **abrir no máximo 1 instância `EventSource` por aba** (montada no componente de sino/assinatura do layout autenticado), distribuindo eventos para a tela ativa (PIX, Pedido ou fila) em vez de abrir múltiplos `EventSource` paralelos na mesma aba. Em produção com HTTP/2, o limite negociado sobe para 100 streams, mantendo-se o teto de 5 por Usuário da API (`D-52`).
-9. **Emissor falso no modo mock (`ADR-0006`):** como o Stoplight Prism não simula `text/event-stream`, quando `SSE_MOCK=true` em desenvolvimento local, o Route Handler emite eventos sintéticos de `EventoSseSaida` (incluindo `PEDIDO_STATUS_ALTERADO` e `ESTORNO_CONCLUIDO`) em intervalos configuráveis para destravar o desenvolvimento da UI PIX e do sino antes da API ficar pronta.
+9. **Emissor falso no modo mock (`ADR-0006`):** como o Stoplight Prism não simula `text/event-stream`, quando `SSE_MOCK_ENABLED=true` em desenvolvimento local, o Route Handler emite eventos sintéticos de `EventoSseSaida` (incluindo `PEDIDO_STATUS_ALTERADO` e `ESTORNO_CONCLUIDO`) em intervalos configuráveis para destravar o desenvolvimento da UI PIX e do sino antes da API ficar pronta.
 
 ### 6.2 Comportamento no cliente (`EventSource`)
 
@@ -432,10 +432,10 @@ Dois endpoints exigem `Idempotency-Key` (UUID v4) sob pena de `400 IDEMPOTENCY_K
 Server Actions impõem limite padrão de `1 MB` no corpo (`experimental.serverActions.bodySizeLimit`), e não aumentamos essa flag experimental (`DEC-10`) para não bufferizar uploads grandes na camada de serialização RSC. Como imagens de Produto aceitam até **5 MB por arquivo** (`JPEG`, `PNG` ou `WebP`, até 8 por Produto, `RN-CAT-05`, `RN-CAT-06`, `RNF-SEG-20`), o upload trafega por um Route Handler dedicado em streaming:
 
 - **Rota BFF:** `POST /api/admin/produtos/[id]/imagens` (`app/api/admin/produtos/[id]/imagens/route.ts`).
-- **Passo 1 — Validação manual de CSRF (`Origin`):** Route Handlers não têm a checagem automática de CSRF das Server Actions. O handler compara `request.headers.get('origin')` (ou `referer` como fallback) com a origem esperada da aplicação (`env.APP_URL`); divergência ou ausência retorna `403 ACESSO_NEGADO` (`RNF-SEG-12`).
+- **Passo 1 — Validação manual de CSRF (`Origin`):** Route Handlers não têm a checagem automática de CSRF das Server Actions. O handler compara `request.headers.get('origin')` (ou `referer` como fallback) com a origem esperada da aplicação (`env.APP_BASE_URL`); divergência ou ausência retorna `403 ACESSO_NEGADO` (`RNF-SEG-12`).
 - **Passo 2 — Autenticação e autorização:** valida sessão ativa e papel `ADMINISTRADOR` via DAL (`verificarSessao()`/`exigirPapel('ADMINISTRADOR')`), retornando `401` ou `403` antes de ler o corpo.
 - **Passo 3 — Validação prévia com Zod 4 (`z.file()`):** no componente cliente (feedback instantâneo) e no servidor quando aplicável, valida `z.file().min(1).max(5_242_880).mime(['image/jpeg', 'image/png', 'image/webp'])`. A verificação definitiva de *magic bytes* e a recodificação para WebP sem EXIF ocorrem na API NestJS (`sharp`, `RNF-SEG-20`).
-- **Passo 4 — Encaminhamento streaming `multipart/form-data`:** encaminha o `FormData` (ou stream preservando `Content-Type` com boundary) para `POST ${env.API_URL}/v1/admin/produtos/${id}/imagens` com `Authorization: Bearer <jwt>` e `X-Correlation-Id`.
+- **Passo 4 — Encaminhamento streaming `multipart/form-data`:** encaminha o `FormData` (ou stream preservando `Content-Type` com boundary) para `POST ${env.API_BASE_URL}/v1/admin/produtos/${id}/imagens` com `Authorization: Bearer <jwt>` e `X-Correlation-Id`.
 - **Passo 5 — Revalidação:** em `201`, chama `revalidateTag('produto:' + id, 'max')` e `revalidateTag('catalogo', 'max')` e retorna o `ImagemProdutoSaida` ao componente de galeria, que executa `router.refresh()`.
 
 ---
@@ -747,8 +747,8 @@ prism mock /contrato/openapi.yaml -h 0.0.0.0 -p 4010
 **Dois alertas obrigatórios do Prism para `apps/web`:**
 
 1. **Bind de rede em Docker (`-h 0.0.0.0`):** por padrão, o Prism escuta em `127.0.0.1` e fica inacessível fora do contêiner sem `-h 0.0.0.0`.
-2. **Prefixo `/v1` ignorado:** o Prism ignora o prefixo de caminho de `servers[].url` (`/v1`) ao montar as rotas do mock. Portanto, `lib/env.ts` / `lib/api.ts` devem compor as chamadas de forma que apontar `API_URL=http://localhost:4010` (mock) ou `API_URL=http://localhost:3001/v1` (API NestJS real) resolva todas as rotas sem alterar código de serviço (mantenha o prefixo `/v1` na `API_URL` da API real e os caminhos relativos sem prefixo duplicado, ou normalize a base em `lib/api.ts`).
-3. **Testando cenários de erro e borda no mock:** envie `Prefer: example=<nome>` ou `Prefer: code=409` nos testes locais para exercitar `VALORES_ALTERADOS`, `ESTOQUE_INSUFICIENTE`, `LOGIN_BLOQUEADO` e `SERVICO_CEP_INDISPONIVEL` em `application/problem+json`. Para SSE, habilite `SSE_MOCK=true` no `.env.local` (`ADR-0006`).
+2. **Prefixo `/v1` ignorado:** o Prism ignora o prefixo de caminho de `servers[].url` (`/v1`) ao montar as rotas do mock. Portanto, `lib/env.ts` / `lib/api.ts` devem compor as chamadas de forma que apontar `API_BASE_URL=http://localhost:4010` (mock) ou `API_BASE_URL=http://localhost:3001/v1` (API NestJS real) resolva todas as rotas sem alterar código de serviço (mantenha o prefixo `/v1` na `API_BASE_URL` da API real e os caminhos relativos sem prefixo duplicado, ou normalize a base em `lib/api.ts`).
+3. **Testando cenários de erro e borda no mock:** envie `Prefer: example=<nome>` ou `Prefer: code=409` nos testes locais para exercitar `VALORES_ALTERADOS`, `ESTOQUE_INSUFICIENTE`, `LOGIN_BLOQUEADO` e `SERVICO_CEP_INDISPONIVEL` em `application/problem+json`. Para SSE, habilite `SSE_MOCK_ENABLED=true` no `.env.local` (`ADR-0006`).
 
 ### 11.3 Integração incremental com `prism proxy --errors`
 
@@ -760,7 +760,7 @@ pnpm --filter @loja/contrato exec prism proxy openapi.yaml http://localhost:3001
 
 - O Prism encaminha cada requisição do BFF para a API NestJS real e **falha explicitamente (`--errors`)** se houver qualquer divergência de contrato tanto no envio do front quanto na resposta do back.
 - **Fallback automático em `501 Not Implemented`:** rotas ainda em construção na API podem devolver `501`; o Prism intercepta e responde automaticamente usando o mock do `openapi.yaml`, permitindo integração tela a tela sem travar o restante da aplicação.
-- O proxy pode rodar também na suíte Playwright em CI apenas trocando `API_URL`; **nunca** entra em produção.
+- O proxy pode rodar também na suíte Playwright em CI apenas trocando `API_BASE_URL`; **nunca** entra em produção.
 
 ### 11.4 Ritual para propor alterações no `openapi.yaml` (`ADR-0001`, `ADR-0004`)
 

@@ -17,9 +17,10 @@
 11. **Roadmap de pré-implementação** ([`pre-implementacao.md`](pre-implementacao.md)) — sequência imediata em 3 Fases (Fases 1 e 2 concluídas, Fase 3 em execução) cobrindo Design System, protótipos, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e fundação do monorepo.
 12. **Design System** ([`../DESIGN.md`](../DESIGN.md)) — identidade visual Hardware Lab Industrial, tokens OKLCH claro/escuro com contraste medido, tipografia, movimento, `shadcn/ui` sobre `Base UI` e os 6 componentes de domínio (Fase 2).
 13. **Protótipos de tela** ([`prototipos/index.html`](prototipos/index.html)) — 13 páginas navegáveis das 8 jornadas prioritárias, validadas com Playwright em 360, 375 e 1280 px (Fase 2).
-14. **Guia de desenvolvimento** ([`guia-desenvolvimento.md`](guia-desenvolvimento.md)) — setup local, `.env.example`, papéis do PostgreSQL 18, Seed, Gateway Simulado, PR, `CODEOWNERS` e CI (Fase 2).
-15. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação, legislação, front-end/BFF ([`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md)) e design system ([`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md)).
-16. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
+14. **Plano de implementação** ([`plano-de-implementacao.md`](plano-de-implementacao.md)) — 5 Marcos semanais Front × Back com as 98 operações e os 89 casos de teste distribuídos (Fase 3).
+15. **Guia de desenvolvimento** ([`guia-desenvolvimento.md`](guia-desenvolvimento.md)) — setup local, `.env.example`, papéis do PostgreSQL 18, Seed, Gateway Simulado, PR, `CODEOWNERS` e CI (Fase 2).
+16. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação, legislação, front-end/BFF ([`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md)) e design system ([`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md)).
+17. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
 
 ## Como os documentos se relacionam
 
@@ -146,6 +147,7 @@ flowchart TD
 | [`pre-implementacao.md`](pre-implementacao.md) | Roadmap de pré-implementação em 3 Fases (Fases 1 e 2 concluídas, Fase 3 em execução) para os 2 desenvolvedores: Design System, protótipos de tela, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e Marco 0 do monorepo. |
 | [`../DESIGN.md`](../DESIGN.md) | Design System da loja: identidade Hardware Lab Industrial, tokens OKLCH claro/escuro com contraste WCAG 2.2 AA medido, `globals.css` para Tailwind CSS v4, tipografia DM Sans + `tabular-nums`, movimento Snappy Linear, receitas de `shadcn/ui` sobre `Base UI` e os 6 componentes de domínio. |
 | [`prototipos/index.html`](prototipos/index.html) | Índice dos 13 protótipos navegáveis (HTML + Tailwind CSS v4 local, tema claro/escuro) das 8 jornadas prioritárias, com o validador Playwright `prototipos/validar_prototipos.py`. |
+| [`plano-de-implementacao.md`](plano-de-implementacao.md) | Plano sincronizado Front × Back em 5 Marcos semanais (Marco 0 a Marco 4): backlog em fatias verticais, as 98 operações do `openapi.yaml` e os 89 casos de teste distribuídos por Marco, gates com `prism proxy --errors`, DoR/DoD e riscos (Fase 3). |
 | [`guia-desenvolvimento.md`](guia-desenvolvimento.md) | Guia operacional: subida em 3 comandos, `.env.example` de `apps/web` e `apps/api`, papéis do PostgreSQL 18, Seed padrão e de carga, tabela determinística do Gateway Simulado, PR, `CODEOWNERS` e CI. |
 
 ### Pesquisas de base

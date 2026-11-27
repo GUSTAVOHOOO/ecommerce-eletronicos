@@ -10,7 +10,7 @@ A documentação base do projeto — glossário, 71 decisões ([`decisoes.md`](d
 |---|---|---|---|
 | **Fase 1** | Guia do Front-end e BFF | **Concluída** | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) e [`frontend.md`](frontend.md) |
 | **Fase 2** | Design System, Protótipos de Tela e Guia de Ambiente | **Concluída** | [`../DESIGN.md`](../DESIGN.md), [`prototipos/`](prototipos/index.html), [`guia-desenvolvimento.md`](guia-desenvolvimento.md) e [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) |
-| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Em execução (atual, logo após a Fase 2)** | `docs/plano-de-implementacao.md` e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
+| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Em execução (atual, logo após a Fase 2)** | [`plano-de-implementacao.md`](plano-de-implementacao.md) (concluído) e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
 
 ```mermaid
 flowchart TD
