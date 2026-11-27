@@ -56,6 +56,7 @@ flowchart LR
         CON01["UC-CON-01 Cadastrar-se"]
         CON03["UC-CON-03 Entrar"]
         CON04["UC-CON-04 Recuperar senha"]
+        CON05["UC-CON-05 Sair"]
     end
 
     subgraph AreaCliente["Área do Cliente"]
@@ -109,6 +110,7 @@ flowchart LR
     A --- ADM01 & ADM02 & ADM03 & ADM04 & ADM05 & ADM06
     A --- ADM07 & ADM08 & ADM09 & ADM10 & ADM11 & COM08
     O --- LOG01 & LOG02 & LOG03 & LOG04 & COM08
+    C & A & O --- CON03 & CON04 & CON05 & CON07
     G --- SIS01
     R --- SIS02 & SIS04
 

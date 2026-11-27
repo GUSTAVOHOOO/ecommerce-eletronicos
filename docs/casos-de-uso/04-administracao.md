@@ -210,7 +210,7 @@ flowchart TD
 - **\*a.** O Administrador desativa um Cupom: ele deixa de ser aceito em novos Pedidos e continua valendo nos Pedidos já feitos.
 - **\*b.** O Administrador altera um Cupom que já foi usado: o sistema só permite alterar a validade, o limite de usos e a situação. Tipo e valor ficam travados, para que os Pedidos já feitos continuem coerentes.
 
-**Regras:** RN-PRC-04 a RN-PRC-09, RN-PRC-14.
+**Regras:** RN-PRC-04 a RN-PRC-09, RN-PRC-14, RN-PRC-15.
 
 ```mermaid
 flowchart TD
@@ -255,7 +255,7 @@ flowchart TD
 - **3a.** As faixas têm buraco ou sobreposição: o sistema recusa e marca as faixas com problema.
 - **6a.** Um valor é zero ou negativo: o sistema recusa.
 
-**Regras:** RN-FRT-01 a RN-FRT-04, RN-PED-03, RN-PED-04, RN-PAG-02.
+**Regras:** RN-FRT-01 a RN-FRT-04, RN-FRT-07, RN-PED-03, RN-PED-04, RN-PAG-02.
 
 ```mermaid
 flowchart TD

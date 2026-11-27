@@ -29,7 +29,7 @@ Cadastro, acesso e dados pessoais. Valem para o Cliente. O UC-CON-03, o UC-CON-0
 - **5a.** O e-mail ou o CPF já pertence a outra conta: o sistema mostra a mesma mensagem genérica de "não foi possível concluir o cadastro" e oferece a recuperação de senha. Ele não diz qual dos dois já existe.
 - **6a.** O envio do e-mail falha: a conta é criada mesmo assim, e o Cliente pode pedir um novo envio (UC-CON-02, extensão 1a).
 
-**Regras:** RN-CON-01, RN-CON-02, RN-CON-03, RN-CON-04, RN-LEG-06, RN-CAR-04.
+**Regras:** RN-CON-01, RN-CON-02, RN-CON-03, RN-CON-04, RN-CON-13, RN-LEG-06, RN-CAR-04.
 
 ```mermaid
 flowchart TD
@@ -75,7 +75,7 @@ flowchart TD
 - **2a.** O token venceu ou já foi usado: o sistema explica e oferece um novo envio.
 - **2b.** O e-mail já estava verificado: o sistema só mostra a confirmação.
 
-**Regras:** RN-CON-04, RN-PED-01.
+**Regras:** RN-CON-04, RN-CON-11, RN-PED-01.
 
 ```mermaid
 flowchart TD
@@ -123,7 +123,7 @@ flowchart TD
 - **\*a.** Durante a sessão, o token de acesso vence: o BFF usa o token de renovação para obter um novo par, sem o ator perceber.
 - **\*b.** Um token de renovação já usado é apresentado de novo: o sistema revoga a sessão inteira e pede login.
 
-**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CAR-04, RN-CAR-05.
+**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, RN-CAR-04, RN-CAR-05.
 
 ```mermaid
 flowchart TD
@@ -172,7 +172,7 @@ flowchart TD
 - **4a.** O token venceu ou já foi usado: o sistema explica e oferece um novo pedido.
 - **5a.** A senha é inválida ou está na lista de vazadas: o sistema explica e pede outra.
 
-**Regras:** RN-CON-03, RN-CON-09, RNF-SEG-13.
+**Regras:** RN-CON-03, RN-CON-09, RN-CON-12, RN-CON-13, RNF-SEG-13.
 
 ```mermaid
 flowchart TD
@@ -290,7 +290,7 @@ flowchart TD
 ## UC-CON-07 Alterar dados e senha
 
 - **Ator principal:** qualquer Usuário logado.
-- **Objetivo:** atualizar nome, telefone ou senha.
+- **Objetivo:** atualizar nome, telefone, senha ou o consentimento de marketing.
 - **Pré-condições:** o ator está logado.
 - **Garantia mínima:** a senha só muda se a senha atual estiver certa, exceto no primeiro acesso com senha temporária.
 - **Garantia de sucesso:** os dados foram atualizados. Se a senha mudou, as outras sessões foram encerradas.
@@ -306,15 +306,19 @@ flowchart TD
 **Extensões**
 
 - **2a.** E-mail e CPF não podem ser alterados por esta tela.
+- **2b.** O Cliente marca ou desmarca o consentimento de marketing: o sistema grava a mudança com a data e, se ele foi retirado, para de usar o contato para marketing a partir desse momento.
 - **4a.** É o primeiro acesso de uma conta interna: o sistema não pede a senha atual e não libera outras telas até a troca.
 - **5a.** A senha atual está errada: o sistema recusa. Valem os mesmos limites de tentativa do UC-CON-03.
 - **5b.** A nova senha é inválida ou está na lista de vazadas: o sistema explica e pede outra.
 
-**Regras:** RN-CON-03, RN-CON-05, RN-CON-09.
+**Regras:** RN-CON-03, RN-CON-05, RN-CON-09, RN-LEG-06.
 
 ```mermaid
 flowchart TD
     A(["Início"]) --> B{"O que alterar?"}
+    B -- "Consentimento de marketing" --> CM["Cliente marca ou desmarca"]
+    CM --> CM2["Grava a mudança com a data"]
+    CM2 --> Z
     B -- "Nome ou telefone" --> C["Ator altera e salva"]
     C --> D{"Válido?"}
     D -- "Não" --> E["Marca os erros"]
@@ -357,7 +361,7 @@ flowchart TD
 - **2a.** A senha está errada: o sistema recusa.
 - **3a.** Já houve uma exportação nas últimas 24 horas: o sistema avisa e oferece baixar a anterior.
 
-**Regras:** RN-LEG-04, RN-CON-08.
+**Regras:** RN-LEG-04, RN-LEG-07, RN-CON-08.
 
 ```mermaid
 flowchart TD
@@ -395,7 +399,7 @@ flowchart TD
 - **2a.** O Cliente tem Pedido em Aguardando Pagamento, Pago, Em Separação ou Enviado: o sistema não permite a exclusão até que todos estejam Entregues ou Cancelados, e lista quais Pedidos estão pendentes.
 - **2b.** A senha está errada: o sistema recusa.
 
-**Regras:** RN-LEG-05, RN-CON-06, RN-CON-09.
+**Regras:** RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09.
 
 ```mermaid
 flowchart TD

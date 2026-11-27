@@ -161,7 +161,7 @@ Entregue e Cancelado são finais.
 | ID | Regra | Origem |
 |---|---|---|
 | RN-CON-01 | Cada Usuário tem exatamente um papel: Cliente, Administrador ou Operador Logístico. | Glossário |
-| RN-CON-02 | O cadastro de Cliente pede nome, CPF, e-mail, telefone e senha. O CPF precisa ter dígitos verificadores válidos. CPF e e-mail são únicos entre os Clientes. | D-33 |
+| RN-CON-02 | O cadastro de Cliente pede nome, CPF, e-mail, telefone e senha. O CPF precisa ter dígitos verificadores válidos e é único entre os Clientes. O e-mail é único entre todos os Usuários, de qualquer papel. | D-33 |
 | RN-CON-03 | A senha tem de 8 a 64 caracteres para Cliente e de 12 a 64 para Administrador e Operador Logístico. Não há regra de composição, e a senha é recusada se estiver numa lista de senhas vazadas. | D-01, ADR-0010 |
 | RN-CON-04 | O Cliente precisa verificar o e-mail antes do primeiro Pedido. | D-04 |
 | RN-CON-05 | O primeiro Administrador é criado na instalação. As outras contas de Administrador e de Operador Logístico só podem ser criadas por um Administrador, com uma senha temporária que precisa ser trocada no primeiro acesso. | D-19, Glossário |

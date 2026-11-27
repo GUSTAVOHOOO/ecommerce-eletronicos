@@ -110,8 +110,6 @@ Não há Estorno neste caso de uso, porque um Pedido em Aguardando Pagamento nã
 - **3d.** A transação de um Pedido falha: só aquele Pedido é desfeito, os outros do lote seguem, e ele volta a ser buscado no minuto seguinte.
 - **\*a.** A API ficou fora do ar: na volta, o job cancela todos os Pedidos vencidos no intervalo. Um Pagamento aprovado nesse intervalo deixa o Pedido Pago, e um aprovado depois do cancelamento segue a extensão 6a do UC-SIS-01.
 
-> **Decisão pendente:** a ADR-0009 fala em buscar até 50 Pedidos por execução, mas a RN-PAG-03 exige cancelar em até 1 minuto. Com mais de 50 Pedidos vencidos no mesmo minuto, as duas não cabem juntas. A extensão 2c adota o caminho mais simples: o job repete o lote de 50 na mesma execução até não sobrar Pedido vencido.
-
 **Regras:** RN-PAG-03, RN-PAG-08, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PED-08, RN-PED-09, RN-NOT-01, ADR-0005, ADR-0008, ADR-0009.
 
 ```mermaid
@@ -240,8 +238,6 @@ flowchart TD
 > **Decisão pendente:** a ADR-0008 não define de quanto em quanto tempo o processo roda nem o tamanho do lote. Este caso de uso adota o caminho mais simples: o Relógio dispara o processo a cada segundo, com lotes de até 50 eventos, como o job da ADR-0009.
 
 > **Decisão pendente:** a ADR-0008 não diz como uma instância entrega um evento publicado por outra (extensão 5d) nem por quanto tempo os eventos publicados ficam guardados para o reenvio da extensão 5c. Este caso de uso adota o caminho mais simples: cada instância lê da tabela `outbox_eventos` os eventos já publicados com identificador maior que o último que entregou e os envia às suas conexões, usando o mesmo mecanismo do `Last-Event-ID`. Os eventos publicados ficam guardados por 24 horas, como as chaves da ADR-0007. Se o `Last-Event-ID` for mais antigo que isso, o navegador recarrega o Pedido e o contador do sino.
-
-> **Decisão pendente:** a ADR-0008 só menciona gravar no outbox as mudanças de Status do Pedido. O passo 3 assume que Pagamento recusado (RN-NOT-01), Ocorrência aberta e Estoque Mínimo (RN-NOT-03) também gravam um evento no outbox, na mesma transação, para que todas as Notificações saiam por este processo.
 
 **Regras:** RN-NOT-01 a RN-NOT-04, RN-EST-06, ADR-0002, ADR-0006, ADR-0008.
 

@@ -336,7 +336,7 @@ flowchart TD
 - **4b.** O comentário passa de 2.000 caracteres: o sistema marca o campo.
 - **\*a.** O Administrador oculta a Avaliação (UC-ADM-10): ela some da página do Produto e da nota média. O Cliente continua vendo a própria Avaliação, marcada como oculta, com o motivo.
 
-**Regras:** RN-AVA-01 a RN-AVA-04.
+**Regras:** RN-AVA-01 a RN-AVA-05.
 
 ```mermaid
 flowchart TD
