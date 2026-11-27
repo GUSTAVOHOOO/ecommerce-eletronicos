@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Superfícies (claro padrão) */
+  --background: oklch(0.967 0 0);          /* #f4f4f4 canvas Cinza Técnico */
+  --foreground: oklch(0.205 0 0);          /* #171717 — 16,30:1 no canvas */
+  --card: oklch(1 0 0);                    /* #ffffff */
+  --card-foreground: oklch(0.205 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.94 0 0);                /* #ebebeb superfície sutil */
+  --muted-foreground: oklch(0.439 0 0);    /* #525252 — 7,10:1 canvas / 6,55:1 sutil */
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  /* Ação primária — Laranja Engenharia AA */
+  --primary: oklch(0.553 0.174 38.4);      /* #c2410c — 5,18:1 com texto branco */
+  --primary-hover: oklch(0.47 0.143 37.3); /* #9a3412 — 7,31:1 com texto branco */
+  --primary-foreground: oklch(1 0 0);
+  --primary-text: oklch(0.47 0.143 37.3);  /* laranja como TEXTO: #9a3412 (>= 6,13:1) */
+  --primary-soft: oklch(0.967 0.019 55.2); /* #fff1e8 fundo de selo/destaque */
+
+  /* Semântica (sempre acompanhada de rótulo textual — CSS-12) */
+  --success: oklch(0.454 0.115 153.9);     /* #006837 PIX / Sucesso — 6,92:1 */
+  --success-soft: oklch(0.958 0.018 161.1);/* #e7f5ed */
+  --warning: oklch(0.473 0.125 46.2);      /* #92400e texto de aviso — 6,45:1 no soft */
+  --warning-strong: oklch(0.555 0.146 49); /* #b45309 ícones/bordas de aviso (>= 3:1) */
+  --warning-soft: oklch(0.968 0.024 79.7); /* #fdf3e3 */
+  --destructive: oklch(0.503 0.19 29.4);   /* #b81d13 Erro / Indisponível — 6,52:1 */
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-soft: oklch(0.956 0.019 25.6); /* #fdecea */
+
+  /* Bordas e foco */
+  --border: oklch(0 0 0 / 0.08);           /* hairline 1px #00000014 — decorativa */
+  --border-strong: oklch(0 0 0 / 0.14);
+  --input: oklch(0.633 0 0);               /* #8a8a8a — 3,45:1 no card (SC 1.4.11) */
+  --ring: oklch(0.553 0.174 38.4);         /* anel de foco 2px — 4,71:1 no canvas */
+  --ring-offset: oklch(1 0 0);
+
+  /* Gráficos do Painel do Administrador */
+  --chart-1: oklch(0.553 0.174 38.4);
+  --chart-2: oklch(0.205 0 0);
+  --chart-3: oklch(0.454 0.115 153.9);
+  --chart-4: oklch(0.555 0.146 49);
+  --chart-5: oklch(0.439 0 0);
+
+  /* Geometria — Hairline Geist */
+  --radius: 0.5rem;                        /* 8px controles/botões/inputs */
+  --radius-card: 0.75rem;                  /* 12px cards */
+  --shadow-hairline: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-popover: 0 0 0 1px oklch(0 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.08);
+
+  /* Movimento — Snappy Linear */
+  --ease-snappy: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --duration-micro: 120ms;                 /* faixa 110–160ms */
+  --duration-fast: 160ms;
+  --duration-overlay: 200ms;               /* faixa 180–220ms drawers/modais */
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.139 0.003 246.3);  /* #08090a */
+  --foreground: oklch(0.978 0.001 0);      /* #f7f8f8 — 18,73:1 */
+  --card: oklch(0.187 0.006 271.1);        /* #121316 */
+  --card-foreground: oklch(0.978 0.001 0);
+  --popover: oklch(0.218 0.01 268.2);      /* #181a1f elevada */
+  --popover-foreground: oklch(0.978 0.001 0);
+  --muted: oklch(0.218 0.01 268.2);        /* #181a1f */
+  --muted-foreground: oklch(0.712 0.013 286.1); /* #a1a1aa — 7,78:1 / 6,79:1 elevada */
+  --secondary: oklch(0.218 0.01 268.2);
+  --secondary-foreground: oklch(0.978 0.001 0);
+  --accent: oklch(0.218 0.01 268.2);
+  --accent-foreground: oklch(0.978 0.001 0);
+
+  --primary: oklch(0.758 0.159 55.9);      /* #fb923c — 8,79:1 com #09090b */
+  --primary-hover: oklch(0.837 0.117 66.3);/* #fdba74 */
+  --primary-foreground: oklch(0.141 0.004 285.8); /* #09090b */
+  --primary-text: oklch(0.758 0.159 55.9);
+  --primary-soft: oklch(0.227 0.039 55.7); /* #2a1709 */
+
+  --success: oklch(0.773 0.153 163.2);     /* #34d399 */
+  --success-soft: oklch(0.23 0.034 165.5); /* #0b2219 */
+  --warning: oklch(0.837 0.164 84.4);      /* #fbbf24 */
+  --warning-strong: oklch(0.837 0.164 84.4);
+  --warning-soft: oklch(0.247 0.042 85.1); /* #2a1f06 */
+  --destructive: oklch(0.711 0.166 22.2);  /* #f87171 */
+  --destructive-foreground: oklch(0.141 0.004 285.8);
+  --destructive-soft: oklch(0.217 0.043 21.3); /* #2b1111 */
+
+  --border: oklch(1 0 0 / 0.08);
+  --border-strong: oklch(1 0 0 / 0.14);
+  --input: oklch(0.552 0.014 285.9);       /* #71717a — 3,84:1 no card */
+  --ring: oklch(0.758 0.159 55.9);
+  --ring-offset: oklch(0.139 0.003 246.3);
+
+  --chart-1: oklch(0.758 0.159 55.9);
+  --chart-2: oklch(0.978 0.001 0);
+  --chart-3: oklch(0.773 0.153 163.2);
+  --chart-4: oklch(0.837 0.164 84.4);
+  --chart-5: oklch(0.712 0.013 286.1);
+
+  /* Escuro: sem drop-shadow pesado — apenas camadas + inset hairline */
+  --shadow-hairline: inset 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-popover: inset 0 0 0 1px oklch(1 0 0 / 0.1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-strong: var(--warning-strong);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset: var(--ring-offset);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: var(--font-dm-sans), "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius-card);
+  --shadow-hairline: var(--shadow-hairline);
+  --shadow-popover: var(--shadow-popover);
+  --ease-snappy: var(--ease-snappy);
+}
+
+@utility tap {
+  min-height: 48px;
+  min-width: 48px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    position: relative; /* Base UI: backdrops no Safari iOS 26+ */
+    margin: 0;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-optical-sizing: auto;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .root {
+    isolation: isolate; /* Base UI: isola empilhamento abaixo dos portais */
+  }
+
+  /* Números: preços BRL, parcelas, Frete, Estoque, contador PIX */
+  .num {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Códigos: Pedido, CEP, Código de Rastreio, código de Produto, linha digitável */
+  .code {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  /* Foco visível bicolor (CSS-14, WCAG 2.2 SC 2.4.13 / Técnica C40) */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--ring-offset);
+    border-radius: var(--radius);
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: var(--radius);
+    font-weight: 600;
+  }
+
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  /* Movimento reduzido: slides/scales viram cross-fade sem deslocamento (CSS-15, SC 2.3.3) */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 1ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-property: opacity, color, background-color, border-color !important;
+      transition-duration: 1ms !important;
+    }
+
+    [data-motion="slide"],
+    [data-motion="scale"] {
+      transform: none !important;
+    }
+  }
+}
