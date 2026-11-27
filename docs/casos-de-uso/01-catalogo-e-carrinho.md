@@ -156,7 +156,7 @@ flowchart TD
 - **Ator principal:** Visitante ou Cliente.
 - **Objetivo:** juntar os Produtos que pretende comprar e ver quanto vai pagar.
 - **Pré-condições:** nenhuma.
-- **Garantia mínima:** o Carrinho nunca reserva Estoque e nunca guarda preço.
+- **Garantia mínima:** o Carrinho nunca reserva Estoque, e nenhum preço guardado nele entra em cálculo (RN-CAR-01).
 - **Garantia de sucesso:** o Carrinho tem os Produtos e quantidades desejados, com os preços vigentes e o subtotal.
 
 **Fluxo principal**

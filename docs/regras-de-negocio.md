@@ -61,7 +61,7 @@ Políticas, cálculos e restrições que o sistema precisa respeitar, qualquer q
 
 | ID | Regra | Origem |
 |---|---|---|
-| RN-CAR-01 | O Carrinho guarda Produtos e quantidades, e não guarda preço. Ele sempre mostra o preço vigente (RN-PRC-03). | D-25 |
+| RN-CAR-01 | O Carrinho guarda Produtos e quantidades e sempre cobra e mostra o preço vigente (RN-PRC-03). O preço do momento em que o item foi adicionado é guardado só para o aviso de RN-CAR-02 e nunca entra em cálculo. | D-25 |
 | RN-CAR-02 | Se o preço de um item mudou desde que ele foi adicionado, o Carrinho avisa e mostra o preço anterior e o atual. | D-25 |
 | RN-CAR-03 | O Visitante pode montar um Carrinho, mas não pode finalizar a compra. O Carrinho do Visitante expira depois de 30 dias sem uso. | Glossário, D-05 |
 | RN-CAR-04 | Quando o Visitante entra na conta, o Carrinho dele se une ao do Cliente: os Produtos que só estão num deles são mantidos, e as quantidades repetidas são somadas até o limite do Estoque e de RN-PED-03. | D-05 |

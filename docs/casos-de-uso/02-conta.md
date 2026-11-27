@@ -386,7 +386,7 @@ flowchart TD
 
 1. O Cliente abre "Privacidade" e escolhe excluir a conta.
 2. O sistema explica o que será apagado e o que fica guardado por obrigação fiscal, e pede a senha e a confirmação.
-3. O sistema anonimiza nome, e-mail, CPF, telefone e Endereços salvos. Remove Carrinho, Lista de Desejos, Notificações e consentimentos. As Avaliações passam a aparecer como "Cliente".
+3. O sistema anonimiza nome, e-mail, CPF, telefone e Endereços salvos. Remove Carrinho, Lista de Desejos, Notificações, consentimentos e exportações de dados. As Avaliações passam a aparecer como "Cliente".
 4. O sistema mantém os Pedidos, com o Endereço de Entrega gravado em cada um, pelo prazo de 5 anos.
 5. O sistema encerra todas as sessões, desativa o Usuário e leva o ator à loja.
 
@@ -408,7 +408,7 @@ flowchart TD
     F -- "Não" --> G["Recusa"]
     G --> Z
     F -- "Sim" --> H["Anonimiza nome, e-mail, CPF, telefone e Endereços"]
-    H --> I["Remove Carrinho, Lista de Desejos, Notificações e consentimentos"]
+    H --> I["Remove Carrinho, Lista de Desejos, Notificações, consentimentos e exportações"]
     I --> J["Avaliações passam a 'Cliente'"]
     J --> K["Pedidos mantidos por 5 anos"]
     K --> L["Encerra sessões e desativa o Usuário"]
