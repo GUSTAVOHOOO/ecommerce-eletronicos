@@ -56,3 +56,41 @@ Decisões de produto tomadas nas rodadas de grilling. Na fase de escrita, cada u
 | D-38 | Testes: Vitest no front e Jest no NestJS, testes de ponta a ponta da API contra PostgreSQL real, validação de contrato contra o `openapi.yaml`, e Playwright nos fluxos críticos (compra com PIX, cartão recusado e nova tentativa, cancelamento com Estorno, disputa pela última unidade). Sem meta de cobertura. | RNF |
 | D-39 | Logs em JSON com `correlationId` repassado do BFF para a API, ocultando senhas e tokens. Sem APM no MVP. | RNF |
 | D-40 | Página de contato estática com e-mail, telefone e horário fictícios e os textos legais. Sem formulário nem chamados. | RF / escopo |
+
+## Rodada 4: pendências da documentação (2026-11-27)
+
+Decisões sobre as pendências de [`pendencias.md`](pendencias.md). Cada uma fecha o `P-nn` correspondente.
+
+| # | Pendência | Decisão | Destino |
+|---|---|---|---|
+| D-41 | P-01 | A troca de senha pelo próprio Usuário mantém a sessão atual e encerra as outras. A recuperação de senha encerra todas. | RN-CON-09, ADR-0010, D-02, RNF-SEG-10 |
+| D-42 | P-02 | Depois do login a partir do Carrinho, o Cliente volta ao Carrinho se a união mudou alguma coisa (RN-CAR-05). Se não mudou nada, segue para o Endereço de Entrega. | UC-CAR-01, RNF-INT-10 |
+| D-43 | P-03 | O MVP roda uma instância da API. Entregar SSE entre instâncias (`LISTEN/NOTIFY`) fica como evolução. O `SKIP LOCKED` da ADR-0009 continua, como proteção. | UC-SIS-04, RNF-FLX-05, ADR-0008 |
+| D-44 | P-04 | Idempotência com `pg_try_advisory_xact_lock` sobre `(usuario_id, chave)` numa única transação, sem o estado `EM_ANDAMENTO`. | ADR-0007, modelo de dados |
+| D-45 | P-05 | Os eventos publicados do outbox ficam guardados por 24 horas para o `Last-Event-ID`. | modelo de dados, UC-SIS-04 |
+| D-46 | P-06 | A conclusão do Estorno chega sempre por webhook do gateway, para todos os meios. O Estorno fica Solicitado até o webhook. | UC-SIS-03, fluxos, contrato |
+| D-47 | P-07 | Concluir uma recuperação de senha invalida todos os outros links de recuperação abertos do Usuário. | RN-CON-12 |
+| D-48 | P-08 | Janela de tolerância de 10 s na renovação concorrente: o mesmo token de renovação apresentado de novo dentro dela recebe o mesmo par novo, sem revogar a sessão. | ADR-0010, RNF-SEG-10 |
+| D-49 | P-09 | O JWT de acesso leva o `sessao_id`, e a API confere a sessão a cada requisição. A revogação vale na hora. | ADR-0010, RNF-SEG-09 |
+| D-50 | P-10 | O Administrador só desativa contas internas. O Cliente sai da loja pela exclusão de conta (UC-CON-09). | RN-CON-06 |
+| D-51 | P-11 | O primeiro Administrador, criado pelo seed, também precisa trocar a senha no primeiro acesso. | RN-CON-05 |
+| D-52 | P-12 | Limites de taxa: 10 aplicações de Cupom por minuto, 10 criações de Pedido por minuto, 5 conexões SSE simultâneas por Usuário e 300 requisições por minuto por Usuário ou IP. | RNF-SEG-14 |
+| D-53 | P-13 | Webhook com valor diferente do Pagamento: o evento é gravado como recebido, a resposta é `200`, o Pagamento não é aprovado e o erro vai para o log com `correlationId`. | UC-SIS-01 |
+| D-54 | P-14 | Um segundo Pagamento aprovado num Pedido já Pago é estornado automaticamente, como na RN-PAG-08. | RN-PAG-08, UC-SIS-01 |
+| D-55 | P-15 | O Pagamento confirmado depois do cancelamento passa de Expirado ou Cancelado para Aprovado e depois para Estornado. | fluxos, modelo de dados |
+| D-56 | P-16 | O job de expiração marca o Pagamento pendente como Expirado na mesma transação que cancela o Pedido. | ADR-0009, UC-SIS-02 |
+| D-57 | P-17 | Um Estorno pendente ou com falha é tentado de novo por um job a cada minuto, com `FOR UPDATE SKIP LOCKED` e sem limite de tentativas. O detalhe do Pedido no painel (UC-ADM-08) mostra os Estornos com falha. | UC-SIS-03, UC-ADM-08 |
+| D-58 | P-18 | No simulador, o Estorno de boleto não pede dados bancários. A coleta fica documentada como necessária para um gateway real. | UC-SIS-03 |
+| D-59 | P-19 | O Cliente recebe uma Notificação quando o Estorno é concluído. | RN-NOT-01 |
+| D-60 | P-20 | O relay do outbox roda a cada 1 segundo, em lotes de até 50 eventos. | ADR-0008, UC-SIS-04 |
+| D-61 | P-21 | Sem efeito: com a D-44 não existe estado `EM_ANDAMENTO`, e a queda da conexão libera o lock. | — |
+| D-62 | P-22 | A Transportadora e o Código de Rastreio não podem ser corrigidos depois de Enviado. | RN-LOG-01 |
+| D-63 | P-23 | O rodapé institucional e a página de contato não têm caso de uso próprio e ficam vinculados ao UC-CAT-01 e ao UC-CAT-02. | RF-LEG-01 |
+| D-64 | P-24 | PostgreSQL 18 no Docker Compose, com `DEFAULT uuidv7()` nas migrações. | modelo de dados, D-29 |
+| D-65 | P-25 | O nome de Categoria é único entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas. | RN-CAT-03, modelo de dados |
+| D-66 | P-26 | Fica guardada só a exportação de dados mais recente de cada Cliente, e a exclusão da conta apaga essa exportação. | RN-LEG-07 |
+| D-67 | P-27 | O expurgo dos Pedidos depois de 5 anos fica fora do MVP. | regras de negócio, fora do escopo |
+| D-68 | P-28 | Módulos do NestJS: Auth (sessão), Conta (dados, Endereços, LGPD e consentimento), Integrações (e-mail e ViaCEP), Notificações (inclui o SSE) e Administração (painel). | fluxos, arquitetura |
+| D-69 | P-29 | Teste de carga com o k6: 20 usuários virtuais durante 2 minutos. | RNF-DES-02, RNF-DES-03 |
+| D-70 | P-30 | Dois papéis no PostgreSQL desde o desenvolvimento: o dono do esquema, que roda as migrações, e o papel da API, só com DML. Um script de inicialização do Docker Compose cria os dois. | RNF-SEG-21, ADR-0011 |
+| D-71 | P-31 | A guarda dos registros de acesso por 6 meses (Marco Civil art. 15) fica documentada como obrigação legal, e a implementação vai para a evolução. | RNF-SEG-18 |
