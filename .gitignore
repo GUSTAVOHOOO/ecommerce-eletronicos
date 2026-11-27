@@ -1,0 +1,28 @@
+# dependências
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+build/
+.next/
+out/
+coverage/
+
+# ambiente e segredos
+.env
+.env.*
+!.env.example
+
+# uploads locais da API
+apps/api/uploads/
+
+# Claude Code (configuração pessoal)
+.claude/settings.local.json
+
+# sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
