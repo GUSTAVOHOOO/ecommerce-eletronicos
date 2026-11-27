@@ -115,7 +115,7 @@ flowchart LR
     COM01 -. inclui .-> COM02 & COM03 & COM04
     COM06 -. inclui .-> SIS03
     ADM08 -. inclui .-> SIS03
-    SIS02 -. inclui .-> SIS03
+    SIS01 -. inclui .-> SIS03
 ```
 
 O Cliente também faz tudo o que o Visitante faz. As setas "inclui" indicam que um caso de uso sempre usa o outro como parte do seu fluxo.
@@ -152,6 +152,7 @@ flowchart TD
     R -. "problema" .-> W["UC-LOG-02 Registrar Ocorrência"]
     W --> X["UC-ADM-09 Resolver Ocorrência"]
     X -- "libera" --> S
-    X -- "cancela" --> V
+    X -- "cancela" --> X2["UC-ADM-08 Cancelar Pedido"]
+    X2 --> Y
     V --> Y["UC-SIS-03 Estornar Pagamento"]
 ```
