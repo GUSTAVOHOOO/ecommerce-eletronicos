@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carrinho — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA LOJA -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <form action="listagem.html" method="get" role="search" class="hidden flex-1 max-w-md items-center gap-2 lg:flex ml-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, monitores, periféricos..." class="tap w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap shrink-0 inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium hover:bg-accent transition-colors duration-[120ms] ease-snappy">Buscar</button>
+      </form>
+
+      <nav aria-label="Principal" class="ml-auto flex items-center gap-2">
+        <a href="listagem.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Categorias</a>
+        <a href="listagem.html#lista-desejos" class="hidden tap xl:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Lista de Desejos</a>
+        <a href="notificacoes.html" class="hidden tap md:inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span>
+        </a>
+        <a href="pedidos.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Meus Pedidos</a>
+        <a href="carrinho.html" aria-current="page" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span id="header-cart-badge" class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+
+        <!-- Mobile: tema -->
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <!-- Desktop: tema segmentado -->
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+
+        <!-- Mobile: menu -->
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="dialog-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-muted lg:hidden">Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MENU MOBILE -->
+  <dialog id="dialog-menu" aria-labelledby="titulo-menu-mobile" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-menu-mobile" class="text-base font-semibold">Navegação</h2>
+      <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <form action="listagem.html" method="get" role="search" class="mt-4 flex flex-col gap-2">
+      <label for="busca-mobile" class="text-sm font-medium">Buscar Produtos</label>
+      <div class="flex gap-2">
+        <input id="busca-mobile" name="q" type="search" enterkeyhint="search" placeholder="Ex.: notebook, mouse..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base">
+        <button type="submit" class="tap shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ir</button>
+      </div>
+    </form>
+    <nav aria-label="Menu móvel" class="mt-4 flex flex-col gap-2">
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Início</a>
+      <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias</a>
+      <a href="listagem.html#lista-desejos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+      <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted"><span>Notificações</span><span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span></a>
+      <a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+      <a href="carrinho.html" aria-current="page" class="tap inline-flex items-center justify-between rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text"><span>Carrinho</span><span id="mobile-cart-badge" class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span></a>
+    </nav>
+  </dialog>
+
+  <!-- BARRA DISCRETA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Protótipo:</span>
+      <button type="button" data-proto-view="normal" aria-pressed="true" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Com Produtos</button>
+      <button type="button" data-proto-toggle="uniao" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Carrinhos unidos</button>
+      <button type="button" data-proto-toggle="preco" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Preço mudou</button>
+      <button type="button" data-proto-view="vazio" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Vazio</button>
+      <button type="button" data-proto-view="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Carregando</button>
+      <button type="button" data-proto-view="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Erro</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-6 sm:px-4">
+    <!-- Região aria-live para anúncios acessíveis (RNF-INT-07) -->
+    <div id="live-status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- Breadcrumb -->
+    <nav aria-label="Caminho de navegação" class="mb-2">
+      <ol class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <li><a href="home.html" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Início</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="px-2 font-medium text-foreground">Carrinho</li>
+      </ol>
+    </nav>
+
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h1 class="text-2xl font-semibold tracking-tight">Seu Carrinho</h1>
+      <p id="contagem-cabecalho" class="num text-sm text-muted-foreground">3 unidades · 3 Produtos</p>
+    </div>
+
+    <!-- FAIXA DE AVISO: UNIÃO DE CARRINHOS APÓS LOGIN (D-05, D-42, RN-CAR-04/05) -->
+    <section id="banner-uniao" hidden aria-label="Aviso de união de Carrinhos" class="mt-4 rounded-xl border border-warning-strong bg-warning-soft p-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-warning">Carrinhos unidos após login</p>
+          <p class="mt-1 text-sm text-foreground">Os Produtos que você escolheu como Visitante foram unidos ao seu Carrinho de Cliente. Como houve ajustes abaixo, trouxemos você para revisar antes do Endereço de Entrega:</p>
+          <ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-foreground">
+            <li><strong>Mouse Sem Fio Precisão MX:</strong> quantidades somadas e ajustadas ao limite de 5 unidades por Pedido.</li>
+            <li><strong>Cabo HDMI 2.1 Blindado 2m:</strong> retirado por ser um Produto Desativado.</li>
+          </ul>
+        </div>
+        <button type="button" id="fechar-banner-uniao" class="tap shrink-0 rounded-lg border border-warning-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Dispensar</button>
+      </div>
+    </section>
+
+    <!-- FAIXA DE AVISO: MUDANÇA DE PREÇO (D-25, RN-CAR-01/02) -->
+    <section id="banner-preco" hidden aria-label="Aviso de mudança de preço" class="mt-4 rounded-xl border border-warning-strong bg-warning-soft p-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-sm font-semibold text-warning">O preço de um Produto mudou desde que você o adicionou</p>
+          <p class="mt-1 text-sm text-foreground">O Carrinho sempre calcula pelo preço vigente. <strong>Headphone Studio ANC Bluetooth</strong> mudou de <span class="num line-through">R$ 699,00</span> para <strong class="num">R$ 649,00</strong>.</p>
+        </div>
+        <button type="button" id="fechar-banner-preco" class="tap shrink-0 rounded-lg border border-warning-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Dispensar</button>
+      </div>
+    </section>
+
+    <!-- BARRA DE DESFAZER REMOÇÃO (aria-live + 1 clique para desfazer) -->
+    <div id="barra-desfazer" hidden role="status" aria-live="polite" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card p-3 shadow-hairline">
+      <p id="texto-desfazer" class="text-sm font-medium text-foreground"></p>
+      <button type="button" id="btn-desfazer" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-4 text-sm font-semibold text-foreground hover:bg-accent transition-colors duration-[120ms] ease-snappy">Desfazer</button>
+    </div>
+
+    <!-- ESTADO NORMAL: LISTA + RESUMO -->
+    <div id="estado-normal" class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- Coluna esquerda: Frete grátis + Lista de Produtos -->
+      <div class="space-y-4 lg:col-span-8 min-w-0">
+        <!-- Barra de progresso para Frete grátis (R$ 299,00 - D-11, RN-FRT-04) -->
+        <section aria-label="Progresso para Frete grátis" class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="texto-frete-gratis" class="text-sm font-semibold text-success">Você ganhou Frete grátis neste Pedido (subtotal acima de R$ 299,00).</p>
+            <span id="meta-frete-gratis" class="num text-xs font-medium text-muted-foreground">Meta: R$ 299,00</span>
+          </div>
+          <div class="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-muted" role="progressbar" id="progresso-frete-bar" aria-label="Progresso para Frete grátis" aria-valuemin="0" aria-valuemax="299" aria-valuenow="299">
+            <div id="progresso-frete-fill" class="h-full rounded-full bg-success transition-[width] duration-[160ms] ease-snappy" style="width: 100%"></div>
+          </div>
+          <p class="mt-2 text-xs text-muted-foreground">Regra de Frete grátis: vale quando o subtotal, já com Promoções e desconto de Cupom, ultrapassa <span class="num">R$ 299,00</span>. O prazo de entrega não muda.</p>
+        </section>
+
+        <!-- Lista de Produtos -->
+        <ul id="lista-carrinho" class="space-y-3" aria-label="Produtos no Carrinho"></ul>
+
+        <!-- Nota de não reserva de Estoque -->
+        <div class="rounded-xl bg-card p-4 shadow-hairline">
+          <p class="text-sm text-muted-foreground">O Carrinho não faz Reserva de Estoque. O Estoque é reservado somente ao confirmar o Pedido na etapa de Revisão do checkout. Visitantes têm o Carrinho preservado por 30 dias e unido automaticamente ao entrar na conta.</p>
+        </div>
+      </div>
+
+      <!-- Coluna direita: Cupom, Frete por CEP e Resumo -->
+      <aside aria-label="Resumo e simulações" class="space-y-4 lg:col-span-4 min-w-0">
+        <!-- Cupom (D-06, RN-PRC-04..11) -->
+        <section class="rounded-xl bg-card p-4 shadow-hairline">
+          <h2 class="text-base font-semibold">Cupom</h2>
+          <p class="mt-1 text-xs text-muted-foreground">Aceita no máximo 1 Cupom por Pedido. Nunca incide sobre o Frete.</p>
+
+          <form id="form-cupom" class="mt-3" novalidate>
+            <label for="cupom-input" class="block text-sm font-medium">Código do Cupom</label>
+            <div class="mt-1.5 flex gap-2">
+              <input id="cupom-input" name="cupom" type="text" autocomplete="off" autocapitalize="characters" placeholder="Ex.: VOLT10" aria-describedby="cupom-erro cupom-dica" class="code tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base uppercase">
+              <button type="submit" class="tap shrink-0 rounded-lg border border-border-strong bg-muted px-4 text-sm font-semibold hover:bg-accent transition-colors duration-[120ms] ease-snappy">Aplicar</button>
+            </div>
+            <p id="cupom-erro" role="alert" hidden class="mt-1.5 text-sm font-medium text-destructive"></p>
+            <p id="cupom-dica" class="mt-1.5 text-xs text-muted-foreground">Teste: <span class="code">VOLT10</span> (10% sem acumular com Promoção), <span class="code">MENOS50</span> (R$ 50,00 acima de R$ 300,00), <span class="code">EXPIRADO</span> ou <span class="code">MINIMO2000</span>.</p>
+          </form>
+
+          <div id="cupom-aplicado" hidden class="mt-3 flex items-center justify-between gap-2 rounded-lg border border-success bg-success-soft p-3">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold text-success">Cupom <span id="cupom-codigo-ativo" class="code"></span> aplicado</p>
+              <p id="cupom-regra-ativa" class="text-xs text-foreground"></p>
+            </div>
+            <button type="button" id="btn-remover-cupom" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Remover</button>
+          </div>
+        </section>
+
+        <!-- Simulador de Frete por CEP (RN-FRT-01..05, RNF-INT-09) -->
+        <section class="rounded-xl bg-card p-4 shadow-hairline">
+          <h2 class="text-base font-semibold">Calcular Frete</h2>
+          <form id="form-cep" class="mt-3" novalidate>
+            <label for="cep-input" class="block text-sm font-medium">CEP de entrega</label>
+            <div class="mt-1.5 flex gap-2">
+              <input id="cep-input" name="cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" value="01310-100" placeholder="00000-000" aria-describedby="cep-erro" class="code tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base">
+              <button type="submit" class="tap shrink-0 rounded-lg border border-border-strong bg-muted px-4 text-sm font-semibold hover:bg-accent transition-colors duration-[120ms] ease-snappy">Calcular</button>
+            </div>
+            <p id="cep-erro" role="alert" hidden class="mt-1.5 text-sm font-medium text-destructive"></p>
+          </form>
+          <div id="resultado-frete" class="mt-3 rounded-lg bg-muted p-3 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <span id="frete-regiao" class="font-medium text-foreground">Região de Frete 0 · SP Capital</span>
+              <span id="frete-valor-box" class="num font-semibold text-success">Grátis</span>
+            </div>
+            <p id="frete-prazo" class="mt-1 text-xs text-muted-foreground">Prazo estimado: 2 dias úteis · Peso total: <span id="frete-peso" class="num">610 g</span></p>
+          </div>
+        </section>
+
+        <!-- Resumo financeiro -->
+        <section class="rounded-xl bg-card p-4 shadow-hairline">
+          <h2 class="text-base font-semibold">Resumo do Pedido</h2>
+          <dl class="mt-3 space-y-2 text-sm">
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted-foreground">Subtotal dos Produtos</dt>
+              <dd id="resumo-subtotal" class="num font-medium">R$ 1.038,80</dd>
+            </div>
+            <div id="linha-economia-promo" class="flex items-center justify-between gap-2 text-success">
+              <dt>Economia em Promoções</dt>
+              <dd id="resumo-promo" class="num font-medium">- R$ 49,10</dd>
+            </div>
+            <div id="linha-desconto-cupom" hidden class="flex items-center justify-between gap-2 text-success">
+              <dt>Desconto do Cupom</dt>
+              <dd id="resumo-desconto" class="num font-medium">- R$ 0,00</dd>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-muted-foreground">Frete</dt>
+              <dd id="resumo-frete" class="num font-semibold text-success">Grátis</dd>
+            </div>
+            <div class="border-t border-border pt-3">
+              <div class="flex items-baseline justify-between gap-2">
+                <dt class="text-base font-semibold">Total à vista</dt>
+                <dd id="resumo-total" class="num text-2xl font-semibold tracking-tight">R$ 1.038,80</dd>
+              </div>
+              <p id="resumo-parcelas" class="num mt-1 text-right text-xs text-muted-foreground">ou até 12x de R$ 86,57 sem juros no cartão</p>
+            </div>
+          </dl>
+
+          <p class="mt-3 text-xs text-muted-foreground">Os valores são conferidos novamente na tela de Revisão do Pedido antes da confirmação.</p>
+
+          <div class="mt-4 flex flex-col gap-2">
+            <a href="checkout.html" class="tap inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Ir para o checkout</a>
+            <a href="listagem.html" class="tap inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Continuar escolhendo Produtos</a>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <!-- ESTADO VAZIO -->
+    <section id="estado-vazio" hidden class="mt-6 rounded-xl bg-card p-8 text-center shadow-hairline">
+      <div class="mx-auto grid size-16 place-items-center rounded-full bg-muted text-muted-foreground">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+      </div>
+      <h2 class="mt-4 text-xl font-semibold">Seu Carrinho está vazio</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Adicione Produtos do catálogo para simular Frete por CEP, aplicar Cupons e finalizar seu Pedido.</p>
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <a href="listagem.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Explorar catálogo</a>
+        <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium hover:bg-muted">Ir para a Home</a>
+      </div>
+    </section>
+
+    <!-- ESTADO CARREGANDO -->
+    <section id="estado-carregando" hidden aria-busy="true" aria-label="Carregando Carrinho" class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <div class="space-y-3 lg:col-span-8">
+        <div class="h-24 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+        <div class="h-36 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+        <div class="h-36 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      </div>
+      <div class="space-y-3 lg:col-span-4">
+        <div class="h-56 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      </div>
+    </section>
+
+    <!-- ESTADO ERRO -->
+    <section id="estado-erro" hidden role="alert" class="mt-6 rounded-xl border border-destructive bg-destructive-soft p-6">
+      <h2 class="text-lg font-semibold text-destructive">Não foi possível carregar seu Carrinho</h2>
+      <p class="mt-1 text-sm text-foreground">Ocorreu uma instabilidade temporária ao consultar os preços vigentes e o Estoque. Seus Produtos continuam salvos.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <button type="button" id="btn-tentar-novamente" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Tentar de novo</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var FRETE_GRATIS_MIN_CENTAVOS = 29900;
+      var LIMITE_POR_PRODUTO = 5;
+      var PARCELA_MINIMA_CENTAVOS = 5000;
+
+      var PRODUTOS_INICIAIS = [
+        {
+          id: "prod-mouse",
+          nome: "Mouse Sem Fio Precisão MX 8000 DPI",
+          marca: "LogiTech Pro",
+          precoCentavos: 18990,
+          precoOriginalCentavos: null,
+          precoAnteriorAvisoCentavos: null,
+          emPromocao: false,
+          pesoGramas: 120,
+          estoque: 8,
+          quantidade: 1,
+          icone: '<svg aria-hidden="true" viewBox="0 0 64 64" class="size-12 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="18" y="10" width="28" height="44" rx="14"/><line x1="32" y1="10" x2="32" y2="26"/><rect x="30" y="17" width="4" height="7" rx="2" fill="currentColor"/></svg>'
+        },
+        {
+          id: "prod-hub",
+          nome: "Hub USB-C 7 em 1 Alumínio 100W PD",
+          marca: "AnkerLab",
+          precoCentavos: 19990,
+          precoOriginalCentavos: 24900,
+          precoAnteriorAvisoCentavos: null,
+          emPromocao: true,
+          pesoGramas: 180,
+          estoque: 5,
+          quantidade: 1,
+          icone: '<svg aria-hidden="true" viewBox="0 0 64 64" class="size-12 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="10" y="22" width="44" height="20" rx="5"/><rect x="17" y="29" width="7" height="6" rx="1"/><rect x="28" y="29" width="7" height="6" rx="1"/><circle cx="43" cy="32" r="3"/><path d="M32 42v10"/></svg>'
+        },
+        {
+          id: "prod-headphone",
+          nome: "Headphone Studio ANC Bluetooth 5.3",
+          marca: "SoundCore Pro",
+          precoCentavos: 64900,
+          precoOriginalCentavos: null,
+          precoAnteriorAvisoCentavos: 69900,
+          emPromocao: false,
+          pesoGramas: 310,
+          estoque: 3,
+          quantidade: 1,
+          icone: '<svg aria-hidden="true" viewBox="0 0 64 64" class="size-12 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 34v-4a18 18 0 0 1 36 0v4"/><rect x="10" y="32" width="10" height="18" rx="4"/><rect x="44" y="32" width="10" height="18" rx="4"/></svg>'
+        }
+      ];
+
+      var REGIOES_FRETE = {
+        "0": { nome: "Região de Frete 0 · Grande SP", prazo: "2 dias úteis", baseCentavos: 1890 },
+        "1": { nome: "Região de Frete 1 · Interior SP", prazo: "3 dias úteis", baseCentavos: 2190 },
+        "2": { nome: "Região de Frete 2 · RJ e ES", prazo: "3 dias úteis", baseCentavos: 2490 },
+        "3": { nome: "Região de Frete 3 · MG", prazo: "4 dias úteis", baseCentavos: 2590 },
+        "4": { nome: "Região de Frete 4 · BA e SE", prazo: "6 dias úteis", baseCentavos: 3490 },
+        "5": { nome: "Região de Frete 5 · Nordeste", prazo: "7 dias úteis", baseCentavos: 3890 },
+        "6": { nome: "Região de Frete 6 · Norte/NE", prazo: "8 dias úteis", baseCentavos: 4290 },
+        "7": { nome: "Região de Frete 7 · Centro-Oeste", prazo: "5 dias úteis", baseCentavos: 2990 },
+        "8": { nome: "Região de Frete 8 · PR e SC", prazo: "4 dias úteis", baseCentavos: 2590 },
+        "9": { nome: "Região de Frete 9 · RS", prazo: "5 dias úteis", baseCentavos: 2790 }
+      };
+
+      var itens = PRODUTOS_INICIAIS.map(function (p) { return Object.assign({}, p); });
+      var ultimoRemovido = null;
+      var cupomAtivo = null;
+      var cepAtual = "01310100";
+      var mostrarAvisoPreco = false;
+      var visaoAtual = "normal";
+
+      function brl(centavos) {
+        return "R$ " + (centavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-status");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function calcularTotais() {
+        var subtotal = 0;
+        var economiaPromo = 0;
+        var elegivelSemPromo = 0;
+        var pesoTotal = 0;
+        var totalUnidades = 0;
+
+        itens.forEach(function (it) {
+          subtotal += it.precoCentavos * it.quantidade;
+          pesoTotal += it.pesoGramas * it.quantidade;
+          totalUnidades += it.quantidade;
+          if (it.precoOriginalCentavos) {
+            economiaPromo += (it.precoOriginalCentavos - it.precoCentavos) * it.quantidade;
+          }
+          if (!it.emPromocao) {
+            elegivelSemPromo += it.precoCentavos * it.quantidade;
+          }
+        });
+
+        var descontoCupom = 0;
+        if (cupomAtivo) {
+          if (cupomAtivo.codigo === "VOLT10") {
+            descontoCupom = Math.min(Math.round(elegivelSemPromo * 0.10), 15000);
+          } else if (cupomAtivo.codigo === "MENOS50") {
+            if (subtotal >= 30000) {
+              descontoCupom = Math.min(5000, subtotal);
+            } else {
+              cupomAtivo = null;
+              mostrarErroCupom("O Cupom MENOS50 foi removido porque exige valor mínimo de R$ 300,00.");
+            }
+          }
+        }
+
+        var subtotalComDesconto = Math.max(0, subtotal - descontoCupom);
+        var regiao = REGIOES_FRETE[cepAtual.charAt(0)] || REGIOES_FRETE["0"];
+        var freteGratis = subtotalComDesconto > FRETE_GRATIS_MIN_CENTAVOS;
+        var fatorPeso = pesoTotal > 2000 ? 1200 : pesoTotal > 1000 ? 600 : 0;
+        var freteCentavos = itens.length === 0 ? 0 : (freteGratis ? 0 : regiao.baseCentavos + fatorPeso);
+        var total = subtotalComDesconto + freteCentavos;
+
+        return {
+          subtotal: subtotal,
+          economiaPromo: economiaPromo,
+          descontoCupom: descontoCupom,
+          subtotalComDesconto: subtotalComDesconto,
+          freteGratis: freteGratis,
+          freteCentavos: freteCentavos,
+          regiao: regiao,
+          pesoTotal: pesoTotal,
+          total: total,
+          totalUnidades: totalUnidades
+        };
+      }
+
+      function mostrarErroCupom(msg) {
+        var el = document.getElementById("cupom-erro");
+        var inp = document.getElementById("cupom-input");
+        if (msg) {
+          el.textContent = msg;
+          el.hidden = false;
+          inp.setAttribute("aria-invalid", "true");
+        } else {
+          el.textContent = "";
+          el.hidden = true;
+          inp.removeAttribute("aria-invalid");
+        }
+      }
+
+      function renderizar() {
+        var normal = document.getElementById("estado-normal");
+        var vazio = document.getElementById("estado-vazio");
+        var carregando = document.getElementById("estado-carregando");
+        var erro = document.getElementById("estado-erro");
+
+        var exibirVazio = visaoAtual === "vazio" || (visaoAtual === "normal" && itens.length === 0);
+        normal.hidden = visaoAtual !== "normal" || itens.length === 0;
+        vazio.hidden = !exibirVazio;
+        carregando.hidden = visaoAtual !== "carregando";
+        erro.hidden = visaoAtual !== "erro";
+
+        var t = calcularTotais();
+        document.getElementById("header-cart-badge").textContent = String(t.totalUnidades);
+        document.getElementById("mobile-cart-badge").textContent = String(t.totalUnidades);
+        document.getElementById("contagem-cabecalho").textContent =
+          t.totalUnidades + (t.totalUnidades === 1 ? " unidade" : " unidades") + " · " +
+          itens.length + (itens.length === 1 ? " Produto" : " Produtos");
+
+        // Barra Frete grátis
+        var progBar = document.getElementById("progresso-frete-bar");
+        var progFill = document.getElementById("progresso-frete-fill");
+        var txtFreteGratis = document.getElementById("texto-frete-gratis");
+        var atualMeta = Math.min(t.subtotalComDesconto, FRETE_GRATIS_MIN_CENTAVOS);
+        var pct = Math.min(100, Math.round((atualMeta / FRETE_GRATIS_MIN_CENTAVOS) * 100));
+        progBar.setAttribute("aria-valuenow", String(Math.round(atualMeta / 100)));
+        progFill.style.width = pct + "%";
+
+        if (t.freteGratis) {
+          txtFreteGratis.textContent = "Você ganhou Frete grátis neste Pedido (subtotal acima de R$ 299,00).";
+          txtFreteGratis.className = "text-sm font-semibold text-success";
+          progFill.className = "h-full rounded-full bg-success transition-[width] duration-[160ms] ease-snappy";
+        } else {
+          var faltam = FRETE_GRATIS_MIN_CENTAVOS + 1 - t.subtotalComDesconto;
+          txtFreteGratis.textContent = "Faltam " + brl(faltam) + " para liberar Frete grátis (acima de R$ 299,00).";
+          txtFreteGratis.className = "text-sm font-semibold text-primary-text";
+          progFill.className = "h-full rounded-full bg-primary transition-[width] duration-[160ms] ease-snappy";
+        }
+
+        // Lista de Produtos
+        var ul = document.getElementById("lista-carrinho");
+        ul.innerHTML = "";
+        itens.forEach(function (it) {
+          var maxPermitido = Math.min(LIMITE_POR_PRODUTO, it.estoque);
+          var li = document.createElement("li");
+          li.className = "rounded-xl bg-card p-4 shadow-hairline";
+
+          var badgeEstoque = it.estoque <= 3
+            ? '<span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Últimas ' + it.estoque + ' unidades em Estoque</span>'
+            : '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>';
+
+          var badgePromo = it.emPromocao
+            ? '<span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Promoção</span>'
+            : '';
+
+          var avisoPrecoHtml = (mostrarAvisoPreco && it.precoAnteriorAvisoCentavos)
+            ? '<div class="mt-2 rounded-lg border border-warning-strong bg-warning-soft px-3 py-2 text-xs text-foreground"><strong class="text-warning">Preço atualizado:</strong> era <span class="num line-through">' + brl(it.precoAnteriorAvisoCentavos) + '</span>, agora <strong class="num">' + brl(it.precoCentavos) + '</strong>.</div>'
+            : '';
+
+          var limiteMsg = it.quantidade >= maxPermitido
+            ? '<p class="mt-1 text-xs text-muted-foreground">Limite máximo atingido (' + maxPermitido + ' unid. por Pedido/Estoque).</p>'
+            : '';
+
+          li.innerHTML =
+            '<div class="flex flex-col gap-4 sm:flex-row">' +
+              '<a href="pdp.html" class="tap grid size-24 shrink-0 place-items-center rounded-lg border border-border bg-muted hover:border-border-strong" aria-label="Ver Produto ' + it.nome + '">' + it.icone + '</a>' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="flex flex-wrap items-start justify-between gap-2">' +
+                  '<div class="min-w-0">' +
+                    '<p class="text-xs font-medium text-muted-foreground">' + it.marca + ' · <span class="num">' + it.pesoGramas + ' g</span></p>' +
+                    '<p class="mt-0.5 text-base font-semibold leading-snug"><a href="pdp.html" class="hover:underline">' + it.nome + '</a></p>' +
+                  '</div>' +
+                  '<div class="sm:text-right">' +
+                    (it.precoOriginalCentavos ? '<p class="num text-xs text-muted-foreground line-through">' + brl(it.precoOriginalCentavos * it.quantidade) + '</p>' : '') +
+                    '<p class="num text-lg font-semibold">' + brl(it.precoCentavos * it.quantidade) + '</p>' +
+                    '<p class="num text-xs text-muted-foreground">' + brl(it.precoCentavos) + ' / unid.</p>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="mt-2 flex flex-wrap gap-2">' + badgeEstoque + badgePromo + '</div>' +
+                avisoPrecoHtml +
+                '<div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">' +
+                  '<div class="flex items-center gap-2" role="group" aria-label="Quantidade de ' + it.nome + '">' +
+                    '<button type="button" data-acao="menos" data-id="' + it.id + '" aria-label="Diminuir quantidade de ' + it.nome + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card text-lg font-semibold hover:bg-muted transition-colors duration-[120ms] ease-snappy">−</button>' +
+                    '<span class="num min-w-[2.5rem] text-center text-base font-semibold" aria-live="polite">' + it.quantidade + '</span>' +
+                    '<button type="button" data-acao="mais" data-id="' + it.id + '" aria-label="Aumentar quantidade de ' + it.nome + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card text-lg font-semibold hover:bg-muted transition-colors duration-[120ms] ease-snappy">+</button>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center gap-2">' +
+                    '<button type="button" data-acao="desejos" data-id="' + it.id + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Mover para Lista de Desejos</button>' +
+                    '<button type="button" data-acao="remover" data-id="' + it.id + '" class="tap inline-flex items-center justify-center rounded-lg border border-destructive bg-card px-3 text-xs font-semibold text-destructive hover:bg-destructive-soft transition-colors duration-[120ms] ease-snappy">Remover</button>' +
+                  '</div>' +
+                '</div>' +
+                limiteMsg +
+              '</div>' +
+            '</div>';
+          ul.appendChild(li);
+        });
+
+        // Frete
+        document.getElementById("frete-regiao").textContent = t.regiao.nome;
+        document.getElementById("frete-peso").textContent = t.pesoTotal + " g";
+        var freteBox = document.getElementById("frete-valor-box");
+        var resumoFrete = document.getElementById("resumo-frete");
+        if (t.freteGratis) {
+          freteBox.textContent = "Grátis";
+          freteBox.className = "num font-semibold text-success";
+          resumoFrete.textContent = "Grátis";
+          resumoFrete.className = "num font-semibold text-success";
+        } else {
+          freteBox.textContent = brl(t.freteCentavos);
+          freteBox.className = "num font-semibold text-foreground";
+          resumoFrete.textContent = brl(t.freteCentavos);
+          resumoFrete.className = "num font-medium text-foreground";
+        }
+        document.getElementById("frete-prazo").innerHTML = 'Prazo estimado: ' + t.regiao.prazo + ' · Peso total: <span id="frete-peso" class="num">' + t.pesoTotal + ' g</span>';
+
+        // Cupom
+        var boxCupomAtivo = document.getElementById("cupom-aplicado");
+        var linhaDesconto = document.getElementById("linha-desconto-cupom");
+        if (cupomAtivo) {
+          boxCupomAtivo.hidden = false;
+          document.getElementById("cupom-codigo-ativo").textContent = cupomAtivo.codigo;
+          document.getElementById("cupom-regra-ativa").textContent = cupomAtivo.regra;
+          linhaDesconto.hidden = false;
+          document.getElementById("resumo-desconto").textContent = "- " + brl(t.descontoCupom);
+        } else {
+          boxCupomAtivo.hidden = true;
+          linhaDesconto.hidden = true;
+        }
+
+        // Resumo
+        document.getElementById("resumo-subtotal").textContent = brl(t.subtotal);
+        document.getElementById("linha-economia-promo").hidden = t.economiaPromo === 0;
+        document.getElementById("resumo-promo").textContent = "- " + brl(t.economiaPromo);
+        document.getElementById("resumo-total").textContent = brl(t.total);
+
+        var maxParcelas = Math.min(12, Math.max(1, Math.floor(t.total / PARCELA_MINIMA_CENTAVOS)));
+        var valorParcela = Math.round(t.total / maxParcelas);
+        document.getElementById("resumo-parcelas").textContent =
+          maxParcelas > 1
+            ? "ou até " + maxParcelas + "x de " + brl(valorParcela) + " sem juros no cartão"
+            : "pagamento à vista no cartão, PIX ou boleto";
+      }
+
+      // Ações nos itens do Carrinho
+      document.getElementById("lista-carrinho").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-acao]");
+        if (!btn) return;
+        var acao = btn.getAttribute("data-acao");
+        var id = btn.getAttribute("data-id");
+        var idx = itens.findIndex(function (x) { return x.id === id; });
+        if (idx === -1) return;
+        var item = itens[idx];
+        var maxPermitido = Math.min(LIMITE_POR_PRODUTO, item.estoque);
+
+        if (acao === "mais") {
+          if (item.quantidade < maxPermitido) {
+            item.quantidade += 1;
+            renderizar();
+            anunciar("Quantidade de " + item.nome + " atualizada para " + item.quantidade + ". Total " + document.getElementById("resumo-total").textContent + ".");
+          } else {
+            anunciar("Limite máximo de " + maxPermitido + " unidades atingido para " + item.nome + ".");
+          }
+        } else if (acao === "menos") {
+          if (item.quantidade > 1) {
+            item.quantidade -= 1;
+            renderizar();
+            anunciar("Quantidade de " + item.nome + " atualizada para " + item.quantidade + ". Total " + document.getElementById("resumo-total").textContent + ".");
+          } else {
+            removerItem(idx, "removido do Carrinho");
+          }
+        } else if (acao === "remover") {
+          removerItem(idx, "removido do Carrinho");
+        } else if (acao === "desejos") {
+          removerItem(idx, "movido para a Lista de Desejos");
+        }
+      });
+
+      function removerItem(idx, verbo) {
+        var item = itens.splice(idx, 1)[0];
+        ultimoRemovido = { item: item, idx: idx };
+        var barra = document.getElementById("barra-desfazer");
+        document.getElementById("texto-desfazer").textContent = '"' + item.nome + '" foi ' + verbo + ".";
+        barra.hidden = false;
+        renderizar();
+        anunciar(item.nome + " " + verbo + ". Novo total: " + document.getElementById("resumo-total").textContent + ".");
+      }
+
+      document.getElementById("btn-desfazer").addEventListener("click", function () {
+        if (!ultimoRemovido) return;
+        itens.splice(Math.min(ultimoRemovido.idx, itens.length), 0, ultimoRemovido.item);
+        var nome = ultimoRemovido.item.nome;
+        ultimoRemovido = null;
+        document.getElementById("barra-desfazer").hidden = true;
+        visaoAtual = "normal";
+        renderizar();
+        anunciar(nome + " restaurado no Carrinho.");
+      });
+
+      // Cupom
+      document.getElementById("form-cupom").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var inp = document.getElementById("cupom-input");
+        var cod = inp.value.trim().toUpperCase();
+        var t = calcularTotais();
+
+        if (!cod) {
+          mostrarErroCupom("Informe o código do Cupom antes de aplicar.");
+          inp.focus();
+          return;
+        }
+        if (cod === "EXPIRADO") {
+          mostrarErroCupom("O Cupom EXPIRADO venceu em 20/11/2026 e não pode mais ser usado.");
+          return;
+        }
+        if (cod === "MINIMO2000") {
+          mostrarErroCupom("O Cupom MINIMO2000 exige subtotal mínimo de R$ 2.000,00 (seu subtotal atual é " + brl(t.subtotal) + ").");
+          return;
+        }
+        if (cod === "VOLT10") {
+          var temElegivel = itens.some(function (x) { return !x.emPromocao; });
+          if (!temElegivel) {
+            mostrarErroCupom("O Cupom VOLT10 não acumula com Promoção e não há Produto elegível no Carrinho.");
+            return;
+          }
+          mostrarErroCupom("");
+          cupomAtivo = { codigo: "VOLT10", regra: "10% sobre Produtos sem Promoção (teto R$ 150,00). Não incide sobre o Frete." };
+          renderizar();
+          anunciar("Cupom VOLT10 aplicado. Novo total " + document.getElementById("resumo-total").textContent + ".");
+          return;
+        }
+        if (cod === "MENOS50") {
+          if (t.subtotal < 30000) {
+            mostrarErroCupom("O Cupom MENOS50 exige subtotal mínimo de R$ 300,00 antes do desconto.");
+            return;
+          }
+          mostrarErroCupom("");
+          cupomAtivo = { codigo: "MENOS50", regra: "Valor fixo de R$ 50,00 sobre os Produtos. Não incide sobre o Frete." };
+          renderizar();
+          anunciar("Cupom MENOS50 aplicado. Novo total " + document.getElementById("resumo-total").textContent + ".");
+          return;
+        }
+        mostrarErroCupom('O Cupom "' + cod + '" não existe. Confira a grafia ou tente VOLT10.');
+      });
+
+      document.getElementById("btn-remover-cupom").addEventListener("click", function () {
+        cupomAtivo = null;
+        mostrarErroCupom("");
+        renderizar();
+        anunciar("Cupom removido. Total atualizado para " + document.getElementById("resumo-total").textContent + ".");
+      });
+
+      // CEP
+      var cepInput = document.getElementById("cep-input");
+      cepInput.addEventListener("input", function () {
+        var d = cepInput.value.replace(/\D/g, "").slice(0, 8);
+        cepInput.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+      });
+      function validarCep() {
+        var d = cepInput.value.replace(/\D/g, "");
+        var err = document.getElementById("cep-erro");
+        if (d.length !== 8) {
+          err.textContent = "Informe um CEP com 8 dígitos (ex.: 01310-100).";
+          err.hidden = false;
+          cepInput.setAttribute("aria-invalid", "true");
+          return false;
+        }
+        err.textContent = "";
+        err.hidden = true;
+        cepInput.removeAttribute("aria-invalid");
+        cepAtual = d;
+        return true;
+      }
+      cepInput.addEventListener("blur", validarCep);
+      document.getElementById("form-cep").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!validarCep()) { cepInput.focus(); return; }
+        renderizar();
+        anunciar("Frete recalculado para " + document.getElementById("frete-regiao").textContent + ".");
+      });
+
+      // Controles da barra de protótipo
+      document.querySelectorAll("[data-proto-view]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          visaoAtual = btn.getAttribute("data-proto-view");
+          if (visaoAtual === "normal" && itens.length === 0) {
+            itens = PRODUTOS_INICIAIS.map(function (p) { return Object.assign({}, p); });
+          }
+          document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          renderizar();
+        });
+      });
+
+      document.querySelectorAll("[data-proto-toggle]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var tipo = btn.getAttribute("data-proto-toggle");
+          var ativo = btn.getAttribute("aria-pressed") === "true";
+          btn.setAttribute("aria-pressed", String(!ativo));
+          if (tipo === "uniao") {
+            document.getElementById("banner-uniao").hidden = ativo;
+          } else if (tipo === "preco") {
+            mostrarAvisoPreco = !ativo;
+            document.getElementById("banner-preco").hidden = ativo;
+            renderizar();
+          }
+        });
+      });
+
+      document.getElementById("fechar-banner-uniao").addEventListener("click", function () {
+        document.getElementById("banner-uniao").hidden = true;
+        document.querySelector('[data-proto-toggle="uniao"]').setAttribute("aria-pressed", "false");
+      });
+      document.getElementById("fechar-banner-preco").addEventListener("click", function () {
+        document.getElementById("banner-preco").hidden = true;
+        mostrarAvisoPreco = false;
+        document.querySelector('[data-proto-toggle="preco"]').setAttribute("aria-pressed", "false");
+        renderizar();
+      });
+      document.getElementById("btn-tentar-novamente").addEventListener("click", function () {
+        visaoAtual = "normal";
+        document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-proto-view") === "normal"));
+        });
+        renderizar();
+      });
+
+      // Menu mobile dialog
+      var dlgMenu = document.getElementById("dialog-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { dlgMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { dlgMenu.close(); });
+      dlgMenu.addEventListener("click", function (ev) { if (ev.target === dlgMenu) dlgMenu.close(); });
+
+      renderizar();
+    })();
+  </script>
+</body>
+</html>

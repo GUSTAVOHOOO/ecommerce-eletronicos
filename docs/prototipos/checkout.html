@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO ENCAPSULADO DO CHECKOUT (sem navegação global ou distrações — 01-ux-telas.md) -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+      <span class="hidden items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success sm:inline-flex">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        Checkout seguro
+      </span>
+      <div class="ml-auto flex items-center gap-2">
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted sm:text-sm">Voltar ao Carrinho</a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DISCRETA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Protótipo:</span>
+      <button type="button" data-ir-etapa="1" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background">Etapa 1</button>
+      <button type="button" data-ir-etapa="2" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background">Etapa 2</button>
+      <button type="button" data-ir-etapa="3" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background">Etapa 3</button>
+      <button type="button" data-ir-etapa="4" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background">Etapa 4</button>
+      <button type="button" id="toggle-viacep-erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background aria-pressed:border-warning-strong aria-pressed:bg-warning-soft aria-pressed:text-warning">Simular ViaCEP fora do ar</button>
+      <button type="button" id="toggle-409" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background aria-pressed:border-warning-strong aria-pressed:bg-warning-soft aria-pressed:text-warning">Simular 409 VALORES_ALTERADOS</button>
+      <button type="button" id="toggle-email-nao-verif" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-background aria-pressed:border-warning-strong aria-pressed:bg-warning-soft aria-pressed:text-warning">E-mail não verificado</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-6xl px-3 py-6 sm:px-4">
+    <div id="live-checkout" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- Indicador linear de 4 etapas -->
+    <div class="rounded-xl bg-card p-4 shadow-hairline">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 class="text-xl font-semibold tracking-tight sm:text-2xl">Finalizar Pedido</h1>
+        <p id="texto-etapa-atual" class="num text-sm font-semibold text-primary-text">Etapa 1 de 4 — Identificação</p>
+      </div>
+      <nav aria-label="Etapas do checkout" class="mt-3">
+        <ol class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <li>
+            <button type="button" data-stepper="1" aria-current="step" class="tap flex w-full items-center gap-2 rounded-lg border border-primary bg-primary-soft px-3 text-left text-xs font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy">
+              <span class="num grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground">1</span>
+              <span>Identificação</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-stepper="2" class="tap flex w-full items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-left text-xs font-medium text-muted-foreground hover:bg-muted transition-colors duration-[120ms] ease-snappy">
+              <span class="num grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground">2</span>
+              <span>Endereço</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-stepper="3" class="tap flex w-full items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-left text-xs font-medium text-muted-foreground hover:bg-muted transition-colors duration-[120ms] ease-snappy">
+              <span class="num grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground">3</span>
+              <span>Pagamento</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" data-stepper="4" class="tap flex w-full items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-left text-xs font-medium text-muted-foreground hover:bg-muted transition-colors duration-[120ms] ease-snappy">
+              <span class="num grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground">4</span>
+              <span>Revisão</span>
+            </button>
+          </li>
+        </ol>
+      </nav>
+    </div>
+
+    <!-- Aviso de e-mail não verificado (UC-COM-01 ext 1a, RN-PED-01) -->
+    <section id="aviso-email-verif" hidden role="alert" class="mt-4 rounded-xl border border-warning-strong bg-warning-soft p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-semibold text-warning">Verifique seu e-mail antes de criar o Pedido</p>
+          <p class="mt-0.5 text-sm text-foreground">Enviamos um link de confirmação para <strong>ana.souza@exemplo.com</strong>. Só um Cliente com e-mail verificado pode concluir a compra (RN-PED-01).</p>
+        </div>
+        <button type="button" id="btn-reenviar-email" class="tap shrink-0 rounded-lg border border-warning-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Reenviar e-mail</button>
+      </div>
+    </section>
+
+    <!-- Resumo recolhível no mobile (topo) -->
+    <details class="mt-4 rounded-xl bg-card shadow-hairline lg:hidden">
+      <summary class="tap flex cursor-pointer items-center justify-between gap-2 px-4 text-sm font-semibold">
+        <span>Resumo do Pedido (3 Produtos)</span>
+        <span id="mobile-resumo-total" class="num text-base font-semibold text-primary-text">R$ 1.038,80</span>
+      </summary>
+      <div class="border-t border-border px-4 py-3 text-sm">
+        <ul class="space-y-1.5 text-muted-foreground">
+          <li class="flex justify-between gap-2"><span>1× Mouse Sem Fio Precisão MX</span><span class="num text-foreground" data-item-preco="mouse">R$ 189,90</span></li>
+          <li class="flex justify-between gap-2"><span>1× Hub USB-C 7 em 1 (Promoção)</span><span class="num text-foreground">R$ 199,90</span></li>
+          <li class="flex justify-between gap-2"><span>1× Headphone Studio ANC</span><span class="num text-foreground">R$ 649,00</span></li>
+        </ul>
+        <div class="mt-2 flex justify-between border-t border-border pt-2">
+          <span class="text-muted-foreground">Frete</span>
+          <span class="num font-semibold text-success">Grátis</span>
+        </div>
+      </div>
+    </details>
+
+    <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- CONTEÚDO DAS ETAPAS -->
+      <div class="lg:col-span-8 min-w-0">
+
+        <!-- ==================== ETAPA 1: IDENTIFICAÇÃO ==================== -->
+        <section id="etapa-1" aria-labelledby="titulo-etapa-1" class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 id="titulo-etapa-1" class="text-lg font-semibold">1. Identificação do Cliente</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Apenas um Cliente autenticado pode finalizar Pedidos. Após entrar, você volta automaticamente para o checkout (ou para o Carrinho se a união alterar algum Produto).</p>
+
+          <div class="mt-3 rounded-lg border border-border bg-muted p-3 text-xs text-foreground">
+            <strong>Preservação do Carrinho (D-42):</strong> os Produtos do seu Carrinho de Visitante serão unidos ao seu Carrinho de Cliente ao entrar na conta.
+          </div>
+
+          <div role="group" aria-label="Modo de identificação" class="mt-4 inline-flex rounded-lg border border-border bg-muted p-1 gap-2">
+            <button type="button" id="modo-login" aria-pressed="true" class="tap rounded-md px-4 text-sm font-semibold aria-pressed:bg-card aria-pressed:shadow-hairline">Entrar na conta</button>
+            <button type="button" id="modo-cadastro" aria-pressed="false" class="tap rounded-md px-4 text-sm font-semibold aria-pressed:bg-card aria-pressed:shadow-hairline">Criar conta</button>
+          </div>
+
+          <!-- Form Login -->
+          <form id="form-login" class="mt-4 space-y-4" novalidate>
+            <div>
+              <label for="login-email" class="block text-sm font-medium">E-mail <span class="text-primary-text">*</span></label>
+              <input id="login-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" value="ana.souza@exemplo.com" aria-describedby="erro-login-email" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              <p id="erro-login-email" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+            <div>
+              <label for="login-senha" class="block text-sm font-medium">Senha <span class="text-primary-text">*</span></label>
+              <div class="mt-1 flex gap-2">
+                <input id="login-senha" type="password" autocomplete="current-password" enterkeyhint="done" value="senha-cliente-2026" aria-describedby="erro-login-senha" class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base">
+                <button type="button" id="btn-mostrar-senha" aria-pressed="false" class="tap shrink-0 rounded-lg border border-border-strong bg-muted px-3 text-xs font-medium hover:bg-accent">Mostrar</button>
+              </div>
+              <p id="erro-login-senha" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <a href="carrinho.html" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Voltar ao Carrinho</a>
+              <button type="submit" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors duration-[120ms] ease-snappy">Entrar e continuar para Endereço</button>
+            </div>
+          </form>
+
+          <!-- Form Criar Conta -->
+          <form id="form-cadastro" hidden class="mt-4 space-y-4" novalidate>
+            <div>
+              <label for="cad-nome" class="block text-sm font-medium">Nome completo <span class="text-primary-text">*</span></label>
+              <input id="cad-nome" type="text" autocomplete="name" enterkeyhint="next" placeholder="Ex.: Ana Beatriz Souza" aria-describedby="erro-cad-nome" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              <p id="erro-cad-nome" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="cad-cpf" class="block text-sm font-medium">CPF <span class="text-primary-text">*</span></label>
+                <input id="cad-cpf" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" aria-describedby="erro-cad-cpf" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-cad-cpf" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+              <div>
+                <label for="cad-tel" class="block text-sm font-medium">Telefone <span class="text-primary-text">*</span></label>
+                <input id="cad-tel" type="text" inputmode="numeric" autocomplete="tel" placeholder="(11) 99999-0000" aria-describedby="erro-cad-tel" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-cad-tel" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+            <div>
+              <label for="cad-email" class="block text-sm font-medium">E-mail <span class="text-primary-text">*</span></label>
+              <input id="cad-email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="voce@exemplo.com" aria-describedby="erro-cad-email" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              <p id="erro-cad-email" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+            <div>
+              <label for="cad-senha" class="block text-sm font-medium">Senha <span class="text-primary-text">*</span></label>
+              <input id="cad-senha" type="password" autocomplete="new-password" aria-describedby="dica-cad-senha erro-cad-senha" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              <p id="dica-cad-senha" class="mt-1 text-xs text-muted-foreground">De 8 a 64 caracteres, sem exigência de símbolos (RN-CON-03).</p>
+              <p id="erro-cad-senha" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+            <!-- Consentimento LGPD desmarcado por padrão (RNF-INT-15, RN-LEG-06) -->
+            <label class="tap flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 text-sm">
+              <input id="cad-mkt" type="checkbox" class="size-5 shrink-0 accent-[var(--primary)]">
+              <span>Quero receber comunicações de marketing por e-mail (opcional — você pode retirar depois).</span>
+            </label>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <a href="carrinho.html" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Voltar ao Carrinho</a>
+              <button type="submit" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Criar conta e continuar</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ==================== ETAPA 2: ENDEREÇO DE ENTREGA ==================== -->
+        <section id="etapa-2" hidden aria-labelledby="titulo-etapa-2" class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 id="titulo-etapa-2" class="text-lg font-semibold">2. Endereço de Entrega e Frete</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Escolha um Endereço de Entrega salvo ou cadastre um novo. O Frete é calculado localmente pela Região de Frete do CEP.</p>
+
+          <fieldset class="mt-4 space-y-3">
+            <legend class="text-sm font-semibold">Endereços salvos</legend>
+
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-primary bg-primary-soft p-4" data-end-card="end-1">
+              <input type="radio" name="endereco-salvo" value="end-1" checked class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground">Casa — Ana Beatriz Souza</span>
+                  <span class="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-primary-text">Padrão</span>
+                </div>
+                <p class="mt-1 text-sm text-foreground">Av. Paulista, 1578, Apto 42 — Bela Vista, São Paulo/SP</p>
+                <p class="mt-1 text-xs text-muted-foreground">CEP <span class="code">01310-200</span> · Região de Frete 0 · <strong class="text-success">Frete grátis</strong> · 2 dias úteis</p>
+              </div>
+            </label>
+
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted" data-end-card="end-2">
+              <input type="radio" name="endereco-salvo" value="end-2" class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <span class="text-sm font-semibold text-foreground">Escritório — Ana Beatriz Souza</span>
+                <p class="mt-1 text-sm text-foreground">Rua da Assembleia, 100, Sala 904 — Centro, Rio de Janeiro/RJ</p>
+                <p class="mt-1 text-xs text-muted-foreground">CEP <span class="code">20011-904</span> · Região de Frete 2 · <strong class="text-success">Frete grátis</strong> · 3 dias úteis</p>
+              </div>
+            </label>
+
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted" data-end-card="novo">
+              <input type="radio" name="endereco-salvo" value="novo" class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <span class="text-sm font-semibold text-foreground">Cadastrar novo Endereço de Entrega</span>
+                <p class="mt-0.5 text-xs text-muted-foreground">Busca automática por CEP (ViaCEP) com preenchimento manual em caso de indisponibilidade.</p>
+              </div>
+            </label>
+          </fieldset>
+
+          <!-- Formulário de novo Endereço de Entrega -->
+          <div id="box-novo-endereco" hidden class="mt-4 rounded-xl border border-border bg-muted/60 p-4 space-y-4">
+            <div id="aviso-viacep-fallback" hidden role="status" class="rounded-lg border border-warning-strong bg-warning-soft p-3 text-sm text-foreground">
+              <strong class="text-warning">Consulta ao ViaCEP indisponível no momento (503).</strong> Preencha os campos de endereço manualmente — o Frete continua sendo calculado localmente pelo CEP (RNF-CON-10).
+            </div>
+
+            <div>
+              <label for="end-cep" class="block text-sm font-medium">CEP <span class="text-primary-text">*</span></label>
+              <div class="mt-1 flex gap-2">
+                <input id="end-cep" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" aria-describedby="erro-end-cep dica-end-cep" class="code tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base">
+                <button type="button" id="btn-buscar-cep" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted">Buscar CEP</button>
+              </div>
+              <p id="dica-end-cep" class="mt-1 text-xs text-muted-foreground">CEPs simulados: <span class="code">01310-100</span> (SP), <span class="code">20040-020</span> (RJ), <span class="code">30140-071</span> (BH). Outros abrem preenchimento manual.</p>
+              <p id="erro-end-cep" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="sm:col-span-2">
+                <label for="end-logradouro" class="block text-sm font-medium">Logradouro <span class="text-primary-text">*</span></label>
+                <input id="end-logradouro" type="text" autocomplete="street-address" aria-describedby="erro-end-logradouro" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-end-logradouro" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+              <div>
+                <label for="end-numero" class="block text-sm font-medium">Número <span class="text-primary-text">*</span></label>
+                <input id="end-numero" type="text" inputmode="numeric" aria-describedby="erro-end-numero" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-end-numero" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="end-complemento" class="block text-sm font-medium">Complemento (opcional)</label>
+                <input id="end-complemento" type="text" placeholder="Apto, bloco, sala..." class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              </div>
+              <div>
+                <label for="end-bairro" class="block text-sm font-medium">Bairro <span class="text-primary-text">*</span></label>
+                <input id="end-bairro" type="text" aria-describedby="erro-end-bairro" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-end-bairro" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="sm:col-span-2">
+                <label for="end-cidade" class="block text-sm font-medium">Cidade <span class="text-primary-text">*</span></label>
+                <input id="end-cidade" type="text" autocomplete="address-level2" aria-describedby="erro-end-cidade" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-end-cidade" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+              <div>
+                <label for="end-uf" class="block text-sm font-medium">UF <span class="text-primary-text">*</span></label>
+                <input id="end-uf" type="text" maxlength="2" autocomplete="address-level1" placeholder="SP" aria-describedby="erro-end-uf" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base uppercase">
+                <p id="erro-end-uf" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+            <button type="button" data-voltar="1" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Voltar</button>
+            <button type="button" id="btn-avancar-etapa-3" class="tap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Continuar para Pagamento</button>
+          </div>
+        </section>
+
+        <!-- ==================== ETAPA 3: PAGAMENTO ==================== -->
+        <section id="etapa-3" hidden aria-labelledby="titulo-etapa-3" class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 id="titulo-etapa-3" class="text-lg font-semibold">3. Forma de Pagamento</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Escolha PIX, cartão de crédito em até 12x sem juros ou boleto bancário.</p>
+
+          <fieldset class="mt-4 space-y-3">
+            <legend class="sr-only">Selecionar forma de Pagamento</legend>
+
+            <!-- PIX -->
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-primary bg-primary-soft p-4" data-pag-card="pix">
+              <input type="radio" name="forma-pagamento" value="pix" checked class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground">PIX — à vista</span>
+                  <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Confirmação instantânea</span>
+                </div>
+                <p class="mt-1 text-xs text-muted-foreground">QR Code e código copia-e-cola gerados após confirmar o Pedido. Prazo de Pagamento de 30 minutos (sem renovação).</p>
+              </div>
+            </label>
+
+            <!-- CARTÃO -->
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted" data-pag-card="cartao">
+              <input type="radio" name="forma-pagamento" value="cartao" class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground">Cartão de crédito — até 12x sem juros</span>
+                  <span class="num text-xs font-medium text-muted-foreground">Parcela mín. R$ 50,00</span>
+                </div>
+                <p class="mt-1 text-xs text-muted-foreground">Aprovação imediata pelo gateway simulado. Prazo de Pagamento de 30 minutos para eventuais novas tentativas.</p>
+              </div>
+            </label>
+
+            <!-- BOLETO -->
+            <label class="tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted" data-pag-card="boleto">
+              <input type="radio" name="forma-pagamento" value="boleto" class="mt-1 size-5 shrink-0 accent-[var(--primary)]">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-foreground">Boleto bancário — à vista</span>
+                  <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Prazo de 3 dias</span>
+                </div>
+                <p class="mt-1 text-xs text-muted-foreground">Vencimento em 3 dias corridos (sem renovação). Compensação em até 1 dia útil.</p>
+              </div>
+            </label>
+          </fieldset>
+
+          <!-- Detalhes PIX -->
+          <div id="painel-pag-pix" class="mt-4 rounded-xl border border-border bg-muted/60 p-4 text-sm">
+            <p class="font-semibold text-foreground">Como funciona o Pagamento por PIX</p>
+            <p class="mt-1 text-muted-foreground">Na próxima tela você revisa todos os valores. Ao confirmar o Pedido, exibimos o QR Code e o código copia-e-cola com acompanhamento em tempo real. Total à vista: <strong class="num text-foreground" data-sync-total>R$ 1.038,80</strong>.</p>
+          </div>
+
+          <!-- Formulário Cartão (RNF-INT-12, D-07, RN-PAG-02/09/10) -->
+          <div id="painel-pag-cartao" hidden class="mt-4 rounded-xl border border-border bg-muted/60 p-4 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-semibold">Dados do cartão de crédito</p>
+              <span id="bandeira-badge" class="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Bandeira: aguardando número</span>
+            </div>
+
+            <div>
+              <label for="cc-numero" class="block text-sm font-medium">Número do cartão <span class="text-primary-text">*</span></label>
+              <input id="cc-numero" type="text" inputmode="numeric" autocomplete="cc-number" maxlength="19" placeholder="0000 0000 0000 0000" aria-describedby="dica-cc-numero erro-cc-numero" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+              <p id="dica-cc-numero" class="mt-1 text-xs text-muted-foreground">Cartão de teste (Luhn válido): <span class="code">4532 0151 1283 0366</span>. Validado no navegador ao sair do campo.</p>
+              <p id="erro-cc-numero" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div>
+              <label for="cc-nome" class="block text-sm font-medium">Nome impresso no cartão <span class="text-primary-text">*</span></label>
+              <input id="cc-nome" type="text" autocomplete="cc-name" placeholder="ANA BEATRIZ SOUZA" aria-describedby="erro-cc-nome" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base uppercase">
+              <p id="erro-cc-nome" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="cc-validade" class="block text-sm font-medium">Validade (MM/AA) <span class="text-primary-text">*</span></label>
+                <input id="cc-validade" type="text" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="12/30" aria-describedby="erro-cc-validade" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-cc-validade" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+              <div>
+                <label for="cc-cvv" class="block text-sm font-medium">CVV <span class="text-primary-text">*</span></label>
+                <input id="cc-cvv" type="text" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="123" aria-describedby="erro-cc-cvv" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+                <p id="erro-cc-cvv" role="alert" hidden class="mt-1 text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+
+            <!-- Seletor de parcelas (até 12x sem juros, parcela mínima R$ 50,00 — D-07, RN-PAG-02/10) -->
+            <div>
+              <label for="cc-parcelas" class="block text-sm font-medium">Parcelamento (sem juros · parcela mínima R$ 50,00) <span class="text-primary-text">*</span></label>
+              <select id="cc-parcelas" class="num tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground"></select>
+              <p class="mt-1 text-xs text-muted-foreground">Preço à vista: <strong class="num text-foreground" data-sync-total>R$ 1.038,80</strong>. O sistema nunca grava número completo do cartão nem CVV — apenas a bandeira e os 4 últimos dígitos (RN-PAG-09).</p>
+            </div>
+          </div>
+
+          <!-- Detalhes Boleto -->
+          <div id="painel-pag-boleto" hidden class="mt-4 rounded-xl border border-warning-strong bg-warning-soft p-4 text-sm">
+            <p class="font-semibold text-warning">Atenção ao Prazo de Pagamento do boleto</p>
+            <p class="mt-1 text-foreground">O boleto vence em <strong>3 dias corridos</strong> contados da criação do Pedido, sem renovação. Após criar o Pedido com boleto, não é possível trocar para PIX ou cartão — se precisar mudar, cancele o Pedido antes do envio e faça um novo.</p>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+            <button type="button" data-voltar="2" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Voltar</button>
+            <button type="button" id="btn-avancar-etapa-4" class="tap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ir para Revisão do Pedido</button>
+          </div>
+        </section>
+
+        <!-- ==================== ETAPA 4: REVISÃO OBRIGATÓRIA ==================== -->
+        <section id="etapa-4" hidden aria-labelledby="titulo-etapa-4" class="rounded-xl bg-card p-5 shadow-hairline space-y-5">
+          <div>
+            <h2 id="titulo-etapa-4" class="text-lg font-semibold">4. Revisão obrigatória do Pedido</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Confira todos os dados antes de confirmar. Nenhum valor aparece pela primeira vez aqui (RN-PED-05, RNF-INT-09).</p>
+          </div>
+
+          <!-- SIMULAÇÃO 409 VALORES_ALTERADOS (D-25, RN-PED-06) -->
+          <div id="box-409" hidden role="alert" class="rounded-xl border-2 border-warning-strong bg-warning-soft p-4 space-y-2">
+            <p class="text-sm font-semibold text-warning">Valores atualizados antes da criação do Pedido (409 VALORES_ALTERADOS)</p>
+            <p class="text-sm text-foreground">O Pedido não foi criado porque um preço mudou entre a abertura da Revisão e a confirmação (RN-PED-06):</p>
+            <ul class="list-disc pl-5 text-sm text-foreground">
+              <li><strong>Mouse Sem Fio Precisão MX 8000 DPI:</strong> de <span class="num line-through">R$ 189,90</span> para <strong class="num">R$ 209,90</strong> (+R$ 20,00).</li>
+            </ul>
+            <p class="text-sm font-medium text-foreground">Novo total à vista: <strong class="num">R$ 1.058,80</strong>. Confira abaixo e confirme novamente para prosseguir.</p>
+          </div>
+
+          <!-- Blocos revisáveis com Editar -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-border bg-muted/40 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold">Endereço de Entrega</h3>
+                <button type="button" data-voltar="2" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Editar</button>
+              </div>
+              <p id="rev-endereco" class="mt-2 text-sm text-foreground">Av. Paulista, 1578, Apto 42 — Bela Vista, São Paulo/SP · CEP 01310-200</p>
+              <p id="rev-frete" class="mt-1 text-xs text-muted-foreground">Região de Frete 0 · Frete grátis · Prazo: 2 dias úteis</p>
+            </div>
+
+            <div class="rounded-xl border border-border bg-muted/40 p-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold">Forma de Pagamento</h3>
+                <button type="button" data-voltar="3" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Editar</button>
+              </div>
+              <p id="rev-pagamento" class="mt-2 text-sm font-medium text-foreground">PIX — à vista</p>
+              <p id="rev-prazo-pag" class="mt-1 text-xs text-muted-foreground">Prazo de Pagamento: 30 minutos a partir da criação do Pedido, sem renovação.</p>
+            </div>
+          </div>
+
+          <!-- Itens congelados -->
+          <div class="rounded-xl border border-border p-4">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold">Produtos do Pedido</h3>
+              <a href="carrinho.html" class="tap inline-flex items-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Editar Carrinho</a>
+            </div>
+            <ul class="mt-3 divide-y divide-border text-sm">
+              <li class="flex items-center justify-between gap-2 py-2.5">
+                <div>
+                  <p class="font-medium">Mouse Sem Fio Precisão MX 8000 DPI</p>
+                  <p class="text-xs text-muted-foreground">Qtd.: 1</p>
+                </div>
+                <span class="num font-semibold" data-item-preco="mouse">R$ 189,90</span>
+              </li>
+              <li class="flex items-center justify-between gap-2 py-2.5">
+                <div>
+                  <p class="font-medium">Hub USB-C 7 em 1 Alumínio 100W PD <span class="ml-1 rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">Promoção</span></p>
+                  <p class="text-xs text-muted-foreground">Qtd.: 1</p>
+                </div>
+                <span class="num font-semibold">R$ 199,90</span>
+              </li>
+              <li class="flex items-center justify-between gap-2 py-2.5">
+                <div>
+                  <p class="font-medium">Headphone Studio ANC Bluetooth 5.3</p>
+                  <p class="text-xs text-muted-foreground">Qtd.: 1</p>
+                </div>
+                <span class="num font-semibold">R$ 649,00</span>
+              </li>
+            </ul>
+
+            <div class="mt-3 border-t border-border pt-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <p class="text-sm font-semibold">Total à vista</p>
+                <p class="text-xs text-muted-foreground">Frete grátis · Garantia legal de 90 dias</p>
+              </div>
+              <p class="num text-2xl font-semibold tracking-tight" data-sync-total>R$ 1.038,80</p>
+            </div>
+          </div>
+
+          <!-- Nota técnica de protótipo sobre Idempotency-Key (D-16, ADR-0007) -->
+          <div class="rounded-lg border border-border bg-muted p-3 text-xs text-muted-foreground">
+            <p><strong class="text-foreground">Nota de protótipo (Idempotência — D-16):</strong> ao abrir esta tela de Revisão, o BFF gera a <span class="code text-foreground">Idempotency-Key: <span id="idempotency-key-val">019a2f40-8b21-7d3e-a411-9c7e4b208f12</span></span> e a reaproveita em cliques duplos ou novas tentativas após timeout, impedindo Pedidos duplicados.</p>
+          </div>
+
+          <p id="erro-confirmacao" role="alert" hidden class="rounded-lg border border-destructive bg-destructive-soft p-3 text-sm font-medium text-destructive"></p>
+
+          <!-- Botão Confirmar Pedido NUNCA desabilitado antes do preenchimento (RNF-INT-08) -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+            <button type="button" data-voltar="3" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Voltar</button>
+            <button type="button" id="btn-confirmar-pedido" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Confirmar Pedido</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RESUMO LATERAL DESKTOP -->
+      <aside aria-label="Resumo do Pedido" class="hidden lg:block lg:col-span-4 min-w-0">
+        <div class="sticky top-20 rounded-xl bg-card p-5 shadow-hairline">
+          <h2 class="text-base font-semibold">Resumo do Pedido</h2>
+          <ul class="mt-3 space-y-2 border-b border-border pb-3 text-sm">
+            <li class="flex justify-between gap-2">
+              <span class="text-muted-foreground">1× Mouse Sem Fio Precisão MX</span>
+              <span class="num font-medium" data-item-preco="mouse">R$ 189,90</span>
+            </li>
+            <li class="flex justify-between gap-2">
+              <span class="text-muted-foreground">1× Hub USB-C 7 em 1</span>
+              <span class="num font-medium">R$ 199,90</span>
+            </li>
+            <li class="flex justify-between gap-2">
+              <span class="text-muted-foreground">1× Headphone Studio ANC</span>
+              <span class="num font-medium">R$ 649,00</span>
+            </li>
+          </ul>
+          <dl class="mt-3 space-y-2 text-sm">
+            <div class="flex justify-between gap-2">
+              <dt class="text-muted-foreground">Subtotal</dt>
+              <dd class="num font-medium" data-sync-total>R$ 1.038,80</dd>
+            </div>
+            <div class="flex justify-between gap-2">
+              <dt class="text-muted-foreground">Frete</dt>
+              <dd class="num font-semibold text-success">Grátis</dd>
+            </div>
+            <div class="flex items-baseline justify-between gap-2 border-t border-border pt-3">
+              <dt class="font-semibold">Total à vista</dt>
+              <dd class="num text-2xl font-semibold" data-sync-total>R$ 1.038,80</dd>
+            </div>
+          </dl>
+          <p class="mt-2 text-xs text-muted-foreground">Prazo de Pagamento: 30 min no PIX/cartão ou 3 dias corridos no boleto, sem renovação (D-08).</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var etapaAtual = 1;
+      var totalCentavos = 103880;
+      var modo409 = false;
+      var viacepIndisponivel = false;
+      var emailNaoVerificado = false;
+      var metodoPagamento = "pix";
+
+      var NOMES_ETAPA = {
+        1: "Identificação",
+        2: "Endereço de Entrega",
+        3: "Pagamento",
+        4: "Revisão"
+      };
+
+      var VIACEP_SIMULADO = {
+        "01310100": { logradouro: "Avenida Paulista", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP" },
+        "20040020": { logradouro: "Rua da Assembleia", bairro: "Centro", cidade: "Rio de Janeiro", uf: "RJ" },
+        "30140071": { logradouro: "Avenida Brasil", bairro: "Santa Efigênia", cidade: "Belo Horizonte", uf: "MG" }
+      };
+
+      function brl(c) {
+        return "R$ " + (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-checkout");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function setErro(idInput, idErro, msg) {
+        var inp = document.getElementById(idInput);
+        var err = document.getElementById(idErro);
+        if (!inp || !err) return;
+        if (msg) {
+          err.textContent = msg;
+          err.hidden = false;
+          inp.setAttribute("aria-invalid", "true");
+        } else {
+          err.textContent = "";
+          err.hidden = true;
+          inp.removeAttribute("aria-invalid");
+        }
+      }
+
+      // Algoritmo de Luhn (RNF-INT-12)
+      function luhnValido(num) {
+        var dig = num.replace(/\D/g, "");
+        if (dig.length < 13 || dig.length > 19) return false;
+        var soma = 0;
+        var dobra = false;
+        for (var i = dig.length - 1; i >= 0; i--) {
+          var n = parseInt(dig.charAt(i), 10);
+          if (dobra) {
+            n *= 2;
+            if (n > 9) n -= 9;
+          }
+          soma += n;
+          dobra = !dobra;
+        }
+        return soma % 10 === 0;
+      }
+
+      function detectarBandeira(dig) {
+        if (/^4/.test(dig)) return "Visa";
+        if (/^(5[1-5]|222[1-9]|2[3-6]|27[0-1]|2720)/.test(dig)) return "Mastercard";
+        if (/^3[47]/.test(dig)) return "American Express";
+        if (/^(4011|4312|4389|4514|4576|5041|5066|509|6277|6362|6363|650|6516|6550)/.test(dig)) return "Elo";
+        return dig.length >= 4 ? "Outra bandeira" : "aguardando número";
+      }
+
+      function popularParcelas() {
+        var sel = document.getElementById("cc-parcelas");
+        var valorAtual = sel.value || "1";
+        sel.innerHTML = "";
+        var maxParcelas = Math.min(12, Math.max(1, Math.floor(totalCentavos / 5000)));
+        for (var p = 1; p <= maxParcelas; p++) {
+          var base = Math.floor(totalCentavos / p);
+          var resto = totalCentavos - base * p;
+          var primeira = base + resto;
+          var opt = document.createElement("option");
+          opt.value = String(p);
+          opt.textContent = p === 1
+            ? "1x de " + brl(totalCentavos) + " à vista (sem juros)"
+            : p + "x de " + brl(base) + " sem juros (Total: " + brl(totalCentavos) + (resto > 0 ? " · 1ª parcela " + brl(primeira) : "") + ")";
+          sel.appendChild(opt);
+        }
+        if (parseInt(valorAtual, 10) <= maxParcelas) sel.value = valorAtual;
+      }
+
+      function sincronizarValores() {
+        var mouseCentavos = modo409 ? 20990 : 18990;
+        totalCentavos = mouseCentavos + 19990 + 64900;
+        document.querySelectorAll('[data-item-preco="mouse"]').forEach(function (el) {
+          el.textContent = brl(mouseCentavos);
+        });
+        document.querySelectorAll("[data-sync-total]").forEach(function (el) {
+          el.textContent = brl(totalCentavos);
+        });
+        document.getElementById("mobile-resumo-total").textContent = brl(totalCentavos);
+        popularParcelas();
+        atualizarRevisao();
+      }
+
+      function irParaEtapa(n) {
+        etapaAtual = n;
+        for (var i = 1; i <= 4; i++) {
+          document.getElementById("etapa-" + i).hidden = i !== n;
+          var st = document.querySelector('[data-stepper="' + i + '"]');
+          var badge = st.querySelector("span");
+          if (i === n) {
+            st.setAttribute("aria-current", "step");
+            st.className = "tap flex w-full items-center gap-2 rounded-lg border border-primary bg-primary-soft px-3 text-left text-xs font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy";
+            badge.className = "num grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground";
+          } else if (i < n) {
+            st.removeAttribute("aria-current");
+            st.className = "tap flex w-full items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-left text-xs font-medium text-foreground hover:bg-muted transition-colors duration-[120ms] ease-snappy";
+            badge.className = "num grid size-6 shrink-0 place-items-center rounded-full bg-success-soft text-xs font-bold text-success";
+          } else {
+            st.removeAttribute("aria-current");
+            st.className = "tap flex w-full items-center gap-2 rounded-lg border border-border-strong bg-card px-3 text-left text-xs font-medium text-muted-foreground hover:bg-muted transition-colors duration-[120ms] ease-snappy";
+            badge.className = "num grid size-6 shrink-0 place-items-center rounded-full bg-muted text-xs font-bold text-foreground";
+          }
+        }
+        document.getElementById("texto-etapa-atual").textContent = "Etapa " + n + " de 4 — " + NOMES_ETAPA[n];
+        if (n === 4) {
+          atualizarRevisao();
+        }
+        anunciar("Etapa " + n + " de 4: " + NOMES_ETAPA[n] + ".");
+      }
+
+      function atualizarRevisao() {
+        var endVal = document.querySelector('input[name="endereco-salvo"]:checked').value;
+        var revEnd = document.getElementById("rev-endereco");
+        var revFrete = document.getElementById("rev-frete");
+        if (endVal === "end-1") {
+          revEnd.textContent = "Av. Paulista, 1578, Apto 42 — Bela Vista, São Paulo/SP · CEP 01310-200";
+          revFrete.textContent = "Região de Frete 0 · Frete grátis · Prazo: 2 dias úteis";
+        } else if (endVal === "end-2") {
+          revEnd.textContent = "Rua da Assembleia, 100, Sala 904 — Centro, Rio de Janeiro/RJ · CEP 20011-904";
+          revFrete.textContent = "Região de Frete 2 · Frete grátis · Prazo: 3 dias úteis";
+        } else {
+          var logr = document.getElementById("end-logradouro").value.trim() || "Logradouro informado";
+          var num = document.getElementById("end-numero").value.trim() || "s/n";
+          var bairro = document.getElementById("end-bairro").value.trim() || "Bairro";
+          var cid = document.getElementById("end-cidade").value.trim() || "Cidade";
+          var uf = document.getElementById("end-uf").value.trim().toUpperCase() || "SP";
+          var cep = document.getElementById("end-cep").value.trim() || "00000-000";
+          revEnd.textContent = logr + ", " + num + " — " + bairro + ", " + cid + "/" + uf + " · CEP " + cep;
+          revFrete.textContent = "Região de Frete " + (cep.charAt(0) || "0") + " · Frete grátis · Prazo estimado: 3 dias úteis";
+        }
+
+        var revPag = document.getElementById("rev-pagamento");
+        var revPrazo = document.getElementById("rev-prazo-pag");
+        if (metodoPagamento === "pix") {
+          revPag.textContent = "PIX — à vista (" + brl(totalCentavos) + ")";
+          revPrazo.textContent = "Prazo de Pagamento: 30 minutos a partir da criação do Pedido, sem renovação.";
+        } else if (metodoPagamento === "cartao") {
+          var dig = document.getElementById("cc-numero").value.replace(/\D/g, "");
+          var finais = dig.length >= 4 ? dig.slice(-4) : "0366";
+          var band = detectarBandeira(dig);
+          var parcSel = document.getElementById("cc-parcelas");
+          var parcTxt = parcSel.options[parcSel.selectedIndex] ? parcSel.options[parcSel.selectedIndex].textContent : "1x sem juros";
+          revPag.textContent = "Cartão " + (band === "aguardando número" ? "Visa" : band) + " final " + finais + " · " + parcTxt;
+          revPrazo.textContent = "Prazo de Pagamento: 30 minutos a partir da criação do Pedido, sem renovação.";
+        } else {
+          revPag.textContent = "Boleto bancário — à vista (" + brl(totalCentavos) + ")";
+          revPrazo.textContent = "Prazo de Pagamento: 3 dias corridos (sem renovação). Não é possível trocar para PIX ou cartão após gerar o boleto.";
+        }
+
+        document.getElementById("box-409").hidden = !modo409;
+        document.getElementById("btn-confirmar-pedido").textContent = modo409
+          ? "Aceitar novos valores e Confirmar Pedido"
+          : "Confirmar Pedido";
+      }
+
+      // Navegação do stepper e botões Voltar
+      document.querySelectorAll("[data-stepper]").forEach(function (b) {
+        b.addEventListener("click", function () { irParaEtapa(parseInt(b.getAttribute("data-stepper"), 10)); });
+      });
+      document.querySelectorAll("[data-voltar]").forEach(function (b) {
+        b.addEventListener("click", function () { irParaEtapa(parseInt(b.getAttribute("data-voltar"), 10)); });
+      });
+      document.querySelectorAll("[data-ir-etapa]").forEach(function (b) {
+        b.addEventListener("click", function () { irParaEtapa(parseInt(b.getAttribute("data-ir-etapa"), 10)); });
+      });
+
+      // Etapa 1: Login vs Cadastro
+      var btnModoLogin = document.getElementById("modo-login");
+      var btnModoCad = document.getElementById("modo-cadastro");
+      btnModoLogin.addEventListener("click", function () {
+        btnModoLogin.setAttribute("aria-pressed", "true");
+        btnModoCad.setAttribute("aria-pressed", "false");
+        document.getElementById("form-login").hidden = false;
+        document.getElementById("form-cadastro").hidden = true;
+      });
+      btnModoCad.addEventListener("click", function () {
+        btnModoCad.setAttribute("aria-pressed", "true");
+        btnModoLogin.setAttribute("aria-pressed", "false");
+        document.getElementById("form-login").hidden = true;
+        document.getElementById("form-cadastro").hidden = false;
+      });
+
+      document.getElementById("btn-mostrar-senha").addEventListener("click", function () {
+        var inp = document.getElementById("login-senha");
+        var mostrando = inp.type === "text";
+        inp.type = mostrando ? "password" : "text";
+        this.textContent = mostrando ? "Mostrar" : "Ocultar";
+        this.setAttribute("aria-pressed", String(!mostrando));
+      });
+
+      document.getElementById("form-login").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var em = document.getElementById("login-email").value.trim();
+        var sn = document.getElementById("login-senha").value;
+        var ok = true;
+        if (!em || em.indexOf("@") === -1) { setErro("login-email", "erro-login-email", "Informe um endereço de e-mail válido."); ok = false; } else { setErro("login-email", "erro-login-email", ""); }
+        if (sn.length < 8) { setErro("login-senha", "erro-login-senha", "A senha do Cliente precisa ter pelo menos 8 caracteres."); ok = false; } else { setErro("login-senha", "erro-login-senha", ""); }
+        if (!ok) { document.querySelector('#form-login [aria-invalid="true"]').focus(); return; }
+        irParaEtapa(2);
+      });
+
+      document.getElementById("form-cadastro").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var ok = true;
+        if (document.getElementById("cad-nome").value.trim().length < 3) { setErro("cad-nome", "erro-cad-nome", "Informe seu nome completo."); ok = false; } else { setErro("cad-nome", "erro-cad-nome", ""); }
+        if (document.getElementById("cad-cpf").value.replace(/\D/g, "").length !== 11) { setErro("cad-cpf", "erro-cad-cpf", "Informe um CPF com 11 dígitos."); ok = false; } else { setErro("cad-cpf", "erro-cad-cpf", ""); }
+        if (document.getElementById("cad-tel").value.replace(/\D/g, "").length < 10) { setErro("cad-tel", "erro-cad-tel", "Informe um telefone com DDD."); ok = false; } else { setErro("cad-tel", "erro-cad-tel", ""); }
+        var em = document.getElementById("cad-email").value.trim();
+        if (!em || em.indexOf("@") === -1) { setErro("cad-email", "erro-cad-email", "Informe um e-mail válido."); ok = false; } else { setErro("cad-email", "erro-cad-email", ""); }
+        var sn = document.getElementById("cad-senha").value;
+        if (sn.length < 8 || sn.length > 64) { setErro("cad-senha", "erro-cad-senha", "A senha precisa ter entre 8 e 64 caracteres."); ok = false; } else { setErro("cad-senha", "erro-cad-senha", ""); }
+        if (!ok) { document.querySelector('#form-cadastro [aria-invalid="true"]').focus(); return; }
+        irParaEtapa(2);
+      });
+
+      // Etapa 2: Endereços e ViaCEP
+      document.querySelectorAll('input[name="endereco-salvo"]').forEach(function (rad) {
+        rad.addEventListener("change", function () {
+          document.querySelectorAll("[data-end-card]").forEach(function (card) {
+            var sel = card.getAttribute("data-end-card") === rad.value;
+            card.className = sel
+              ? "tap flex cursor-pointer items-start gap-3 rounded-xl border border-primary bg-primary-soft p-4"
+              : "tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted";
+          });
+          document.getElementById("box-novo-endereco").hidden = rad.value !== "novo";
+        });
+      });
+
+      var endCep = document.getElementById("end-cep");
+      endCep.addEventListener("input", function () {
+        var d = endCep.value.replace(/\D/g, "").slice(0, 8);
+        endCep.value = d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+      });
+
+      function buscarCep() {
+        var d = endCep.value.replace(/\D/g, "");
+        if (d.length !== 8) {
+          setErro("end-cep", "erro-end-cep", "Informe um CEP com 8 dígitos para buscar o endereço.");
+          return;
+        }
+        setErro("end-cep", "erro-end-cep", "");
+        var aviso = document.getElementById("aviso-viacep-fallback");
+        if (viacepIndisponivel) {
+          aviso.hidden = false;
+          anunciar("ViaCEP indisponível. Preencha o endereço manualmente.");
+          return;
+        }
+        var achado = VIACEP_SIMULADO[d];
+        if (achado) {
+          aviso.hidden = true;
+          document.getElementById("end-logradouro").value = achado.logradouro;
+          document.getElementById("end-bairro").value = achado.bairro;
+          document.getElementById("end-cidade").value = achado.cidade;
+          document.getElementById("end-uf").value = achado.uf;
+          anunciar("Endereço preenchido automaticamente para " + achado.cidade + "/" + achado.uf + ".");
+        } else {
+          aviso.hidden = false;
+          aviso.innerHTML = '<strong class="text-warning">CEP não encontrado na base do ViaCEP.</strong> Preencha logradouro, bairro, cidade e UF manualmente — o Frete já foi calculado pela Região de Frete ' + d.charAt(0) + '.';
+          anunciar("CEP não encontrado. Preencha o endereço manualmente.");
+        }
+      }
+      document.getElementById("btn-buscar-cep").addEventListener("click", buscarCep);
+
+      document.getElementById("btn-avancar-etapa-3").addEventListener("click", function () {
+        var endVal = document.querySelector('input[name="endereco-salvo"]:checked').value;
+        if (endVal === "novo") {
+          var ok = true;
+          if (endCep.value.replace(/\D/g, "").length !== 8) { setErro("end-cep", "erro-end-cep", "Informe um CEP com 8 dígitos."); ok = false; } else { setErro("end-cep", "erro-end-cep", ""); }
+          if (!document.getElementById("end-logradouro").value.trim()) { setErro("end-logradouro", "erro-end-logradouro", "Informe o logradouro (rua ou avenida)."); ok = false; } else { setErro("end-logradouro", "erro-end-logradouro", ""); }
+          if (!document.getElementById("end-numero").value.trim()) { setErro("end-numero", "erro-end-numero", "Informe o número do endereço."); ok = false; } else { setErro("end-numero", "erro-end-numero", ""); }
+          if (!document.getElementById("end-bairro").value.trim()) { setErro("end-bairro", "erro-end-bairro", "Informe o bairro."); ok = false; } else { setErro("end-bairro", "erro-end-bairro", ""); }
+          if (!document.getElementById("end-cidade").value.trim()) { setErro("end-cidade", "erro-end-cidade", "Informe a cidade."); ok = false; } else { setErro("end-cidade", "erro-end-cidade", ""); }
+          if (document.getElementById("end-uf").value.trim().length !== 2) { setErro("end-uf", "erro-end-uf", "Informe a sigla da UF com 2 letras (ex.: SP)."); ok = false; } else { setErro("end-uf", "erro-end-uf", ""); }
+          if (!ok) { document.querySelector('#box-novo-endereco [aria-invalid="true"]').focus(); return; }
+        }
+        irParaEtapa(3);
+      });
+
+      // Etapa 3: Pagamento + Cartão (Luhn + grupos de 4)
+      document.querySelectorAll('input[name="forma-pagamento"]').forEach(function (rad) {
+        rad.addEventListener("change", function () {
+          metodoPagamento = rad.value;
+          document.querySelectorAll("[data-pag-card]").forEach(function (card) {
+            var sel = card.getAttribute("data-pag-card") === rad.value;
+            card.className = sel
+              ? "tap flex cursor-pointer items-start gap-3 rounded-xl border border-primary bg-primary-soft p-4"
+              : "tap flex cursor-pointer items-start gap-3 rounded-xl border border-border-strong bg-card p-4 hover:bg-muted";
+          });
+          document.getElementById("painel-pag-pix").hidden = rad.value !== "pix";
+          document.getElementById("painel-pag-cartao").hidden = rad.value !== "cartao";
+          document.getElementById("painel-pag-boleto").hidden = rad.value !== "boleto";
+        });
+      });
+
+      var ccNumero = document.getElementById("cc-numero");
+      ccNumero.addEventListener("input", function () {
+        var dig = ccNumero.value.replace(/\D/g, "").slice(0, 16);
+        ccNumero.value = dig.replace(/(\d{4})(?=\d)/g, "$1 ");
+        document.getElementById("bandeira-badge").textContent = "Bandeira: " + detectarBandeira(dig);
+      });
+      function validarCcNumero() {
+        var dig = ccNumero.value.replace(/\D/g, "");
+        if (!dig) { setErro("cc-numero", "erro-cc-numero", "Informe o número do cartão de crédito."); return false; }
+        if (!luhnValido(dig)) { setErro("cc-numero", "erro-cc-numero", "O número do cartão não passou na validação (Luhn). Confira os dígitos informados."); return false; }
+        setErro("cc-numero", "erro-cc-numero", "");
+        return true;
+      }
+      ccNumero.addEventListener("blur", validarCcNumero);
+
+      var ccValidade = document.getElementById("cc-validade");
+      ccValidade.addEventListener("input", function () {
+        var d = ccValidade.value.replace(/\D/g, "").slice(0, 4);
+        ccValidade.value = d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d;
+      });
+      function validarCcValidade() {
+        var v = ccValidade.value.trim();
+        var m = /^(\d{2})\/(\d{2})$/.exec(v);
+        if (!m) { setErro("cc-validade", "erro-cc-validade", "Informe a validade no formato MM/AA (ex.: 12/30)."); return false; }
+        var mes = parseInt(m[1], 10);
+        var ano = 2000 + parseInt(m[2], 10);
+        if (mes < 1 || mes > 12) { setErro("cc-validade", "erro-cc-validade", "Mês de validade inválido (use de 01 a 12)."); return false; }
+        if (ano < 2026 || (ano === 2026 && mes < 11)) { setErro("cc-validade", "erro-cc-validade", "Este cartão está vencido. Informe um cartão dentro da validade."); return false; }
+        setErro("cc-validade", "erro-cc-validade", "");
+        return true;
+      }
+      ccValidade.addEventListener("blur", validarCcValidade);
+
+      function validarCcNome() {
+        if (document.getElementById("cc-nome").value.trim().length < 3) {
+          setErro("cc-nome", "erro-cc-nome", "Informe o nome exatamente como aparece no cartão.");
+          return false;
+        }
+        setErro("cc-nome", "erro-cc-nome", "");
+        return true;
+      }
+      document.getElementById("cc-nome").addEventListener("blur", validarCcNome);
+
+      function validarCcCvv() {
+        var d = document.getElementById("cc-cvv").value.replace(/\D/g, "");
+        if (d.length < 3 || d.length > 4) {
+          setErro("cc-cvv", "erro-cc-cvv", "Informe o código de segurança (CVV) com 3 ou 4 dígitos.");
+          return false;
+        }
+        setErro("cc-cvv", "erro-cc-cvv", "");
+        return true;
+      }
+      document.getElementById("cc-cvv").addEventListener("blur", validarCcCvv);
+
+      document.getElementById("btn-avancar-etapa-4").addEventListener("click", function () {
+        if (metodoPagamento === "cartao") {
+          var ok1 = validarCcNumero();
+          var ok2 = validarCcNome();
+          var ok3 = validarCcValidade();
+          var ok4 = validarCcCvv();
+          if (!ok1 || !ok2 || !ok3 || !ok4) {
+            document.querySelector('#painel-pag-cartao [aria-invalid="true"]').focus();
+            return;
+          }
+        }
+        irParaEtapa(4);
+      });
+
+      // Etapa 4: Confirmar Pedido (nunca desabilitado antes do preenchimento)
+      document.getElementById("btn-confirmar-pedido").addEventListener("click", function () {
+        var erroConf = document.getElementById("erro-confirmacao");
+        if (emailNaoVerificado) {
+          erroConf.textContent = "Não é possível confirmar o Pedido enquanto seu e-mail não estiver verificado (RN-PED-01). Use o botão 'Reenviar e-mail' acima.";
+          erroConf.hidden = false;
+          document.getElementById("btn-reenviar-email").focus();
+          return;
+        }
+        erroConf.hidden = true;
+        this.disabled = true;
+        this.textContent = "Confirmando Pedido...";
+        anunciar("Enviando Pedido com Idempotency-Key...");
+        setTimeout(function () {
+          window.location.href = "confirmacao.html?metodo=" + encodeURIComponent(metodoPagamento);
+        }, 400);
+      });
+
+      // Toggles de protótipo
+      document.getElementById("toggle-viacep-erro").addEventListener("click", function () {
+        viacepIndisponivel = !viacepIndisponivel;
+        this.setAttribute("aria-pressed", String(viacepIndisponivel));
+        document.getElementById("aviso-viacep-fallback").hidden = !viacepIndisponivel;
+        if (viacepIndisponivel) {
+          irParaEtapa(2);
+          document.querySelector('input[name="endereco-salvo"][value="novo"]').click();
+        }
+      });
+
+      document.getElementById("toggle-409").addEventListener("click", function () {
+        modo409 = !modo409;
+        this.setAttribute("aria-pressed", String(modo409));
+        sincronizarValores();
+        if (modo409) irParaEtapa(4);
+      });
+
+      document.getElementById("toggle-email-nao-verif").addEventListener("click", function () {
+        emailNaoVerificado = !emailNaoVerificado;
+        this.setAttribute("aria-pressed", String(emailNaoVerificado));
+        document.getElementById("aviso-email-verif").hidden = !emailNaoVerificado;
+      });
+
+      document.getElementById("btn-reenviar-email").addEventListener("click", function () {
+        this.textContent = "E-mail reenviado (aguarde 60 s)";
+        anunciar("Novo link de verificação enviado para ana.souza@exemplo.com.");
+      });
+
+      sincronizarValores();
+    })();
+  </script>
+</body>
+</html>

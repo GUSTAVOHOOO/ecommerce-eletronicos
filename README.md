@@ -2,7 +2,7 @@
 
 Trabalho de faculdade: loja virtual própria de uma empresa de eletrônicos, com área do Cliente, Painel do Administrador e área do Operador Logístico.
 
-A modelagem do domínio, a arquitetura, o contrato OpenAPI 3.1 e a **Fase 1 da pré-implementação (Guia do Front-end e BFF)** estão concluídas. O índice completo da documentação está em [`docs/`](docs/), o guia de Front-end e BFF em [`docs/frontend.md`](docs/frontend.md), a sequência imediata das **Fases 2 e 3** (Design System, protótipos de tela, guia de ambiente/gateway simulado, plano de sprints Front × Back e fundação do monorepo) em [`docs/pre-implementacao.md`](docs/pre-implementacao.md), as decisões de arquitetura em [`docs/adr/`](docs/adr/), as pesquisas de base em [`docs/pesquisa/`](docs/pesquisa/) e o vocabulário do domínio em [`GLOSSARY.md`](GLOSSARY.md).
+A modelagem do domínio, a arquitetura, o contrato OpenAPI 3.1 e as **Fases 1 e 2 da pré-implementação** estão concluídas: Guia do Front-end e BFF ([`docs/frontend.md`](docs/frontend.md)), Design System ([`DESIGN.md`](DESIGN.md)), protótipos de tela das 8 jornadas ([`docs/prototipos/index.html`](docs/prototipos/index.html)) e guia de ambiente, Seed e Gateway Simulado ([`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md)). A **Fase 3** (plano de sprints Front × Back e Marco 0 do monorepo) está em execução, conforme [`docs/pre-implementacao.md`](docs/pre-implementacao.md). O índice completo da documentação está em [`docs/`](docs/), as decisões de arquitetura em [`docs/adr/`](docs/adr/), as pesquisas de base em [`docs/pesquisa/`](docs/pesquisa/) e o vocabulário do domínio em [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Estrutura planejada
 

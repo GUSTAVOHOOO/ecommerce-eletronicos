@@ -1,0 +1,183 @@
+/*
+ * Tokens do DESIGN.md — Hardware Lab Industrial + Laranja Engenharia AA
+ * Fonte única dos protótipos em docs/prototipos/. Os mesmos valores vão para
+ * apps/web/app/globals.css (Tailwind CSS v4, @theme inline + :root / .dark).
+ * Contrastes medidos (WCAG 2.2, fórmula de luminância relativa) estão no DESIGN.md.
+ */
+
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("fonts/dm-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url("fonts/dm-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light;
+
+  /* Superfícies (claro padrão) */
+  --background: oklch(0.967 0 0);          /* #f4f4f4 canvas Cinza Técnico */
+  --foreground: oklch(0.205 0 0);          /* #171717 — 16,30:1 no canvas */
+  --card: oklch(1 0 0);                    /* #ffffff */
+  --card-foreground: oklch(0.205 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.94 0 0);                /* #ebebeb superfície sutil */
+  --muted-foreground: oklch(0.439 0 0);    /* #525252 — 7,10:1 canvas / 6,55:1 sutil */
+  --secondary: oklch(0.94 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --accent: oklch(0.94 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  /* Ação primária — Laranja Engenharia AA */
+  --primary: oklch(0.553 0.174 38.4);      /* #c2410c — 5,18:1 com texto branco */
+  --primary-hover: oklch(0.47 0.143 37.3); /* #9a3412 — 7,31:1 com texto branco */
+  --primary-foreground: oklch(1 0 0);
+  --primary-text: oklch(0.47 0.143 37.3);  /* laranja como TEXTO: #9a3412 (≥ 6,1:1 em todas as superfícies) */
+  --primary-soft: oklch(0.967 0.019 55.2); /* #fff1e8 fundo de selo/destaque */
+
+  /* Semântica (sempre acompanhada de rótulo textual — CSS-12) */
+  --success: oklch(0.454 0.115 153.9);     /* #006837 PIX / Sucesso — 6,92:1 */
+  --success-soft: oklch(0.958 0.018 161.1);/* #e7f5ed */
+  --warning: oklch(0.473 0.125 46.2);      /* #92400e texto de aviso (6,45:1 no soft) */
+  --warning-strong: oklch(0.555 0.146 49); /* #b45309 ícones/bordas de aviso (≥ 3:1) */
+  --warning-soft: oklch(0.968 0.024 79.7); /* #fdf3e3 */
+  --destructive: oklch(0.503 0.19 29.4);   /* #b81d13 Erro / Indisponível — 6,52:1 */
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-soft: oklch(0.956 0.019 25.6); /* #fdecea */
+
+  /* Bordas e foco */
+  --border: oklch(0 0 0 / 0.08);           /* hairline 1px #00000014 — decorativa */
+  --border-strong: oklch(0 0 0 / 0.14);
+  --input: oklch(0.633 0 0);               /* #8a8a8a — 3,45:1 no card (SC 1.4.11) */
+  --ring: oklch(0.553 0.174 38.4);         /* anel de foco 2px — 4,71:1 no canvas */
+  --ring-offset: oklch(1 0 0);
+
+  /* Gráficos do Painel do Administrador */
+  --chart-1: oklch(0.553 0.174 38.4);
+  --chart-2: oklch(0.205 0 0);
+  --chart-3: oklch(0.454 0.115 153.9);
+  --chart-4: oklch(0.555 0.146 49);
+  --chart-5: oklch(0.439 0 0);
+
+  /* Geometria — Hairline Geist */
+  --radius: 0.5rem;                        /* 8px controles/botões/inputs */
+  --radius-card: 0.75rem;                  /* 12px cards */
+  --shadow-hairline: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-popover: 0 0 0 1px oklch(0 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.08);
+
+  /* Movimento — Snappy Linear */
+  --ease-snappy: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --duration-micro: 120ms;                 /* faixa 110–160ms */
+  --duration-fast: 160ms;
+  --duration-overlay: 200ms;               /* faixa 180–220ms drawers/modais */
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: oklch(0.139 0.003 246.3); /* #08090a */
+  --foreground: oklch(0.978 0.001 0);      /* #f7f8f8 — 18,73:1 */
+  --card: oklch(0.187 0.006 271.1);        /* #121316 */
+  --card-foreground: oklch(0.978 0.001 0);
+  --popover: oklch(0.218 0.01 268.2);      /* #181a1f elevada */
+  --popover-foreground: oklch(0.978 0.001 0);
+  --muted: oklch(0.218 0.01 268.2);        /* #181a1f */
+  --muted-foreground: oklch(0.712 0.013 286.1); /* #a1a1aa — 7,78:1 / 6,79:1 elevada */
+  --secondary: oklch(0.218 0.01 268.2);
+  --secondary-foreground: oklch(0.978 0.001 0);
+  --accent: oklch(0.218 0.01 268.2);
+  --accent-foreground: oklch(0.978 0.001 0);
+
+  --primary: oklch(0.758 0.159 55.9);      /* #fb923c — 8,79:1 com #09090b */
+  --primary-hover: oklch(0.837 0.117 66.3);/* #fdba74 */
+  --primary-foreground: oklch(0.141 0.004 285.8); /* #09090b */
+  --primary-text: oklch(0.758 0.159 55.9);
+  --primary-soft: oklch(0.227 0.039 55.7); /* #2a1709 */
+
+  --success: oklch(0.773 0.153 163.2);     /* #34d399 */
+  --success-soft: oklch(0.23 0.034 165.5); /* #0b2219 */
+  --warning: oklch(0.837 0.164 84.4);      /* #fbbf24 */
+  --warning-strong: oklch(0.837 0.164 84.4);
+  --warning-soft: oklch(0.247 0.042 85.1); /* #2a1f06 */
+  --destructive: oklch(0.711 0.166 22.2);  /* #f87171 */
+  --destructive-foreground: oklch(0.141 0.004 285.8);
+  --destructive-soft: oklch(0.217 0.043 21.3); /* #2b1111 */
+
+  --border: oklch(1 0 0 / 0.08);
+  --border-strong: oklch(1 0 0 / 0.14);
+  --input: oklch(0.552 0.014 285.9);       /* #71717a — 3,84:1 no card */
+  --ring: oklch(0.758 0.159 55.9);
+  --ring-offset: oklch(0.139 0.003 246.3);
+
+  --chart-1: oklch(0.758 0.159 55.9);
+  --chart-2: oklch(0.978 0.001 0);
+  --chart-3: oklch(0.773 0.153 163.2);
+  --chart-4: oklch(0.837 0.164 84.4);
+  --chart-5: oklch(0.712 0.013 286.1);
+
+  /* Escuro: sem drop-shadow pesado — apenas camadas + inset hairline */
+  --shadow-hairline: inset 0 0 0 1px oklch(1 0 0 / 0.08);
+  --shadow-popover: inset 0 0 0 1px oklch(1 0 0 / 0.1);
+}
+
+/* Base — equivalente ao @layer base do globals.css */
+html { -webkit-text-size-adjust: 100%; }
+body {
+  position: relative;                      /* Base UI: backdrops no Safari móvel */
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  font-optical-sizing: auto;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.root { isolation: isolate; }              /* Base UI: empilhamento de portais */
+
+/* Números: preços BRL, parcelas, Frete, contador PIX */
+.num { font-variant-numeric: tabular-nums lining-nums; }
+/* Códigos: Pedido, CEP, Código de Rastreio, SKU, linha digitável */
+.code { font-family: "JetBrains Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+/* Foco visível bicolor (CSS-14, SC 2.4.13 / C40) */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--ring-offset);
+  border-radius: var(--radius);
+}
+
+/* Movimento reduzido: slides/scales viram cross-fade de opacidade */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color !important;
+    transition-duration: 1ms !important;
+  }
+  [data-motion="slide"], [data-motion="scale"] { transform: none !important; }
+}
+
+/* Utilitários de protótipo */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: 0.75rem 1rem; background: var(--primary); color: var(--primary-foreground); border-radius: var(--radius); }
+.skip-link:focus { top: 1rem; }

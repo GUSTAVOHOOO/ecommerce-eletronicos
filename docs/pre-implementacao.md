@@ -8,16 +8,16 @@ A documentação base do projeto — glossário, 71 decisões ([`decisoes.md`](d
 
 | Fase | Escopo | Status | Entregáveis |
 |---|---|---|---|
-| **Fase 1** | Guia do Front-end e BFF | **Concluída (atual)** | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) e [`frontend.md`](frontend.md) |
-| **Fase 2** | Design System, Protótipos de Tela e Guia de Ambiente | **Próxima (logo após a Fase 1)** | `DESIGN.md`, `docs/prototipos/` e `docs/guia-desenvolvimento.md` |
-| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Sequência seguinte (logo após a Fase 2)** | `docs/plano-de-implementacao.md` e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
+| **Fase 1** | Guia do Front-end e BFF | **Concluída** | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) e [`frontend.md`](frontend.md) |
+| **Fase 2** | Design System, Protótipos de Tela e Guia de Ambiente | **Concluída** | [`../DESIGN.md`](../DESIGN.md), [`prototipos/`](prototipos/index.html), [`guia-desenvolvimento.md`](guia-desenvolvimento.md) e [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) |
+| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Em execução (atual, logo após a Fase 2)** | `docs/plano-de-implementacao.md` e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
 
 ```mermaid
 flowchart TD
     BASE["Documentação Base Concluída (Glossário, 71 Decisões, 11 ADRs, 108 RN, 41 UC, Modelo de Dados, Requisitos e OpenAPI 3.1)"]
-    F1["Fase 1 - Concluída (atual): Guia do Front-end e BFF (docs/pesquisa/05-frontend-bff.md e docs/frontend.md)"]
-    F2["Fase 2 - Próxima (logo após a Fase 1): Design System (DESIGN.md), Protótipos (docs/prototipos/) e Guia de Ambiente (docs/guia-desenvolvimento.md)"]
-    F3["Fase 3 - Sequência seguinte (logo após a Fase 2): Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
+    F1["Fase 1 - Concluída: Guia do Front-end e BFF (docs/pesquisa/05-frontend-bff.md e docs/frontend.md)"]
+    F2["Fase 2 - Concluída: Design System (DESIGN.md), 13 Protótipos (docs/prototipos/) e Guia de Ambiente (docs/guia-desenvolvimento.md)"]
+    F3["Fase 3 - Em execução (atual): Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
     DEV_FE["Dev Front-end (Next.js 16 BFF + Prism Mock)"]
     DEV_BE["Dev Back-end (NestJS + TypeORM + PostgreSQL 18)"]
     GATE["Integração Semanal por Marco (packages/contrato + prism proxy --errors)"]
@@ -33,7 +33,7 @@ flowchart TD
 
 ---
 
-## Fase 1 — Guia do Front-end e BFF (Concluída — atual)
+## Fase 1 — Guia do Front-end e BFF (Concluída)
 
 **Objetivo:** fechar o desenho técnico completo da camada Next.js 16 App Router como BFF (`ADR-0002`, `STACK-01`), alinhado à skill `frontend-web`, às 98 operações do `packages/contrato/openapi.yaml` (`ADR-0001`) e às referências externas levantadas com Hyperresearch.
 
@@ -57,7 +57,7 @@ flowchart TD
 
 ---
 
-## Fase 2 — Design System, Protótipos de Tela e Guia de Ambiente (Próxima)
+## Fase 2 — Design System, Protótipos de Tela e Guia de Ambiente (Concluída)
 
 **Sequência:** executada imediatamente após a conclusão da Fase 1.
 
@@ -137,15 +137,24 @@ Documento operacional único para subir o ambiente e testar todos os fluxos de f
    - Branches de curta duração por fatia vertical (`feat/<modulo>-<resumo>`, `fix/<modulo>-<resumo>`, `chore/<resumo>`) e Conventional Commits em português.
    - `CODEOWNERS` exigindo aprovação explícita de ambos os desenvolvedores em qualquer alteração dentro de `packages/contrato/` (`ADR-0004`, `RNF-MAN-03`).
 
+### Entregáveis produzidos na Fase 2
+
+| Entregável | Conteúdo e evidência de verificação |
+|---|---|
+| [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) | Versão limpa do relatório Hyperresearch V8 (36 fontes primárias, 170 claims) + extração ao vivo com Playwright e Scrapling em 14 sites, e o registro da escolha final do usuário (Mix & Match) por eixo. |
+| [`../DESIGN.md`](../DESIGN.md) | Identidade Hardware Lab Industrial (canvas `#f4f4f4`, Laranja Engenharia AA `#c2410c` / `#fb923c`), DM Sans + `tabular-nums`, Hairline Geist 8–12 px, Snappy Linear 110–160 ms, tema claro padrão + escuro; tokens OKLCH com contraste medido, `globals.css` pronto para Tailwind CSS v4, receitas de `shadcn/ui` sobre `Base UI` e especificação dos 6 componentes de domínio. Ajuste de acessibilidade: laranja como texto usa `#9a3412` (o `#c2410c` dá 4,34:1 sobre `#ebebeb`). |
+| [`prototipos/`](prototipos/index.html) | 13 páginas HTML + Tailwind CSS v4 local cobrindo as 8 jornadas, com alternador Claro/Escuro/Sistema e links entre jornadas. Validação automática `prototipos/validar_prototipos.py` (Playwright Chromium headless) em 360, 375 e 1280 px × tema claro e escuro: **78/78 combinações sem falhas** (0 erros de console, 0 rolagem horizontal, alvos ≥ 48 × 48 px em mobile, contraste WCAG 2.2 AA em todo texto visível). |
+| [`guia-desenvolvimento.md`](guia-desenvolvimento.md) | Subida em 3 comandos, `.env.example` de `apps/web` e `apps/api` com esquemas Zod, `01-papeis.sql` dos 2 papéis do PostgreSQL 18, `docker-compose.yml`, Seed padrão e de carga (10.000 Produtos), tabela determinística do Gateway Simulado (cartões de teste com Luhn verificado), HMAC-SHA256, convenções de PR, `CODEOWNERS` e CI. A seção 8 fixa 8 alinhamentos entre documentos (`API_BASE_URL`, `@loja/contrato`, `expiraEm` e outros). |
+
 ### Critérios de saída da Fase 2
 
-- [ ] `DESIGN.md` revisado e aprovado pelos 2 devs, com tokens claro/escuro validados para contraste WCAG 2.2 AA e especificação dos 6 componentes de domínio.
-- [ ] Todos os 8 fluxos de `docs/prototipos/` validados em `360 px`, `375 px` e `1280 px`, sem rolagem horizontal, com alvos ≥ `48 × 48 px` e sem padrões enganosos (`RNF-INT-01` a `RNF-INT-15`).
-- [ ] `docs/guia-desenvolvimento.md` aprovado com `.env.example` completo de `apps/web` e `apps/api`, papéis do PostgreSQL 18 (`D-70`), especificação do seed (`D-19`, `D-51`), tabela determinística do Gateway Simulado (`ADR-0003`) e regras de PR/CODEOWNERS (`ADR-0004`).
+- [x] `DESIGN.md` entregue com tokens claro/escuro validados para contraste WCAG 2.2 AA e especificação dos 6 componentes de domínio (aprovação formal dos 2 devs no gate do Marco 0).
+- [x] Todos os 8 fluxos de `docs/prototipos/` validados em `360 px`, `375 px` e `1280 px`, sem rolagem horizontal, com alvos ≥ `48 × 48 px` e sem padrões enganosos (`RNF-INT-01` a `RNF-INT-15`).
+- [x] `docs/guia-desenvolvimento.md` entregue com `.env.example` completo de `apps/web` e `apps/api`, papéis do PostgreSQL 18 (`D-70`), especificação do seed (`D-19`, `D-51`), tabela determinística do Gateway Simulado (`ADR-0003`) e regras de PR/CODEOWNERS (`ADR-0004`).
 
 ---
 
-## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Sequência seguinte)
+## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Em execução — atual)
 
 **Sequência:** executada imediatamente após a conclusão da Fase 2.
 
@@ -183,7 +192,7 @@ Escopo técnico fechado do Marco 0 que inaugura o código do repositório:
 - **Esqueleto inicial de `apps/web` (Next.js 16 + BFF, `STACK-01`, `STACK-02`, `DEC-10`, `DEC-11`):**
   - Projeto Next.js 16 App Router (TypeScript, Tailwind, ESLint) inicializado com `npx shadcn@latest init -b base -t next`, preservando `@base-ui/react` em `components/ui/`.
   - Remoção imediata de `cacheComponents` e `partialPrefetching` do `next.config.ts` (`DEC-10`), mantendo `headers()` de segurança (`PROD-02`, `RNF-SEG-19`).
-  - Estrutura de pastas conforme `STACK-05`, `lib/env.ts` validado na subida (`API-08`, `PROD-01`), esqueleto de `lib/api.ts` consumindo tipos de `@contrato` (`packages/contrato`), Vitest (`DEC-06`) e Playwright prontos para receber os testes dos Marcos 1 a 4.
+  - Estrutura de pastas conforme `STACK-05`, `lib/env.ts` validado na subida (`API-08`, `PROD-01`), esqueleto de `lib/api.ts` consumindo tipos de `@loja/contrato` (`packages/contrato`), Vitest (`DEC-06`) e Playwright prontos para receber os testes dos Marcos 1 a 4.
 
 ### Critérios de saída da Fase 3
 

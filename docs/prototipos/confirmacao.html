@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Confirmação do Pedido — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA LOJA -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <form action="listagem.html" method="get" role="search" class="hidden flex-1 max-w-md items-center gap-2 lg:flex ml-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, monitores, periféricos..." class="tap w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap shrink-0 inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium hover:bg-accent">Buscar</button>
+      </form>
+
+      <nav aria-label="Principal" class="ml-auto flex items-center gap-2">
+        <a href="listagem.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="listagem.html#lista-desejos" class="hidden tap xl:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="hidden tap md:inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span>
+        </a>
+        <a href="pedidos.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span class="num rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground">0</span>
+        </a>
+
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="dialog-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-muted lg:hidden">Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <dialog id="dialog-menu" aria-labelledby="titulo-menu-mobile" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-menu-mobile" class="text-base font-semibold">Navegação</h2>
+      <button type="button" id="btn-fechar-menu" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <nav aria-label="Menu móvel" class="mt-4 flex flex-col gap-2">
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Início</a>
+      <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias</a>
+      <a href="listagem.html#lista-desejos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+      <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted"><span>Notificações</span><span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span></a>
+      <a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+      <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Carrinho</a>
+    </nav>
+  </dialog>
+
+  <!-- BARRA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Visualização:</span>
+      <button type="button" data-visao="pix" aria-pressed="true" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">PIX (Aguardando)</button>
+      <button type="button" data-visao="pix-expirado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">PIX Expirado</button>
+      <button type="button" data-visao="boleto" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Boleto (3 dias)</button>
+      <button type="button" data-visao="cartao" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Cartão aprovado</button>
+      <button type="button" id="btn-simular-sse-pix" class="tap rounded-lg border border-success bg-success-soft px-3 text-xs font-semibold text-success hover:bg-card">Simular pagamento PIX via SSE</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-5xl px-3 py-6 sm:px-4">
+    <!-- Região aria-live para confirmação de cópia e eventos SSE (RNF-INT-07) -->
+    <div id="live-confirmacao" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- Cabeçalho do Pedido criado -->
+    <section class="rounded-xl bg-card p-5 shadow-hairline">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pedido criado com Estoque reservado</p>
+          <h1 class="mt-1 text-2xl font-semibold tracking-tight">Pedido <span class="code">#PED-2026-004821</span></h1>
+          <p class="num mt-1 text-sm text-muted-foreground">Criado em 27/11/2026 19:15 (America/Sao_Paulo)</p>
+        </div>
+        <div class="flex flex-col items-start gap-2 sm:items-end">
+          <span id="badge-status-pedido" class="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">
+            <span aria-hidden="true" class="size-2 rounded-full bg-warning-strong"></span>
+            Aguardando Pagamento
+          </span>
+          <span id="indicador-sse" class="inline-flex items-center gap-1.5 text-xs font-medium text-success">
+            <span aria-hidden="true" class="size-2 rounded-full bg-success"></span>
+            Acompanhamento em tempo real ativo (SSE)
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- PAINEL DE PAGAMENTO (PIX / BOLETO / CARTÃO) -->
+      <div class="lg:col-span-7 space-y-4 min-w-0">
+
+        <!-- ==================== VISÃO PIX ATIVO ==================== -->
+        <section id="painel-pix" aria-labelledby="titulo-pix" class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titulo-pix" class="text-lg font-semibold">Pague com PIX</h2>
+            <!-- Contador regressivo baseado em data-expires-at e data-server-now fixos (RNF-INT-11) -->
+            <div id="box-contador-pix" data-server-now="2026-11-27T22:15:00Z" data-expires-at="2026-11-27T22:45:00Z" class="inline-flex items-center gap-2 rounded-lg border border-warning-strong bg-warning-soft px-3 py-1.5">
+              <span class="text-xs font-medium text-warning">Prazo restante:</span>
+              <span id="contador-pix" class="num text-base font-bold text-warning" aria-live="off">30:00</span>
+            </div>
+          </div>
+
+          <p class="mt-2 text-sm text-muted-foreground">Abra o aplicativo do seu banco e pague via <strong>Pix Copia e Cola</strong> ou escaneie o QR Code. Assim que o pagamento for confirmado, esta tela muda automaticamente para <strong>Pago</strong>.</p>
+
+          <!-- Mobile-first: Copiar código PIX em destaque ACIMA do QR Code (01-ux-telas.md) -->
+          <div class="mt-4 rounded-xl border border-border bg-muted p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Pix Copia e Cola</span>
+              <span class="num text-sm font-semibold text-foreground">Valor: R$ 1.038,80</span>
+            </div>
+            <p id="codigo-pix-texto" class="code mt-2 break-all rounded-lg border border-border bg-card p-3 text-xs text-foreground">00020126580014BR.GOV.BCB.PIX0136a48f21e0-9b41-4c2a-8e33-004821voltele52040000530398654071038.805802BR5916VOLT ELETRONICOS6009SAO PAULO62150511PED202648216304B7A2</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-copiar-pix" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:w-auto transition-colors duration-[120ms] ease-snappy">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Copiar código PIX
+              </button>
+              <span id="feedback-copia-pix" role="status" aria-live="polite" class="text-sm font-semibold text-success"></span>
+            </div>
+          </div>
+
+          <!-- QR Code SVG ilustrativo com fundo claro dedicado -->
+          <div class="mt-4 flex flex-col items-center rounded-xl border border-border bg-muted/40 p-5">
+            <div class="aspect-square w-48 rounded-xl border border-border bg-white p-3 shadow-hairline">
+              <svg role="img" aria-label="QR Code ilustrativo para Pagamento PIX do Pedido #PED-2026-004821" viewBox="0 0 29 29" class="size-full text-[#171717]" shape-rendering="crispEdges">
+                <rect width="29" height="29" fill="#ffffff"/>
+                <!-- Cantos de alinhamento -->
+                <path fill="currentColor" d="M1 1h7v7H1zM2 2v5h5V2zM3 3h3v3H3zM21 1h7v7h-7zM22 2v5h5V2zM23 3h3v3h-3zM1 21h7v7H1zM2 22v5h5v-5zM3 23h3v3H3z"/>
+                <!-- Módulos de dados ilustrativos -->
+                <path fill="currentColor" d="M10 1h2v2h-2zM14 1h1v3h-1zM17 1h2v1h-2zM10 4h3v2h-3zM15 5h4v2h-4zM10 8h2v2h-2zM14 8h3v1h-3zM18 9h2v2h-2zM1 10h2v2H1zM5 10h3v2H5zM10 11h5v2h-5zM17 12h3v2h-3zM22 10h2v3h-2zM26 10h2v2h-2zM2 14h4v2H2zM8 14h2v3H8zM12 15h3v2h-3zM16 15h2v3h-2zM20 14h3v2h-3zM25 14h3v3h-3zM1 18h3v1H1zM6 18h3v2H6zM11 19h4v2h-4zM17 19h3v2h-3zM22 18h2v2h-2zM26 19h2v2h-2zM10 22h2v3h-2zM14 22h3v2h-3zM19 22h2v3h-2zM23 22h4v2h-4zM10 26h4v2h-4zM16 25h2v3h-2zM20 26h3v2h-3zM25 25h3v3h-3z"/>
+              </svg>
+            </div>
+            <p class="mt-3 text-xs text-muted-foreground text-center">Você pode sair desta página e voltar depois por <a href="pedidos.html" class="font-medium text-primary-text underline">Meus Pedidos</a> — o mesmo QR Code fica disponível até o fim do prazo.</p>
+          </div>
+
+          <div class="mt-4 rounded-lg border border-border bg-muted p-3 text-xs text-muted-foreground">
+            <strong class="text-foreground">Nota técnica (RNF-INT-11):</strong> o contador regressivo usa o <span class="code text-foreground">data-expires-at</span> (<span class="code">2026-11-27T22:45:00Z</span>) ajustado pelo horário da API (<span class="code">data-server-now</span>), nunca o relógio local do navegador como verdade. O Prazo de Pagamento de 30 minutos não é renovado (D-08).
+          </div>
+        </section>
+
+        <!-- ==================== VISÃO PIX EXPIRADO ==================== -->
+        <section id="painel-pix-expirado" hidden aria-labelledby="titulo-pix-exp" class="rounded-xl border border-destructive bg-card p-5 shadow-hairline">
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-destructive-soft px-3 py-1 text-xs font-semibold text-destructive">Prazo de Pagamento esgotado</span>
+          </div>
+          <h2 id="titulo-pix-exp" class="mt-3 text-lg font-semibold">O prazo de 30 minutos para pagar com PIX venceu</h2>
+          <p class="mt-2 text-sm text-muted-foreground">O QR Code foi desativado, o Pedido <span class="code">#PED-2026-004821</span> passou a <strong>Cancelado</strong> e a Reserva de Estoque foi devolvida automaticamente (UC-SIS-02).</p>
+          <p class="mt-2 text-xs text-muted-foreground">Se você chegou a concluir o pagamento no banco após o vencimento, o valor será estornado automaticamente para sua conta (RN-PAG-08).</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <a href="carrinho.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Refazer Pedido no Carrinho</a>
+            <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ir para Meus Pedidos</a>
+          </div>
+        </section>
+
+        <!-- ==================== VISÃO BOLETO ==================== -->
+        <section id="painel-boleto" hidden aria-labelledby="titulo-boleto" class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titulo-boleto" class="text-lg font-semibold">Boleto bancário gerado</h2>
+            <span class="num rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">Vencimento: 30/11/2026</span>
+          </div>
+
+          <p class="mt-2 text-sm text-muted-foreground">Pague em qualquer banco ou aplicativo usando a linha digitável abaixo. O boleto vence em <strong>3 dias corridos</strong>, sem renovação (RN-PAG-03).</p>
+
+          <div class="mt-4 rounded-xl border border-border bg-muted p-4">
+            <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Linha digitável</span>
+            <p id="codigo-boleto-texto" class="code mt-2 break-all rounded-lg border border-border bg-card p-3 text-sm font-medium text-foreground">23793.38128 60000.000003 04821.000105 8 99150000103880</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-copiar-boleto" class="tap inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Copiar linha digitável</button>
+              <button type="button" id="btn-baixar-boleto" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Baixar PDF do boleto</button>
+            </div>
+            <p id="feedback-boleto" role="status" aria-live="polite" class="mt-2 text-sm font-semibold text-success"></p>
+          </div>
+
+          <!-- Código de barras ilustrativo -->
+          <div class="mt-4 rounded-xl border border-border bg-white p-4">
+            <svg role="img" aria-label="Código de barras ilustrativo do boleto bancário" viewBox="0 0 320 56" class="h-14 w-full text-[#171717]" preserveAspectRatio="none">
+              <rect width="320" height="56" fill="#ffffff"/>
+              <path fill="currentColor" d="M6 4h3v48H6zM12 4h1v48h-1zM16 4h4v48h-4zM23 4h2v48h-2zM28 4h1v48h-1zM33 4h5v48h-5zM41 4h2v48h-2zM46 4h3v48h-3zM52 4h1v48h-1zM57 4h4v48h-4zM64 4h2v48h-2zM70 4h1v48h-1zM74 4h3v48h-3zM80 4h5v48h-5zM88 4h2v48h-2zM94 4h1v48h-1zM98 4h4v48h-4zM105 4h2v48h-2zM110 4h3v48h-3zM116 4h1v48h-1zM121 4h5v48h-5zM129 4h2v48h-2zM134 4h3v48h-3zM140 4h1v48h-1zM145 4h4v48h-4zM152 4h2v48h-2zM158 4h3v48h-3zM164 4h1v48h-1zM168 4h5v48h-5zM176 4h2v48h-2zM182 4h1v48h-1zM186 4h4v48h-4zM193 4h2v48h-2zM198 4h3v48h-3zM204 4h1v48h-1zM209 4h5v48h-5zM217 4h2v48h-2zM223 4h3v48h-3zM229 4h1v48h-1zM233 4h4v48h-4zM240 4h2v48h-2zM246 4h3v48h-3zM252 4h1v48h-1zM257 4h5v48h-5zM265 4h2v48h-2zM271 4h3v48h-3zM277 4h1v48h-1zM282 4h4v48h-4zM289 4h2v48h-2zM295 4h3v48h-3zM301 4h1v48h-1zM306 4h4v48h-4zM313 4h2v48h-2z"/>
+            </svg>
+          </div>
+
+          <div class="mt-4 rounded-lg border border-warning-strong bg-warning-soft p-3 text-xs text-foreground">
+            <strong class="text-warning">Sem troca de forma de Pagamento:</strong> para pagar por PIX ou cartão, cancele este Pedido antes do envio em <a href="pedido-detalhe.html" class="font-semibold underline">Detalhe do Pedido</a> e crie um novo (UC-COM-04).
+          </div>
+        </section>
+
+        <!-- ==================== VISÃO CARTÃO / PIX APROVADO ==================== -->
+        <section id="painel-aprovado" hidden aria-labelledby="titulo-aprovado" class="rounded-xl border border-success bg-card p-5 shadow-hairline">
+          <div class="inline-flex items-center gap-2 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></svg>
+            Pagamento aprovado
+          </div>
+          <h2 id="titulo-aprovado" class="mt-3 text-xl font-semibold">Tudo certo! Seu Pedido está Pago</h2>
+          <p id="desc-aprovado" class="mt-2 text-sm text-muted-foreground">Cartão Visa terminado em <span class="code text-foreground">0366</span> · <span class="num text-foreground font-medium">10x de R$ 103,88 sem juros</span> (Total: <span class="num text-foreground font-medium">R$ 1.038,80</span>).</p>
+          <p class="mt-2 text-sm text-muted-foreground">Seu Pedido já entrou na fila do Operador Logístico para separação. Você receberá uma Notificação a cada mudança de Status do Pedido.</p>
+          <div class="mt-5 flex flex-wrap gap-2">
+            <a href="pedido-detalhe.html?status=pago" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Acompanhar Pedido e comprovante</a>
+            <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver Meus Pedidos</a>
+          </div>
+        </section>
+      </div>
+
+      <!-- RESUMO CONGELADO DO PEDIDO -->
+      <aside aria-label="Resumo do Pedido" class="lg:col-span-5 space-y-4 min-w-0">
+        <section class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 class="text-base font-semibold">Resumo do Pedido</h2>
+          <ul class="mt-3 divide-y divide-border text-sm">
+            <li class="flex justify-between gap-2 py-2">
+              <span class="text-muted-foreground">1× Mouse Sem Fio Precisão MX</span>
+              <span class="num font-medium">R$ 189,90</span>
+            </li>
+            <li class="flex justify-between gap-2 py-2">
+              <span class="text-muted-foreground">1× Hub USB-C 7 em 1 (Promoção)</span>
+              <span class="num font-medium">R$ 199,90</span>
+            </li>
+            <li class="flex justify-between gap-2 py-2">
+              <span class="text-muted-foreground">1× Headphone Studio ANC</span>
+              <span class="num font-medium">R$ 649,00</span>
+            </li>
+          </ul>
+          <dl class="mt-3 space-y-1.5 border-t border-border pt-3 text-sm">
+            <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd class="num font-medium">R$ 1.038,80</dd></div>
+            <div class="flex justify-between"><dt class="text-muted-foreground">Frete (Região 0 · 2 dias úteis)</dt><dd class="num font-semibold text-success">Grátis</dd></div>
+            <div class="flex items-baseline justify-between border-t border-border pt-2">
+              <dt class="font-semibold">Total à vista</dt>
+              <dd class="num text-xl font-semibold">R$ 1.038,80</dd>
+            </div>
+          </dl>
+
+          <div class="mt-4 border-t border-border pt-4 text-sm">
+            <p class="font-semibold">Endereço de Entrega</p>
+            <p class="mt-1 text-muted-foreground">Av. Paulista, 1578, Apto 42 — Bela Vista, São Paulo/SP · CEP <span class="code">01310-200</span></p>
+          </div>
+
+          <div class="mt-4 flex flex-col gap-2">
+            <a href="pedido-detalhe.html" class="tap inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted">Ver detalhe do Pedido</a>
+            <a href="pedidos.html" class="tap inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ir para Meus Pedidos</a>
+          </div>
+        </section>
+
+        <div class="rounded-xl bg-card p-4 shadow-hairline text-xs text-muted-foreground">
+          <p><strong class="text-foreground">Cancelamento transparente:</strong> você pode cancelar este Pedido em até 2 cliques enquanto o Status do Pedido for Aguardando Pagamento, Pago ou Em Separação.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var boxContador = document.getElementById("box-contador-pix");
+      var elContador = document.getElementById("contador-pix");
+      var serverNowMs = Date.parse(boxContador.getAttribute("data-server-now"));
+      var expiresAtMs = Date.parse(boxContador.getAttribute("data-expires-at"));
+      var loadedAtMs = Date.now();
+      var timerId = null;
+      var visaoAtual = "pix";
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-confirmacao");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function atualizarContador() {
+        var agoraServidorEstimado = serverNowMs + (Date.now() - loadedAtMs);
+        var restanteSeg = Math.max(0, Math.floor((expiresAtMs - agoraServidorEstimado) / 1000));
+        var min = String(Math.floor(restanteSeg / 60)).padStart(2, "0");
+        var seg = String(restanteSeg % 60).padStart(2, "0");
+        elContador.textContent = min + ":" + seg;
+        if (restanteSeg <= 0 && visaoAtual === "pix") {
+          definirVisao("pix-expirado");
+          anunciar("Prazo de Pagamento do PIX esgotado. Pedido cancelado.");
+        }
+      }
+
+      function definirVisao(modo, origemSsePix) {
+        visaoAtual = modo;
+        document.getElementById("painel-pix").hidden = modo !== "pix";
+        document.getElementById("painel-pix-expirado").hidden = modo !== "pix-expirado";
+        document.getElementById("painel-boleto").hidden = modo !== "boleto";
+        document.getElementById("painel-aprovado").hidden = modo !== "cartao";
+
+        document.querySelectorAll("[data-visao]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-visao") === modo));
+        });
+
+        var badge = document.getElementById("badge-status-pedido");
+        var sse = document.getElementById("indicador-sse");
+        var descApr = document.getElementById("desc-aprovado");
+
+        if (modo === "pix" || modo === "boleto") {
+          badge.className = "inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning";
+          badge.innerHTML = '<span aria-hidden="true" class="size-2 rounded-full bg-warning-strong"></span>Aguardando Pagamento';
+          sse.hidden = false;
+        } else if (modo === "pix-expirado") {
+          badge.className = "inline-flex items-center gap-1.5 rounded-full bg-destructive-soft px-3 py-1 text-xs font-semibold text-destructive";
+          badge.innerHTML = '<span aria-hidden="true" class="size-2 rounded-full bg-destructive"></span>Cancelado';
+          sse.hidden = true;
+        } else if (modo === "cartao") {
+          badge.className = "inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success";
+          badge.innerHTML = '<span aria-hidden="true" class="size-2 rounded-full bg-success"></span>Pago';
+          sse.hidden = false;
+          if (origemSsePix) {
+            descApr.innerHTML = 'Pagamento via <strong>PIX à vista</strong> confirmado em tempo real (SSE) · Valor: <span class="num font-medium text-foreground">R$ 1.038,80</span>.';
+          } else {
+            descApr.innerHTML = 'Cartão Visa terminado em <span class="code text-foreground">0366</span> · <span class="num font-medium text-foreground">10x de R$ 103,88 sem juros</span> (Total: <span class="num font-medium text-foreground">R$ 1.038,80</span>).';
+          }
+        }
+      }
+
+      function copiarTexto(texto, feedbackEl, rotulo) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).catch(function () {});
+        }
+        feedbackEl.textContent = rotulo + " copiado!";
+        anunciar(rotulo + " copiado para a área de transferência.");
+        setTimeout(function () { feedbackEl.textContent = ""; }, 4000);
+      }
+
+      document.getElementById("btn-copiar-pix").addEventListener("click", function () {
+        copiarTexto(document.getElementById("codigo-pix-texto").textContent.trim(), document.getElementById("feedback-copia-pix"), "Código PIX");
+      });
+
+      document.getElementById("btn-copiar-boleto").addEventListener("click", function () {
+        copiarTexto(document.getElementById("codigo-boleto-texto").textContent.trim(), document.getElementById("feedback-boleto"), "Linha digitável");
+      });
+
+      document.getElementById("btn-baixar-boleto").addEventListener("click", function () {
+        document.getElementById("feedback-boleto").textContent = "Download do PDF do boleto iniciado (simulado no protótipo).";
+        anunciar("Download do PDF do boleto iniciado.");
+      });
+
+      document.querySelectorAll("[data-visao]").forEach(function (b) {
+        b.addEventListener("click", function () { definirVisao(b.getAttribute("data-visao"), false); });
+      });
+
+      document.getElementById("btn-simular-sse-pix").addEventListener("click", function () {
+        definirVisao("cartao", true);
+        anunciar("Evento SSE recebido: Pagamento PIX aprovado! O Status do Pedido mudou para Pago.");
+      });
+
+      var dlgMenu = document.getElementById("dialog-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { dlgMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { dlgMenu.close(); });
+      dlgMenu.addEventListener("click", function (ev) { if (ev.target === dlgMenu) dlgMenu.close(); });
+
+      // Lê ?metodo=pix|boleto|cartao da URL
+      var params = new URLSearchParams(window.location.search);
+      var m = params.get("metodo");
+      if (m === "boleto" || m === "cartao" || m === "pix") {
+        definirVisao(m, false);
+      } else {
+        definirVisao("pix", false);
+      }
+
+      atualizarContador();
+      timerId = setInterval(atualizarContador, 1000);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Volt Eletrônicos — Home e Busca</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" aria-current="page" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <!-- Busca Desktop -->
+      <form id="form-busca-desktop" action="listagem.html" method="get" role="search" class="relative mx-3 hidden max-w-md flex-1 lg:flex lg:items-center lg:gap-2">
+        <label for="busca-desktop" class="sr-only">Buscar Produtos</label>
+        <div class="relative min-w-0 flex-1">
+          <input id="busca-desktop" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar notebooks, fones, monitores..." aria-controls="painel-sugestoes-desktop" aria-expanded="false" class="tap w-full rounded-lg border border-input bg-card pl-3 pr-12 text-base text-foreground placeholder:text-muted-foreground">
+          <button type="button" data-limpar-busca="busca-desktop" hidden aria-label="Limpar busca" class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="tap inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span>Buscar</span>
+        </button>
+        <div id="painel-sugestoes-desktop" hidden class="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl bg-popover p-3 shadow-popover"></div>
+      </form>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+        <a href="listagem.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Categorias</a>
+        <a href="pedidos.html#lista-desejos" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold text-foreground">3</span>
+        </a>
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <span>Carrinho</span>
+          <span data-contador-carrinho class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+      </nav>
+
+      <!-- Ações Mobile (360px sem estouro) -->
+      <div class="ml-auto flex items-center gap-2 md:hidden">
+        <a href="carrinho.html" aria-label="Carrinho com 2 Produtos" class="tap relative inline-flex items-center justify-center rounded-lg border border-border px-2 transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span data-contador-carrinho class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only sm:not-sr-only">Claro</span>
+        </button>
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="drawer-menu" aria-label="Abrir menu de navegação" class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only sm:not-sr-only">Menu</span>
+        </button>
+      </div>
+
+      <!-- Alternador de tema Desktop -->
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+
+    <!-- Busca Mobile/Tablet -->
+    <div class="border-t border-border px-3 py-2 lg:hidden">
+      <form id="form-busca-mobile" action="listagem.html" method="get" role="search" class="relative mx-auto flex max-w-7xl items-center gap-2">
+        <label for="busca-mobile" class="sr-only">Buscar Produtos</label>
+        <div class="relative min-w-0 flex-1">
+          <input id="busca-mobile" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar notebooks, fones, monitores..." aria-controls="painel-sugestoes-mobile" aria-expanded="false" class="tap w-full rounded-lg border border-input bg-card pl-3 pr-12 text-base text-foreground placeholder:text-muted-foreground">
+          <button type="button" data-limpar-busca="busca-mobile" hidden aria-label="Limpar busca" class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <button type="submit" class="tap inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+        <div id="painel-sugestoes-mobile" hidden class="absolute left-0 right-0 top-full z-50 mt-2 rounded-xl bg-popover p-3 shadow-popover"></div>
+      </form>
+    </div>
+
+    <!-- Barra secundária de Categorias (Desktop) -->
+    <div class="hidden border-t border-border bg-background/80 lg:block">
+      <nav aria-label="Categorias principais" class="mx-auto flex max-w-7xl items-center gap-2 px-4">
+        <a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Informática</a>
+        <a href="listagem.html?categoria=celulares" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Celulares</a>
+        <a href="listagem.html?categoria=audio" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Áudio</a>
+        <a href="listagem.html?categoria=monitores" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Monitores e Vídeo</a>
+        <a href="listagem.html?categoria=perifericos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Periféricos</a>
+        <a href="listagem.html?categoria=hardware" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Hardware</a>
+        <a href="#promocoes" class="tap inline-flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Promoções</a>
+        <a href="comparar.html" class="tap ml-auto inline-flex items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <span>Comparar</span>
+          <span data-contador-comparar class="num rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">3</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- GAVETA DE MENU MOBILE -->
+  <dialog id="drawer-menu" aria-labelledby="drawer-menu-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-menu-titulo" class="text-base font-semibold">Menu Volt Eletrônicos</h2>
+        <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto p-4">
+        <nav aria-label="Conta e atalhos" class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Minha navegação</p>
+          <a href="pedidos.html" class="tap flex items-center justify-between rounded-lg bg-muted px-3 text-sm font-medium">Meus Pedidos</a>
+          <a href="notificacoes.html" class="tap flex items-center justify-between rounded-lg bg-muted px-3 text-sm font-medium"><span>Notificações</span><span class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span></a>
+          <a href="pedidos.html#lista-desejos" class="tap flex items-center justify-between rounded-lg bg-muted px-3 text-sm font-medium">Lista de Desejos</a>
+          <a href="comparar.html" class="tap flex items-center justify-between rounded-lg bg-muted px-3 text-sm font-medium"><span>Comparar Produtos</span><span data-contador-comparar class="num rounded-full bg-card px-2 py-0.5 text-xs font-semibold">3</span></a>
+        </nav>
+
+        <nav aria-label="Categorias e Subcategorias" class="space-y-2">
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categorias</p>
+          <details class="rounded-xl border border-border bg-background">
+            <summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-semibold">Informática</summary>
+            <div class="flex flex-col gap-1 border-t border-border p-2">
+              <a href="listagem.html?categoria=informatica" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text">Ver todos em Informática</a>
+              <a href="listagem.html?categoria=notebooks" class="tap flex items-center rounded-lg px-3 text-sm">Notebooks</a>
+              <a href="listagem.html?categoria=armazenamento" class="tap flex items-center rounded-lg px-3 text-sm">Armazenamento SSD</a>
+            </div>
+          </details>
+          <details class="rounded-xl border border-border bg-background">
+            <summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-semibold">Áudio</summary>
+            <div class="flex flex-col gap-1 border-t border-border p-2">
+              <a href="listagem.html?categoria=audio" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text">Ver todos em Áudio</a>
+              <a href="listagem.html?categoria=fones" class="tap flex items-center rounded-lg px-3 text-sm">Fones de Ouvido</a>
+            </div>
+          </details>
+          <details class="rounded-xl border border-border bg-background">
+            <summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-semibold">Monitores e Vídeo</summary>
+            <div class="flex flex-col gap-1 border-t border-border p-2">
+              <a href="listagem.html?categoria=monitores" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text">Ver todos em Monitores e Vídeo</a>
+              <a href="listagem.html?categoria=monitores-4k" class="tap flex items-center rounded-lg px-3 text-sm">Monitores 4K</a>
+            </div>
+          </details>
+          <details class="rounded-xl border border-border bg-background">
+            <summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-semibold">Celulares e Periféricos</summary>
+            <div class="flex flex-col gap-1 border-t border-border p-2">
+              <a href="listagem.html?categoria=celulares" class="tap flex items-center rounded-lg px-3 text-sm">Smartphones</a>
+              <a href="listagem.html?categoria=perifericos" class="tap flex items-center rounded-lg px-3 text-sm">Teclados e Mouses</a>
+            </div>
+          </details>
+        </nav>
+
+        <div class="border-t border-border pt-3">
+          <a href="#contato" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Contato e informações legais</a>
+          <a href="index.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-6 sm:px-4">
+    <!-- Região acessível de anúncios -->
+    <div id="live-home" aria-live="polite" class="sr-only"></div>
+
+    <!-- ATALHO INTERATIVO DE BUSCA TOLERANTE A ERROS (D-20) -->
+    <section aria-labelledby="titulo-busca-demo" class="mb-6 rounded-xl bg-card p-4 shadow-hairline">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 id="titulo-busca-demo" class="text-sm font-semibold">Busca inteligente com tolerância a acentos e erros de digitação</h2>
+          <p class="text-sm text-muted-foreground">Teste uma consulta abaixo para ver sugestões automáticas, correção ortográfica e atalho de Categoria na barra de busca.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-testar-busca="fone bluetoth" class="tap inline-flex items-center rounded-lg border border-border-strong bg-background px-3 text-xs font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Testar: "fone bluetoth"</button>
+          <button type="button" data-testar-busca="notbook" class="tap inline-flex items-center rounded-lg border border-border-strong bg-background px-3 text-xs font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Testar: "notbook"</button>
+          <button type="button" data-testar-busca="eletronico" class="tap inline-flex items-center rounded-lg border border-border-strong bg-background px-3 text-xs font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Testar: "eletronico"</button>
+          <button type="button" data-testar-busca="garantia" class="tap inline-flex items-center rounded-lg border border-border-strong bg-background px-3 text-xs font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Testar: "garantia"</button>
+        </div>
+      </div>
+      <div id="preview-sugestao-inline" hidden class="mt-3 rounded-lg border border-border-strong bg-background p-3"></div>
+    </section>
+
+    <!-- DESTAQUE PRINCIPAL (HERO TÉCNICO) -->
+    <section aria-labelledby="titulo-hero" class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+      <div class="grid items-center gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-7">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">-15% Promoção vigente</span>
+            <span class="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">Em Estoque · Frete grátis</span>
+          </div>
+          <h1 id="titulo-hero" class="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">Notebook ProBook X16 Intel Core Ultra 7 16GB 512GB SSD</h1>
+          <p class="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">Chassi em alumínio fresado, tela IPS 16" 2.5K 120 Hz, autonomia de 14 horas e duas portas Thunderbolt 4. Preço direto do fabricante, sem intermediários.</p>
+
+          <div class="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span class="num text-sm text-muted-foreground line-through">De R$ 5.499,00</span>
+            <span class="num text-3xl font-bold tracking-tight sm:text-4xl">R$ 4.699,00</span>
+            <span class="text-sm font-medium text-muted-foreground">à vista no PIX ou boleto</span>
+          </div>
+          <p class="num mt-1 text-sm text-muted-foreground">ou até 12x de R$ 391,58 sem juros no cartão · Promoção válida até 30/11/2026 23:59</p>
+
+          <div class="mt-6 flex flex-wrap gap-3">
+            <a href="pdp.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Ver Produto</a>
+            <a href="#promocoes" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Explorar Promoções</a>
+            <a href="comparar.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Comparar Notebooks</a>
+          </div>
+        </div>
+
+        <!-- Ilustração vetorial técnica com proporção reservada (zero CLS) -->
+        <div class="lg:col-span-5">
+          <div class="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-muted p-6">
+            <svg role="img" aria-label="Ilustração técnica do Notebook ProBook X16" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none">
+              <rect x="44" y="34" width="312" height="196" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="60" y="50" width="280" height="164" rx="4" fill="var(--background)" stroke="currentColor" stroke-width="1.2" opacity="0.9"/>
+              <circle cx="200" cy="42" r="2.5" fill="currentColor"/>
+              <path d="M84 186 L142 128 L186 156 L248 92 L316 144" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <rect x="84" y="72" width="84" height="10" rx="3" fill="currentColor" opacity="0.25"/>
+              <rect x="84" y="90" width="52" height="8" rx="3" fill="var(--primary)" opacity="0.8"/>
+              <path d="M22 234 H378 L364 256 H36 Z" fill="var(--card)" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+              <rect x="166" y="240" width="68" height="6" rx="3" fill="currentColor" opacity="0.35"/>
+            </svg>
+            <span class="code absolute bottom-3 right-3 rounded-md bg-card px-2 py-1 text-xs font-medium text-muted-foreground shadow-hairline">VLT-NB-X16-512</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAIXA DE BENEFÍCIOS TRANSPARENTES -->
+    <section aria-label="Condições da loja" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl bg-card p-4 shadow-hairline">
+        <p class="text-sm font-semibold">Frete grátis acima de <span class="num">R$ 299,00</span></p>
+        <p class="mt-1 text-xs text-muted-foreground">Simule o prazo por CEP na página do Produto antes do login.</p>
+      </div>
+      <div class="rounded-xl bg-card p-4 shadow-hairline">
+        <p class="text-sm font-semibold">Até <span class="num">12x</span> sem juros no cartão</p>
+        <p class="mt-1 text-xs text-muted-foreground">Parcela mínima de <span class="num">R$ 50,00</span>. Preço à vista sempre em destaque.</p>
+      </div>
+      <div class="rounded-xl bg-card p-4 shadow-hairline">
+        <p class="text-sm font-semibold">PIX com confirmação imediata</p>
+        <p class="mt-1 text-xs text-muted-foreground">Prazo de Pagamento de 30 min no PIX/cartão e 3 dias no boleto.</p>
+      </div>
+      <div class="rounded-xl bg-card p-4 shadow-hairline">
+        <p class="text-sm font-semibold">Garantia legal de <span class="num">90</span> dias</p>
+        <p class="mt-1 text-xs text-muted-foreground">Além da garantia contratual informada em cada Produto.</p>
+      </div>
+    </section>
+
+    <!-- NAVEGAÇÃO POR CATEGORIAS E SUBCATEGORIAS (2 NÍVEIS) -->
+    <section aria-labelledby="titulo-categorias" class="mt-10">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="titulo-categorias" class="text-xl font-semibold tracking-tight">Categorias e Subcategorias</h2>
+          <p class="text-sm text-muted-foreground">Catálogo organizado em dois níveis para encontrar Especificações com rapidez.</p>
+        </div>
+        <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Ver todo o catálogo</a>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Informática</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">32 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Notebooks</a>
+            <a href="listagem.html?categoria=desktops" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Desktops</a>
+            <a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Monitores e Vídeo</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">14 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=monitores-4k" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Monitores 4K</a>
+            <a href="listagem.html?categoria=monitores-ultrawide" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Ultrawide</a>
+            <a href="listagem.html?categoria=monitores" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Áudio</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">19 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=fones" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Fones de Ouvido</a>
+            <a href="listagem.html?categoria=microfones" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Microfones USB</a>
+            <a href="listagem.html?categoria=audio" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Celulares</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">16 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=smartphones" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Smartphones 5G</a>
+            <a href="listagem.html?categoria=tablets" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Tablets</a>
+            <a href="listagem.html?categoria=celulares" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Periféricos</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">27 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=teclados" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Teclados</a>
+            <a href="listagem.html?categoria=mouses" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Mouses</a>
+            <a href="listagem.html?categoria=perifericos" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+
+        <article class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base font-semibold">Hardware</h3>
+            <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">21 Produtos</span>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <a href="listagem.html?categoria=armazenamento" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">SSD NVMe</a>
+            <a href="listagem.html?categoria=memorias" class="tap inline-flex items-center rounded-lg border border-border-strong px-3 text-sm hover:bg-muted">Memória RAM</a>
+            <a href="listagem.html?categoria=hardware" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Ver todos</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FAIXA DE PROMOÇÕES VIGENTES -->
+    <section id="promocoes" aria-labelledby="titulo-promocoes" class="mt-10 rounded-xl border border-border-strong bg-card p-4 shadow-hairline sm:p-6">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Promoções vigentes</span>
+          <h2 id="titulo-promocoes" class="mt-1 text-xl font-semibold tracking-tight">Preços promocionais com prazo transparente</h2>
+        </div>
+        <a href="listagem.html?ordenar=menor_preco" class="tap inline-flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Ver todas as Promoções</a>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" id="grade-promocoes">
+        <!-- Card Promoção 1 -->
+        <article class="flex flex-col rounded-xl border border-border bg-background p-4">
+          <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-card p-5 shadow-hairline">
+            <span class="absolute left-2.5 top-2.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">-15% Promoção</span>
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="26" y="34" width="148" height="96" rx="8" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="38" y="46" width="124" height="72" rx="3" fill="var(--muted)"/>
+              <path d="M16 138 H184 L174 152 H26 Z" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M52 96 L84 68 L112 86 L146 58" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">ApexTech · <span class="code">VLT-NB-X16-512</span></p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Notebook ProBook X16 Intel Core Ultra 7 16GB 512GB SSD</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,8 (128 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xs text-muted-foreground line-through">R$ 5.499,00</p>
+            <p class="num text-xl font-bold">R$ 4.699,00</p>
+            <p class="num text-xs text-muted-foreground">até 12x de R$ 391,58 sem juros</p>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+            <span class="num text-xs text-muted-foreground">Até 30/11/2026</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-NB-X16-512" aria-pressed="false" aria-label="Salvar Notebook ProBook X16 na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.5 13a5 5 0 0 1 7.1-7.1L12 6.3l.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card Promoção 2 -->
+        <article class="flex flex-col rounded-xl border border-border bg-background p-4">
+          <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-card p-5 shadow-hairline">
+            <span class="absolute left-2.5 top-2.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">-15% Promoção</span>
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="24" y="34" width="152" height="100" rx="8" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="34" y="44" width="132" height="80" rx="2" fill="var(--muted)"/>
+              <path d="M100 134 V160 M70 160 H130" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+              <rect x="46" y="56" width="52" height="54" rx="3" stroke="var(--primary)" stroke-width="2"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">Luminar · <span class="code">VLT-MN-274K-USBC</span></p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Monitor Profissional 27" 4K IPS USB-C 90W</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,9 (92 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xs text-muted-foreground line-through">R$ 2.599,00</p>
+            <p class="num text-xl font-bold">R$ 2.199,00</p>
+            <p class="num text-xs text-muted-foreground">até 12x de R$ 183,25 sem juros</p>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+            <span class="num text-xs text-muted-foreground">Até 02/12/2026</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-MN-274K-USBC" aria-pressed="false" aria-label="Salvar Monitor Profissional 27 4K na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.5 13a5 5 0 0 1 7.1-7.1L12 6.3l.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card Promoção 3 -->
+        <article class="flex flex-col rounded-xl border border-border bg-background p-4">
+          <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-card p-5 shadow-hairline">
+            <span class="absolute left-2.5 top-2.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">-22% Promoção</span>
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <path d="M44 114 V96 A56 56 0 0 1 156 96 V114" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+              <rect x="34" y="108" width="28" height="52" rx="12" fill="var(--muted)" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="138" y="108" width="28" height="52" rx="12" fill="var(--muted)" stroke="currentColor" stroke-width="2.5"/>
+              <circle cx="48" cy="134" r="5" fill="var(--primary)"/>
+              <circle cx="152" cy="134" r="5" fill="var(--primary)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">Sonora · <span class="code">VLT-AU-ANC-PRO</span></p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Fone Bluetooth Over-Ear ANC Studio Pro</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,8 (163 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xs text-muted-foreground line-through">R$ 899,00</p>
+            <p class="num text-xl font-bold">R$ 699,00</p>
+            <p class="num text-xs text-muted-foreground">até 12x de R$ 58,25 sem juros</p>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+            <span class="num text-xs text-muted-foreground">Até 30/11/2026</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-AU-ANC-PRO" aria-pressed="false" aria-label="Salvar Fone Bluetooth ANC Studio Pro na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.5 13a5 5 0 0 1 7.1-7.1L12 6.3l.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+            </button>
+          </div>
+        </article>
+
+        <!-- Card Promoção 4 -->
+        <article class="flex flex-col rounded-xl border border-border bg-background p-4">
+          <div class="relative aspect-square w-full overflow-hidden rounded-lg bg-card p-5 shadow-hairline">
+            <span class="absolute left-2.5 top-2.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">-18% Promoção</span>
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="30" y="72" width="140" height="56" rx="6" fill="var(--muted)" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="44" y="84" width="32" height="32" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="86" y="84" width="32" height="32" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="130" y="88" width="24" height="24" rx="2" stroke="var(--primary)" stroke-width="2"/>
+              <path d="M22 86 H30 M22 96 H30 M22 106 H30 M22 114 H30" stroke="var(--primary)" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">ApexTech · <span class="code">VLT-HW-NVME-1TB</span></p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">SSD NVMe PCIe 4.0 1TB 7000 MB/s</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,9 (112 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xs text-muted-foreground line-through">R$ 549,00</p>
+            <p class="num text-xl font-bold">R$ 449,00</p>
+            <p class="num text-xs text-muted-foreground">até 8x de R$ 56,13 sem juros</p>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+            <span class="num text-xs text-muted-foreground">Até 01/12/2026</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-HW-NVME-1TB" aria-pressed="false" aria-label="Salvar SSD NVMe 1TB na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.5 13a5 5 0 0 1 7.1-7.1L12 6.3l.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- GRADE DE PRODUTOS EM DESTAQUE -->
+    <section aria-labelledby="titulo-vitrine" class="mt-10">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 id="titulo-vitrine" class="text-xl font-semibold tracking-tight">Produtos em destaque</h2>
+          <p class="text-sm text-muted-foreground">Cada cor e capacidade é um Produto próprio com Especificações completas.</p>
+        </div>
+        <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Abrir listagem com filtros</a>
+      </div>
+
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <!-- Produto 1 -->
+        <article class="flex flex-col rounded-xl bg-card p-4 shadow-hairline">
+          <div class="aspect-square w-full overflow-hidden rounded-lg bg-muted p-5">
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="28" y="38" width="144" height="92" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M18 136 H182 L172 150 H28 Z" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <circle cx="100" cy="84" r="18" stroke="var(--primary)" stroke-width="2.5"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">Kronos · Notebooks</p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Notebook Ultrabook Air M14 Ryzen 7 16GB 1TB SSD</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,7 (84 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xl font-bold">R$ 4.299,00</p>
+            <p class="num text-xs text-muted-foreground">até 12x de R$ 358,25 sem juros</p>
+          </div>
+          <div class="mt-3">
+            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Últimas 2 unidades</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <a href="comparar.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Comparar</a>
+          </div>
+        </article>
+
+        <!-- Produto 2 -->
+        <article class="flex flex-col rounded-xl bg-card p-4 shadow-hairline">
+          <div class="aspect-square w-full overflow-hidden rounded-lg bg-muted p-5">
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="64" y="24" width="72" height="152" rx="14" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="72" y="40" width="56" height="114" rx="4" fill="var(--background)"/>
+              <circle cx="100" cy="32" r="2.5" fill="currentColor"/>
+              <rect x="88" y="162" width="24" height="4" rx="2" fill="var(--primary)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">Orbe · Smartphones</p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Smartphone Galaxy Pulse 5G 256GB Grafite</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,6 (140 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xl font-bold">R$ 3.199,00</p>
+            <p class="num text-xs text-muted-foreground">até 12x de R$ 266,58 sem juros</p>
+          </div>
+          <div class="mt-3">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-SM-GP5-256" aria-pressed="false" aria-label="Salvar Smartphone Galaxy Pulse 5G na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Salvar</button>
+          </div>
+        </article>
+
+        <!-- Produto 3 -->
+        <article class="flex flex-col rounded-xl bg-card p-4 shadow-hairline">
+          <div class="aspect-square w-full overflow-hidden rounded-lg bg-muted p-5">
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="20" y="66" width="160" height="68" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <rect x="32" y="78" width="14" height="14" rx="2" fill="var(--primary)"/>
+              <rect x="52" y="78" width="14" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="72" y="78" width="14" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="92" y="78" width="14" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="112" y="78" width="14" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="132" y="78" width="36" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+              <rect x="56" y="106" width="88" height="14" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">Kronos · Teclados</p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Teclado Mecânico Compacto 75% Switch Tátil ABNT2</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,7 (77 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xl font-bold">R$ 349,00</p>
+            <p class="num text-xs text-muted-foreground">até 6x de R$ 58,17 sem juros</p>
+          </div>
+          <div class="mt-3">
+            <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+            <button type="button" data-desejo="VLT-PF-KB75-BR" aria-pressed="false" aria-label="Salvar Teclado Mecânico 75% na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Salvar</button>
+          </div>
+        </article>
+
+        <!-- Produto 4 (Esgotado) -->
+        <article class="flex flex-col rounded-xl bg-card p-4 shadow-hairline">
+          <div class="aspect-square w-full overflow-hidden rounded-lg bg-muted p-5">
+            <svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none">
+              <rect x="64" y="34" width="72" height="132" rx="34" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/>
+              <path d="M100 34 V88 M64 88 H136" stroke="currentColor" stroke-width="2"/>
+              <rect x="96" y="54" width="8" height="20" rx="4" fill="var(--primary)"/>
+            </svg>
+          </div>
+          <p class="mt-3 text-xs font-medium text-muted-foreground">NovaTech · Mouses</p>
+          <h3 class="mt-1 text-sm font-semibold leading-snug">
+            <a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">Mouse Sem Fio Ergonômico Precisão 8000 DPI</a>
+          </h3>
+          <p class="num mt-1 text-xs text-muted-foreground">★ 4,5 (53 Avaliações)</p>
+          <div class="mt-3">
+            <p class="num text-xl font-bold">R$ 229,00</p>
+            <p class="num text-xs text-muted-foreground">até 4x de R$ 57,25 sem juros</p>
+          </div>
+          <div class="mt-3">
+            <span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Esgotado</span>
+          </div>
+          <div class="mt-auto flex flex-wrap gap-2 pt-4">
+            <a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted">Ver detalhes</a>
+            <button type="button" data-desejo="VLT-PF-MS8K-BK" aria-pressed="false" aria-label="Salvar Mouse Sem Fio 8000 DPI na Lista de Desejos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Lista de Desejos</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- RODAPÉ INSTITUCIONAL E LEGAL (RF-LEG-01, D-40, D-63) -->
+  <footer id="contato" class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <p class="font-semibold text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda.</p>
+        <p class="mt-2 text-muted-foreground">CNPJ <span class="code">12.345.678/0001-99</span> (fictício)</p>
+        <p class="mt-1 text-muted-foreground">Av. Engenharia de Sistemas, 1420, Bloco B — São Paulo/SP, CEP <span class="code">04538-132</span></p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Contato estático</h2>
+        <p class="mt-2 text-muted-foreground">E-mail: <span class="code">atendimento@volteletronicos.exemplo</span></p>
+        <p class="mt-1 text-muted-foreground">Telefone: <span class="num">(11) 4002-8922</span></p>
+        <p class="mt-1 text-muted-foreground">Segunda a sexta, das 8h às 18h (horário de Brasília).</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Direitos e políticas legais</h2>
+        <ul class="mt-2 space-y-1.5 text-muted-foreground">
+          <li>Garantia legal de 90 dias (CDC art. 26, II) + garantia contratual por Produto.</li>
+          <li>Arrependimento em até 7 dias corridos após o recebimento (CDC art. 49; devolução física fora do escopo do MVP).</li>
+          <li>Cancelamento com Estorno automático antes do envio do Pedido.</li>
+          <li>LGPD: exportação de dados e exclusão com retenção fiscal de Pedidos por 5 anos.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Navegação do protótipo</h2>
+        <div class="mt-2 flex flex-col gap-1">
+          <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Listagem com filtros</a>
+          <a href="pdp.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Página de Produto (PDP)</a>
+          <a href="comparar.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Comparar Produtos</a>
+          <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Carrinho e Cupom</a>
+          <a href="index.html" class="tap inline-flex items-center rounded-lg px-2 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
+      Volt Eletrônicos · Protótipo navegável estático (dados fictícios em BRL e fuso America/Sao_Paulo)
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var drawer = document.getElementById("drawer-menu");
+      var btnAbrir = document.getElementById("btn-abrir-menu");
+      var btnFechar = document.getElementById("btn-fechar-menu");
+      if (btnAbrir && drawer) {
+        btnAbrir.addEventListener("click", function () { drawer.showModal(); });
+      }
+      if (btnFechar && drawer) {
+        btnFechar.addEventListener("click", function () { drawer.close(); });
+      }
+
+      var live = document.getElementById("live-home");
+      function anunciar(msg) {
+        if (!live) return;
+        live.textContent = "";
+        setTimeout(function () { live.textContent = msg; }, 30);
+      }
+
+      // Simulação de busca tolerante a acentos e erros (D-20)
+      var CATALOGO = [
+        { nome: "Fone Bluetooth Over-Ear ANC Studio Pro", categoria: "Áudio > Fones de Ouvido", catSlug: "fones", preco: "R$ 699,00", termos: "fone bluetooth bluetoth fones audio anc studio sem fio" },
+        { nome: "Notebook ProBook X16 Intel Core Ultra 7 16GB 512GB SSD", categoria: "Informática > Notebooks", catSlug: "notebooks", preco: "R$ 4.699,00", termos: "notebook notbook laptop informatica eletronico apextech ultra 7" },
+        { nome: "Notebook Ultrabook Air M14 Ryzen 7 16GB 1TB SSD", categoria: "Informática > Notebooks", catSlug: "notebooks", preco: "R$ 4.299,00", termos: "notebook notbook ultrabook ryzen kronos eletronico" },
+        { nome: "Monitor Profissional 27\" 4K IPS USB-C 90W", categoria: "Monitores e Vídeo > Monitores 4K", catSlug: "monitores", preco: "R$ 2.199,00", termos: "monitor monitores 4k ips usb-c luminar eletronico" },
+        { nome: "SSD NVMe PCIe 4.0 1TB 7000 MB/s", categoria: "Hardware > Armazenamento", catSlug: "armazenamento", preco: "R$ 449,00", termos: "ssd nvme 1tb armazenamento hardware eletronico" }
+      ];
+
+      var CORRECOES = {
+        "fone bluetoth": "Fone Bluetooth",
+        "bluetoth": "Bluetooth",
+        "notbook": "Notebook",
+        "eletronico": "eletrônico"
+      };
+
+      function normalizar(txt) {
+        return txt.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      }
+
+      function montarSugestoes(termoBruto) {
+        var norm = normalizar(termoBruto);
+        if (!norm) return "";
+        var correcao = CORRECOES[norm];
+        var html = [];
+
+        if (norm.indexOf("garantia") !== -1 || norm.indexOf("cancelamento") !== -1) {
+          html.push('<p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conteúdo institucional e políticas</p>');
+          html.push('<a href="#contato" class="tap mt-1 flex items-center justify-between rounded-lg bg-muted px-3 text-sm font-medium hover:bg-primary-soft"><span>Garantia legal de 90 dias, arrependimento de 7 dias e cancelamento</span><span class="text-xs font-semibold text-primary-text">Ver política</span></a>');
+          return html.join("");
+        }
+
+        if (correcao) {
+          html.push('<div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-primary-soft px-3 py-2 text-xs">');
+          html.push('<span class="font-medium text-primary-text">Tolerância a acentos/erros (D-20): exibindo resultados para <strong>' + correcao + '</strong></span>');
+          html.push('<a href="listagem.html?q=' + encodeURIComponent(correcao) + '" class="tap inline-flex items-center rounded-md px-2 font-semibold text-primary-text underline">Ver todos</a>');
+          html.push('</div>');
+        }
+
+        var itens = CATALOGO.filter(function (p) {
+          return normalizar(p.nome + " " + p.termos).indexOf(norm) !== -1;
+        });
+
+        if (!itens.length) {
+          html.push('<p class="text-sm text-muted-foreground">Nenhum Produto encontrado para "' + termoBruto.replace(/</g, "") + '". Experimente buscar por Notebook, Fone Bluetooth ou Monitor 4K.</p>');
+          return html.join("");
+        }
+
+        html.push('<p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Produtos sugeridos</p>');
+        html.push('<div class="mt-1 space-y-1">');
+        itens.slice(0, 3).forEach(function (p) {
+          html.push('<a href="pdp.html" class="tap flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm hover:bg-muted"><span class="min-w-0 truncate font-medium">' + p.nome + '</span><span class="num shrink-0 font-semibold">' + p.preco + '</span></a>');
+        });
+        html.push('</div>');
+        html.push('<div class="mt-2 border-t border-border pt-2">');
+        html.push('<a href="listagem.html?categoria=' + itens[0].catSlug + '" class="tap flex items-center justify-between rounded-lg px-3 text-xs font-semibold text-primary-text hover:bg-primary-soft"><span>Abrir Categoria: ' + itens[0].categoria + '</span><span>Ir para listagem →</span></a>');
+        html.push('</div>');
+        return html.join("");
+      }
+
+      function ligarBusca(inputId, painelId) {
+        var inp = document.getElementById(inputId);
+        var painel = document.getElementById(painelId);
+        var limpar = document.querySelector('[data-limpar-busca="' + inputId + '"]');
+        if (!inp || !painel) return;
+
+        function atualizar() {
+          var v = inp.value;
+          if (limpar) limpar.hidden = !v.length;
+          if (!v.trim()) {
+            painel.hidden = true;
+            painel.innerHTML = "";
+            inp.setAttribute("aria-expanded", "false");
+            return;
+          }
+          painel.innerHTML = montarSugestoes(v);
+          painel.hidden = false;
+          inp.setAttribute("aria-expanded", "true");
+        }
+
+        inp.addEventListener("input", atualizar);
+        if (limpar) {
+          limpar.addEventListener("click", function () {
+            inp.value = "";
+            atualizar();
+            inp.focus();
+            anunciar("Busca limpa.");
+          });
+        }
+        document.addEventListener("click", function (ev) {
+          if (!painel.hidden && !inp.closest("form").contains(ev.target)) {
+            painel.hidden = true;
+            inp.setAttribute("aria-expanded", "false");
+          }
+        });
+      }
+
+      ligarBusca("busca-desktop", "painel-sugestoes-desktop");
+      ligarBusca("busca-mobile", "painel-sugestoes-mobile");
+
+      var previewInline = document.getElementById("preview-sugestao-inline");
+      document.querySelectorAll("[data-testar-busca]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var termo = btn.getAttribute("data-testar-busca");
+          var campoVisivel = window.innerWidth >= 1024 ? document.getElementById("busca-desktop") : document.getElementById("busca-mobile");
+          if (campoVisivel) {
+            campoVisivel.value = termo;
+            var limparBtn = document.querySelector('[data-limpar-busca="' + campoVisivel.id + '"]');
+            if (limparBtn) limparBtn.hidden = false;
+          }
+          if (previewInline) {
+            previewInline.innerHTML = montarSugestoes(termo);
+            previewInline.hidden = false;
+          }
+          anunciar("Sugestões atualizadas para " + termo);
+        });
+      });
+
+      // Lista de Desejos toggle
+      document.querySelectorAll("[data-desejo]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var salvo = btn.getAttribute("aria-pressed") === "true";
+          btn.setAttribute("aria-pressed", String(!salvo));
+          btn.classList.toggle("bg-primary-soft", !salvo);
+          btn.classList.toggle("text-primary-text", !salvo);
+          anunciar(!salvo ? "Produto salvo na Lista de Desejos." : "Produto removido da Lista de Desejos.");
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

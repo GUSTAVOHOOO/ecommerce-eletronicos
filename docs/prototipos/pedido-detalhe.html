@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalhe do Pedido — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA LOJA -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <form action="listagem.html" method="get" role="search" class="hidden flex-1 max-w-md items-center gap-2 lg:flex ml-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, monitores, periféricos..." class="tap w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap shrink-0 inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium hover:bg-accent">Buscar</button>
+      </form>
+
+      <nav aria-label="Principal" class="ml-auto flex items-center gap-2">
+        <a href="listagem.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="listagem.html#lista-desejos" class="hidden tap xl:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="hidden tap md:inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span>
+        </a>
+        <a href="pedidos.html" aria-current="page" class="hidden tap lg:inline-flex items-center justify-center rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="dialog-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-muted lg:hidden">Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <dialog id="dialog-menu" aria-labelledby="titulo-menu-mobile" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-menu-mobile" class="text-base font-semibold">Navegação</h2>
+      <button type="button" id="btn-fechar-menu" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <nav aria-label="Menu móvel" class="mt-4 flex flex-col gap-2">
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Início</a>
+      <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias</a>
+      <a href="listagem.html#lista-desejos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+      <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted"><span>Notificações</span><span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span></a>
+      <a href="pedidos.html" aria-current="page" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Meus Pedidos</a>
+      <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Carrinho</a>
+    </nav>
+  </dialog>
+
+  <!-- BARRA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Protótipo:</span>
+      <button type="button" data-cenario="separacao" aria-pressed="true" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Em Separação</button>
+      <button type="button" data-cenario="entregue" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Entregue (Avaliação)</button>
+      <button type="button" data-cenario="cancelado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Cancelado + Estorno</button>
+      <button type="button" id="btn-simular-sse" class="tap rounded-lg border border-success bg-success-soft px-3 text-xs font-semibold text-success hover:bg-card">Simular evento SSE</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-6xl px-3 py-6 sm:px-4">
+    <!-- Região aria-live para SSE, cópia, cancelamento e avaliação (RNF-INT-07) -->
+    <div id="live-detalhe" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- Breadcrumb -->
+    <nav aria-label="Caminho de navegação" class="mb-2">
+      <ol class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <li><a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Meus Pedidos</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="code px-2 font-medium text-foreground">#PED-2026-004765</li>
+      </ol>
+    </nav>
+
+    <!-- CABEÇALHO DO PEDIDO -->
+    <section class="rounded-xl bg-card p-5 shadow-hairline">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-2xl font-semibold tracking-tight">Pedido <span class="code">#PED-2026-004765</span></h1>
+            <span id="badge-status" class="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">
+              <span aria-hidden="true" class="size-2 rounded-full bg-primary"></span>
+              Em Separação
+            </span>
+          </div>
+          <p class="num mt-1 text-sm text-muted-foreground">Realizado em 25/11/2026 09:40 (America/Sao_Paulo) · Pagamento via PIX à vista</p>
+          <p id="status-conexao-sse" class="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-success">
+            <span aria-hidden="true" class="size-2 shrink-0 rounded-full bg-success"></span>
+            <span>Conexão ao vivo ativa (SSE) — mudanças de Status do Pedido aparecem sem recarregar</span>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btn-abrir-comprovante" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Ver comprovante</button>
+          <!-- Cancelamento em no máximo 2 cliques: Clique 1 abre dialog; Clique 2 confirma (RNF-INT-15) -->
+          <button type="button" id="btn-cancelar-pedido" class="tap inline-flex items-center justify-center rounded-lg border border-destructive bg-card px-4 text-sm font-semibold text-destructive hover:bg-destructive-soft transition-colors duration-[120ms] ease-snappy">Cancelar Pedido</button>
+        </div>
+      </div>
+
+      <!-- Banner de evento SSE recebido (visível quando simulado) -->
+      <div id="banner-sse-novo" hidden class="mt-4 rounded-lg border border-success bg-success-soft p-3 text-sm text-foreground">
+        <strong class="text-success">Atualização ao vivo recebida:</strong> <span id="banner-sse-texto"></span>
+      </div>
+    </section>
+
+    <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12">
+      <!-- COLUNA PRINCIPAL: LINHA DO TEMPO + RASTREIO + ESTORNO + AVALIAÇÃO -->
+      <div class="lg:col-span-7 space-y-5 min-w-0">
+
+        <!-- RASTREIO (visível em Enviado / Entregue) -->
+        <section id="bloco-rastreio" hidden aria-labelledby="titulo-rastreio" class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 id="titulo-rastreio" class="text-base font-semibold">Transporte e Código de Rastreio</h2>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-4">
+            <div class="min-w-0">
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Transportadora</p>
+              <p id="rastreio-transportadora" class="text-base font-semibold text-foreground">Jadlog</p>
+              <p class="mt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Código de Rastreio</p>
+              <p id="rastreio-codigo" class="code text-base font-semibold text-foreground">JD984210554BR</p>
+            </div>
+            <div class="flex flex-col items-start gap-1 sm:items-end">
+              <button type="button" id="btn-copiar-rastreio" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Copiar Código de Rastreio</button>
+              <span id="feedback-rastreio" role="status" aria-live="polite" class="text-xs font-semibold text-success"></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- POLÍTICA DE ARREPENDIMENTO DE 7 DIAS (RN-CAN-05 — substitui botão Cancelar quando Enviado/Entregue) -->
+        <section id="bloco-politica-7-dias" hidden aria-labelledby="titulo-politica-7d" class="rounded-xl border border-border bg-card p-5 shadow-hairline">
+          <h2 id="titulo-politica-7d" class="text-base font-semibold">Política de arrependimento (7 dias)</h2>
+          <p class="mt-1.5 text-sm text-muted-foreground">Como este Pedido já foi enviado, não é mais possível cancelá-lo pela tela (RN-CAN-05). Conforme o Art. 49 do CDC, o Cliente tem direito de arrependimento em até 7 dias corridos após o recebimento; o fluxo de devolução física está fora do escopo desta loja virtual — em caso de dúvidas, consulte nossos canais de contato no rodapé.</p>
+        </section>
+
+        <!-- PAINEL DE ESTORNO (visível quando Cancelado após pago — D-09, D-46, D-59) -->
+        <section id="bloco-estorno" hidden aria-labelledby="titulo-estorno" class="rounded-xl border border-border bg-card p-5 shadow-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="titulo-estorno" class="text-base font-semibold">Estorno do Pagamento</h2>
+            <span id="badge-estorno" class="inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning">Solicitado</span>
+          </div>
+          <dl class="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            <div class="rounded-lg bg-muted p-3">
+              <dt class="text-xs text-muted-foreground">Valor do Estorno</dt>
+              <dd class="num mt-0.5 text-base font-semibold">R$ 2.189,00</dd>
+            </div>
+            <div class="rounded-lg bg-muted p-3">
+              <dt class="text-xs text-muted-foreground">Meio de retorno</dt>
+              <dd class="mt-0.5 font-medium">PIX (mesmo meio)</dd>
+            </div>
+            <div class="rounded-lg bg-muted p-3">
+              <dt class="text-xs text-muted-foreground">Atualizado em</dt>
+              <dd id="estorno-data" class="num mt-0.5 font-medium">27/11/2026 19:22</dd>
+            </div>
+          </dl>
+          <p id="estorno-desc" class="mt-3 text-xs text-muted-foreground">O Estorno permanece em <strong>Solicitado</strong> até a confirmação do gateway (<span class="code">ESTORNO_CONCLUIDO</span>). A Reserva de Estoque e o uso de Cupom foram devolvidos automaticamente.</p>
+          <div id="acoes-estorno-proto" class="mt-3">
+            <button type="button" id="btn-simular-estorno-concluido" class="tap rounded-lg border border-success bg-success-soft px-3 text-xs font-semibold text-success hover:bg-card">Simular webhook ESTORNO_CONCLUIDO</button>
+          </div>
+        </section>
+
+        <!-- LINHA DO TEMPO DO HISTÓRICO DO PEDIDO (ADR-0006, RN-PED-08/09, RNF-ADQ-06) -->
+        <section aria-labelledby="titulo-historico" class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="titulo-historico" class="text-lg font-semibold">Linha do Tempo do Histórico do Pedido</h2>
+            <span class="text-xs text-muted-foreground">Fuso: America/Sao_Paulo</span>
+          </div>
+          <ol id="lista-historico" class="mt-4 space-y-4 border-l-2 border-border pl-5"></ol>
+        </section>
+
+        <!-- AVALIAÇÃO POR PRODUTO (visível quando Entregue — UC-COM-07, D-12, RN-AVA-01..05) -->
+        <section id="avaliacoes" hidden aria-labelledby="titulo-avaliacoes" class="rounded-xl bg-card p-5 shadow-hairline space-y-5">
+          <div>
+            <h2 id="titulo-avaliacoes" class="text-lg font-semibold">Avaliar Produtos recebidos</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Como este Pedido foi Entregue, você pode registrar uma Avaliação (nota de 1 a 5 e comentário opcional) por Produto. Cada Cliente tem no máximo uma Avaliação por Produto e pode editá-la depois (D-12).</p>
+          </div>
+
+          <!-- Produto 1: Pendente de Avaliação -->
+          <form id="form-avaliacao-1" class="rounded-xl border border-border bg-muted/40 p-4 space-y-4" novalidate>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-semibold">Monitor IPS 27" QHD 144Hz USB-C</p>
+              <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Compra verificada</span>
+            </div>
+
+            <fieldset aria-describedby="erro-nota-1">
+              <legend class="text-sm font-medium">Nota de 1 a 5 estrelas <span class="text-primary-text">*</span></legend>
+              <div class="mt-2 flex flex-wrap gap-2">
+                <label class="tap inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-text">
+                  <input type="radio" name="nota-1" value="1" class="sr-only">
+                  <span>1 estrela</span>
+                </label>
+                <label class="tap inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-text">
+                  <input type="radio" name="nota-1" value="2" class="sr-only">
+                  <span>2 estrelas</span>
+                </label>
+                <label class="tap inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-text">
+                  <input type="radio" name="nota-1" value="3" class="sr-only">
+                  <span>3 estrelas</span>
+                </label>
+                <label class="tap inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-text">
+                  <input type="radio" name="nota-1" value="4" class="sr-only">
+                  <span>4 estrelas</span>
+                </label>
+                <label class="tap inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium hover:bg-muted has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:text-primary-text">
+                  <input type="radio" name="nota-1" value="5" class="sr-only">
+                  <span>5 estrelas</span>
+                </label>
+              </div>
+              <p id="erro-nota-1" role="alert" hidden class="mt-1.5 text-sm font-medium text-destructive"></p>
+            </fieldset>
+
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <label for="coment-1" class="text-sm font-medium">Comentário (opcional)</label>
+                <span id="cont-coment-1" class="num text-xs text-muted-foreground">0 / 2.000</span>
+              </div>
+              <textarea id="coment-1" rows="3" maxlength="2000" placeholder="Conte como foi a qualidade de imagem, acabamento e uso diário..." class="tap mt-1 w-full rounded-lg border border-input bg-card p-3 text-base"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="submit" id="btn-enviar-aval-1" class="tap rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Publicar Avaliação</button>
+              <span id="status-aval-1" role="status" aria-live="polite" class="text-sm font-semibold text-success"></span>
+            </div>
+          </form>
+
+          <!-- Produto 2: Avaliação já publicada com edição -->
+          <div class="rounded-xl border border-border bg-muted/40 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-sm font-semibold">Cabo DisplayPort 1.4 8K 2m</p>
+              <span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Avaliação publicada · 5/5</span>
+            </div>
+            <p class="mt-2 text-sm text-muted-foreground">"Funcionou em 144Hz sem perda de sinal, conectores bem firmes."</p>
+            <p class="num mt-1 text-xs text-muted-foreground">Publicada em 27/11/2026 12:10</p>
+          </div>
+        </section>
+      </div>
+
+      <!-- COLUNA DIREITA: PRODUTOS, VALORES E ENDEREÇO CONGELADOS -->
+      <aside aria-label="Dados congelados do Pedido" class="lg:col-span-5 space-y-4 min-w-0">
+        <section class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 class="text-base font-semibold">Produtos do Pedido</h2>
+          <p class="mt-0.5 text-xs text-muted-foreground">Valores congelados no momento da criação do Pedido (RN-PED-02).</p>
+          <ul class="mt-3 divide-y divide-border text-sm">
+            <li class="flex items-start justify-between gap-3 py-3">
+              <div class="min-w-0">
+                <p class="font-medium"><a href="pdp.html" class="hover:underline">Monitor IPS 27" QHD 144Hz USB-C</a></p>
+                <p class="num text-xs text-muted-foreground">Qtd.: 1 · Unitário: R$ 2.099,00</p>
+              </div>
+              <span class="num shrink-0 font-semibold">R$ 2.099,00</span>
+            </li>
+            <li class="flex items-start justify-between gap-3 py-3">
+              <div class="min-w-0">
+                <p class="font-medium"><a href="pdp.html" class="hover:underline">Cabo DisplayPort 1.4 8K 2m</a></p>
+                <p class="num text-xs text-muted-foreground">Qtd.: 1 · Unitário: R$ 90,00</p>
+              </div>
+              <span class="num shrink-0 font-semibold">R$ 90,00</span>
+            </li>
+          </ul>
+          <dl class="mt-2 space-y-1.5 border-t border-border pt-3 text-sm">
+            <div class="flex justify-between"><dt class="text-muted-foreground">Subtotal</dt><dd class="num font-medium">R$ 2.189,00</dd></div>
+            <div class="flex justify-between"><dt class="text-muted-foreground">Desconto do Cupom</dt><dd class="num font-medium">R$ 0,00</dd></div>
+            <div class="flex justify-between"><dt class="text-muted-foreground">Frete (Região 0)</dt><dd class="num font-semibold text-success">Grátis</dd></div>
+            <div class="flex items-baseline justify-between border-t border-border pt-2">
+              <dt class="font-semibold">Total pago</dt>
+              <dd class="num text-xl font-semibold">R$ 2.189,00</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="rounded-xl bg-card p-5 shadow-hairline text-sm">
+          <h2 class="text-base font-semibold">Endereço de Entrega</h2>
+          <p class="mt-2 text-foreground">Ana Beatriz Souza</p>
+          <p class="text-muted-foreground">Av. Paulista, 1578, Apto 42 — Bela Vista</p>
+          <p class="text-muted-foreground">São Paulo/SP · CEP <span class="code">01310-200</span></p>
+          <p class="mt-2 text-xs text-muted-foreground">Prazo informado na compra: 2 dias úteis após confirmação do Pagamento.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODAL DE CANCELAMENTO (CLIQUE 2 DE NO MÁXIMO 2 CLIQUES — RNF-INT-15, UC-COM-06) -->
+  <dialog id="dialog-cancelar" aria-labelledby="titulo-dlg-cancelar" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border bg-card p-5 text-foreground shadow-popover backdrop:bg-black/60">
+    <h2 id="titulo-dlg-cancelar" class="text-lg font-semibold">Cancelar o Pedido <span class="code">#PED-2026-004765</span>?</h2>
+    <p class="mt-2 text-sm text-muted-foreground">Confira os Produtos e os efeitos imediatos do cancelamento antes de confirmar:</p>
+    <ul class="mt-3 list-disc space-y-1 pl-5 text-sm text-foreground">
+      <li>Monitor IPS 27" QHD 144Hz USB-C (1 unid.) e Cabo DisplayPort 1.4 8K 2m (1 unid.).</li>
+      <li><strong>Devolução de Estoque:</strong> a Reserva de Estoque será devolvida automaticamente (RN-CAN-06).</li>
+      <li><strong>Estorno automático:</strong> como este Pedido já foi pago, será aberto um Estorno integral de <strong class="num">R$ 2.189,00</strong> pelo mesmo meio de Pagamento (PIX) (RN-CAN-03).</li>
+    </ul>
+    <div class="mt-5 flex flex-wrap justify-end gap-2">
+      <button type="button" id="btn-fechar-cancelar" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Manter Pedido</button>
+      <button type="button" id="btn-confirmar-cancelar" class="tap rounded-lg bg-destructive px-5 text-sm font-semibold text-destructive-foreground hover:opacity-90">Confirmar cancelamento</button>
+    </div>
+  </dialog>
+
+  <!-- MODAL DE COMPROVANTE (RN-PED-10) -->
+  <dialog id="dialog-comprovante" aria-labelledby="titulo-comprovante" class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-border bg-card p-5 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-start justify-between gap-2 border-b border-border pb-3">
+      <div>
+        <h2 id="titulo-comprovante" class="text-lg font-semibold">Comprovante do Pedido</h2>
+        <p class="code text-xs text-muted-foreground">#PED-2026-004765 · Emitido em 25/11/2026 09:42</p>
+      </div>
+      <button type="button" id="btn-fechar-comprovante" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <div class="mt-4 space-y-3 text-sm">
+      <p><strong>Fornecedor:</strong> Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+      <p><strong>Cliente:</strong> Ana Beatriz Souza · CPF •••.456.789-••</p>
+      <p><strong>Endereço de Entrega:</strong> Av. Paulista, 1578, Apto 42 — São Paulo/SP · CEP <span class="code">01310-200</span></p>
+      <p><strong>Pagamento:</strong> PIX à vista — Total <strong class="num">R$ 2.189,00</strong> (Frete grátis)</p>
+      <p class="text-xs text-muted-foreground">Documento de comprovação da compra conforme Decreto 7.962/2013 art. 4º (RN-PED-10). Garantia legal de 90 dias (CDC art. 26).</p>
+    </div>
+    <div class="mt-5 flex justify-end gap-2 border-t border-border pt-3">
+      <button type="button" id="btn-imprimir-comprovante" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Imprimir comprovante</button>
+    </div>
+  </dialog>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var HISTORICO_BASE = [
+        { status: "Aguardando Pagamento", data: "25/11/2026 09:40", autor: "Cliente (Ana Beatriz Souza)", obs: "Pedido criado com Reserva de Estoque e Pagamento PIX iniciado." },
+        { status: "Pago", data: "25/11/2026 09:42", autor: "Sistema (Gateway de Pagamento)", obs: "Pagamento PIX aprovado e confirmado via webhook assinado." },
+        { status: "Em Separação", data: "25/11/2026 11:15", autor: "Operador Logístico (Marcos Lima)", obs: "Separação dos Produtos iniciada no centro de distribuição." }
+      ];
+
+      var statusAtual = "Em Separação";
+      var historico = [];
+      var statusEstorno = "Solicitado";
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-detalhe");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function estiloStatus(st) {
+        if (st === "Pago" || st === "Entregue") return { badge: "bg-success-soft text-success", dot: "bg-success" };
+        if (st === "Cancelado") return { badge: "bg-destructive-soft text-destructive", dot: "bg-destructive" };
+        if (st === "Aguardando Pagamento") return { badge: "bg-warning-soft text-warning", dot: "bg-warning-strong" };
+        return { badge: "bg-primary-soft text-primary-text", dot: "bg-primary" };
+      }
+
+      function renderizar() {
+        var est = estiloStatus(statusAtual);
+        var badge = document.getElementById("badge-status");
+        badge.className = "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold " + est.badge;
+        badge.innerHTML = '<span aria-hidden="true" class="size-2 rounded-full ' + est.dot + '"></span>' + statusAtual;
+
+        var podeCancelar = ["Aguardando Pagamento", "Pago", "Em Separação"].indexOf(statusAtual) !== -1;
+        document.getElementById("btn-cancelar-pedido").hidden = !podeCancelar;
+        document.getElementById("bloco-rastreio").hidden = !(statusAtual === "Enviado" || statusAtual === "Entregue");
+        document.getElementById("bloco-politica-7-dias").hidden = !(statusAtual === "Enviado" || statusAtual === "Entregue");
+        document.getElementById("bloco-estorno").hidden = statusAtual !== "Cancelado";
+        document.getElementById("avaliacoes").hidden = statusAtual !== "Entregue";
+
+        // Botão SSE contextual
+        var btnSse = document.getElementById("btn-simular-sse");
+        if (statusAtual === "Em Separação") {
+          btnSse.textContent = "Simular evento SSE (Enviado)";
+        } else if (statusAtual === "Enviado") {
+          btnSse.textContent = "Simular evento SSE (Entregue)";
+        } else {
+          btnSse.textContent = "Simular evento SSE";
+        }
+
+        // Estorno
+        var badgeEst = document.getElementById("badge-estorno");
+        var descEst = document.getElementById("estorno-desc");
+        var acoesEst = document.getElementById("acoes-estorno-proto");
+        if (statusEstorno === "Concluído") {
+          badgeEst.className = "inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success";
+          badgeEst.textContent = "Concluído";
+          descEst.textContent = "Estorno de R$ 2.189,00 concluído pelo gateway (ESTORNO_CONCLUIDO) e Notificação enviada ao Cliente (D-59).";
+          acoesEst.hidden = true;
+        } else {
+          badgeEst.className = "inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning";
+          badgeEst.textContent = "Solicitado";
+          descEst.innerHTML = 'O Estorno permanece em <strong>Solicitado</strong> até a confirmação do gateway (<span class="code">ESTORNO_CONCLUIDO</span>). A Reserva de Estoque e o uso de Cupom foram devolvidos automaticamente.';
+          acoesEst.hidden = false;
+        }
+
+        // Linha do Tempo
+        var ol = document.getElementById("lista-historico");
+        ol.innerHTML = "";
+        historico.forEach(function (ev, i) {
+          var ultimo = i === historico.length - 1;
+          var eSt = estiloStatus(ev.status);
+          var li = document.createElement("li");
+          li.className = "relative";
+          li.innerHTML =
+            '<span aria-hidden="true" class="absolute -left-[1.68rem] top-1.5 size-3 rounded-full ring-4 ring-card ' + (ultimo ? eSt.dot : 'bg-border-strong') + '"></span>' +
+            '<div class="rounded-lg border border-border ' + (ultimo ? 'bg-muted/50' : 'bg-card') + ' p-3">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ' + eSt.badge + '">' + ev.status + '</span>' +
+                '<time class="num text-xs font-medium text-muted-foreground">' + ev.data + '</time>' +
+              '</div>' +
+              '<p class="mt-2 text-sm text-foreground">' + ev.obs + '</p>' +
+              '<p class="mt-1 text-xs text-muted-foreground">Autor: ' + ev.autor + '</p>' +
+            '</div>';
+          ol.appendChild(li);
+        });
+      }
+
+      function aplicarCenario(nome) {
+        document.getElementById("banner-sse-novo").hidden = true;
+        document.querySelectorAll("[data-cenario]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-cenario") === nome));
+        });
+
+        if (nome === "entregue") {
+          statusAtual = "Entregue";
+          historico = HISTORICO_BASE.concat([
+            { status: "Enviado", data: "26/11/2026 10:05", autor: "Operador Logístico (Marcos Lima)", obs: "Despachado via Jadlog · Código de Rastreio JD984210554BR." },
+            { status: "Entregue", data: "27/11/2026 11:48", autor: "Operador Logístico (Marcos Lima)", obs: "Entrega confirmada no Endereço de Entrega. Produtos liberados para Avaliação." }
+          ]);
+        } else if (nome === "cancelado") {
+          statusAtual = "Cancelado";
+          statusEstorno = "Concluído";
+          historico = HISTORICO_BASE.concat([
+            { status: "Cancelado", data: "25/11/2026 12:04", autor: "Cliente (Ana Beatriz Souza)", obs: "Pedido cancelado antes do envio. Estoque devolvido e Estorno de R$ 2.189,00 concluído via PIX." }
+          ]);
+        } else if (nome === "enviado") {
+          statusAtual = "Enviado";
+          historico = HISTORICO_BASE.concat([
+            { status: "Enviado", data: "26/11/2026 10:05", autor: "Operador Logístico (Marcos Lima)", obs: "Despachado via Jadlog · Código de Rastreio JD984210554BR." }
+          ]);
+        } else {
+          statusAtual = "Em Separação";
+          statusEstorno = "Solicitado";
+          historico = HISTORICO_BASE.slice();
+        }
+        renderizar();
+      }
+
+      // Simular evento SSE (adiciona transição e anuncia em aria-live)
+      document.getElementById("btn-simular-sse").addEventListener("click", function () {
+        var banner = document.getElementById("banner-sse-novo");
+        var txt = document.getElementById("banner-sse-texto");
+        if (statusAtual === "Em Separação") {
+          statusAtual = "Enviado";
+          historico.push({
+            status: "Enviado",
+            data: "27/11/2026 19:24",
+            autor: "Operador Logístico (Marcos Lima)",
+            obs: "Pedido expedido pela Transportadora Jadlog com Código de Rastreio JD984210554BR."
+          });
+          txt.textContent = "Status do Pedido mudou para Enviado (Transportadora Jadlog · Código de Rastreio JD984210554BR).";
+          banner.hidden = false;
+          renderizar();
+          anunciar("Evento SSE recebido: Pedido #PED-2026-004765 mudou para Enviado via Jadlog. Código de Rastreio JD984210554BR.");
+        } else if (statusAtual === "Enviado") {
+          statusAtual = "Entregue";
+          historico.push({
+            status: "Entregue",
+            data: "27/11/2026 19:25",
+            autor: "Operador Logístico (Marcos Lima)",
+            obs: "Entrega confirmada. Você já pode publicar sua Avaliação dos Produtos recebidos."
+          });
+          txt.textContent = "Status do Pedido mudou para Entregue. Formulário de Avaliação liberado abaixo.";
+          banner.hidden = false;
+          renderizar();
+          anunciar("Evento SSE recebido: Pedido #PED-2026-004765 entregue. Você já pode avaliar os Produtos.");
+        } else {
+          aplicarCenario("separacao");
+          document.getElementById("btn-simular-sse").click();
+        }
+      });
+
+      // Cancelamento em 2 cliques
+      var dlgCancelar = document.getElementById("dialog-cancelar");
+      document.getElementById("btn-cancelar-pedido").addEventListener("click", function () { dlgCancelar.showModal(); });
+      document.getElementById("btn-fechar-cancelar").addEventListener("click", function () { dlgCancelar.close(); });
+      dlgCancelar.addEventListener("click", function (ev) { if (ev.target === dlgCancelar) dlgCancelar.close(); });
+
+      document.getElementById("btn-confirmar-cancelar").addEventListener("click", function () {
+        dlgCancelar.close();
+        statusAtual = "Cancelado";
+        statusEstorno = "Solicitado";
+        historico.push({
+          status: "Cancelado",
+          data: "27/11/2026 19:22",
+          autor: "Cliente (Ana Beatriz Souza)",
+          obs: "Cancelamento confirmado pelo Cliente. Reserva de Estoque devolvida e Estorno de R$ 2.189,00 solicitado via PIX."
+        });
+        document.getElementById("banner-sse-novo").hidden = true;
+        renderizar();
+        anunciar("Pedido cancelado. Estoque devolvido e Estorno solicitado via PIX.");
+      });
+
+      document.getElementById("btn-simular-estorno-concluido").addEventListener("click", function () {
+        statusEstorno = "Concluído";
+        document.getElementById("estorno-data").textContent = "27/11/2026 19:23";
+        renderizar();
+        anunciar("Webhook ESTORNO_CONCLUIDO recebido. Estorno concluído via PIX.");
+      });
+
+      // Copiar rastreio
+      document.getElementById("btn-copiar-rastreio").addEventListener("click", function () {
+        var cod = document.getElementById("rastreio-codigo").textContent.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cod).catch(function () {});
+        }
+        var fb = document.getElementById("feedback-rastreio");
+        fb.textContent = "Código copiado!";
+        anunciar("Código de Rastreio " + cod + " copiado.");
+        setTimeout(function () { fb.textContent = ""; }, 3500);
+      });
+
+      // Comprovante
+      var dlgComp = document.getElementById("dialog-comprovante");
+      document.getElementById("btn-abrir-comprovante").addEventListener("click", function () { dlgComp.showModal(); });
+      document.getElementById("btn-fechar-comprovante").addEventListener("click", function () { dlgComp.close(); });
+      dlgComp.addEventListener("click", function (ev) { if (ev.target === dlgComp) dlgComp.close(); });
+      document.getElementById("btn-imprimir-comprovante").addEventListener("click", function () { window.print(); });
+
+      // Avaliação (nota 1..5 + comentário até 2.000 caracteres)
+      var coment1 = document.getElementById("coment-1");
+      coment1.addEventListener("input", function () {
+        document.getElementById("cont-coment-1").textContent = coment1.value.length.toLocaleString("pt-BR") + " / 2.000";
+      });
+      document.getElementById("form-avaliacao-1").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var marcada = document.querySelector('input[name="nota-1"]:checked');
+        var err = document.getElementById("erro-nota-1");
+        if (!marcada) {
+          err.textContent = "Escolha uma nota de 1 a 5 estrelas para publicar sua Avaliação.";
+          err.hidden = false;
+          document.querySelector('input[name="nota-1"]').focus();
+          return;
+        }
+        err.hidden = true;
+        document.getElementById("status-aval-1").textContent = "Avaliação publicada com nota " + marcada.value + "/5! Você pode editar a qualquer momento.";
+        document.getElementById("btn-enviar-aval-1").textContent = "Salvar edição da Avaliação";
+        anunciar("Avaliação publicada com nota " + marcada.value + " de 5 estrelas.");
+      });
+
+      // Botões de cenário
+      document.querySelectorAll("[data-cenario]").forEach(function (b) {
+        b.addEventListener("click", function () { aplicarCenario(b.getAttribute("data-cenario")); });
+      });
+
+      var dlgMenu = document.getElementById("dialog-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { dlgMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { dlgMenu.close(); });
+      dlgMenu.addEventListener("click", function (ev) { if (ev.target === dlgMenu) dlgMenu.close(); });
+
+      var qs = new URLSearchParams(window.location.search).get("status");
+      if (qs === "entregue" || qs === "cancelado" || qs === "enviado") {
+        aplicarCenario(qs);
+      } else {
+        aplicarCenario("separacao");
+      }
+    })();
+  </script>
+</body>
+</html>

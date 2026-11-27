@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notebook ProBook X16 Intel Core Ultra 7 — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <!-- Busca Desktop -->
+      <form action="listagem.html" method="get" role="search" class="mx-3 hidden max-w-md flex-1 lg:flex lg:items-center lg:gap-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, fones, monitores..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+      </form>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+        <a href="listagem.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="pedidos.html#lista-desejos" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold">3</span>
+        </a>
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Carrinho</span>
+          <span data-contador-carrinho class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+      </nav>
+
+      <!-- Ações Mobile -->
+      <div class="ml-auto flex items-center gap-2 md:hidden">
+        <a href="carrinho.html" aria-label="Carrinho" class="tap inline-flex items-center justify-center rounded-lg border border-border px-2 hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span data-contador-carrinho class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only sm:not-sr-only">Claro</span>
+        </button>
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="drawer-menu" aria-label="Abrir menu de navegação" class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only sm:not-sr-only">Menu</span>
+        </button>
+      </div>
+
+      <!-- Alternador de tema Desktop -->
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+
+    <!-- Busca Mobile -->
+    <div class="border-t border-border px-3 py-2 lg:hidden">
+      <form action="listagem.html" method="get" role="search" class="mx-auto flex max-w-7xl items-center gap-2">
+        <label for="busca-mobile" class="sr-only">Buscar Produtos</label>
+        <input id="busca-mobile" name="q" type="search" enterkeyhint="search" placeholder="Buscar no catálogo..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground">
+        <button type="submit" class="tap shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+      </form>
+    </div>
+  </header>
+
+  <!-- GAVETA MENU MOBILE -->
+  <dialog id="drawer-menu" aria-labelledby="drawer-menu-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-menu-titulo" class="text-base font-semibold">Menu Volt Eletrônicos</h2>
+        <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+      </div>
+      <nav aria-label="Links do menu" class="flex-1 space-y-2 overflow-y-auto p-4">
+        <a href="home.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Home</a>
+        <a href="listagem.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias e Busca</a>
+        <a href="comparar.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Comparar Produtos</a>
+        <a href="pedidos.html#lista-desejos" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Notificações (3)</a>
+        <a href="pedidos.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="index.html" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-5 sm:px-4">
+    <div id="live-pdp" aria-live="polite" class="sr-only"></div>
+
+    <!-- BARRA DE ESTADOS DO PROTÓTIPO -->
+    <section aria-label="Estados do protótipo" class="mb-4 rounded-xl border border-border-strong bg-card p-3 shadow-hairline">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Variante do Produto:</span>
+        <button type="button" data-variante="disponivel" aria-pressed="true" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Disponível (Promoção)</button>
+        <button type="button" data-variante="ultimas" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Últimas 2 unidades</button>
+        <button type="button" data-variante="esgotado" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Esgotado</button>
+        <button type="button" data-variante="indisponivel" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Produto indisponível</button>
+      </div>
+    </section>
+
+    <!-- TRILHA DE NAVEGAÇÃO -->
+    <nav aria-label="Trilha de navegação" class="mb-4">
+      <ol class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <li><a href="home.html" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Início</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Informática</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Notebooks</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="px-2 font-semibold text-foreground">ProBook X16</li>
+      </ol>
+    </nav>
+
+    <!-- BANNER DE PRODUTO INDISPONÍVEL (DESATIVADO - UC-CAT-02 1a) -->
+    <section id="banner-indisponivel" hidden role="status" class="mb-6 rounded-xl border border-destructive/40 bg-destructive-soft p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-destructive">Produto indisponível</span>
+          <h2 class="mt-2 text-lg font-semibold text-foreground">Este Produto não está mais disponível para venda</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Ele foi desativado no catálogo e não pode ser adicionado ao Carrinho. Veja abaixo outros Notebooks parecidos da mesma Subcategoria.</p>
+        </div>
+        <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Notebooks ativos</a>
+      </div>
+    </section>
+
+    <!-- BLOCO PRINCIPAL ACIMA DA DOBRA -->
+    <div class="grid gap-6 lg:grid-cols-12">
+      <!-- GALERIA E ZOOM (ATÉ 8 IMAGENS, D-22) -->
+      <section aria-label="Galeria de imagens do Produto" class="min-w-0 lg:col-span-6">
+        <div class="rounded-xl bg-card p-4 shadow-hairline">
+          <div class="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted p-6">
+            <div id="imagem-principal" class="h-full w-full"></div>
+            <span id="legenda-imagem" class="absolute bottom-3 left-3 rounded-md bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-hairline">1 de 6 · Vista frontal aberta</span>
+            <button type="button" id="btn-abrir-zoom" class="tap absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold shadow-hairline transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>
+              <span>Ampliar</span>
+            </button>
+          </div>
+
+          <!-- Miniaturas navegáveis por teclado com setas -->
+          <div id="faixa-miniaturas" role="group" aria-label="Miniaturas do Produto (use as setas esquerda e direita)" class="mt-3 flex gap-2 overflow-x-auto pb-1" tabindex="0"></div>
+        </div>
+      </section>
+
+      <!-- INFORMAÇÕES DE COMPRA E FRETE -->
+      <section aria-label="Detalhes de compra" class="min-w-0 lg:col-span-6">
+        <div class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+            <span>Marca: <strong class="font-semibold text-foreground">ApexTech</strong></span>
+            <span>SKU: <span class="code font-semibold text-foreground">VLT-NB-X16-512</span></span>
+          </div>
+
+          <h1 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Notebook ProBook X16 Intel Core Ultra 7 16GB 512GB SSD</h1>
+
+          <div class="mt-2 flex flex-wrap items-center gap-3">
+            <a href="#avaliacoes" class="tap inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-medium hover:bg-muted">
+              <span class="font-semibold text-primary-text" aria-hidden="true">★★★★★</span>
+              <span class="num font-semibold">4,8</span>
+              <span class="num text-muted-foreground">(128 Avaliações)</span>
+            </a>
+            <span id="selo-estoque" class="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">Em Estoque · 14 unidades</span>
+          </div>
+
+          <!-- BLOCO DE PREÇO E PARCELAMENTO (RN-LEG-02, RN-PAG-10, D-07) -->
+          <div id="bloco-preco" class="mt-4 rounded-xl bg-background p-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">-15% Promoção</span>
+              <span class="num text-xs text-muted-foreground">Válida de 20/11/2026 00:00 até 30/11/2026 23:59</span>
+            </div>
+            <p class="num mt-2 text-sm text-muted-foreground line-through">De R$ 5.499,00</p>
+            <p class="num text-3xl font-bold tracking-tight sm:text-4xl">R$ 4.699,00</p>
+            <p class="text-sm font-medium text-muted-foreground">à vista no PIX, boleto ou cartão de crédito</p>
+            <p class="num mt-1 text-sm text-foreground">ou até <strong>12x de R$ 391,58</strong> sem juros no cartão (total R$ 4.699,00)</p>
+
+            <details class="mt-3 rounded-lg border border-border bg-card">
+              <summary class="tap flex cursor-pointer items-center justify-between px-3 text-xs font-semibold text-primary-text">Ver tabela de parcelas (até 12x sem juros, parcela mín. R$ 50,00)</summary>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1 border-t border-border p-3 text-xs sm:grid-cols-3">
+                <p class="num">1x de R$ 4.699,00</p>
+                <p class="num">2x de R$ 2.349,50</p>
+                <p class="num">3x de R$ 1.566,33</p>
+                <p class="num">4x de R$ 1.174,75</p>
+                <p class="num">5x de R$ 939,80</p>
+                <p class="num">6x de R$ 783,17</p>
+                <p class="num">8x de R$ 587,38</p>
+                <p class="num">10x de R$ 469,90</p>
+                <p class="num font-semibold">12x de R$ 391,58</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- PRODUTOS IRMÃOS (SEM VARIAÇÕES NO MODELO DE DOMÍNIO) -->
+          <div class="mt-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Outras configurações (Produtos independentes)</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <span aria-current="true" class="tap inline-flex items-center rounded-lg border-2 border-primary bg-primary-soft px-3 text-xs font-semibold text-primary-text">16 GB / 512 GB · R$ 4.699,00</span>
+              <a href="pdp.html" class="tap inline-flex items-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">16 GB / 1 TB · R$ 4.299,00</a>
+              <a href="pdp.html" class="tap inline-flex items-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">32 GB / 1 TB RTX · R$ 6.899,00</a>
+            </div>
+          </div>
+
+          <!-- CONTROLES DE COMPRA (DISPONÍVEL) -->
+          <div id="acoes-disponivel" class="mt-5 space-y-3">
+            <div class="flex flex-wrap items-end gap-3">
+              <div>
+                <label for="qtd-produto" class="block text-xs font-semibold text-muted-foreground">Quantidade (máx. <span id="max-qtd-label" class="num">5</span> por Pedido)</label>
+                <div class="mt-1 flex items-center gap-2">
+                  <button type="button" id="btn-qtd-menos" aria-label="Diminuir quantidade" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card text-lg font-semibold hover:bg-muted">−</button>
+                  <input id="qtd-produto" type="text" inputmode="numeric" value="1" aria-describedby="aviso-qtd" class="num tap w-16 rounded-lg border border-input bg-card text-center text-base font-semibold">
+                  <button type="button" id="btn-qtd-mais" aria-label="Aumentar quantidade" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card text-lg font-semibold hover:bg-muted">+</button>
+                </div>
+              </div>
+
+              <button type="button" id="btn-add-carrinho" class="tap inline-flex min-w-[200px] flex-1 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+                <span>Adicionar ao Carrinho</span>
+              </button>
+            </div>
+            <p id="aviso-qtd" class="text-xs text-warning" hidden></p>
+
+            <!-- Confirmação persistente pós-adição -->
+            <div id="feedback-carrinho" hidden role="status" class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+              <span id="feedback-carrinho-txt" class="font-medium">Produto adicionado ao Carrinho.</span>
+              <a href="carrinho.html" class="tap inline-flex items-center rounded-lg bg-card px-3 text-xs font-semibold text-foreground shadow-hairline hover:bg-muted">Ir para o Carrinho →</a>
+            </div>
+          </div>
+
+          <!-- CONTROLES QUANDO ESGOTADO OU INDISPONÍVEL (SEM PADRÃO ENGANOSO) -->
+          <div id="acoes-indisponivel" hidden class="mt-5 rounded-xl border border-border-strong bg-background p-4">
+            <p id="texto-indisponivel" class="text-sm font-semibold text-foreground">Produto esgotado no momento.</p>
+            <p class="mt-1 text-xs text-muted-foreground">Salve na sua Lista de Desejos (requer login; não reserva Estoque) para acompanhar quando voltar.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" id="btn-avise-desejos" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Salvar na Lista de Desejos</button>
+              <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver similares em Estoque</a>
+            </div>
+          </div>
+
+          <!-- AÇÕES SECUNDÁRIAS: LISTA DE DESEJOS E COMPARAR -->
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <button type="button" id="btn-lista-desejos" aria-pressed="false" class="tap inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-border-strong bg-card px-4 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20.5 4.5 13a5 5 0 0 1 7.1-7.1L12 6.3l.4-.4a5 5 0 0 1 7.1 7.1z"/></svg>
+              <span id="txt-desejos">Lista de Desejos</span>
+            </button>
+            <a href="comparar.html" class="tap inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-border-strong bg-card px-4 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              <span>Comparar</span>
+            </a>
+          </div>
+
+          <!-- CALCULADORA DE FRETE POR CEP ANTES DO LOGIN (RNF-INT-09, D-11) -->
+          <form id="form-frete" novalidate class="mt-5 rounded-xl border border-border-strong bg-background p-4">
+            <label for="cep-frete" class="block text-sm font-semibold">Calcular Frete e prazo antes do login</label>
+            <p id="cep-ajuda" class="mt-0.5 text-xs text-muted-foreground">Frete grátis para Pedidos acima de <span class="num font-semibold text-foreground">R$ 299,00</span>. Peso unitário: <span class="num">1.680 g</span>.</p>
+            <div class="mt-2 flex items-center gap-2">
+              <input id="cep-frete" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="9" placeholder="00000-000" aria-describedby="cep-ajuda cep-erro" class="code tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground">
+              <button type="submit" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted">Calcular</button>
+            </div>
+            <p id="cep-erro" role="alert" hidden class="mt-2 text-xs font-medium text-destructive"></p>
+
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" data-cep-teste="01310-100" class="tap rounded-lg bg-muted px-3 text-xs font-medium hover:bg-card">Testar CEP 01310-100 (SP)</button>
+              <button type="button" data-cep-teste="69005-040" class="tap rounded-lg bg-muted px-3 text-xs font-medium hover:bg-card">Testar CEP 69005-040 (AM)</button>
+            </div>
+
+            <div id="resultado-frete" aria-live="polite" hidden class="mt-3 rounded-lg bg-card p-3 shadow-hairline"></div>
+          </form>
+
+          <!-- GARANTIA LEGAL E CONTRATUAL (RN-CAT-09, RN-LEG-03) -->
+          <div class="mt-4 flex flex-wrap gap-3 text-xs text-muted-foreground">
+            <span>Garantia legal: <strong class="text-foreground">90 dias</strong> (CDC art. 26, II)</span>
+            <span>·</span>
+            <span>Garantia contratual: <strong class="text-foreground">12 meses</strong> (fabricante)</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- PRODUTOS PARECIDOS (VISÍVEL NO ESTADO PRODUTO INDISPONÍVEL) -->
+    <section id="similares-indisponivel" hidden aria-labelledby="titulo-similares" class="mt-8 rounded-xl bg-card p-5 shadow-hairline">
+      <h2 id="titulo-similares" class="text-lg font-semibold">Notebooks parecidos disponíveis agora</h2>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <article class="rounded-xl border border-border bg-background p-4">
+          <p class="text-xs text-muted-foreground">Kronos · Notebooks</p>
+          <h3 class="mt-1 text-sm font-semibold">Notebook Ultrabook Air M14 Ryzen 7 16GB 1TB SSD</h3>
+          <p class="num mt-2 text-lg font-bold">R$ 4.299,00</p>
+          <a href="pdp.html" class="tap mt-3 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+        </article>
+        <article class="rounded-xl border border-border bg-background p-4">
+          <p class="text-xs text-muted-foreground">ApexTech · Notebooks</p>
+          <h3 class="mt-1 text-sm font-semibold">Notebook Workstation Studio 15 Core i9 32GB 1TB RTX 4060</h3>
+          <p class="num mt-2 text-lg font-bold">R$ 6.899,00</p>
+          <a href="pdp.html" class="tap mt-3 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+        </article>
+        <article class="rounded-xl border border-border bg-background p-4">
+          <p class="text-xs text-muted-foreground">NovaTech · Notebooks</p>
+          <h3 class="mt-1 text-sm font-semibold">Notebook Essencial Slim 15 Core i5 8GB 256GB SSD</h3>
+          <p class="num mt-2 text-lg font-bold">R$ 2.699,00</p>
+          <a href="pdp.html" class="tap mt-3 inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- SEÇÕES ABAIXO DA DOBRA — SEM ABAS HORIZONTAIS (EXPANDIDAS NO DESKTOP / ACORDEÕES NO MOBILE) -->
+    <div class="mt-8 space-y-4">
+      <!-- 1. Descrição -->
+      <details class="pdp-secao rounded-xl bg-card shadow-hairline" open>
+        <summary class="tap flex cursor-pointer list-none items-center justify-between px-5 py-3 text-lg font-semibold tracking-tight">
+          <span>Descrição do Produto</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 text-muted-foreground md:hidden" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="space-y-3 border-t border-border px-5 py-4 text-sm text-muted-foreground">
+          <p class="text-foreground">O <strong class="font-semibold">Notebook ProBook X16</strong> foi projetado para desenvolvimento de software, análise de dados e produtividade intensiva. Combina processador Intel Core Ultra 7 de 16 núcleos, 16 GB de memória LPDDR5X de alta largura de banda e SSD NVMe PCIe 4.0 de 512 GB.</p>
+          <p>Sua tela IPS antirreflexo de 16 polegadas em proporção 16:10 (2560 × 1600 px, 120 Hz e 100% sRGB) oferece área vertical ampliada para leitura de código e planilhas técnicas. Acompanha carregador USB-C GaN de 100 W e cabo reforçado de 2 m.</p>
+        </div>
+      </details>
+
+      <!-- 2. Especificações em tabela -->
+      <details id="especificacoes" class="pdp-secao rounded-xl bg-card shadow-hairline" open>
+        <summary class="tap flex cursor-pointer list-none items-center justify-between px-5 py-3 text-lg font-semibold tracking-tight">
+          <span>Especificações</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 text-muted-foreground md:hidden" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="border-t border-border p-4 sm:p-5">
+          <div role="region" aria-label="Tabela de Especificações do Produto" tabindex="0" class="overflow-x-auto">
+            <table class="w-full border-collapse text-left text-sm">
+              <caption class="sr-only">Especificações técnicas do Notebook ProBook X16</caption>
+              <tbody class="divide-y divide-border">
+                <tr class="bg-muted"><th colspan="2" scope="colgroup" class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Processamento e Memória</th></tr>
+                <tr><th scope="row" class="w-2/5 px-3 py-2.5 font-medium text-muted-foreground">Processador</th><td class="px-3 py-2.5 font-medium">Intel Core Ultra 7 155H (16 núcleos, até 4,8 GHz)</td></tr>
+                <tr class="bg-background"><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Memória RAM</th><td class="px-3 py-2.5 font-medium">16 GB LPDDR5X 7467 MHz</td></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Armazenamento</th><td class="px-3 py-2.5 font-medium">512 GB SSD NVMe PCIe 4.0 (slot M.2 extra livre)</td></tr>
+                <tr class="bg-muted"><th colspan="2" scope="colgroup" class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tela e Vídeo</th></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Tela</th><td class="px-3 py-2.5 font-medium">16" IPS antirreflexo · 16:10 · 120 Hz · 100% sRGB</td></tr>
+                <tr class="bg-background"><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Resolução</th><td class="num px-3 py-2.5 font-medium">2560 × 1600 px (2.5K)</td></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Placa de vídeo</th><td class="px-3 py-2.5 font-medium">Intel Arc Graphics integrada</td></tr>
+                <tr class="bg-muted"><th colspan="2" scope="colgroup" class="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Conectividade, Bateria e Peso</th></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Portas</th><td class="px-3 py-2.5 font-medium">2× Thunderbolt 4, 2× USB-A 3.2, 1× HDMI 2.1, P2 áudio</td></tr>
+                <tr class="bg-background"><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Rede sem fio</th><td class="px-3 py-2.5 font-medium">Wi-Fi 6E + Bluetooth 5.3</td></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Bateria</th><td class="num px-3 py-2.5 font-medium">80 Wh · Carregador USB-C PD 100 W</td></tr>
+                <tr class="bg-background"><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Peso (para cálculo de Frete)</th><td class="num px-3 py-2.5 font-medium">1.680 g</td></tr>
+                <tr><th scope="row" class="px-3 py-2.5 font-medium text-muted-foreground">Teclado</th><td class="px-3 py-2.5 font-medium">ABNT2 retroiluminado em 3 níveis</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="mt-4">
+            <a href="comparar.html" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Comparar estas Especificações com outros Notebooks →</a>
+          </div>
+        </div>
+      </details>
+
+      <!-- 3. Garantia e Políticas -->
+      <details class="pdp-secao rounded-xl bg-card shadow-hairline" open>
+        <summary class="tap flex cursor-pointer list-none items-center justify-between px-5 py-3 text-lg font-semibold tracking-tight">
+          <span>Garantia e políticas de compra</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 text-muted-foreground md:hidden" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="grid gap-4 border-t border-border p-5 text-sm sm:grid-cols-2">
+          <div class="rounded-lg bg-background p-4">
+            <h3 class="font-semibold">Garantia legal e contratual</h3>
+            <p class="mt-1 text-muted-foreground">Este Produto conta com <strong class="text-foreground">90 dias de garantia legal</strong> (CDC art. 26, II) acrescidos de <strong class="text-foreground">12 meses de garantia contratual</strong> da ApexTech.</p>
+          </div>
+          <div class="rounded-lg bg-background p-4">
+            <h3 class="font-semibold">Cancelamento e arrependimento</h3>
+            <p class="mt-1 text-muted-foreground">Você pode cancelar o Pedido antes do envio com Estorno automático. Direito de arrependimento em 7 dias corridos após o recebimento (CDC art. 49; logística reversa fora do escopo do MVP).</p>
+          </div>
+        </div>
+      </details>
+
+      <!-- 4. Avaliações com distribuição e paginação -->
+      <details id="avaliacoes" class="pdp-secao rounded-xl bg-card shadow-hairline" open>
+        <summary class="tap flex cursor-pointer list-none items-center justify-between px-5 py-3 text-lg font-semibold tracking-tight">
+          <span>Avaliações de Clientes (<span class="num">128</span>)</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 text-muted-foreground md:hidden" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </summary>
+        <div class="border-t border-border p-5">
+          <div class="grid gap-6 md:grid-cols-12">
+            <!-- Nota agregada e distribuição de notas -->
+            <div class="rounded-xl bg-background p-4 md:col-span-4">
+              <p class="num text-4xl font-bold tracking-tight">4,8 <span class="text-base font-normal text-muted-foreground">/ 5</span></p>
+              <p class="mt-1 text-xs text-muted-foreground">Baseado em 128 Avaliações de Pedidos Entregues (RN-AVA-01).</p>
+
+              <div class="mt-4 space-y-2 text-xs">
+                <div class="flex items-center gap-2"><span class="num w-14 font-medium">5 estrelas</span><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div class="h-full w-[80%] rounded-full bg-primary"></div></div><span class="num w-8 text-right text-muted-foreground">102</span></div>
+                <div class="flex items-center gap-2"><span class="num w-14 font-medium">4 estrelas</span><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div class="h-full w-[14%] rounded-full bg-primary"></div></div><span class="num w-8 text-right text-muted-foreground">18</span></div>
+                <div class="flex items-center gap-2"><span class="num w-14 font-medium">3 estrelas</span><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div class="h-full w-[4%] rounded-full bg-primary"></div></div><span class="num w-8 text-right text-muted-foreground">5</span></div>
+                <div class="flex items-center gap-2"><span class="num w-14 font-medium">2 estrelas</span><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div class="h-full w-[2%] rounded-full bg-primary"></div></div><span class="num w-8 text-right text-muted-foreground">2</span></div>
+                <div class="flex items-center gap-2"><span class="num w-14 font-medium">1 estrela</span><div class="h-2.5 flex-1 overflow-hidden rounded-full bg-muted"><div class="h-full w-[1%] rounded-full bg-primary"></div></div><span class="num w-8 text-right text-muted-foreground">1</span></div>
+              </div>
+            </div>
+
+            <!-- Filtros e lista paginada -->
+            <div class="md:col-span-8">
+              <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar Avaliações por nota">
+                <button type="button" data-filtro-nota="todas" aria-pressed="true" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Todas</button>
+                <button type="button" data-filtro-nota="5" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">5 estrelas</button>
+                <button type="button" data-filtro-nota="4" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">4 estrelas</button>
+                <button type="button" data-filtro-nota="criticas" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">3 ou menos</button>
+              </div>
+
+              <div id="lista-avaliacoes" class="mt-4 space-y-3"></div>
+
+              <nav aria-label="Paginação de Avaliações" class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4">
+                <span id="av-pag-info" class="num text-xs text-muted-foreground">Página 1 de 2</span>
+                <div id="av-pag-botoes" class="flex flex-wrap gap-2"></div>
+              </nav>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </main>
+
+  <!-- MODAL DE AMPLIAÇÃO DA GALERIA (<dialog>, sem travar rolagem mobile fora dele) -->
+  <dialog id="modal-zoom" aria-labelledby="zoom-titulo" class="m-auto w-[calc(100%-1.5rem)] max-w-3xl rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="zoom-titulo" class="text-base font-semibold">Ampliação — Vista frontal aberta (1 de 6)</h2>
+      <button type="button" id="btn-fechar-zoom" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <div id="zoom-canvas" class="my-4 aspect-[4/3] w-full rounded-lg bg-muted p-6"></div>
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" id="btn-zoom-ant" class="tap rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">← Anterior</button>
+      <span id="zoom-contador" class="num text-sm text-muted-foreground">1 / 6</span>
+      <button type="button" id="btn-zoom-prox" class="tap rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Próxima →</button>
+    </div>
+  </dialog>
+
+  <!-- RODAPÉ -->
+  <footer class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <p>Volt Eletrônicos Ltda. · CNPJ <span class="code">12.345.678/0001-99</span> · Garantia legal de 90 dias</p>
+      <div class="flex flex-wrap gap-2">
+        <a href="home.html#contato" class="tap inline-flex items-center rounded-lg px-3 hover:bg-muted hover:text-foreground">Contato e políticas</a>
+        <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var drawerMenu = document.getElementById("drawer-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { drawerMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { drawerMenu.close(); });
+
+      var live = document.getElementById("live-pdp");
+      function anunciar(txt) {
+        live.textContent = "";
+        setTimeout(function () { live.textContent = txt; }, 30);
+      }
+
+      // 1. SEÇÕES SEM ABAS: EXPANDIDAS NO DESKTOP / ACORDEÕES NO MOBILE
+      var secoes = document.querySelectorAll(".pdp-secao");
+      var mqDesktop = window.matchMedia("(min-width: 768px)");
+      function ajustarSecoes(inicial) {
+        if (mqDesktop.matches) {
+          secoes.forEach(function (d) { d.open = true; });
+        } else if (inicial) {
+          secoes.forEach(function (d, idx) { d.open = idx === 0; });
+        }
+      }
+      ajustarSecoes(true);
+      mqDesktop.addEventListener("change", function () { ajustarSecoes(false); });
+      secoes.forEach(function (d) {
+        var sum = d.querySelector("summary");
+        if (sum) {
+          sum.addEventListener("click", function (ev) {
+            if (mqDesktop.matches) ev.preventDefault();
+          });
+        }
+      });
+
+      // 2. GALERIA (6 IMAGENS DE ATÉ 8, TECLADO COM SETAS + DIALOG ZOOM)
+      var IMAGENS = [
+        { titulo: "Vista frontal aberta", svg: '<svg role="img" aria-label="Vista frontal aberta do Notebook ProBook X16" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="44" y="34" width="312" height="196" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="60" y="50" width="280" height="164" rx="4" fill="var(--background)"/><path d="M84 186 L142 128 L186 156 L248 92 L316 144" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"/><path d="M22 234 H378 L364 256 H36 Z" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/></svg>' },
+        { titulo: "Perfil lateral · 2× Thunderbolt 4 e HDMI 2.1", svg: '<svg role="img" aria-label="Perfil lateral com portas USB-C e HDMI" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="30" y="138" width="340" height="32" rx="10" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="74" y="148" width="24" height="10" rx="5" fill="var(--primary)"/><rect x="114" y="148" width="24" height="10" rx="5" fill="var(--primary)"/><rect x="158" y="146" width="36" height="14" rx="3" stroke="currentColor" stroke-width="2"/><circle cx="222" cy="153" r="6" stroke="currentColor" stroke-width="2"/></svg>' },
+        { titulo: "Teclado ABNT2 retroiluminado e touchpad de vidro", svg: '<svg role="img" aria-label="Teclado ABNT2 retroiluminado" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="40" y="42" width="320" height="216" rx="14" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="64" y="68" width="272" height="92" rx="6" fill="var(--background)" stroke="currentColor" stroke-width="1.5"/><rect x="78" y="82" width="244" height="14" rx="3" fill="var(--primary)" opacity="0.35"/><rect x="78" y="106" width="244" height="14" rx="3" fill="var(--muted)"/><rect x="78" y="130" width="244" height="14" rx="3" fill="var(--muted)"/><rect x="148" y="178" width="104" height="62" rx="6" fill="var(--background)" stroke="currentColor" stroke-width="1.8"/></svg>' },
+        { titulo: "Tela 16\" 2.5K 16:10 · 120 Hz · 100% sRGB", svg: '<svg role="img" aria-label="Detalhe da tela 16 polegadas 2.5K" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="44" y="38" width="312" height="224" rx="10" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="58" y="52" width="284" height="196" rx="4" fill="var(--background)"/><line x1="58" y1="52" x2="342" y2="248" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 6"/><circle cx="200" cy="150" r="44" stroke="var(--primary)" stroke-width="3"/></svg>' },
+        { titulo: "Sistema térmico com duas ventoinhas", svg: '<svg role="img" aria-label="Base com ventilação dupla" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="40" y="54" width="320" height="192" rx="16" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><circle cx="136" cy="150" r="46" fill="var(--background)" stroke="var(--primary)" stroke-width="2.5"/><circle cx="264" cy="150" r="46" fill="var(--background)" stroke="var(--primary)" stroke-width="2.5"/><circle cx="136" cy="150" r="12" fill="currentColor"/><circle cx="264" cy="150" r="12" fill="currentColor"/></svg>' },
+        { titulo: "Conteúdo da caixa · Carregador GaN 100 W USB-C", svg: '<svg role="img" aria-label="Conteúdo da caixa com carregador GaN 100W" viewBox="0 0 400 300" class="h-full w-full text-foreground" fill="none"><rect x="50" y="70" width="180" height="160" rx="10" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="260" y="106" width="84" height="84" rx="12" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5"/><path d="M302 190 V222 H242" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>' }
+      ];
+
+      var idxImg = 0;
+      var faixa = document.getElementById("faixa-miniaturas");
+      var imgPrincipal = document.getElementById("imagem-principal");
+      var legenda = document.getElementById("legenda-imagem");
+      var modalZoom = document.getElementById("modal-zoom");
+
+      function renderGaleria() {
+        var atual = IMAGENS[idxImg];
+        imgPrincipal.innerHTML = atual.svg;
+        legenda.textContent = (idxImg + 1) + " de " + IMAGENS.length + " · " + atual.titulo;
+        document.getElementById("zoom-titulo").textContent = "Ampliação — " + atual.titulo + " (" + (idxImg + 1) + " de " + IMAGENS.length + ")";
+        document.getElementById("zoom-canvas").innerHTML = atual.svg;
+        document.getElementById("zoom-contador").textContent = (idxImg + 1) + " / " + IMAGENS.length;
+
+        faixa.querySelectorAll("button").forEach(function (b, i) {
+          var ativo = i === idxImg;
+          b.setAttribute("aria-current", ativo ? "true" : "false");
+          b.className = "tap size-16 shrink-0 rounded-lg bg-muted p-1.5 transition-colors duration-[120ms] ease-snappy " + (ativo ? "border-2 border-primary" : "border border-border hover:border-border-strong");
+        });
+      }
+
+      IMAGENS.forEach(function (im, i) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.setAttribute("aria-label", "Imagem " + (i + 1) + " de " + IMAGENS.length + ": " + im.titulo);
+        b.innerHTML = im.svg;
+        b.addEventListener("click", function () { idxImg = i; renderGaleria(); });
+        b.addEventListener("keydown", function (ev) {
+          if (ev.key === "ArrowRight") { ev.preventDefault(); idxImg = (idxImg + 1) % IMAGENS.length; renderGaleria(); faixa.children[idxImg].focus(); }
+          if (ev.key === "ArrowLeft") { ev.preventDefault(); idxImg = (idxImg - 1 + IMAGENS.length) % IMAGENS.length; renderGaleria(); faixa.children[idxImg].focus(); }
+          if (ev.key === "Home") { ev.preventDefault(); idxImg = 0; renderGaleria(); faixa.children[0].focus(); }
+          if (ev.key === "End") { ev.preventDefault(); idxImg = IMAGENS.length - 1; renderGaleria(); faixa.children[idxImg].focus(); }
+        });
+        faixa.appendChild(b);
+      });
+      renderGaleria();
+
+      document.getElementById("btn-abrir-zoom").addEventListener("click", function () { modalZoom.showModal(); });
+      document.getElementById("btn-fechar-zoom").addEventListener("click", function () { modalZoom.close(); });
+      document.getElementById("btn-zoom-ant").addEventListener("click", function () { idxImg = (idxImg - 1 + IMAGENS.length) % IMAGENS.length; renderGaleria(); });
+      document.getElementById("btn-zoom-prox").addEventListener("click", function () { idxImg = (idxImg + 1) % IMAGENS.length; renderGaleria(); });
+
+      // 3. VARIANTES DE ESTOQUE / PRODUTO INDISPONÍVEL
+      var maxQtd = 5;
+      var inputQtd = document.getElementById("qtd-produto");
+      var avisoQtd = document.getElementById("aviso-qtd");
+      var seloEstoque = document.getElementById("selo-estoque");
+
+      function aplicarVariante(v) {
+        document.querySelectorAll("[data-variante]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-variante") === v));
+        });
+        var indisponivel = v === "esgotado" || v === "indisponivel";
+        document.getElementById("banner-indisponivel").hidden = v !== "indisponivel";
+        document.getElementById("similares-indisponivel").hidden = v !== "indisponivel";
+        document.getElementById("acoes-disponivel").hidden = indisponivel;
+        document.getElementById("acoes-indisponivel").hidden = !indisponivel;
+
+        if (v === "disponivel") {
+          maxQtd = 5;
+          seloEstoque.className = "rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success";
+          seloEstoque.textContent = "Em Estoque · 14 unidades";
+        } else if (v === "ultimas") {
+          maxQtd = 2;
+          seloEstoque.className = "rounded-full bg-warning-soft px-3 py-1 text-xs font-semibold text-warning";
+          seloEstoque.textContent = "Últimas 2 unidades em Estoque";
+        } else if (v === "esgotado") {
+          maxQtd = 0;
+          seloEstoque.className = "rounded-full bg-destructive-soft px-3 py-1 text-xs font-semibold text-destructive";
+          seloEstoque.textContent = "Esgotado";
+          document.getElementById("texto-indisponivel").textContent = "Produto esgotado no momento (Estoque zero).";
+        } else {
+          maxQtd = 0;
+          seloEstoque.className = "rounded-full bg-destructive-soft px-3 py-1 text-xs font-semibold text-destructive";
+          seloEstoque.textContent = "Produto indisponível";
+          document.getElementById("texto-indisponivel").textContent = "Produto desativado no catálogo. Confira os Notebooks ativos abaixo.";
+        }
+
+        document.getElementById("max-qtd-label").textContent = String(Math.max(1, maxQtd));
+        if (Number(inputQtd.value) > maxQtd && maxQtd > 0) inputQtd.value = String(maxQtd);
+        avisoQtd.hidden = true;
+        anunciar("Variante alterada: " + seloEstoque.textContent);
+      }
+
+      document.querySelectorAll("[data-variante]").forEach(function (b) {
+        b.addEventListener("click", function () { aplicarVariante(b.getAttribute("data-variante")); });
+      });
+
+      // 4. SELETOR DE QUANTIDADE (MÁX 5, D-10) + ADICIONAR AO CARRINHO
+      function definirQtd(novo) {
+        var n = parseInt(novo, 10);
+        if (isNaN(n) || n < 1) n = 1;
+        if (n > maxQtd) {
+          n = maxQtd;
+          avisoQtd.textContent = maxQtd < 5
+            ? "Quantidade ajustada ao Estoque disponível (" + maxQtd + " unidades)."
+            : "Limite máximo de 5 unidades deste Produto por Pedido (RN-PED-03).";
+          avisoQtd.hidden = false;
+          anunciar(avisoQtd.textContent);
+        } else {
+          avisoQtd.hidden = true;
+        }
+        inputQtd.value = String(n);
+      }
+
+      document.getElementById("btn-qtd-menos").addEventListener("click", function () { definirQtd(Number(inputQtd.value) - 1); });
+      document.getElementById("btn-qtd-mais").addEventListener("click", function () { definirQtd(Number(inputQtd.value) + 1); });
+      inputQtd.addEventListener("blur", function () { definirQtd(inputQtd.value); });
+
+      var totalCarrinho = 2;
+      document.getElementById("btn-add-carrinho").addEventListener("click", function () {
+        var q = Number(inputQtd.value) || 1;
+        totalCarrinho += q;
+        document.querySelectorAll("[data-contador-carrinho]").forEach(function (el) { el.textContent = String(totalCarrinho); });
+        var fb = document.getElementById("feedback-carrinho");
+        var txt = q + (q === 1 ? " unidade adicionada" : " unidades adicionadas") + " ao Carrinho. Total no Carrinho: " + totalCarrinho + ".";
+        document.getElementById("feedback-carrinho-txt").textContent = txt;
+        fb.hidden = false;
+        anunciar(txt);
+      });
+
+      // Lista de Desejos
+      var btnDesejos = document.getElementById("btn-lista-desejos");
+      function alternarDesejos() {
+        var ativo = btnDesejos.getAttribute("aria-pressed") === "true";
+        btnDesejos.setAttribute("aria-pressed", String(!ativo));
+        btnDesejos.classList.toggle("bg-primary-soft", !ativo);
+        btnDesejos.classList.toggle("text-primary-text", !ativo);
+        document.getElementById("txt-desejos").textContent = !ativo ? "Na Lista de Desejos ✓" : "Lista de Desejos";
+        anunciar(!ativo ? "Produto salvo na Lista de Desejos. A Lista de Desejos não reserva Estoque." : "Produto removido da Lista de Desejos.");
+      }
+      btnDesejos.addEventListener("click", alternarDesejos);
+      document.getElementById("btn-avise-desejos").addEventListener("click", alternarDesejos);
+
+      // 5. CALCULADORA DE FRETE POR CEP (RN-FRT-01..05, D-11)
+      var REGIOES = {
+        "0": { nome: "Região 0 · Grande São Paulo", prazo: "2 a 3 dias úteis", valorPadrao: "R$ 19,90" },
+        "1": { nome: "Região 1 · Interior de São Paulo", prazo: "3 a 4 dias úteis", valorPadrao: "R$ 24,90" },
+        "2": { nome: "Região 2 · RJ e ES", prazo: "3 a 5 dias úteis", valorPadrao: "R$ 26,90" },
+        "3": { nome: "Região 3 · Minas Gerais", prazo: "3 a 5 dias úteis", valorPadrao: "R$ 27,90" },
+        "4": { nome: "Região 4 · BA e SE", prazo: "5 a 7 dias úteis", valorPadrao: "R$ 34,90" },
+        "5": { nome: "Região 5 · PE, AL, PB e RN", prazo: "6 a 8 dias úteis", valorPadrao: "R$ 38,90" },
+        "6": { nome: "Região 6 · Norte e Nordeste (CE/AM/PA)", prazo: "7 a 10 dias úteis", valorPadrao: "R$ 44,90" },
+        "7": { nome: "Região 7 · Centro-Oeste", prazo: "4 a 6 dias úteis", valorPadrao: "R$ 31,90" },
+        "8": { nome: "Região 8 · PR e SC", prazo: "3 a 5 dias úteis", valorPadrao: "R$ 26,90" },
+        "9": { nome: "Região 9 · Rio Grande do Sul", prazo: "4 a 6 dias úteis", valorPadrao: "R$ 29,90" }
+      };
+
+      var cepInput = document.getElementById("cep-frete");
+      var cepErro = document.getElementById("cep-erro");
+      var resFrete = document.getElementById("resultado-frete");
+
+      function formatarCep(valor) {
+        var d = valor.replace(/\D/g, "").slice(0, 8);
+        return d.length > 5 ? d.slice(0, 5) + "-" + d.slice(5) : d;
+      }
+
+      function calcularFrete() {
+        var digitos = cepInput.value.replace(/\D/g, "");
+        cepInput.value = formatarCep(digitos);
+        if (digitos.length !== 8) {
+          cepErro.textContent = "Informe um CEP com 8 dígitos para calcular o Frete (ex.: 01310-100).";
+          cepErro.hidden = false;
+          resFrete.hidden = true;
+          cepInput.setAttribute("aria-invalid", "true");
+          return false;
+        }
+        cepErro.hidden = true;
+        cepInput.removeAttribute("aria-invalid");
+        var reg = REGIOES[digitos[0]] || REGIOES["0"];
+        resFrete.innerHTML =
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div>' +
+              '<p class="text-sm font-semibold text-success">Frete grátis · R$ 0,00</p>' +
+              '<p class="text-xs text-muted-foreground">' + reg.nome + ' · Prazo estimado: <strong class="num text-foreground">' + reg.prazo + '</strong></p>' +
+            '</div>' +
+            '<span class="rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success">Acima de R$ 299,00</span>' +
+          '</div>' +
+          '<p class="mt-2 border-t border-border pt-2 text-xs text-muted-foreground">Frete padrão da tabela de peso (<span class="num">1.680 g</span>): <span class="num line-through">' + reg.valorPadrao + '</span> · isento pela regra da loja.</p>';
+        resFrete.hidden = false;
+        anunciar("Frete calculado para CEP " + cepInput.value + ": Frete grátis, prazo de " + reg.prazo + ".");
+        return true;
+      }
+
+      cepInput.addEventListener("input", function () { cepInput.value = formatarCep(cepInput.value); });
+      cepInput.addEventListener("blur", function () { if (cepInput.value.trim()) calcularFrete(); });
+      document.getElementById("form-frete").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!calcularFrete()) cepInput.focus();
+      });
+      document.querySelectorAll("[data-cep-teste]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          cepInput.value = b.getAttribute("data-cep-teste");
+          calcularFrete();
+        });
+      });
+
+      // 6. AVALIAÇÕES COM FILTRO E PAGINAÇÃO
+      var AVALIACOES = [
+        { autor: "Mariana Oliveira", nota: 5, data: "24/11/2026 19:42", texto: "Excelente tela 16:10 para programar. Roda Docker e IDE em paralelo sem esquentar e o carregador GaN 100 W é muito compacto." },
+        { autor: "Rafael Mendes", nota: 5, data: "21/11/2026 14:15", texto: "Chegou em 2 dias úteis em São Paulo. O teclado ABNT2 tem curso firme e o segundo slot NVMe facilitou expandir para 1,5 TB." },
+        { autor: "Camila Ferreira", nota: 4, data: "18/11/2026 10:08", texto: "Desempenho e acabamento impecáveis. Só senti falta de leitor de cartão SD em tamanho completo, mas as duas portas Thunderbolt 4 compensam." },
+        { autor: "Diego Almeida", nota: 3, data: "12/11/2026 21:30", texto: "Máquina rápida e silenciosa no uso diário, porém em compilação pesada a ventoinha fica audível. Ainda assim recomendo pelo custo-benefício." },
+        { autor: "Juliana Costa", nota: 5, data: "08/11/2026 09:50", texto: "Bateria dura tranquilamente um dia inteiro de trabalho remoto. Preço à vista transparente e entrega dentro do prazo informado na página." }
+      ];
+
+      var filtroNota = "todas";
+      var pagAv = 1;
+      var porPagAv = 3;
+
+      function renderAvaliacoes() {
+        var filtradas = AVALIACOES.filter(function (a) {
+          if (filtroNota === "todas") return true;
+          if (filtroNota === "criticas") return a.nota <= 3;
+          return String(a.nota) === filtroNota;
+        });
+        var totalPag = Math.max(1, Math.ceil(filtradas.length / porPagAv));
+        if (pagAv > totalPag) pagAv = totalPag;
+        var fatia = filtradas.slice((pagAv - 1) * porPagAv, pagAv * porPagAv);
+
+        var lista = document.getElementById("lista-avaliacoes");
+        lista.innerHTML = "";
+        fatia.forEach(function (a) {
+          var estrelas = "★★★★★".slice(0, a.nota) + "☆☆☆☆☆".slice(0, 5 - a.nota);
+          var art = document.createElement("article");
+          art.className = "rounded-xl border border-border bg-background p-4";
+          art.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-2">' +
+                '<span class="font-semibold text-sm">' + a.autor + '</span>' +
+                '<span class="rounded-full bg-success-soft px-2 py-0.5 text-xs font-semibold text-success">Compra verificada</span>' +
+              '</div>' +
+              '<span class="num text-xs text-muted-foreground">' + a.data + '</span>' +
+            '</div>' +
+            '<p class="mt-1 text-xs font-semibold text-primary-text"><span aria-hidden="true">' + estrelas + '</span> <span class="num text-foreground">' + a.nota + ' de 5</span></p>' +
+            '<p class="mt-2 text-sm text-foreground">' + a.texto + '</p>';
+          lista.appendChild(art);
+        });
+
+        document.getElementById("av-pag-info").textContent = "Página " + pagAv + " de " + totalPag + " · " + filtradas.length + " Avaliações exibidas";
+        var box = document.getElementById("av-pag-botoes");
+        box.innerHTML = "";
+        for (var i = 1; i <= totalPag; i++) {
+          (function (n) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "num tap rounded-lg px-3 text-xs font-semibold " + (n === pagAv ? "bg-primary text-primary-foreground" : "border border-border-strong hover:bg-muted");
+            b.textContent = String(n);
+            if (n === pagAv) b.setAttribute("aria-current", "page");
+            b.addEventListener("click", function () { pagAv = n; renderAvaliacoes(); });
+            box.appendChild(b);
+          })(i);
+        }
+      }
+
+      document.querySelectorAll("[data-filtro-nota]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          filtroNota = b.getAttribute("data-filtro-nota");
+          pagAv = 1;
+          document.querySelectorAll("[data-filtro-nota]").forEach(function (x) {
+            x.setAttribute("aria-pressed", String(x === b));
+          });
+          renderAvaliacoes();
+          anunciar("Filtro de Avaliações alterado para " + b.textContent.trim());
+        });
+      });
+
+      renderAvaliacoes();
+    })();
+  </script>
+</body>
+</html>

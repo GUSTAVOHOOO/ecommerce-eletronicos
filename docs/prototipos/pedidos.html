@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meus Pedidos — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA LOJA -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <form action="listagem.html" method="get" role="search" class="hidden flex-1 max-w-md items-center gap-2 lg:flex ml-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, monitores, periféricos..." class="tap w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap shrink-0 inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium hover:bg-accent">Buscar</button>
+      </form>
+
+      <nav aria-label="Principal" class="ml-auto flex items-center gap-2">
+        <a href="listagem.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="listagem.html#lista-desejos" class="hidden tap xl:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="hidden tap md:inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span>
+        </a>
+        <a href="pedidos.html" aria-current="page" class="hidden tap lg:inline-flex items-center justify-center rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="dialog-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-muted lg:hidden">Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <dialog id="dialog-menu" aria-labelledby="titulo-menu-mobile" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-menu-mobile" class="text-base font-semibold">Navegação</h2>
+      <button type="button" id="btn-fechar-menu" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <nav aria-label="Menu móvel" class="mt-4 flex flex-col gap-2">
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Início</a>
+      <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias</a>
+      <a href="listagem.html#lista-desejos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+      <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted"><span>Notificações</span><span class="num rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">3</span></a>
+      <a href="pedidos.html" aria-current="page" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Meus Pedidos</a>
+      <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Carrinho</a>
+    </nav>
+  </dialog>
+
+  <!-- BARRA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Protótipo:</span>
+      <button type="button" data-proto-view="lista" aria-pressed="true" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Com Pedidos</button>
+      <button type="button" data-proto-view="vazio" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Sem Pedidos</button>
+      <button type="button" data-proto-view="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Carregando</button>
+      <button type="button" data-proto-view="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Erro</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-5xl px-3 py-6 sm:px-4">
+    <div id="live-pedidos" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Meus Pedidos</h1>
+        <p class="mt-1 text-sm text-muted-foreground">Acompanhe o Status do Pedido, Código de Rastreio, Estorno e Avaliações dos Produtos recebidos.</p>
+      </div>
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+        <span aria-hidden="true" class="size-2 rounded-full bg-success"></span>
+        Atualização ao vivo (SSE)
+      </span>
+    </div>
+
+    <!-- ÁREA COM PEDIDOS -->
+    <div id="visao-lista" class="mt-5 space-y-4">
+      <!-- Filtros por Status do Pedido + busca rápida -->
+      <section aria-label="Filtros de Pedidos" class="rounded-xl bg-card p-4 shadow-hairline space-y-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <div class="w-full sm:max-w-xs">
+            <label for="filtro-busca-pedido" class="block text-sm font-medium">Buscar por número ou Produto</label>
+            <input id="filtro-busca-pedido" type="search" placeholder="Ex.: PED-2026-004821 ou Monitor" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+          </div>
+          <p id="contador-resultados" class="num text-sm text-muted-foreground">Mostrando 6 de 6 Pedidos</p>
+        </div>
+
+        <div role="group" aria-label="Filtrar por Status do Pedido" class="flex flex-wrap gap-2">
+          <button type="button" data-status-filtro="todos" aria-pressed="true" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-semibold hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Todos <span class="num ml-1">(6)</span></button>
+          <button type="button" data-status-filtro="Aguardando Pagamento" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Aguardando Pagamento <span class="num ml-1">(1)</span></button>
+          <button type="button" data-status-filtro="Pago" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Pago <span class="num ml-1">(1)</span></button>
+          <button type="button" data-status-filtro="Em Separação" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Em Separação <span class="num ml-1">(1)</span></button>
+          <button type="button" data-status-filtro="Enviado" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Enviado <span class="num ml-1">(1)</span></button>
+          <button type="button" data-status-filtro="Entregue" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Entregue <span class="num ml-1">(1)</span></button>
+          <button type="button" data-status-filtro="Cancelado" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Cancelado <span class="num ml-1">(1)</span></button>
+        </div>
+      </section>
+
+      <!-- Lista de Pedidos -->
+      <ul id="lista-pedidos" class="space-y-3" aria-label="Lista de Pedidos"></ul>
+
+      <!-- Estado vazio de filtro -->
+      <section id="vazio-filtro" hidden class="rounded-xl bg-card p-6 text-center shadow-hairline">
+        <h2 class="text-base font-semibold">Nenhum Pedido encontrado com este filtro</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Limpe o filtro de Status do Pedido ou altere o termo buscado.</p>
+        <button type="button" id="btn-limpar-filtros" class="tap mt-4 inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted">Limpar filtros</button>
+      </section>
+    </div>
+
+    <!-- ESTADO VAZIO (CLIENTE SEM PEDIDOS) -->
+    <section id="visao-vazio" hidden class="mt-6 rounded-xl bg-card p-8 text-center shadow-hairline">
+      <div class="mx-auto grid size-16 place-items-center rounded-full bg-muted text-muted-foreground">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      </div>
+      <h2 class="mt-4 text-xl font-semibold">Você ainda não fez nenhum Pedido</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Quando você finalizar uma compra na Volt Eletrônicos, o acompanhamento completo e o Histórico do Pedido aparecerão aqui.</p>
+      <div class="mt-6 flex flex-wrap justify-center gap-2">
+        <a href="listagem.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Explorar Produtos</a>
+        <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium hover:bg-muted">Ir para a Home</a>
+      </div>
+    </section>
+
+    <!-- ESTADO CARREGANDO -->
+    <section id="visao-carregando" hidden aria-busy="true" aria-label="Carregando Pedidos" class="mt-6 space-y-3">
+      <div class="h-32 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      <div class="h-32 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      <div class="h-32 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+    </section>
+
+    <!-- ESTADO ERRO -->
+    <section id="visao-erro" hidden role="alert" class="mt-6 rounded-xl border border-destructive bg-destructive-soft p-6">
+      <h2 class="text-lg font-semibold text-destructive">Não foi possível carregar seus Pedidos</h2>
+      <p class="mt-1 text-sm text-foreground">Tente novamente em alguns instantes. Seus Pedidos estão preservados.</p>
+      <button type="button" id="btn-retry-pedidos" class="tap mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Tentar de novo</button>
+    </section>
+  </main>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var PEDIDOS = [
+        {
+          numero: "#PED-2026-004821",
+          data: "27/11/2026 19:15",
+          status: "Aguardando Pagamento",
+          badgeCls: "bg-warning-soft text-warning",
+          dotCls: "bg-warning-strong",
+          pagamento: "PIX à vista · Prazo de Pagamento: 30 min",
+          produtos: "Mouse Sem Fio Precisão MX, Hub USB-C 7 em 1 + 1 Produto",
+          total: "R$ 1.038,80",
+          detalheHref: "pedido-detalhe.html?status=aguardando",
+          acaoExtra: { label: "Pagar PIX agora", href: "confirmacao.html?metodo=pix", primario: true }
+        },
+        {
+          numero: "#PED-2026-004798",
+          data: "26/11/2026 14:22",
+          status: "Pago",
+          badgeCls: "bg-success-soft text-success",
+          dotCls: "bg-success",
+          pagamento: "Cartão Visa final 0366 · 10x de R$ 429,90 sem juros",
+          produtos: "Notebook UltraWork 14\" Intel Core 7 · 16 GB · SSD 512 GB",
+          total: "R$ 4.299,00",
+          detalheHref: "pedido-detalhe.html?status=pago",
+          acaoExtra: null
+        },
+        {
+          numero: "#PED-2026-004765",
+          data: "25/11/2026 09:40",
+          status: "Em Separação",
+          badgeCls: "bg-primary-soft text-primary-text",
+          dotCls: "bg-primary",
+          pagamento: "PIX à vista · Pagamento aprovado",
+          produtos: "Monitor IPS 27\" QHD 144Hz USB-C + Cabo DisplayPort 1.4",
+          total: "R$ 2.189,00",
+          detalheHref: "pedido-detalhe.html?status=separacao",
+          acaoExtra: null
+        },
+        {
+          numero: "#PED-2026-004712",
+          data: "22/11/2026 16:08",
+          status: "Enviado",
+          badgeCls: "bg-primary-soft text-primary-text",
+          dotCls: "bg-primary",
+          pagamento: "Jadlog · Código de Rastreio JD984210554BR",
+          produtos: "SSD NVMe PCIe 4.0 2 TB + Teclado Mecânico TKL Switch Tátil",
+          total: "R$ 1.549,00",
+          detalheHref: "pedido-detalhe.html?status=enviado",
+          acaoExtra: null
+        },
+        {
+          numero: "#PED-2026-004650",
+          data: "15/11/2026 11:30",
+          status: "Entregue",
+          badgeCls: "bg-success-soft text-success",
+          dotCls: "bg-success",
+          pagamento: "Entregue via Correios · 2 Produtos prontos para Avaliação",
+          produtos: "Smartphone Aero 5G 256 GB Grafite + Carregador GaN 65W",
+          total: "R$ 3.890,00",
+          detalheHref: "pedido-detalhe.html?status=entregue",
+          acaoExtra: { label: "Avaliar Produtos", href: "pedido-detalhe.html?status=entregue#avaliacoes", primario: false }
+        },
+        {
+          numero: "#PED-2026-004611",
+          data: "10/11/2026 20:05",
+          status: "Cancelado",
+          badgeCls: "bg-destructive-soft text-destructive",
+          dotCls: "bg-destructive",
+          pagamento: "Cancelado pelo Cliente · Estorno concluído via PIX",
+          produtos: "Webcam 4K HDR USB-C para Conferência",
+          total: "R$ 849,00",
+          detalheHref: "pedido-detalhe.html?status=cancelado",
+          acaoExtra: null
+        }
+      ];
+
+      var filtroStatus = "todos";
+      var termoBusca = "";
+      var visaoAtual = "lista";
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-pedidos");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function renderizar() {
+        document.getElementById("visao-lista").hidden = visaoAtual !== "lista";
+        document.getElementById("visao-vazio").hidden = visaoAtual !== "vazio";
+        document.getElementById("visao-carregando").hidden = visaoAtual !== "carregando";
+        document.getElementById("visao-erro").hidden = visaoAtual !== "erro";
+
+        var q = termoBusca.trim().toLowerCase();
+        var filtrados = PEDIDOS.filter(function (p) {
+          var bateStatus = filtroStatus === "todos" || p.status === filtroStatus;
+          var bateBusca = !q || p.numero.toLowerCase().indexOf(q) !== -1 || p.produtos.toLowerCase().indexOf(q) !== -1;
+          return bateStatus && bateBusca;
+        });
+
+        document.getElementById("contador-resultados").textContent = "Mostrando " + filtrados.length + " de " + PEDIDOS.length + " Pedidos";
+        document.getElementById("vazio-filtro").hidden = filtrados.length > 0;
+
+        var ul = document.getElementById("lista-pedidos");
+        ul.innerHTML = "";
+        filtrados.forEach(function (p) {
+          var li = document.createElement("li");
+          li.className = "rounded-xl bg-card p-4 shadow-hairline sm:p-5";
+          var extraHtml = p.acaoExtra
+            ? '<a href="' + p.acaoExtra.href + '" class="tap inline-flex items-center justify-center rounded-lg px-4 text-sm font-semibold transition-colors duration-[120ms] ease-snappy ' +
+              (p.acaoExtra.primario ? 'bg-primary text-primary-foreground hover:bg-primary-hover' : 'border border-border-strong bg-muted text-foreground hover:bg-accent') +
+              '">' + p.acaoExtra.label + '</a>'
+            : '';
+
+          li.innerHTML =
+            '<div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">' +
+              '<div class="min-w-0 space-y-1.5">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<span class="code text-base font-semibold text-foreground">' + p.numero + '</span>' +
+                  '<span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ' + p.badgeCls + '">' +
+                    '<span aria-hidden="true" class="size-2 rounded-full ' + p.dotCls + '"></span>' + p.status +
+                  '</span>' +
+                '</div>' +
+                '<p class="text-sm font-medium text-foreground">' + p.produtos + '</p>' +
+                '<p class="text-xs text-muted-foreground"><span class="num">' + p.data + '</span> · ' + p.pagamento + '</p>' +
+              '</div>' +
+              '<div class="flex flex-col items-start gap-2 sm:items-end shrink-0 border-t border-border pt-3 sm:border-t-0 sm:pt-0">' +
+                '<p class="num text-xl font-semibold tracking-tight">' + p.total + '</p>' +
+                '<div class="flex flex-wrap gap-2">' +
+                  extraHtml +
+                  '<a href="' + p.detalheHref + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted transition-colors duration-[120ms] ease-snappy">Ver detalhe</a>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          ul.appendChild(li);
+        });
+      }
+
+      document.querySelectorAll("[data-status-filtro]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          filtroStatus = btn.getAttribute("data-status-filtro");
+          document.querySelectorAll("[data-status-filtro]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          renderizar();
+          anunciar(document.getElementById("contador-resultados").textContent);
+        });
+      });
+
+      document.getElementById("filtro-busca-pedido").addEventListener("input", function () {
+        termoBusca = this.value;
+        renderizar();
+      });
+
+      document.getElementById("btn-limpar-filtros").addEventListener("click", function () {
+        filtroStatus = "todos";
+        termoBusca = "";
+        document.getElementById("filtro-busca-pedido").value = "";
+        document.querySelectorAll("[data-status-filtro]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-status-filtro") === "todos"));
+        });
+        renderizar();
+        anunciar("Filtros limpos. Mostrando todos os Pedidos.");
+      });
+
+      document.querySelectorAll("[data-proto-view]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          visaoAtual = btn.getAttribute("data-proto-view");
+          document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          renderizar();
+        });
+      });
+
+      document.getElementById("btn-retry-pedidos").addEventListener("click", function () {
+        visaoAtual = "lista";
+        document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-proto-view") === "lista"));
+        });
+        renderizar();
+      });
+
+      var dlgMenu = document.getElementById("dialog-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { dlgMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { dlgMenu.close(); });
+      dlgMenu.addEventListener("click", function (ev) { if (ev.target === dlgMenu) dlgMenu.close(); });
+
+      renderizar();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fila do Operador Logístico — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DO BACK-OFFICE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-4">
+      <button type="button" id="btn-menu-mobile" aria-haspopup="dialog" aria-controls="dlg-menu-mobile" aria-expanded="false" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted lg:hidden">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="hidden sm:inline">Menu</span>
+        <span class="sr-only sm:hidden">Abrir menu de navegação</span>
+      </button>
+
+      <a href="home.html" class="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="truncate text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <span class="hidden rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground sm:inline-flex">Área Operacional</span>
+
+      <div class="ml-auto flex items-center gap-2">
+        <a href="notificacoes.html" class="tap hidden items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:inline-flex">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notificações</span>
+          <span id="badge-notif-header" class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+
+        <div class="hidden items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs lg:flex">
+          <span aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-card font-semibold text-foreground shadow-hairline">RS</span>
+          <div class="leading-tight">
+            <p class="font-semibold text-foreground">Rafael Souza</p>
+            <p class="text-muted-foreground">Operador Logístico</p>
+          </div>
+        </div>
+
+        <!-- Mobile: botão único de ciclo de tema -->
+        <button type="button" data-theme-cycle class="tap inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label>Claro</span>
+        </button>
+
+        <!-- Desktop: alternador segmentado -->
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU LATERAL MOBILE (DIALOG) -->
+  <dialog id="dlg-menu-mobile" aria-labelledby="titulo-menu-mobile" class="m-0 h-dvh max-h-none w-80 max-w-[calc(100vw-2rem)] border-r border-border-strong bg-card p-4 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <div>
+        <h2 id="titulo-menu-mobile" class="text-base font-semibold">Operador Logístico</h2>
+        <p class="text-xs text-muted-foreground">Rafael Souza · Operador Logístico</p>
+      </div>
+      <button type="button" data-close-dialog="dlg-menu-mobile" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <nav aria-label="Navegação mobile do Operador Logístico" class="mt-4 flex flex-col gap-2">
+      <a href="operador.html" aria-current="page" class="tap inline-flex items-center justify-between rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">
+        <span>Fila de separação</span>
+        <span class="num rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-foreground shadow-hairline" data-sidebar-count="fila">5</span>
+      </a>
+      <button type="button" data-quick-filter="Enviado" class="tap inline-flex items-center justify-between rounded-lg px-3 text-left text-sm font-medium text-foreground hover:bg-muted">
+        <span>Pedidos Enviados</span>
+        <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" data-sidebar-count="enviados">1</span>
+      </button>
+      <button type="button" data-quick-filter="Entregue" class="tap inline-flex items-center justify-between rounded-lg px-3 text-left text-sm font-medium text-foreground hover:bg-muted">
+        <span>Pedidos Entregues</span>
+        <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" data-sidebar-count="entregues">1</span>
+      </button>
+      <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">
+        <span>Notificações</span>
+        <span class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+      </a>
+      <hr class="my-2 border-border">
+      <a href="admin.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Painel do Administrador</a>
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Vitrine da loja</a>
+      <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </nav>
+  </dialog>
+
+  <div class="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+    <!-- BARRA LATERAL DESKTOP -->
+    <aside class="hidden w-64 shrink-0 border-r border-border bg-card lg:flex lg:min-h-[calc(100dvh-65px)] lg:flex-col lg:justify-between">
+      <div class="p-4">
+        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Logística</p>
+        <nav aria-label="Navegação do Operador Logístico" class="mt-2 flex flex-col gap-1.5">
+          <button type="button" data-quick-filter="fila" aria-current="page" class="tap inline-flex items-center justify-between rounded-lg bg-primary-soft px-3 text-left text-sm font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy">
+            <span>Fila de separação</span>
+            <span class="num rounded-full bg-card px-2 py-0.5 text-xs font-semibold text-foreground shadow-hairline" data-sidebar-count="fila">5</span>
+          </button>
+          <button type="button" data-quick-filter="Enviado" class="tap inline-flex items-center justify-between rounded-lg px-3 text-left text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+            <span>Pedidos Enviados</span>
+            <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" data-sidebar-count="enviados">1</span>
+          </button>
+          <button type="button" data-quick-filter="Entregue" class="tap inline-flex items-center justify-between rounded-lg px-3 text-left text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+            <span>Pedidos Entregues</span>
+            <span class="num rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground" data-sidebar-count="entregues">1</span>
+          </button>
+          <a href="notificacoes.html" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+            <span>Notificações SSE</span>
+            <span class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+          </a>
+        </nav>
+
+        <p class="mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atalhos do sistema</p>
+        <nav aria-label="Atalhos entre áreas" class="mt-2 flex flex-col gap-1.5">
+          <a href="admin.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Painel do Administrador</a>
+          <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Vitrine da loja</a>
+          <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Índice dos protótipos</a>
+        </nav>
+      </div>
+
+      <div class="border-t border-border p-4">
+        <div class="rounded-xl bg-muted p-3 text-xs">
+          <p class="flex items-center gap-1.5 font-semibold text-success">
+            <span aria-hidden="true" class="inline-block size-2 rounded-full bg-success"></span>
+            <span>Conexão SSE ativa</span>
+          </p>
+          <p class="mt-1 text-muted-foreground">Novos Pedidos com Pagamento aprovado entram na fila em até 2 s (RN-NOT-02).</p>
+        </div>
+        <div class="mt-3 rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
+          <p class="font-semibold text-foreground">Regra operacional (RN-CAN-04)</p>
+          <p class="mt-1">O Operador Logístico não cancela Pedidos. Qualquer impedimento na separação deve virar Ocorrência para decisão do Administrador.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="conteudo" class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <!-- Região live para leitores de tela -->
+      <div id="anuncio-operador" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+      <!-- Barra discreta de estados do protótipo -->
+      <section aria-label="Estados do protótipo" class="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-hairline">
+        <span class="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Estados do protótipo:</span>
+        <button type="button" data-proto-state="normal" aria-pressed="true" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Fila ativa</button>
+        <button type="button" data-proto-state="vazio" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Fila vazia</button>
+        <button type="button" data-proto-state="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Carregando</button>
+        <button type="button" data-proto-state="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Erro da API</button>
+        <button type="button" id="btn-simular-sse" class="tap ml-auto inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-muted px-3 text-xs font-semibold text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-card">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Simular novo Pedido Pago (SSE)</span>
+        </button>
+      </section>
+
+      <!-- Cabeçalho da página -->
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Fila do Operador Logístico</h1>
+          <p class="mt-1 text-sm text-muted-foreground">Pedidos priorizados do Pagamento aprovado mais antigo para o mais recente (UC-LOG-01 a UC-LOG-04).</p>
+        </div>
+        <p class="code text-xs text-muted-foreground">Atualizado em 27/11/2026 14:32 (America/Sao_Paulo)</p>
+      </div>
+
+      <!-- Feedback visual de ações -->
+      <div id="banner-feedback" hidden role="status" class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-strong bg-success-soft px-4 py-3 text-sm text-success">
+        <p id="banner-feedback-texto" class="font-medium"></p>
+        <button type="button" id="btn-fechar-feedback" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Dispensar</button>
+      </div>
+
+      <!-- Indicadores da fila -->
+      <section aria-label="Resumo da fila operacional" class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="rounded-xl bg-card p-4 shadow-hairline">
+          <p class="text-xs font-medium text-muted-foreground">Pedidos Pagos (aguardando separação)</p>
+          <p id="kpi-pago" class="num mt-1 text-2xl font-semibold text-foreground">3</p>
+          <p class="mt-1 text-xs text-muted-foreground">Prontos para iniciar separação</p>
+        </div>
+        <div class="rounded-xl bg-card p-4 shadow-hairline">
+          <p class="text-xs font-medium text-muted-foreground">Em Separação</p>
+          <p id="kpi-separacao" class="num mt-1 text-2xl font-semibold text-foreground">2</p>
+          <p class="mt-1 text-xs text-muted-foreground">Aguardando expedição com rastreio</p>
+        </div>
+        <div class="rounded-xl border border-warning-strong bg-warning-soft p-4">
+          <p class="text-xs font-semibold text-warning">Atrasados (&gt; 2 dias úteis sem envio)</p>
+          <p id="kpi-atrasados" class="num mt-1 text-2xl font-semibold text-warning">2</p>
+          <p class="mt-1 text-xs text-warning">Prioridade máxima na fila (RN-LOG-06)</p>
+        </div>
+        <div class="rounded-xl bg-destructive-soft p-4 shadow-hairline">
+          <p class="text-xs font-semibold text-destructive">Com Ocorrência aberta</p>
+          <p id="kpi-ocorrencias" class="num mt-1 text-2xl font-semibold text-destructive">1</p>
+          <p class="mt-1 text-xs text-destructive">Travados até decisão do Administrador</p>
+        </div>
+      </section>
+
+      <!-- Barra de filtros -->
+      <section aria-label="Filtros da fila" class="mt-5 rounded-xl bg-card p-4 shadow-hairline">
+        <div class="flex flex-col gap-4">
+          <div role="group" aria-label="Filtrar por Status do Pedido" class="flex flex-wrap gap-2">
+            <button type="button" data-filter-status="fila" aria-pressed="true" class="tap rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Fila ativa (Pago + Em Separação)</button>
+            <button type="button" data-filter-status="Pago" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Pago</button>
+            <button type="button" data-filter-status="Em Separação" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Em Separação</button>
+            <button type="button" data-filter-status="Enviado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Enviado</button>
+            <button type="button" data-filter-status="Entregue" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Entregue</button>
+            <button type="button" data-filter-status="todos" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Todos</button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 md:grid-cols-12 md:items-end">
+            <div class="min-w-0 md:col-span-7">
+              <label for="busca-pedido" class="block text-sm font-medium text-foreground">Buscar por número do Pedido ou Cliente</label>
+              <input id="busca-pedido" type="search" placeholder="Ex.: PED-2026-00381 ou Mariana Oliveira" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+            </div>
+            <div class="md:col-span-5">
+              <label for="chk-atrasados" class="tap inline-flex w-full cursor-pointer items-center gap-2.5 rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium text-foreground">
+                <input id="chk-atrasados" type="checkbox" class="size-5 accent-[var(--primary)]">
+                <span>Somente atrasados (&gt; 2 dias úteis)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Estado: Carregando -->
+      <section id="estado-carregando" hidden aria-busy="true" aria-label="Carregando fila de Pedidos" class="mt-5 space-y-4">
+        <p class="text-sm font-medium text-muted-foreground">Carregando fila priorizada de Pedidos...</p>
+        <div class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="h-5 w-48 rounded bg-muted"></div>
+          <div class="mt-3 h-4 w-72 max-w-full rounded bg-muted"></div>
+          <div class="mt-4 h-16 w-full rounded-lg bg-muted"></div>
+        </div>
+        <div class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="h-5 w-44 rounded bg-muted"></div>
+          <div class="mt-3 h-4 w-64 max-w-full rounded bg-muted"></div>
+          <div class="mt-4 h-16 w-full rounded-lg bg-muted"></div>
+        </div>
+      </section>
+
+      <!-- Estado: Erro -->
+      <section id="estado-erro" hidden role="alert" class="mt-5 rounded-xl border border-border-strong bg-destructive-soft p-6 text-destructive">
+        <h2 class="text-lg font-semibold">Não foi possível carregar a fila de Pedidos</h2>
+        <p class="mt-1 text-sm">A API respondeu com indisponibilidade temporária (HTTP 503). Nenhuma alteração foi perdida.</p>
+        <p class="code mt-2 text-xs">correlationId: 9f4c2a18-7d3e-4b61-a812-304f1e6b9c21</p>
+        <div class="mt-4">
+          <button type="button" id="btn-tentar-novamente" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Tentar novamente</button>
+        </div>
+      </section>
+
+      <!-- Estado: Fila vazia -->
+      <section id="estado-vazio" hidden class="mt-5 rounded-xl bg-card p-8 text-center shadow-hairline">
+        <div class="mx-auto grid size-14 place-items-center rounded-xl bg-muted text-muted-foreground">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </div>
+        <h2 id="vazio-titulo" class="mt-4 text-lg font-semibold text-foreground">Nenhum Pedido na fila no momento</h2>
+        <p id="vazio-descricao" class="mx-auto mt-1 max-w-md text-sm text-muted-foreground">Todos os Pedidos Pagos já foram expedidos. Assim que um novo Pagamento for aprovado, o Pedido aparecerá aqui automaticamente via SSE (RN-NOT-02).</p>
+        <div class="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" id="btn-limpar-filtros" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Mostrar fila completa</button>
+          <button type="button" id="btn-simular-vazio" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Simular novo Pedido Pago</button>
+        </div>
+      </section>
+
+      <!-- Lista de Cards de Fila do Operador Logístico -->
+      <section id="lista-fila" aria-label="Cards de Fila do Operador Logístico" class="mt-5 space-y-4"></section>
+
+      <!-- Rodapé -->
+      <footer class="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>Volt Eletrônicos Ltda. · CNPJ 00.000.000/0001-00 · Protótipo estático da Jornada 7 (dados fictícios)</p>
+          <nav aria-label="Links do rodapé" class="flex flex-wrap gap-2">
+            <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+            <a href="admin.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Painel do Administrador</a>
+          </nav>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL 1: REGISTRAR OCORRÊNCIA (UC-LOG-02, D-17) -->
+  <dialog id="dlg-ocorrencia" aria-labelledby="titulo-dlg-ocorrencia" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="titulo-dlg-ocorrencia" class="text-lg font-semibold">Registrar Ocorrência</h2>
+        <p id="occ-subtitulo" class="code mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <button type="button" data-close-dialog="dlg-ocorrencia" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <div class="mt-4 rounded-lg border border-warning-strong bg-warning-soft p-3 text-xs text-warning">
+      <p class="font-semibold">Atenção (RN-LOG-03 e D-17)</p>
+      <p class="mt-0.5">Registrar uma Ocorrência não muda o Status do Pedido, mas impede o avanço até que o Administrador libere a separação ou cancele o Pedido. Os Administradores recebem Notificação imediata.</p>
+    </div>
+
+    <form id="form-ocorrencia" novalidate class="mt-4 space-y-4">
+      <input type="hidden" id="occ-pedido-id">
+      <div>
+        <label for="occ-tipo" class="block text-sm font-medium text-foreground">Tipo da Ocorrência</label>
+        <select id="occ-tipo" aria-describedby="occ-tipo-erro" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+          <option value="">Selecione o tipo da Ocorrência</option>
+          <option value="Estoque divergente">Estoque divergente</option>
+          <option value="Avaria">Avaria</option>
+          <option value="Endereço inválido">Endereço inválido</option>
+        </select>
+        <p id="occ-tipo-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+
+      <div>
+        <label for="occ-descricao" class="block text-sm font-medium text-foreground">Descrição detalhada do problema</label>
+        <textarea id="occ-descricao" rows="4" aria-describedby="occ-descricao-ajuda occ-descricao-erro" placeholder="Informe quantidade encontrada, estado da embalagem ou inconsistência no Endereço de Entrega." class="mt-1 min-h-24 w-full rounded-lg border border-input bg-card p-3 text-base text-foreground placeholder:text-muted-foreground"></textarea>
+        <p id="occ-descricao-ajuda" class="mt-1 text-xs text-muted-foreground">Obrigatório para que o Administrador decida entre liberar a separação ou cancelar o Pedido.</p>
+        <p id="occ-descricao-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" data-close-dialog="dlg-ocorrencia" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>
+        <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Registrar Ocorrência</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 2: INFORMAR ENVIO / EXPEDIR PEDIDO (UC-LOG-03, RN-LOG-01, D-18, D-62) -->
+  <dialog id="dlg-envio" aria-labelledby="titulo-dlg-envio" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="titulo-dlg-envio" class="text-lg font-semibold">Informar envio do Pedido</h2>
+        <p id="env-subtitulo" class="code mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <button type="button" data-close-dialog="dlg-envio" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <div class="mt-4 rounded-lg border border-warning-strong bg-warning-soft p-3 text-xs text-warning">
+      <p class="font-semibold">Dados imutáveis após o envio (RN-LOG-01 e D-62)</p>
+      <p class="mt-0.5">Depois que o Pedido passa para Enviado, a Transportadora e o Código de Rastreio não podem ser corrigidos. Confira cada caractere antes de salvar.</p>
+    </div>
+
+    <form id="form-envio" novalidate class="mt-4 space-y-4">
+      <input type="hidden" id="env-pedido-id">
+      <div>
+        <label for="env-transportadora" class="block text-sm font-medium text-foreground">Transportadora (lista fixa da loja)</label>
+        <select id="env-transportadora" aria-describedby="env-transportadora-erro" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+          <option value="">Selecione a Transportadora</option>
+          <option value="Correios">Correios</option>
+          <option value="Jadlog">Jadlog</option>
+          <option value="Loggi">Loggi</option>
+          <option value="Entrega própria">Entrega própria</option>
+        </select>
+        <p id="env-transportadora-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+
+      <div>
+        <label for="env-rastreio" class="block text-sm font-medium text-foreground">Código de Rastreio</label>
+        <input id="env-rastreio" type="text" autocomplete="off" aria-describedby="env-rastreio-ajuda env-rastreio-erro" placeholder="Ex.: BR928374651BR ou JD2026991042" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base uppercase text-foreground placeholder:normal-case placeholder:text-muted-foreground">
+        <p id="env-rastreio-ajuda" class="mt-1 text-xs text-muted-foreground">O Cliente receberá uma Notificação com a Transportadora e este Código de Rastreio.</p>
+        <p id="env-rastreio-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+
+      <div>
+        <label for="env-confirma" class="tap flex cursor-pointer items-start gap-2.5 rounded-lg border border-border-strong bg-muted p-3 text-xs text-foreground">
+          <input id="env-confirma" type="checkbox" aria-describedby="env-confirma-erro" class="mt-0.5 size-5 shrink-0 accent-[var(--primary)]">
+          <span>Conferi a Transportadora e o Código de Rastreio e estou ciente de que estes dados não poderão ser alterados após confirmar o envio.</span>
+        </label>
+        <p id="env-confirma-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" data-close-dialog="dlg-envio" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>
+        <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Confirmar envio</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL 3: CONFIRMAR ENTREGA (UC-LOG-04, RN-LOG-05) -->
+  <dialog id="dlg-entrega" aria-labelledby="titulo-dlg-entrega" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="titulo-dlg-entrega" class="text-lg font-semibold">Confirmar entrega do Pedido</h2>
+        <p id="ent-subtitulo" class="code mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <button type="button" data-close-dialog="dlg-entrega" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <div id="ent-detalhes" class="mt-4 rounded-lg bg-muted p-3 text-sm text-foreground"></div>
+
+    <div class="mt-4 rounded-lg border border-warning-strong bg-warning-soft p-3 text-xs text-warning">
+      <p class="font-semibold">Entregue é um Status final (UC-LOG-04 e RN-PED-08)</p>
+      <p class="mt-0.5">Não há consulta automática de rastreio (RN-LOG-05). Confirme apenas após verificar a entrega com a Transportadora; depois de confirmado, não é possível reverter.</p>
+    </div>
+
+    <form id="form-entrega" class="mt-5 flex flex-wrap justify-end gap-2">
+      <input type="hidden" id="ent-pedido-id">
+      <button type="button" data-close-dialog="dlg-entrega" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Voltar</button>
+      <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Confirmar entrega</button>
+    </form>
+  </dialog>
+
+  <script>
+    (function () {
+      var pedidos = [
+        {
+          id: "PED-2026-00381",
+          status: "Pago",
+          pagoEm: "23/11/2026 09:14",
+          ordemTs: 1,
+          atrasado: true,
+          diasUteis: 4,
+          cliente: "Mariana Oliveira",
+          cidadeUf: "Campinas/SP",
+          cep: "13015-002",
+          endereco: "Av. Francisco Glicério, 940, Apto 72 · Centro · Campinas/SP · CEP 13015-002",
+          pesoG: 1680,
+          total: "R$ 5.848,00",
+          produtos: [
+            { nome: 'Notebook VoltBook Pro 14" (Core Ultra 7, 16 GB RAM, 512 GB SSD)', qtd: 1 },
+            { nome: "Mouse Sem Fio Precision Ergonomic USB-C", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: "23/11/2026 09:10", status: "Aguardando Pagamento", autor: "Mariana Oliveira (Cliente)", obs: "Pedido criado via PIX." },
+            { data: "23/11/2026 09:14", status: "Pago", autor: "Sistema", obs: "Pagamento PIX aprovado via webhook." }
+          ]
+        },
+        {
+          id: "PED-2026-00394",
+          status: "Em Separação",
+          pagoEm: "24/11/2026 11:42",
+          ordemTs: 2,
+          atrasado: true,
+          diasUteis: 3,
+          cliente: "Carlos Eduardo Mendes",
+          cidadeUf: "Belo Horizonte/MG",
+          cep: "30140-071",
+          endereco: "Rua Pernambuco, 1210, Sala 405 · Funcionários · Belo Horizonte/MG · CEP 30140-071",
+          pesoG: 7420,
+          total: "R$ 2.989,00",
+          produtos: [
+            { nome: 'Monitor Ultrawide 34" QHD 144 Hz IPS USB-C', qtd: 1 },
+            { nome: "Cabo DisplayPort 1.4 Blindado 2 m", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: "24/11/2026 11:40", status: "Aguardando Pagamento", autor: "Carlos Eduardo Mendes (Cliente)", obs: "Pedido criado no cartão de crédito (10x sem juros)." },
+            { data: "24/11/2026 11:42", status: "Pago", autor: "Sistema", obs: "Pagamento aprovado no cartão final 8841." },
+            { data: "26/11/2026 15:08", status: "Em Separação", autor: "Rafael Souza (Operador Logístico)", obs: "Separação iniciada." }
+          ]
+        },
+        {
+          id: "PED-2026-00402",
+          status: "Pago",
+          pagoEm: "26/11/2026 14:55",
+          ordemTs: 3,
+          atrasado: false,
+          diasUteis: 1,
+          cliente: "Fernanda Costa Lima",
+          cidadeUf: "Curitiba/PR",
+          cep: "80010-000",
+          endereco: "Rua XV de Novembro, 480, Conj. 11 · Centro · Curitiba/PR · CEP 80010-000",
+          pesoG: 240,
+          total: "R$ 1.798,00",
+          produtos: [
+            { nome: "SSD NVMe PCIe 4.0 2 TB Pro (7.400 MB/s)", qtd: 2 }
+          ],
+          ocorrencia: {
+            tipo: "Estoque divergente",
+            descricao: "Prateleira B-04 possui apenas 1 unidade física; sistema indica 2 unidades em Estoque.",
+            autor: "Rafael Souza",
+            data: "26/11/2026 16:20"
+          },
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: "26/11/2026 14:50", status: "Aguardando Pagamento", autor: "Fernanda Costa Lima (Cliente)", obs: "Pedido criado via PIX." },
+            { data: "26/11/2026 14:55", status: "Pago", autor: "Sistema", obs: "Pagamento PIX aprovado." },
+            { data: "26/11/2026 16:20", status: "Pago", autor: "Rafael Souza (Operador Logístico)", obs: "Ocorrência aberta (Estoque divergente). Status mantido em Pago." }
+          ]
+        },
+        {
+          id: "PED-2026-00409",
+          status: "Pago",
+          pagoEm: "27/11/2026 08:35",
+          ordemTs: 4,
+          atrasado: false,
+          diasUteis: 0,
+          cliente: "João Pedro Almeida",
+          cidadeUf: "São Paulo/SP",
+          cep: "04538-132",
+          endereco: "Av. Brigadeiro Faria Lima, 3477, 8º andar · Itaim Bibi · São Paulo/SP · CEP 04538-132",
+          pesoG: 610,
+          total: "R$ 4.548,00",
+          produtos: [
+            { nome: "Smartphone Volt X15 256 GB Grafite 5G", qtd: 1 },
+            { nome: "Carregador GaN 65 W Duas Portas USB-C", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: "27/11/2026 08:31", status: "Aguardando Pagamento", autor: "João Pedro Almeida (Cliente)", obs: "Pedido criado via PIX." },
+            { data: "27/11/2026 08:35", status: "Pago", autor: "Sistema", obs: "Pagamento PIX aprovado." }
+          ]
+        },
+        {
+          id: "PED-2026-00411",
+          status: "Em Separação",
+          pagoEm: "27/11/2026 10:12",
+          ordemTs: 5,
+          atrasado: false,
+          diasUteis: 0,
+          cliente: "Beatriz Nogueira",
+          cidadeUf: "Porto Alegre/RS",
+          cep: "90010-270",
+          endereco: "Rua dos Andradas, 1420, Apto 304 · Centro Histórico · Porto Alegre/RS · CEP 90010-270",
+          pesoG: 1180,
+          total: "R$ 1.948,00",
+          produtos: [
+            { nome: "Fone Over-Ear ANC Studio Pro Bluetooth 5.3", qtd: 1 },
+            { nome: "Teclado Mecânico Low-Profile ABNT2 Switch Tactile", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: "27/11/2026 10:10", status: "Aguardando Pagamento", autor: "Beatriz Nogueira (Cliente)", obs: "Pedido criado no cartão (6x sem juros)." },
+            { data: "27/11/2026 10:12", status: "Pago", autor: "Sistema", obs: "Pagamento aprovado no cartão final 3190." },
+            { data: "27/11/2026 11:05", status: "Em Separação", autor: "Rafael Souza (Operador Logístico)", obs: "Separação iniciada." }
+          ]
+        },
+        {
+          id: "PED-2026-00368",
+          status: "Enviado",
+          pagoEm: "21/11/2026 14:05",
+          ordemTs: 0,
+          atrasado: false,
+          diasUteis: 0,
+          cliente: "Lucas Henrique Ferreira",
+          cidadeUf: "Rio de Janeiro/RJ",
+          cep: "22041-001",
+          endereco: "Av. Nossa Senhora de Copacabana, 780, Apto 901 · Copacabana · Rio de Janeiro/RJ · CEP 22041-001",
+          pesoG: 490,
+          total: "R$ 749,00",
+          produtos: [
+            { nome: "Webcam 4K HDR Autofoco com Tampa de Privacidade", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: "Jadlog",
+          rastreio: "JD20268841209BR",
+          historico: [
+            { data: "21/11/2026 14:05", status: "Pago", autor: "Sistema", obs: "Pagamento PIX aprovado." },
+            { data: "22/11/2026 09:20", status: "Em Separação", autor: "Rafael Souza (Operador Logístico)", obs: "Separação iniciada." },
+            { data: "22/11/2026 16:40", status: "Enviado", autor: "Rafael Souza (Operador Logístico)", obs: "Expedido via Jadlog · Código de Rastreio JD20268841209BR." }
+          ]
+        },
+        {
+          id: "PED-2026-00350",
+          status: "Entregue",
+          pagoEm: "19/11/2026 16:22",
+          ordemTs: -1,
+          atrasado: false,
+          diasUteis: 0,
+          cliente: "Patrícia Ribeiro",
+          cidadeUf: "Florianópolis/SC",
+          cep: "88015-200",
+          endereco: "Rua Bocaiúva, 2125, Bloco B · Centro · Florianópolis/SC · CEP 88015-200",
+          pesoG: 920,
+          total: "R$ 1.299,00",
+          produtos: [
+            { nome: "Hub Dock Thunderbolt 4 (11 portas, 96 W PD)", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: "Correios",
+          rastreio: "BR847291034BR",
+          historico: [
+            { data: "19/11/2026 16:22", status: "Pago", autor: "Sistema", obs: "Pagamento aprovado no cartão." },
+            { data: "20/11/2026 08:40", status: "Em Separação", autor: "Rafael Souza (Operador Logístico)", obs: "Separação iniciada." },
+            { data: "20/11/2026 14:15", status: "Enviado", autor: "Rafael Souza (Operador Logístico)", obs: "Expedido via Correios · Código de Rastreio BR847291034BR." },
+            { data: "25/11/2026 15:18", status: "Entregue", autor: "Rafael Souza (Operador Logístico)", obs: "Entrega confirmada após conferência com a Transportadora." }
+          ]
+        }
+      ];
+
+      var estadoProto = "normal";
+      var filtroStatus = "fila";
+      var somenteAtrasados = false;
+      var termoBusca = "";
+      var contadorSse = 415;
+
+      var listaEl = document.getElementById("lista-fila");
+      var vazioEl = document.getElementById("estado-vazio");
+      var carregandoEl = document.getElementById("estado-carregando");
+      var erroEl = document.getElementById("estado-erro");
+      var anuncioEl = document.getElementById("anuncio-operador");
+      var feedbackEl = document.getElementById("banner-feedback");
+      var feedbackTxt = document.getElementById("banner-feedback-texto");
+
+      function agoraBr() {
+        return "27/11/2026 14:38";
+      }
+
+      function anunciar(msg) {
+        anuncioEl.textContent = "";
+        setTimeout(function () { anuncioEl.textContent = msg; }, 30);
+        feedbackTxt.textContent = msg;
+        feedbackEl.hidden = false;
+      }
+
+      function badgeStatus(status) {
+        if (status === "Pago") return '<span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Status: Pago</span>';
+        if (status === "Em Separação") return '<span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Status: Em Separação</span>';
+        if (status === "Enviado") return '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Status: Enviado</span>';
+        return '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Status: Entregue</span>';
+      }
+
+      function atualizarKpis() {
+        var pagos = pedidos.filter(function (p) { return p.status === "Pago"; }).length;
+        var sep = pedidos.filter(function (p) { return p.status === "Em Separação"; }).length;
+        var atrasados = pedidos.filter(function (p) { return (p.status === "Pago" || p.status === "Em Separação") && p.atrasado; }).length;
+        var occ = pedidos.filter(function (p) { return Boolean(p.ocorrencia); }).length;
+        var enviados = pedidos.filter(function (p) { return p.status === "Enviado"; }).length;
+        var entregues = pedidos.filter(function (p) { return p.status === "Entregue"; }).length;
+
+        document.getElementById("kpi-pago").textContent = String(pagos);
+        document.getElementById("kpi-separacao").textContent = String(sep);
+        document.getElementById("kpi-atrasados").textContent = String(atrasados);
+        document.getElementById("kpi-ocorrencias").textContent = String(occ);
+
+        document.querySelectorAll('[data-sidebar-count="fila"]').forEach(function (el) { el.textContent = String(pagos + sep); });
+        document.querySelectorAll('[data-sidebar-count="enviados"]').forEach(function (el) { el.textContent = String(enviados); });
+        document.querySelectorAll('[data-sidebar-count="entregues"]').forEach(function (el) { el.textContent = String(entregues); });
+      }
+
+      function filtrarPedidos() {
+        return pedidos
+          .filter(function (p) {
+            if (filtroStatus === "fila") return p.status === "Pago" || p.status === "Em Separação";
+            if (filtroStatus !== "todos") return p.status === filtroStatus;
+            return true;
+          })
+          .filter(function (p) {
+            if (somenteAtrasados) return (p.status === "Pago" || p.status === "Em Separação") && p.atrasado;
+            return true;
+          })
+          .filter(function (p) {
+            if (!termoBusca) return true;
+            var q = termoBusca.toLowerCase();
+            return p.id.toLowerCase().indexOf(q) !== -1 || p.cliente.toLowerCase().indexOf(q) !== -1 || p.cidadeUf.toLowerCase().indexOf(q) !== -1;
+          })
+          .sort(function (a, b) { return a.ordemTs - b.ordemTs; });
+      }
+
+      function renderCard(p) {
+        var totalUnidades = p.produtos.reduce(function (acc, item) { return acc + item.qtd; }, 0);
+        var bordaDestaque = p.ocorrencia
+          ? "border-l-4 border-l-destructive"
+          : (p.atrasado && (p.status === "Pago" || p.status === "Em Separação")
+            ? "border-l-4 border-l-warning-strong"
+            : "");
+
+        var marcadorAtraso = (p.atrasado && (p.status === "Pago" || p.status === "Em Separação"))
+          ? '<span class="inline-flex items-center gap-1.5 rounded-full border border-warning-strong bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">' +
+              '<svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>' +
+              '<span>Pago há mais de 2 dias úteis sem envio (' + p.diasUteis + ' dias úteis)</span>' +
+            '</span>'
+          : "";
+
+        var blocoOcorrencia = p.ocorrencia
+          ? '<div class="mt-4 rounded-lg border border-border-strong bg-destructive-soft p-3.5 text-sm text-destructive">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<p class="font-semibold">Ocorrência aberta: ' + p.ocorrencia.tipo + ' (Pedido travado — RN-LOG-03)</p>' +
+                '<span class="code text-xs">' + p.ocorrencia.data + ' · ' + p.ocorrencia.autor + '</span>' +
+              '</div>' +
+              '<p class="mt-1 text-foreground">' + p.ocorrencia.descricao + '</p>' +
+              '<p class="mt-2 text-xs text-muted-foreground">A separação e a expedição permanecem bloqueadas até a decisão do Administrador (<a href="admin.html#ocorrencias" class="font-semibold text-primary-text underline">ver em Ocorrências do Administrador</a>).</p>' +
+            '</div>'
+          : "";
+
+        var blocoRastreio = p.transportadora
+          ? '<div class="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-muted p-3 text-sm">' +
+              '<div><span class="text-xs text-muted-foreground">Transportadora:</span> <strong class="font-semibold text-foreground">' + p.transportadora + '</strong></div>' +
+              '<div><span class="text-xs text-muted-foreground">Código de Rastreio:</span> <strong class="code font-semibold text-foreground">' + p.rastreio + '</strong></div>' +
+              '<span class="rounded-full bg-card px-2.5 py-0.5 text-xs font-medium text-muted-foreground shadow-hairline">Dados imutáveis (D-62)</span>' +
+            '</div>'
+          : "";
+
+        var acoes = "";
+        if (p.status === "Pago" && !p.ocorrencia) {
+          acoes =
+            '<button type="button" data-action="iniciar" data-id="' + p.id + '" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Iniciar separação</button>' +
+            '<button type="button" data-action="ocorrencia" data-id="' + p.id + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Registrar Ocorrência</button>';
+        } else if (p.status === "Em Separação" && !p.ocorrencia) {
+          acoes =
+            '<button type="button" data-action="envio" data-id="' + p.id + '" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Informar envio</button>' +
+            '<button type="button" data-action="ocorrencia" data-id="' + p.id + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Registrar Ocorrência</button>';
+        } else if (p.status === "Enviado") {
+          acoes =
+            '<button type="button" data-action="entrega" data-id="' + p.id + '" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Confirmar entrega</button>';
+        } else if (p.status === "Entregue") {
+          acoes = '<span class="inline-flex min-h-12 items-center text-xs font-medium text-success">Pedido finalizado · Avaliação liberada para o Cliente</span>';
+        } else if (p.ocorrencia) {
+          acoes = '<span class="inline-flex min-h-12 items-center text-xs font-semibold text-destructive">Aguardando resolução do Administrador</span>';
+        }
+
+        var itensHtml = p.produtos.map(function (prod) {
+          return '<li class="flex items-start justify-between gap-3 py-1.5 text-sm">' +
+            '<span class="text-foreground">' + prod.nome + '</span>' +
+            '<span class="num shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">' + prod.qtd + ' un.</span>' +
+          '</li>';
+        }).join("");
+
+        var historicoHtml = p.historico.map(function (h) {
+          return '<li class="flex flex-col gap-0.5 border-l-2 border-border-strong pl-3 text-xs">' +
+            '<div class="flex flex-wrap items-center gap-2"><strong class="font-semibold text-foreground">' + h.status + '</strong><span class="code text-muted-foreground">' + h.data + '</span></div>' +
+            '<p class="text-muted-foreground">' + h.autor + ' — ' + h.obs + '</p>' +
+          '</li>';
+        }).join("");
+
+        return (
+          '<article data-card-id="' + p.id + '" class="rounded-xl bg-card p-4 shadow-hairline sm:p-5 ' + bordaDestaque + '">' +
+            '<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">' +
+              '<div class="min-w-0">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  '<h2 class="code text-base font-bold text-foreground sm:text-lg">' + p.id + '</h2>' +
+                  badgeStatus(p.status) +
+                  marcadorAtraso +
+                '</div>' +
+                '<p class="mt-1.5 text-sm text-foreground"><strong>' + p.cliente + '</strong> · ' + p.cidadeUf + ' · <span class="code text-xs text-muted-foreground">CEP ' + p.cep + '</span></p>' +
+                '<p class="mt-0.5 text-xs text-muted-foreground">Pago em <span class="code">' + p.pagoEm + '</span> · <span class="num">' + totalUnidades + ' unidade(s)</span> · Peso <span class="num">' + p.pesoG.toLocaleString("pt-BR") + ' g</span> · Total <span class="num font-semibold text-foreground">' + p.total + '</span></p>' +
+              '</div>' +
+              '<div class="flex flex-wrap gap-2 sm:shrink-0">' + acoes + '</div>' +
+            '</div>' +
+
+            '<div class="mt-4 rounded-lg border border-border bg-background p-3">' +
+              '<p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Produtos para separação</p>' +
+              '<ul class="mt-1.5 divide-y divide-border">' + itensHtml + '</ul>' +
+            '</div>' +
+
+            blocoOcorrencia +
+            blocoRastreio +
+
+            '<details class="mt-3 rounded-lg border border-border bg-card">' +
+              '<summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-medium text-foreground hover:bg-muted">Ver Endereço de Entrega e Histórico do Pedido</summary>' +
+              '<div class="border-t border-border p-3 text-sm">' +
+                '<p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Endereço de Entrega</p>' +
+                '<p class="mt-1 text-sm text-foreground">' + p.endereco + '</p>' +
+                '<p class="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Histórico do Pedido (RN-PED-09)</p>' +
+                '<ol class="mt-2 space-y-2.5">' + historicoHtml + '</ol>' +
+              '</div>' +
+            '</details>' +
+          '</article>'
+        );
+      }
+
+      function render() {
+        atualizarKpis();
+        carregandoEl.hidden = estadoProto !== "carregando";
+        erroEl.hidden = estadoProto !== "erro";
+
+        if (estadoProto === "carregando" || estadoProto === "erro") {
+          listaEl.hidden = true;
+          vazioEl.hidden = true;
+          return;
+        }
+
+        if (estadoProto === "vazio") {
+          listaEl.hidden = true;
+          vazioEl.hidden = false;
+          document.getElementById("vazio-titulo").textContent = "Fila de separação vazia";
+          document.getElementById("vazio-descricao").textContent = "Não há Pedidos Pagos ou Em Separação neste momento. Novos Pedidos aparecem automaticamente via SSE (RN-NOT-02).";
+          return;
+        }
+
+        var visiveis = filtrarPedidos();
+        if (visiveis.length === 0) {
+          listaEl.hidden = true;
+          vazioEl.hidden = false;
+          document.getElementById("vazio-titulo").textContent = "Nenhum Pedido encontrado para os filtros aplicados";
+          document.getElementById("vazio-descricao").textContent = "Ajuste o Status do Pedido, desmarque o filtro de atrasados ou limpe a busca para visualizar a fila.";
+          return;
+        }
+
+        vazioEl.hidden = true;
+        listaEl.hidden = false;
+        listaEl.innerHTML = visiveis.map(renderCard).join("");
+      }
+
+      function definirFiltroStatus(novo) {
+        filtroStatus = novo;
+        if (estadoProto !== "normal") definirEstadoProto("normal");
+        document.querySelectorAll("[data-filter-status]").forEach(function (btn) {
+          var ativo = btn.getAttribute("data-filter-status") === novo;
+          btn.setAttribute("aria-pressed", String(ativo));
+          btn.className = ativo
+            ? "tap rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover"
+            : "tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted";
+        });
+        render();
+      }
+
+      function definirEstadoProto(novo) {
+        estadoProto = novo;
+        document.querySelectorAll("[data-proto-state]").forEach(function (btn) {
+          var ativo = btn.getAttribute("data-proto-state") === novo;
+          btn.setAttribute("aria-pressed", String(ativo));
+          btn.className = ativo
+            ? "tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover"
+            : "tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted";
+        });
+        render();
+      }
+
+      function buscarPorId(id) {
+        for (var i = 0; i < pedidos.length; i++) {
+          if (pedidos[i].id === id) return pedidos[i];
+        }
+        return null;
+      }
+
+      // Ações nos cards (delegação)
+      listaEl.addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-action]");
+        if (!btn) return;
+        var acao = btn.getAttribute("data-action");
+        var id = btn.getAttribute("data-id");
+        var pedido = buscarPorId(id);
+        if (!pedido) return;
+
+        if (acao === "iniciar") {
+          pedido.status = "Em Separação";
+          pedido.historico.push({
+            data: agoraBr(),
+            status: "Em Separação",
+            autor: "Rafael Souza (Operador Logístico)",
+            obs: "Separação iniciada na fila operacional."
+          });
+          render();
+          anunciar("Pedido " + pedido.id + " atualizado para Em Separação. Notificação enviada ao Cliente.");
+        } else if (acao === "ocorrencia") {
+          document.getElementById("occ-pedido-id").value = pedido.id;
+          document.getElementById("occ-subtitulo").textContent = pedido.id + " · Status atual: " + pedido.status + " · " + pedido.cliente;
+          document.getElementById("occ-tipo").value = "";
+          document.getElementById("occ-descricao").value = "";
+          limparErro("occ-tipo-erro");
+          limparErro("occ-descricao-erro");
+          document.getElementById("dlg-ocorrencia").showModal();
+        } else if (acao === "envio") {
+          document.getElementById("env-pedido-id").value = pedido.id;
+          document.getElementById("env-subtitulo").textContent = pedido.id + " · " + pedido.cliente + " · " + pedido.cidadeUf;
+          document.getElementById("env-transportadora").value = "";
+          document.getElementById("env-rastreio").value = "";
+          document.getElementById("env-confirma").checked = false;
+          limparErro("env-transportadora-erro");
+          limparErro("env-rastreio-erro");
+          limparErro("env-confirma-erro");
+          document.getElementById("dlg-envio").showModal();
+        } else if (acao === "entrega") {
+          document.getElementById("ent-pedido-id").value = pedido.id;
+          document.getElementById("ent-subtitulo").textContent = pedido.id + " · " + pedido.cliente;
+          document.getElementById("ent-detalhes").innerHTML =
+            '<p><strong>Transportadora:</strong> ' + pedido.transportadora + '</p>' +
+            '<p class="mt-1"><strong>Código de Rastreio:</strong> <span class="code">' + pedido.rastreio + '</span></p>' +
+            '<p class="mt-1"><strong>Destino:</strong> ' + pedido.cidadeUf + ' (CEP <span class="code">' + pedido.cep + '</span>)</p>';
+          document.getElementById("dlg-entrega").showModal();
+        }
+      });
+
+      function mostrarErro(id, msg) {
+        var el = document.getElementById(id);
+        el.textContent = msg;
+        el.hidden = false;
+      }
+      function limparErro(id) {
+        var el = document.getElementById(id);
+        el.textContent = "";
+        el.hidden = true;
+      }
+
+      // Validação ao sair do campo (RNF-INT-05)
+      document.getElementById("occ-tipo").addEventListener("blur", function () {
+        if (!this.value) mostrarErro("occ-tipo-erro", "Escolha o tipo da Ocorrência (Estoque divergente, Avaria ou Endereço inválido).");
+        else limparErro("occ-tipo-erro");
+      });
+      document.getElementById("occ-descricao").addEventListener("blur", function () {
+        if (!this.value.trim()) mostrarErro("occ-descricao-erro", "Descreva o problema encontrado para orientar a decisão do Administrador.");
+        else limparErro("occ-descricao-erro");
+      });
+      document.getElementById("env-transportadora").addEventListener("blur", function () {
+        if (!this.value) mostrarErro("env-transportadora-erro", "Selecione uma Transportadora da lista fixa.");
+        else limparErro("env-transportadora-erro");
+      });
+      document.getElementById("env-rastreio").addEventListener("blur", function () {
+        if (this.value.trim().length < 6) mostrarErro("env-rastreio-erro", "Informe o Código de Rastreio completo (mínimo de 6 caracteres).");
+        else limparErro("env-rastreio-erro");
+      });
+
+      // Submit: Ocorrência
+      document.getElementById("form-ocorrencia").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var tipoEl = document.getElementById("occ-tipo");
+        var descEl = document.getElementById("occ-descricao");
+        var primeiroErro = null;
+
+        if (!tipoEl.value) {
+          mostrarErro("occ-tipo-erro", "Escolha o tipo da Ocorrência (Estoque divergente, Avaria ou Endereço inválido).");
+          primeiroErro = primeiroErro || tipoEl;
+        } else { limparErro("occ-tipo-erro"); }
+
+        if (!descEl.value.trim()) {
+          mostrarErro("occ-descricao-erro", "Descreva o problema encontrado para orientar a decisão do Administrador.");
+          primeiroErro = primeiroErro || descEl;
+        } else { limparErro("occ-descricao-erro"); }
+
+        if (primeiroErro) { primeiroErro.focus(); return; }
+
+        var pedido = buscarPorId(document.getElementById("occ-pedido-id").value);
+        if (!pedido) return;
+        pedido.ocorrencia = {
+          tipo: tipoEl.value,
+          descricao: descEl.value.trim(),
+          autor: "Rafael Souza",
+          data: agoraBr()
+        };
+        pedido.historico.push({
+          data: agoraBr(),
+          status: pedido.status,
+          autor: "Rafael Souza (Operador Logístico)",
+          obs: "Ocorrência registrada (" + tipoEl.value + "). Pedido travado até resolução do Administrador."
+        });
+        document.getElementById("dlg-ocorrencia").close();
+        render();
+        anunciar("Ocorrência registrada no Pedido " + pedido.id + ". Status mantido em " + pedido.status + " e Administradores notificados.");
+      });
+
+      // Submit: Envio
+      document.getElementById("form-envio").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var transpEl = document.getElementById("env-transportadora");
+        var rastEl = document.getElementById("env-rastreio");
+        var confEl = document.getElementById("env-confirma");
+        var primeiroErro = null;
+
+        if (!transpEl.value) {
+          mostrarErro("env-transportadora-erro", "Selecione uma Transportadora da lista fixa (Correios, Jadlog, Loggi ou Entrega própria).");
+          primeiroErro = primeiroErro || transpEl;
+        } else { limparErro("env-transportadora-erro"); }
+
+        var codigo = rastEl.value.trim().toUpperCase();
+        if (codigo.length < 6) {
+          mostrarErro("env-rastreio-erro", "Informe o Código de Rastreio completo (mínimo de 6 caracteres).");
+          primeiroErro = primeiroErro || rastEl;
+        } else { limparErro("env-rastreio-erro"); }
+
+        if (!confEl.checked) {
+          mostrarErro("env-confirma-erro", "Confirme que conferiu os dados e está ciente de que não podem ser alterados após salvar.");
+          primeiroErro = primeiroErro || confEl;
+        } else { limparErro("env-confirma-erro"); }
+
+        if (primeiroErro) { primeiroErro.focus(); return; }
+
+        var pedido = buscarPorId(document.getElementById("env-pedido-id").value);
+        if (!pedido) return;
+        pedido.status = "Enviado";
+        pedido.atrasado = false;
+        pedido.transportadora = transpEl.value;
+        pedido.rastreio = codigo;
+        pedido.historico.push({
+          data: agoraBr(),
+          status: "Enviado",
+          autor: "Rafael Souza (Operador Logístico)",
+          obs: "Expedido via " + transpEl.value + " · Código de Rastreio " + codigo + "."
+        });
+        document.getElementById("dlg-envio").close();
+        if (filtroStatus === "fila" || filtroStatus === "Em Separação") {
+          // Mantém o card visível se o usuário quiser conferir em Enviado, ou anuncia saída da fila
+          render();
+          anunciar("Pedido " + pedido.id + " marcado como Enviado via " + pedido.transportadora + " (" + pedido.rastreio + "). Consulte na aba Enviado para confirmar a entrega.");
+        } else {
+          render();
+          anunciar("Pedido " + pedido.id + " marcado como Enviado via " + pedido.transportadora + " (" + pedido.rastreio + ").");
+        }
+      });
+
+      // Submit: Entrega
+      document.getElementById("form-entrega").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var pedido = buscarPorId(document.getElementById("ent-pedido-id").value);
+        if (!pedido) return;
+        pedido.status = "Entregue";
+        pedido.historico.push({
+          data: agoraBr(),
+          status: "Entregue",
+          autor: "Rafael Souza (Operador Logístico)",
+          obs: "Entrega confirmada manualmente. Avaliação liberada para o Cliente."
+        });
+        document.getElementById("dlg-entrega").close();
+        render();
+        anunciar("Entrega confirmada para o Pedido " + pedido.id + ". Status final Entregue registrado e Cliente notificado.");
+      });
+
+      // Simular chegada SSE de novo Pedido Pago
+      function simularNovoPedidoSse() {
+        contadorSse += 1;
+        var novoId = "PED-2026-00" + contadorSse;
+        pedidos.push({
+          id: novoId,
+          status: "Pago",
+          pagoEm: agoraBr(),
+          ordemTs: contadorSse,
+          atrasado: false,
+          diasUteis: 0,
+          cliente: "Renata Carvalho",
+          cidadeUf: "Recife/PE",
+          cep: "51020-001",
+          endereco: "Av. Boa Viagem, 1890, Apto 1102 · Boa Viagem · Recife/PE · CEP 51020-001",
+          pesoG: 1350,
+          total: "R$ 2.199,00",
+          produtos: [
+            { nome: "Placa de Vídeo Volt RTX 4060 8 GB GDDR6", qtd: 1 }
+          ],
+          ocorrencia: null,
+          transportadora: null,
+          rastreio: null,
+          historico: [
+            { data: agoraBr(), status: "Pago", autor: "Sistema", obs: "Pagamento PIX aprovado e entregue em tempo real via SSE." }
+          ]
+        });
+        var badgeNotif = document.getElementById("badge-notif-header");
+        if (badgeNotif) badgeNotif.textContent = String(parseInt(badgeNotif.textContent, 10) + 1);
+        definirEstadoProto("normal");
+        definirFiltroStatus("fila");
+        anunciar("Novo Pedido Pago recebido via SSE: " + novoId + " (Renata Carvalho · Recife/PE).");
+      }
+
+      document.getElementById("btn-simular-sse").addEventListener("click", simularNovoPedidoSse);
+      document.getElementById("btn-simular-vazio").addEventListener("click", simularNovoPedidoSse);
+      document.getElementById("btn-tentar-novamente").addEventListener("click", function () {
+        definirEstadoProto("normal");
+        anunciar("Fila recarregada com sucesso.");
+      });
+      document.getElementById("btn-limpar-filtros").addEventListener("click", function () {
+        somenteAtrasados = false;
+        termoBusca = "";
+        document.getElementById("chk-atrasados").checked = false;
+        document.getElementById("busca-pedido").value = "";
+        definirEstadoProto("normal");
+        definirFiltroStatus("fila");
+      });
+      document.getElementById("btn-fechar-feedback").addEventListener("click", function () {
+        feedbackEl.hidden = true;
+      });
+
+      document.querySelectorAll("[data-proto-state]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          definirEstadoProto(btn.getAttribute("data-proto-state"));
+        });
+      });
+      document.querySelectorAll("[data-filter-status]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          definirFiltroStatus(btn.getAttribute("data-filter-status"));
+        });
+      });
+      document.querySelectorAll("[data-quick-filter]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          definirFiltroStatus(btn.getAttribute("data-quick-filter"));
+          var dlg = document.getElementById("dlg-menu-mobile");
+          if (dlg && dlg.open) dlg.close();
+        });
+      });
+
+      document.getElementById("chk-atrasados").addEventListener("change", function () {
+        somenteAtrasados = this.checked;
+        render();
+      });
+      document.getElementById("busca-pedido").addEventListener("input", function () {
+        termoBusca = this.value.trim();
+        render();
+      });
+
+      // Menu mobile e fechamento de modais
+      var dlgMenu = document.getElementById("dlg-menu-mobile");
+      var btnMenu = document.getElementById("btn-menu-mobile");
+      btnMenu.addEventListener("click", function () {
+        dlgMenu.showModal();
+        btnMenu.setAttribute("aria-expanded", "true");
+      });
+      dlgMenu.addEventListener("close", function () {
+        btnMenu.setAttribute("aria-expanded", "false");
+      });
+      document.querySelectorAll("[data-close-dialog]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var d = document.getElementById(btn.getAttribute("data-close-dialog"));
+          if (d && d.open) d.close();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

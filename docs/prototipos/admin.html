@@ -1,0 +1,1476 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel do Administrador — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DO BACK-OFFICE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2 sm:px-4">
+      <button type="button" id="btn-menu-admin" aria-haspopup="dialog" aria-controls="dlg-menu-admin" aria-expanded="false" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted lg:hidden">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="hidden sm:inline">Menu</span>
+        <span class="sr-only sm:hidden">Abrir menu do Painel do Administrador</span>
+      </button>
+
+      <a href="home.html" class="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="truncate text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <span class="hidden rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-text sm:inline-flex">Painel do Administrador</span>
+
+      <div class="ml-auto flex items-center gap-2">
+        <a href="notificacoes.html" class="tap hidden items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:inline-flex">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Notificações</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">5</span>
+        </a>
+
+        <div class="hidden items-center gap-2 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs lg:flex">
+          <span aria-hidden="true" class="grid size-6 place-items-center rounded-full bg-card font-semibold text-foreground shadow-hairline">CD</span>
+          <div class="leading-tight">
+            <p class="font-semibold text-foreground">Camila Duarte</p>
+            <p class="text-muted-foreground">Administrador</p>
+          </div>
+        </div>
+
+        <!-- Mobile: botão único de ciclo de tema -->
+        <button type="button" data-theme-cycle class="tap inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label>Claro</span>
+        </button>
+
+        <!-- Desktop: alternador segmentado -->
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MENU LATERAL MOBILE (DIALOG) -->
+  <dialog id="dlg-menu-admin" aria-labelledby="titulo-menu-admin" class="m-0 h-dvh max-h-none w-80 max-w-[calc(100vw-2rem)] overflow-y-auto border-r border-border-strong bg-card p-4 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <div>
+        <h2 id="titulo-menu-admin" class="text-base font-semibold">Painel do Administrador</h2>
+        <p class="text-xs text-muted-foreground">Camila Duarte · Administrador</p>
+      </div>
+      <button type="button" data-close-dialog="dlg-menu-admin" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <nav aria-label="Seções do painel no mobile" class="mt-3 flex flex-col gap-1.5">
+      <a href="#dashboard" data-nav-close class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Dashboard (D-28)</a>
+      <a href="#estornos" data-nav-close class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted"><span>Estornos com falha</span><span class="num rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive" data-count-estornos>2</span></a>
+      <a href="#ocorrencias" data-nav-close class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted"><span>Ocorrências abertas</span><span class="num rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning" data-count-ocorrencias>2</span></a>
+      <a href="#catalogo" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Catálogo e Categorias</a>
+      <a href="#estoque" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Estoque e Movimentações</a>
+      <a href="#promocoes" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Promoções</a>
+      <a href="#cupons" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Cupons</a>
+      <a href="#frete-parametros" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Frete e Parâmetros</a>
+      <a href="#avaliacoes" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Moderação de Avaliações</a>
+      <a href="#contas" data-nav-close class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Contas internas</a>
+      <hr class="my-2 border-border">
+      <a href="operador.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Fila do Operador Logístico</a>
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Vitrine da loja</a>
+      <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </nav>
+  </dialog>
+
+  <div class="mx-auto flex max-w-[1440px] flex-col lg:flex-row">
+    <!-- BARRA LATERAL DESKTOP -->
+    <aside class="hidden w-64 shrink-0 border-r border-border bg-card lg:block">
+      <div class="sticky top-[65px] p-4">
+        <p class="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Gestão</p>
+        <nav aria-label="Seções do Painel do Administrador" class="mt-2 flex flex-col gap-1">
+          <a href="#dashboard" aria-current="page" class="tap inline-flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy">Dashboard (D-28)</a>
+          <a href="#estornos" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"><span>Estornos com falha</span><span class="num rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive" data-count-estornos>2</span></a>
+          <a href="#ocorrencias" class="tap inline-flex items-center justify-between rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"><span>Ocorrências abertas</span><span class="num rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning" data-count-ocorrencias>2</span></a>
+          <a href="#catalogo" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Catálogo e Categorias</a>
+          <a href="#estoque" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Estoque e Movimentações</a>
+          <a href="#promocoes" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Promoções</a>
+          <a href="#cupons" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Cupons</a>
+          <a href="#frete-parametros" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Frete e Parâmetros</a>
+          <a href="#avaliacoes" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Moderação de Avaliações</a>
+          <a href="#contas" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Contas internas</a>
+        </nav>
+
+        <p class="mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Atalhos</p>
+        <nav aria-label="Atalhos entre jornadas" class="mt-2 flex flex-col gap-1">
+          <a href="operador.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Fila do Operador Logístico</a>
+          <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Vitrine da loja</a>
+          <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+        </nav>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main id="conteudo" class="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <div id="anuncio-admin" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+      <!-- Barra de estados do protótipo -->
+      <section aria-label="Estados do protótipo" class="mb-5 flex flex-wrap items-center gap-2 rounded-xl border border-border bg-card p-3 shadow-hairline">
+        <span class="mr-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Estados do protótipo:</span>
+        <button type="button" data-admin-state="normal" aria-pressed="true" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Operação normal</button>
+        <button type="button" data-admin-state="zerado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Período sem Pedidos (UC-ADM-11 2a)</button>
+        <button type="button" data-admin-state="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Erro no painel</button>
+      </section>
+
+      <!-- Feedback de ações -->
+      <div id="admin-feedback" hidden role="status" class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-strong bg-success-soft px-4 py-3 text-sm text-success">
+        <p id="admin-feedback-texto" class="font-medium"></p>
+        <button type="button" id="btn-fechar-admin-feedback" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Dispensar</button>
+      </div>
+
+      <!-- Estado de erro -->
+      <section id="admin-erro" hidden role="alert" class="mb-6 rounded-xl border border-border-strong bg-destructive-soft p-6 text-destructive">
+        <h2 class="text-lg font-semibold">Falha ao consultar os indicadores do Painel do Administrador</h2>
+        <p class="mt-1 text-sm">A API retornou HTTP 500 (Problem Details RFC 9457). Nenhuma alteração foi aplicada.</p>
+        <p class="code mt-2 text-xs">correlationId: 4a91d3e0-1b67-4c88-90fe-72a1c4d85b02</p>
+        <div class="mt-4">
+          <button type="button" id="btn-recuperar-admin" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Recarregar painel</button>
+        </div>
+      </section>
+
+      <div id="admin-conteudo" class="space-y-10">
+        <!-- 1. DASHBOARD (UC-ADM-11, D-28) -->
+        <section id="dashboard" aria-labelledby="h-dashboard" class="scroll-mt-20">
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h1 id="h-dashboard" class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Painel do Administrador</h1>
+              <p class="mt-1 text-sm text-muted-foreground">Indicadores operacionais (UC-ADM-11, D-28). Toda alteração fica registrada na trilha de auditoria.</p>
+            </div>
+            <p class="code text-xs text-muted-foreground">Referência: 27/11/2026 14:35 (America/Sao_Paulo)</p>
+          </div>
+
+          <!-- KPIs principais -->
+          <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="rounded-xl bg-card p-4 shadow-hairline">
+              <p class="text-xs font-medium text-muted-foreground">Receita do dia (menos Estornos)</p>
+              <p id="kpi-rec-dia" class="num mt-1 text-2xl font-semibold text-foreground">R$ 18.490,00</p>
+              <p id="kpi-rec-dia-sub" class="num mt-1 text-xs text-success">8 Pedidos pagos hoje</p>
+            </article>
+            <article class="rounded-xl bg-card p-4 shadow-hairline">
+              <p class="text-xs font-medium text-muted-foreground">Receita do mês (Nov/2026)</p>
+              <p id="kpi-rec-mes" class="num mt-1 text-2xl font-semibold text-foreground">R$ 342.870,00</p>
+              <p id="kpi-rec-mes-sub" class="num mt-1 text-xs text-muted-foreground">148 Pedidos pagos · Estornos: R$ 4.120,00</p>
+            </article>
+            <article class="rounded-xl bg-card p-4 shadow-hairline">
+              <p class="text-xs font-medium text-muted-foreground">Ticket médio do mês</p>
+              <p id="kpi-ticket" class="num mt-1 text-2xl font-semibold text-foreground">R$ 2.316,69</p>
+              <p id="kpi-ticket-sub" class="mt-1 text-xs text-muted-foreground">Receita líquida ÷ Pedidos pagos</p>
+            </article>
+            <article class="rounded-xl border border-warning-strong bg-warning-soft p-4">
+              <p class="text-xs font-semibold text-warning">Pagos há &gt; 2 dias úteis sem envio</p>
+              <p id="kpi-atraso" class="num mt-1 text-2xl font-semibold text-warning">2</p>
+              <div class="mt-2">
+                <a href="operador.html" class="tap inline-flex items-center rounded-lg border border-warning-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Abrir Fila Logística</a>
+              </div>
+            </article>
+          </div>
+
+          <!-- Gráfico Pedidos por Status (SVG inline + tabela textual) + Produtos abaixo do Estoque Mínimo -->
+          <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <article class="min-w-0 rounded-xl bg-card p-5 shadow-hairline xl:col-span-7">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-semibold text-foreground">Pedidos por Status do Pedido</h2>
+                  <p class="text-xs text-muted-foreground">Distribuição acumulada de Novembro/2026 (<span id="total-pedidos-mes" class="num font-semibold text-foreground">182</span> Pedidos)</p>
+                </div>
+                <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Sem dependência exclusiva de cor</span>
+              </div>
+
+              <!-- Gráfico SVG inline acessível com rótulos textuais -->
+              <div class="mt-4">
+                <svg id="grafico-status" viewBox="0 0 580 232" role="img" aria-labelledby="titulo-graf-status desc-graf-status" class="h-auto w-full text-foreground">
+                  <title id="titulo-graf-status">Pedidos por Status do Pedido em Novembro de 2026</title>
+                  <desc id="desc-graf-status">Entregue: 112; Enviado: 28; Aguardando Pagamento: 14; Pago: 11; Em Separação: 9; Cancelado: 8.</desc>
+                  <!-- Linhas -->
+                  <g class="fill-current text-foreground" font-size="13" font-family="DM Sans, sans-serif">
+                    <text x="0" y="24">Entregue</text>
+                    <rect x="165" y="10" width="295" height="20" rx="4" fill="var(--chart-3)"/>
+                    <text x="470" y="24" font-weight="600">112 (61,5%)</text>
+
+                    <text x="0" y="60">Enviado</text>
+                    <rect x="165" y="46" width="74" height="20" rx="4" fill="var(--chart-2)"/>
+                    <text x="249" y="60" font-weight="600">28 (15,4%)</text>
+
+                    <text x="0" y="96">Aguardando Pagamento</text>
+                    <rect x="165" y="82" width="37" height="20" rx="4" fill="var(--chart-5)"/>
+                    <text x="212" y="96" font-weight="600">14 (7,7%)</text>
+
+                    <text x="0" y="132">Pago</text>
+                    <rect x="165" y="118" width="29" height="20" rx="4" fill="var(--chart-1)"/>
+                    <text x="204" y="132" font-weight="600">11 (6,0%)</text>
+
+                    <text x="0" y="168">Em Separação</text>
+                    <rect x="165" y="154" width="24" height="20" rx="4" fill="var(--chart-4)"/>
+                    <text x="199" y="168" font-weight="600">9 (4,9%)</text>
+
+                    <text x="0" y="204">Cancelado</text>
+                    <rect x="165" y="190" width="21" height="20" rx="4" fill="var(--destructive)"/>
+                    <text x="196" y="204" font-weight="600">8 (4,4%)</text>
+                  </g>
+                </svg>
+              </div>
+
+              <!-- Tabela alternativa completa -->
+              <details class="mt-3 rounded-lg border border-border">
+                <summary class="tap flex cursor-pointer items-center justify-between px-3 text-sm font-medium text-foreground hover:bg-muted">Ver dados tabulares de Pedidos por Status</summary>
+                <div role="region" aria-label="Tabela de Pedidos por Status" tabindex="0" class="overflow-x-auto border-t border-border">
+                  <table class="w-full min-w-[420px] text-left text-sm">
+                    <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                      <tr>
+                        <th class="px-3 py-2 font-semibold">Status do Pedido</th>
+                        <th class="px-3 py-2 font-semibold">Quantidade</th>
+                        <th class="px-3 py-2 font-semibold">Participação</th>
+                        <th class="px-3 py-2 font-semibold">Observação</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-border">
+                      <tr><td class="px-3 py-2 font-medium">Aguardando Pagamento</td><td class="num px-3 py-2">14</td><td class="num px-3 py-2">7,7%</td><td class="px-3 py-2 text-muted-foreground">Dentro do Prazo de Pagamento</td></tr>
+                      <tr><td class="px-3 py-2 font-medium">Pago</td><td class="num px-3 py-2">11</td><td class="num px-3 py-2">6,0%</td><td class="px-3 py-2 text-warning font-medium">1 atrasado (&gt; 2 dias úteis)</td></tr>
+                      <tr><td class="px-3 py-2 font-medium">Em Separação</td><td class="num px-3 py-2">9</td><td class="num px-3 py-2">4,9%</td><td class="px-3 py-2 text-warning font-medium">1 atrasado (&gt; 2 dias úteis)</td></tr>
+                      <tr><td class="px-3 py-2 font-medium">Enviado</td><td class="num px-3 py-2">28</td><td class="num px-3 py-2">15,4%</td><td class="px-3 py-2 text-muted-foreground">Em trânsito nas Transportadoras</td></tr>
+                      <tr><td class="px-3 py-2 font-medium">Entregue</td><td class="num px-3 py-2">112</td><td class="num px-3 py-2">61,5%</td><td class="px-3 py-2 text-success font-medium">Status final</td></tr>
+                      <tr><td class="px-3 py-2 font-medium">Cancelado</td><td class="num px-3 py-2">8</td><td class="num px-3 py-2">4,4%</td><td class="px-3 py-2 text-destructive font-medium">2 Estornos com falha</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            </article>
+
+            <!-- Produtos abaixo ou no Estoque Mínimo -->
+            <article class="min-w-0 rounded-xl bg-card p-5 shadow-hairline xl:col-span-5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-semibold text-foreground">Produtos no ou abaixo do Estoque Mínimo</h2>
+                <span class="num rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">3 alertas</span>
+              </div>
+              <p class="mt-1 text-xs text-muted-foreground">Notificação disparada automaticamente ao cruzar o limite (RN-EST-06).</p>
+
+              <ul id="lista-estoque-minimo" class="mt-4 space-y-3">
+                <li class="rounded-lg border border-border bg-background p-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-foreground">SSD NVMe PCIe 4.0 2 TB Pro</p>
+                      <p class="num mt-0.5 text-xs text-muted-foreground">Estoque: <strong class="text-destructive">2 un.</strong> · Estoque Mínimo: 5 un.</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-destructive-soft px-2 py-0.5 text-xs font-semibold text-destructive">Crítico</span>
+                  </div>
+                  <div class="mt-2">
+                    <button type="button" data-preencher-estoque="SSD NVMe PCIe 4.0 2 TB Pro" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Registrar entrada</button>
+                  </div>
+                </li>
+                <li class="rounded-lg border border-border bg-background p-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-foreground">Monitor Ultrawide 34" QHD 144 Hz</p>
+                      <p class="num mt-0.5 text-xs text-muted-foreground">Estoque: <strong class="text-warning">3 un.</strong> · Estoque Mínimo: 5 un.</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">Abaixo do mínimo</span>
+                  </div>
+                  <div class="mt-2">
+                    <button type="button" data-preencher-estoque='Monitor Ultrawide 34" QHD 144 Hz' class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Registrar entrada</button>
+                  </div>
+                </li>
+                <li class="rounded-lg border border-border bg-background p-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <p class="text-sm font-semibold text-foreground">Fone Over-Ear ANC Studio Pro</p>
+                      <p class="num mt-0.5 text-xs text-muted-foreground">Estoque: <strong class="text-warning">5 un.</strong> · Estoque Mínimo: 5 un.</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning">No limite</span>
+                  </div>
+                  <div class="mt-2">
+                    <button type="button" data-preencher-estoque="Fone Over-Ear ANC Studio Pro" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Registrar entrada</button>
+                  </div>
+                </li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. ESTORNOS COM FALHA EM DESTAQUE (D-57, UC-ADM-08) -->
+        <section id="estornos" aria-labelledby="h-estornos" class="scroll-mt-20">
+          <div class="rounded-xl border-l-4 border-l-destructive bg-card p-5 shadow-hairline">
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h2 id="h-estornos" class="text-xl font-semibold text-foreground">Estornos com falha (D-57)</h2>
+                  <span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Atenção prioritária</span>
+                </div>
+                <p class="mt-1 text-sm text-muted-foreground">Job automático tenta a cada 1 minuto com <span class="code text-xs">FOR UPDATE SKIP LOCKED</span> e mesma chave de idempotência (ADR-0007). Acione reprocessamento imediato se o provedor já normalizou.</p>
+              </div>
+              <button type="button" id="btn-cancelar-pedido-adm" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar Pedido (UC-ADM-08)</button>
+            </div>
+
+            <div role="region" aria-label="Tabela de Estornos com falha" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full min-w-[740px] text-left text-sm">
+                <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-3 font-semibold">Pedido</th>
+                    <th class="px-3 py-3 font-semibold">Cliente</th>
+                    <th class="px-3 py-3 font-semibold">Meio de Pagamento</th>
+                    <th class="px-3 py-3 font-semibold">Valor</th>
+                    <th class="px-3 py-3 font-semibold">Tentativas</th>
+                    <th class="px-3 py-3 font-semibold">Motivo da falha</th>
+                    <th class="px-3 py-3 font-semibold">Situação</th>
+                    <th class="px-3 py-3 font-semibold">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-estornos" class="divide-y divide-border bg-card">
+                  <tr data-estorno-row="EST-901">
+                    <td class="code px-3 py-3 font-semibold text-foreground">PED-2026-00375</td>
+                    <td class="px-3 py-3">Thiago Martins</td>
+                    <td class="px-3 py-3">PIX</td>
+                    <td class="num px-3 py-3 font-semibold">R$ 3.899,00</td>
+                    <td class="num px-3 py-3">4</td>
+                    <td class="px-3 py-3 text-muted-foreground">Webhook <span class="code text-xs">ESTORNO_FALHOU</span> (timeout)</td>
+                    <td class="px-3 py-3" data-estorno-status><span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Falhou</span></td>
+                    <td class="px-3 py-3">
+                      <button type="button" data-reprocessar="EST-901" data-pedido="PED-2026-00375" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Reprocessar</button>
+                    </td>
+                  </tr>
+                  <tr data-estorno-row="EST-904">
+                    <td class="code px-3 py-3 font-semibold text-foreground">PED-2026-00389</td>
+                    <td class="px-3 py-3">Juliana Andrade</td>
+                    <td class="px-3 py-3">Cartão (Visa •••• 4242)</td>
+                    <td class="num px-3 py-3 font-semibold">R$ 1.249,00</td>
+                    <td class="num px-3 py-3">2</td>
+                    <td class="px-3 py-3 text-muted-foreground">Gateway indisponível (HTTP 503)</td>
+                    <td class="px-3 py-3" data-estorno-status><span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Falhou</span></td>
+                    <td class="px-3 py-3">
+                      <button type="button" data-reprocessar="EST-904" data-pedido="PED-2026-00389" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Reprocessar</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. OCORRÊNCIAS A RESOLVER (UC-ADM-09) -->
+        <section id="ocorrencias" aria-labelledby="h-ocorrencias" class="scroll-mt-20">
+          <div class="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 id="h-ocorrencias" class="text-xl font-semibold text-foreground">Ocorrências a resolver (UC-ADM-09)</h2>
+              <p class="mt-1 text-sm text-muted-foreground">Ocorrências abertas pelo Operador Logístico travam o Pedido sem alterar o Status (RN-LOG-03). Resolva liberando a separação ou cancelando o Pedido.</p>
+            </div>
+          </div>
+
+          <div id="lista-ocorrencias" class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <article data-occ-card="OC-14" class="rounded-xl border-l-4 border-l-warning-strong bg-card p-5 shadow-hairline">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="code text-sm font-bold text-foreground">OC-14 · PED-2026-00402</span>
+                  <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning" data-occ-badge>Aberta · Estoque divergente</span>
+                </div>
+                <span class="code text-xs text-muted-foreground">26/11/2026 16:20</span>
+              </div>
+              <p class="mt-2 text-sm text-foreground"><strong>Relato de Rafael Souza (Operador Logístico):</strong> Prateleira B-04 possui apenas 1 unidade física de SSD NVMe PCIe 4.0 2 TB Pro; sistema indica 2 em Estoque.</p>
+              <p class="mt-1 text-xs text-muted-foreground">Status atual do Pedido: <strong>Pago</strong> · Cliente: Fernanda Costa Lima · Total: <span class="num font-semibold text-foreground">R$ 1.798,00</span></p>
+              <div class="mt-4 flex flex-wrap gap-2" data-occ-actions>
+                <button type="button" data-abrir-resolucao="OC-14" data-modo="liberar" data-pedido="PED-2026-00402" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Liberar separação</button>
+                <button type="button" data-abrir-resolucao="OC-14" data-modo="cancelar" data-pedido="PED-2026-00402" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-destructive hover:bg-destructive-soft">Cancelar Pedido</button>
+                <button type="button" data-preencher-estoque="SSD NVMe PCIe 4.0 2 TB Pro" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Ajustar Estoque antes</button>
+              </div>
+            </article>
+
+            <article data-occ-card="OC-15" class="rounded-xl border-l-4 border-l-warning-strong bg-card p-5 shadow-hairline">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="code text-sm font-bold text-foreground">OC-15 · PED-2026-00398</span>
+                  <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning" data-occ-badge>Aberta · Avaria</span>
+                </div>
+                <span class="code text-xs text-muted-foreground">27/11/2026 09:05</span>
+              </div>
+              <p class="mt-2 text-sm text-foreground"><strong>Relato de Marcos Vinicius (Operador Logístico):</strong> Caixa da unidade reservada do Monitor Ultrawide 34" apresentou amassado no canto superior durante a movimentação interna.</p>
+              <p class="mt-1 text-xs text-muted-foreground">Status atual do Pedido: <strong>Em Separação</strong> · Cliente: Rodrigo Barbosa · Total: <span class="num font-semibold text-foreground">R$ 2.899,00</span></p>
+              <div class="mt-4 flex flex-wrap gap-2" data-occ-actions>
+                <button type="button" data-abrir-resolucao="OC-15" data-modo="liberar" data-pedido="PED-2026-00398" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Liberar separação</button>
+                <button type="button" data-abrir-resolucao="OC-15" data-modo="cancelar" data-pedido="PED-2026-00398" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-destructive hover:bg-destructive-soft">Cancelar Pedido</button>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 4. CATÁLOGO E CATEGORIAS (UC-ADM-01, UC-ADM-02) -->
+        <section id="catalogo" aria-labelledby="h-catalogo" class="scroll-mt-20">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="h-catalogo" class="text-xl font-semibold text-foreground">Catálogo de Produtos e Categorias (UC-ADM-01 e UC-ADM-02)</h2>
+              <p class="mt-1 text-sm text-muted-foreground">Produtos nunca são excluídos: desativar gera um Produto Desativado preservado nos Pedidos antigos (RN-CAT-07). Ativação exige pelo menos 1 imagem (RN-CAT-05).</p>
+            </div>
+            <button type="button" id="btn-novo-produto" class="tap shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Novo Produto</button>
+          </div>
+
+          <!-- Árvore resumida de Categorias (máx. 2 níveis) -->
+          <details class="mt-4 rounded-xl bg-card shadow-hairline">
+            <summary class="tap flex cursor-pointer items-center justify-between px-4 text-sm font-semibold text-foreground hover:bg-muted">Árvore de Categorias e Subcategorias (máx. 2 níveis — RN-CAT-01)</summary>
+            <div class="grid grid-cols-1 gap-3 border-t border-border p-4 md:grid-cols-3">
+              <div class="rounded-lg border border-border bg-background p-3">
+                <p class="text-sm font-semibold text-foreground">Informática <span class="num text-xs font-normal text-muted-foreground">(3 Subcategorias)</span></p>
+                <ul class="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <li class="flex justify-between"><span>Notebooks</span><span class="num font-medium text-foreground">14 Produtos</span></li>
+                  <li class="flex justify-between"><span>Monitores</span><span class="num font-medium text-foreground">9 Produtos</span></li>
+                  <li class="flex justify-between"><span>Armazenamento SSD</span><span class="num font-medium text-foreground">11 Produtos</span></li>
+                </ul>
+              </div>
+              <div class="rounded-lg border border-border bg-background p-3">
+                <p class="text-sm font-semibold text-foreground">Smartphones e Áudio <span class="num text-xs font-normal text-muted-foreground">(2 Subcategorias)</span></p>
+                <ul class="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <li class="flex justify-between"><span>Smartphones</span><span class="num font-medium text-foreground">12 Produtos</span></li>
+                  <li class="flex justify-between"><span>Fones de Ouvido</span><span class="num font-medium text-foreground">16 Produtos</span></li>
+                </ul>
+              </div>
+              <div class="rounded-lg border border-border bg-background p-3">
+                <p class="text-sm font-semibold text-foreground">Periféricos <span class="num text-xs font-normal text-muted-foreground">(2 Subcategorias)</span></p>
+                <ul class="mt-2 space-y-1 text-xs text-muted-foreground">
+                  <li class="flex justify-between"><span>Teclados e Mouses</span><span class="num font-medium text-foreground">19 Produtos</span></li>
+                  <li class="flex justify-between"><span>Acessórios USB-C (vazia)</span><span class="num font-medium text-success">0 · Pode excluir</span></li>
+                </ul>
+              </div>
+            </div>
+          </details>
+
+          <!-- Filtros do Catálogo -->
+          <div class="mt-4 rounded-xl bg-card p-4 shadow-hairline">
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-12">
+              <div class="min-w-0 md:col-span-8">
+                <label for="busca-catalogo" class="block text-sm font-medium text-foreground">Buscar Produto</label>
+                <input id="busca-catalogo" type="search" placeholder="Nome, marca ou Subcategoria" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+              </div>
+              <div class="min-w-0 md:col-span-4">
+                <label for="filtro-catalogo-situacao" class="block text-sm font-medium text-foreground">Situação</label>
+                <select id="filtro-catalogo-situacao" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <option value="todos">Todos os Produtos</option>
+                  <option value="ativo">Somente Ativos</option>
+                  <option value="desativado">Somente Produto Desativado</option>
+                </select>
+              </div>
+            </div>
+
+            <div role="region" aria-label="Tabela de Produtos do catálogo" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full min-w-[780px] text-left text-sm">
+                <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-3 font-semibold">Produto e Marca</th>
+                    <th class="px-3 py-3 font-semibold">Subcategoria</th>
+                    <th class="px-3 py-3 font-semibold">Preço</th>
+                    <th class="px-3 py-3 font-semibold">Estoque / Mín.</th>
+                    <th class="px-3 py-3 font-semibold">Imagens</th>
+                    <th class="px-3 py-3 font-semibold">Situação</th>
+                    <th class="px-3 py-3 font-semibold">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-catalogo" class="divide-y divide-border bg-card"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. ESTOQUE E MOVIMENTAÇÕES (UC-ADM-03, RN-EST-01..06) -->
+        <section id="estoque" aria-labelledby="h-estoque" class="scroll-mt-20">
+          <h2 id="h-estoque" class="text-xl font-semibold text-foreground">Estoque e Movimentações de Estoque (UC-ADM-03)</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Movimentações de Estoque são permanentes e somente leitura (RN-EST-02). Para corrigir um erro, registre uma nova Movimentação de ajuste; o Estoque nunca fica negativo (RN-EST-01).</p>
+
+          <div class="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <!-- Formulário de entrada / ajuste -->
+            <form id="form-movimentacao" novalidate class="min-w-0 rounded-xl bg-card p-5 shadow-hairline xl:col-span-4">
+              <h3 class="text-base font-semibold text-foreground">Registrar entrada ou ajuste</h3>
+              <div class="mt-4 space-y-3">
+                <div>
+                  <label for="mov-produto" class="block text-sm font-medium text-foreground">Produto</label>
+                  <select id="mov-produto" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground"></select>
+                </div>
+                <div>
+                  <label for="mov-tipo" class="block text-sm font-medium text-foreground">Tipo de Movimentação</label>
+                  <select id="mov-tipo" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                    <option value="Entrada">Entrada (soma positiva)</option>
+                    <option value="Ajuste">Ajuste (positivo ou negativo)</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="mov-qtd" class="block text-sm font-medium text-foreground">Quantidade</label>
+                  <input id="mov-qtd" type="number" inputmode="numeric" aria-describedby="mov-qtd-erro" placeholder="Ex.: 10 ou -1 para ajuste" class="num tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="mov-qtd-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+                <div>
+                  <label for="mov-motivo" class="block text-sm font-medium text-foreground">Motivo obrigatório</label>
+                  <input id="mov-motivo" type="text" aria-describedby="mov-motivo-erro" placeholder="Ex.: Nota de compra 4521 ou Contagem física" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="mov-motivo-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+                <button type="submit" class="tap mt-2 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Gravar Movimentação</button>
+              </div>
+            </form>
+
+            <!-- Histórico somente leitura -->
+            <div class="min-w-0 rounded-xl bg-card p-5 shadow-hairline xl:col-span-8">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="text-base font-semibold text-foreground">Histórico de Movimentações de Estoque (somente leitura)</h3>
+                <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Sem edição ou exclusão (RNF-CON-03)</span>
+              </div>
+
+              <div role="region" aria-label="Tabela de Movimentações de Estoque" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+                <table class="w-full min-w-[540px] text-left text-xs sm:text-sm">
+                  <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                    <tr>
+                      <th class="px-2.5 py-2.5 font-semibold">Data/Hora</th>
+                      <th class="px-2.5 py-2.5 font-semibold">Produto</th>
+                      <th class="px-2.5 py-2.5 font-semibold">Tipo</th>
+                      <th class="px-2.5 py-2.5 font-semibold">Qtd.</th>
+                      <th class="px-2.5 py-2.5 font-semibold">Motivo</th>
+                      <th class="px-2.5 py-2.5 font-semibold">Autor</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-movimentacoes" class="divide-y divide-border bg-card"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. PROMOÇÕES (UC-ADM-04) -->
+        <section id="promocoes" aria-labelledby="h-promocoes" class="scroll-mt-20">
+          <div class="rounded-xl bg-card p-5 shadow-hairline">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="h-promocoes" class="text-xl font-semibold text-foreground">Promoções (UC-ADM-04)</h2>
+                <p class="mt-1 text-sm text-muted-foreground">Define o preço promocional final por período, sem sobreposição para o mesmo Produto (RN-PRC-01 e RN-PRC-02).</p>
+              </div>
+            </div>
+
+            <div role="region" aria-label="Tabela de Promoções" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full min-w-[720px] text-left text-sm">
+                <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">Produto</th>
+                    <th class="px-3 py-2.5 font-semibold">Preço original</th>
+                    <th class="px-3 py-2.5 font-semibold">Preço promocional</th>
+                    <th class="px-3 py-2.5 font-semibold">Período (America/Sao_Paulo)</th>
+                    <th class="px-3 py-2.5 font-semibold">Situação</th>
+                    <th class="px-3 py-2.5 font-semibold">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-promocoes" class="divide-y divide-border bg-card">
+                  <tr data-promo-id="PR-01">
+                    <td class="px-3 py-3 font-medium">Notebook VoltBook Pro 14"</td>
+                    <td class="num px-3 py-3 text-muted-foreground line-through">R$ 6.199,00</td>
+                    <td class="num px-3 py-3 font-semibold text-primary-text">R$ 5.499,00</td>
+                    <td class="code px-3 py-3 text-xs">25/11/2026 00:00 — 30/11/2026 23:59</td>
+                    <td class="px-3 py-3" data-promo-status><span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Vigente</span></td>
+                    <td class="px-3 py-3"><button type="button" data-encerrar-promo="PR-01" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Encerrar agora</button></td>
+                  </tr>
+                  <tr data-promo-id="PR-02">
+                    <td class="px-3 py-3 font-medium">Fone Over-Ear ANC Studio Pro</td>
+                    <td class="num px-3 py-3 text-muted-foreground line-through">R$ 1.299,00</td>
+                    <td class="num px-3 py-3 font-semibold text-primary-text">R$ 1.099,00</td>
+                    <td class="code px-3 py-3 text-xs">01/12/2026 00:00 — 10/12/2026 23:59</td>
+                    <td class="px-3 py-3" data-promo-status><span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Futura</span></td>
+                    <td class="px-3 py-3"><button type="button" data-excluir-promo="PR-02" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-destructive hover:bg-destructive-soft">Excluir futura</button></td>
+                  </tr>
+                  <tr data-promo-id="PR-03">
+                    <td class="px-3 py-3 font-medium">Smartphone Volt X15 256 GB Grafite</td>
+                    <td class="num px-3 py-3 text-muted-foreground">R$ 4.299,00</td>
+                    <td class="num px-3 py-3 text-muted-foreground">R$ 3.999,00</td>
+                    <td class="code px-3 py-3 text-xs text-muted-foreground">01/11/2026 00:00 — 15/11/2026 23:59</td>
+                    <td class="px-3 py-3"><span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Encerrada</span></td>
+                    <td class="px-3 py-3 text-xs text-muted-foreground">Histórico preservado</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. CUPONS (UC-ADM-05) -->
+        <section id="cupons" aria-labelledby="h-cupons" class="scroll-mt-20">
+          <div class="rounded-xl bg-card p-5 shadow-hairline">
+            <h2 id="h-cupons" class="text-xl font-semibold text-foreground">Cupons de desconto (UC-ADM-05)</h2>
+            <p class="mt-1 text-sm text-muted-foreground">Nunca incidem sobre o Frete (RN-PRC-09). Após o primeiro uso, tipo e valor ficam travados para preservar coerência dos Pedidos antigos (RN-PRC-15).</p>
+
+            <div role="region" aria-label="Tabela de Cupons" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full min-w-[780px] text-left text-sm">
+                <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">Código</th>
+                    <th class="px-3 py-2.5 font-semibold">Tipo e valor</th>
+                    <th class="px-3 py-2.5 font-semibold">Regras</th>
+                    <th class="px-3 py-2.5 font-semibold">Validade</th>
+                    <th class="px-3 py-2.5 font-semibold">Usos / Devolvidos</th>
+                    <th class="px-3 py-2.5 font-semibold">Situação</th>
+                    <th class="px-3 py-2.5 font-semibold">Ação</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-cupons" class="divide-y divide-border bg-card">
+                  <tr data-cupom="VOLT10">
+                    <td class="code px-3 py-3 font-bold">VOLT10</td>
+                    <td class="num px-3 py-3">10% (teto R$ 250,00)</td>
+                    <td class="px-3 py-3 text-xs text-muted-foreground">Não acumula com Promoção · 1 uso por Cliente · Mín. R$ 500,00</td>
+                    <td class="code px-3 py-3 text-xs">01/11/2026 a 30/11/2026</td>
+                    <td class="num px-3 py-3">42 / 100 <span class="text-xs text-muted-foreground">(3 devolvidos)</span></td>
+                    <td class="px-3 py-3" data-cupom-status><span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Ativo</span></td>
+                    <td class="px-3 py-3"><button type="button" data-toggle-cupom="VOLT10" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Desativar</button></td>
+                  </tr>
+                  <tr data-cupom="BEMVINDO50">
+                    <td class="code px-3 py-3 font-bold">BEMVINDO50</td>
+                    <td class="num px-3 py-3">R$ 50,00 fixo</td>
+                    <td class="px-3 py-3 text-xs text-muted-foreground">Acumula com Promoção · 1 uso por Cliente · Mín. R$ 300,00</td>
+                    <td class="code px-3 py-3 text-xs">01/10/2026 a 31/12/2026</td>
+                    <td class="num px-3 py-3">18 / sem limite <span class="text-xs text-muted-foreground">(1 devolvido)</span></td>
+                    <td class="px-3 py-3" data-cupom-status><span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Ativo</span></td>
+                    <td class="px-3 py-3"><button type="button" data-toggle-cupom="BEMVINDO50" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Desativar</button></td>
+                  </tr>
+                  <tr data-cupom="LAB15">
+                    <td class="code px-3 py-3 font-bold">LAB15</td>
+                    <td class="num px-3 py-3">15% (teto R$ 400,00)</td>
+                    <td class="px-3 py-3 text-xs text-muted-foreground">Não acumula com Promoção · Limite atingido</td>
+                    <td class="code px-3 py-3 text-xs">10/11/2026 a 30/11/2026</td>
+                    <td class="num px-3 py-3">50 / 50 <span class="text-xs text-muted-foreground">(0 devolvidos)</span></td>
+                    <td class="px-3 py-3" data-cupom-status><span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Esgotado</span></td>
+                    <td class="px-3 py-3 text-xs text-muted-foreground">Reabre se houver cancelamento</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. REGIÕES DE FRETE E PARÂMETROS D-10 / D-11 (UC-ADM-06) -->
+        <section id="frete-parametros" aria-labelledby="h-frete" class="scroll-mt-20">
+          <h2 id="h-frete" class="text-xl font-semibold text-foreground">Regiões de Frete e Parâmetros da loja (UC-ADM-06, D-10 e D-11)</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Mudanças passam a valer para os próximos cálculos e não alteram Pedidos já criados (RN-PED-02).</p>
+
+          <!-- Parâmetros D-10 / D-11 -->
+          <form id="form-parametros" novalidate class="mt-4 rounded-xl bg-card p-5 shadow-hairline">
+            <h3 class="text-base font-semibold text-foreground">Parâmetros configuráveis da loja</h3>
+            <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="flex flex-col justify-between">
+                <label for="param-max-un" class="block text-sm font-medium text-foreground">Máx. unidades por Produto (D-10)</label>
+                <div>
+                  <input id="param-max-un" type="number" inputmode="numeric" value="5" aria-describedby="param-max-un-erro" class="num tap mt-1.5 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="param-max-un-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+              </div>
+              <div class="flex flex-col justify-between">
+                <label for="param-max-ped" class="block text-sm font-medium text-foreground">Máx. Pedidos Aguardando Pagamento (D-10)</label>
+                <div>
+                  <input id="param-max-ped" type="number" inputmode="numeric" value="3" aria-describedby="param-max-ped-erro" class="num tap mt-1.5 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="param-max-ped-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+              </div>
+              <div class="flex flex-col justify-between">
+                <label for="param-frete-gratis" class="block text-sm font-medium text-foreground">Frete grátis acima de R$ (D-11)</label>
+                <div>
+                  <input id="param-frete-gratis" type="text" inputmode="decimal" value="299,00" aria-describedby="param-frete-gratis-erro" class="num tap mt-1.5 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="param-frete-gratis-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+              </div>
+              <div class="flex flex-col justify-between">
+                <label for="param-parcela-min" class="block text-sm font-medium text-foreground">Parcela mínima no cartão R$ (D-07)</label>
+                <div>
+                  <input id="param-parcela-min" type="text" inputmode="decimal" value="50,00" aria-describedby="param-parcela-min-erro" class="num tap mt-1.5 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+                  <p id="param-parcela-min-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+                </div>
+              </div>
+            </div>
+            <div class="mt-4 flex justify-end">
+              <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Salvar parâmetros</button>
+            </div>
+          </form>
+
+          <!-- 10 Regiões de Frete (CEPs 0 a 9) -->
+          <div class="mt-4 rounded-xl bg-card p-5 shadow-hairline">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-semibold text-foreground">10 Regiões de Frete por primeiro dígito do CEP (RN-FRT-01)</h3>
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Faixas contínuas a partir de 0 g sem limite superior final (RN-FRT-07)</span>
+            </div>
+            <div role="region" aria-label="Tabela das 10 Regiões de Frete" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border">
+              <table class="w-full min-w-[760px] text-left text-sm">
+                <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                  <tr>
+                    <th class="px-3 py-2.5 font-semibold">CEP inicial</th>
+                    <th class="px-3 py-2.5 font-semibold">Região de Frete</th>
+                    <th class="px-3 py-2.5 font-semibold">Prazo</th>
+                    <th class="px-3 py-2.5 font-semibold">0 g – 1.000 g</th>
+                    <th class="px-3 py-2.5 font-semibold">1.001 g – 5.000 g</th>
+                    <th class="px-3 py-2.5 font-semibold">Acima de 5.000 g</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border bg-card">
+                  <tr><td class="code px-3 py-2.5 font-semibold">0xxxx-xxx</td><td class="px-3 py-2.5">Grande São Paulo</td><td class="num px-3 py-2.5">2 dias úteis</td><td class="num px-3 py-2.5">R$ 14,90</td><td class="num px-3 py-2.5">R$ 24,90</td><td class="num px-3 py-2.5">R$ 39,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">1xxxx-xxx</td><td class="px-3 py-2.5">Interior de São Paulo</td><td class="num px-3 py-2.5">3 dias úteis</td><td class="num px-3 py-2.5">R$ 18,90</td><td class="num px-3 py-2.5">R$ 29,90</td><td class="num px-3 py-2.5">R$ 46,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">2xxxx-xxx</td><td class="px-3 py-2.5">Rio de Janeiro e Espírito Santo</td><td class="num px-3 py-2.5">4 dias úteis</td><td class="num px-3 py-2.5">R$ 21,90</td><td class="num px-3 py-2.5">R$ 34,90</td><td class="num px-3 py-2.5">R$ 54,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">3xxxx-xxx</td><td class="px-3 py-2.5">Minas Gerais</td><td class="num px-3 py-2.5">4 dias úteis</td><td class="num px-3 py-2.5">R$ 21,90</td><td class="num px-3 py-2.5">R$ 34,90</td><td class="num px-3 py-2.5">R$ 54,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">4xxxx-xxx</td><td class="px-3 py-2.5">Bahia e Sergipe</td><td class="num px-3 py-2.5">7 dias úteis</td><td class="num px-3 py-2.5">R$ 28,90</td><td class="num px-3 py-2.5">R$ 44,90</td><td class="num px-3 py-2.5">R$ 69,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">5xxxx-xxx</td><td class="px-3 py-2.5">PE, AL, PB e RN</td><td class="num px-3 py-2.5">8 dias úteis</td><td class="num px-3 py-2.5">R$ 31,90</td><td class="num px-3 py-2.5">R$ 48,90</td><td class="num px-3 py-2.5">R$ 74,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">6xxxx-xxx</td><td class="px-3 py-2.5">Norte e CE, PI, MA</td><td class="num px-3 py-2.5">10 dias úteis</td><td class="num px-3 py-2.5">R$ 36,90</td><td class="num px-3 py-2.5">R$ 56,90</td><td class="num px-3 py-2.5">R$ 89,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">7xxxx-xxx</td><td class="px-3 py-2.5">Centro-Oeste e RO, TO</td><td class="num px-3 py-2.5">6 dias úteis</td><td class="num px-3 py-2.5">R$ 25,90</td><td class="num px-3 py-2.5">R$ 39,90</td><td class="num px-3 py-2.5">R$ 62,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">8xxxx-xxx</td><td class="px-3 py-2.5">Paraná e Santa Catarina</td><td class="num px-3 py-2.5">4 dias úteis</td><td class="num px-3 py-2.5">R$ 20,90</td><td class="num px-3 py-2.5">R$ 32,90</td><td class="num px-3 py-2.5">R$ 51,90</td></tr>
+                  <tr><td class="code px-3 py-2.5 font-semibold">9xxxx-xxx</td><td class="px-3 py-2.5">Rio Grande do Sul</td><td class="num px-3 py-2.5">5 dias úteis</td><td class="num px-3 py-2.5">R$ 23,90</td><td class="num px-3 py-2.5">R$ 36,90</td><td class="num px-3 py-2.5">R$ 57,90</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. MODERAÇÃO DE AVALIAÇÕES (UC-ADM-10, D-12) -->
+        <section id="avaliacoes" aria-labelledby="h-avaliacoes" class="scroll-mt-20">
+          <h2 id="h-avaliacoes" class="text-xl font-semibold text-foreground">Moderação de Avaliações (UC-ADM-10)</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Avaliações são publicadas imediatamente e nunca são apagadas ou alteradas pelo Administrador. Ocultar exige motivo e recalcula a nota média do Produto (RN-AVA-04).</p>
+
+          <div id="lista-avaliacoes" class="mt-4 space-y-3">
+            <article data-ava-id="AVA-31" class="rounded-xl bg-card p-4 shadow-hairline">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-semibold text-foreground">Notebook VoltBook Pro 14"</p>
+                    <span class="num rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">Nota 5 de 5</span>
+                    <span data-ava-badge class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Publicada</span>
+                  </div>
+                  <p class="mt-1 text-xs text-muted-foreground">Por Patrícia Ribeiro · <span class="code">26/11/2026 10:15</span></p>
+                </div>
+                <div data-ava-actions>
+                  <button type="button" data-ocultar-ava="AVA-31" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Ocultar</button>
+                </div>
+              </div>
+              <p class="mt-2 text-sm text-foreground">Excelente construção em alumínio, silencioso em compilação pesada e tela muito nítida. Chegou antes do prazo.</p>
+              <p data-ava-motivo hidden class="mt-2 rounded-lg bg-warning-soft p-2.5 text-xs text-warning"></p>
+            </article>
+
+            <article data-ava-id="AVA-32" class="rounded-xl bg-card p-4 shadow-hairline">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-semibold text-foreground">Smartphone Volt X15 256 GB Grafite</p>
+                    <span class="num rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">Nota 1 de 5</span>
+                    <span data-ava-badge class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Publicada</span>
+                  </div>
+                  <p class="mt-1 text-xs text-muted-foreground">Por Henrique Dias · <span class="code">27/11/2026 07:42</span></p>
+                </div>
+                <div data-ava-actions>
+                  <button type="button" data-ocultar-ava="AVA-32" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-destructive hover:bg-destructive-soft">Ocultar</button>
+                </div>
+              </div>
+              <p class="mt-2 text-sm text-foreground">Texto denunciado com link externo de spam comercial sem relação com o Produto recebido.</p>
+              <p data-ava-motivo hidden class="mt-2 rounded-lg bg-warning-soft p-2.5 text-xs text-warning"></p>
+            </article>
+
+            <article data-ava-id="AVA-28" class="rounded-xl bg-card p-4 shadow-hairline">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-sm font-semibold text-foreground">Fone Over-Ear ANC Studio Pro</p>
+                    <span class="num rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-foreground">Nota 2 de 5</span>
+                    <span data-ava-badge class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Oculta</span>
+                  </div>
+                  <p class="mt-1 text-xs text-muted-foreground">Por André Nolasco · <span class="code">22/11/2026 19:10</span></p>
+                </div>
+                <div data-ava-actions>
+                  <button type="button" data-reexibir-ava="AVA-28" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Aprovar / Mostrar de novo</button>
+                </div>
+              </div>
+              <p class="mt-2 text-sm text-muted-foreground">Comentário contendo ofensa pessoal contra terceiro, ocultado pela moderação.</p>
+              <p data-ava-motivo class="mt-2 rounded-lg bg-warning-soft p-2.5 text-xs text-warning"><strong>Motivo da ocultação:</strong> Linguagem abusiva em desacordo com as diretrizes de Avaliação (fora da nota média).</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- 10. CONTAS INTERNAS (UC-ADM-07, D-19, D-50) -->
+        <section id="contas" aria-labelledby="h-contas" class="scroll-mt-20">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="h-contas" class="text-xl font-semibold text-foreground">Contas internas (UC-ADM-07, D-19 e D-50)</h2>
+              <p class="mt-1 text-sm text-muted-foreground">Apenas Administradores e Operadores Logísticos. Contas nunca são excluídas; desativar encerra sessões imediatamente. Um Administrador não pode desativar a própria conta nem o último Administrador ativo (RN-CON-07).</p>
+            </div>
+            <button type="button" id="btn-nova-conta" class="tap shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Nova conta interna</button>
+          </div>
+
+          <div role="region" aria-label="Tabela de contas internas" tabindex="0" class="mt-4 overflow-x-auto rounded-xl border border-border bg-card shadow-hairline">
+            <table class="w-full min-w-[780px] text-left text-sm">
+              <thead class="bg-muted text-xs uppercase text-muted-foreground">
+                <tr>
+                  <th class="px-3 py-3 font-semibold">Nome</th>
+                  <th class="px-3 py-3 font-semibold">E-mail</th>
+                  <th class="px-3 py-3 font-semibold">Papel</th>
+                  <th class="px-3 py-3 font-semibold">Situação</th>
+                  <th class="px-3 py-3 font-semibold">Último acesso</th>
+                  <th class="px-3 py-3 font-semibold">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-contas" class="divide-y divide-border bg-card"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Rodapé -->
+      <footer class="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p>Volt Eletrônicos Ltda. · CNPJ 00.000.000/0001-00 · Protótipo estático da Jornada 8 (dados fictícios)</p>
+          <nav aria-label="Links do rodapé" class="flex flex-wrap gap-2">
+            <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+            <a href="operador.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Fila do Operador Logístico</a>
+          </nav>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL: RESOLVER OCORRÊNCIA (UC-ADM-09) -->
+  <dialog id="dlg-resolucao" aria-labelledby="titulo-dlg-resolucao" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="titulo-dlg-resolucao" class="text-lg font-semibold">Resolver Ocorrência</h2>
+        <p id="res-subtitulo" class="code mt-0.5 text-xs text-muted-foreground"></p>
+      </div>
+      <button type="button" data-close-dialog="dlg-resolucao" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+
+    <form id="form-resolucao" novalidate class="mt-4 space-y-4">
+      <input type="hidden" id="res-occ-id">
+      <input type="hidden" id="res-modo">
+      <input type="hidden" id="res-pedido-id">
+      <div>
+        <label id="res-label" for="res-texto" class="block text-sm font-medium text-foreground">Observação obrigatória</label>
+        <textarea id="res-texto" rows="4" aria-describedby="res-erro" class="mt-1 min-h-24 w-full rounded-lg border border-input bg-card p-3 text-base text-foreground"></textarea>
+        <p id="res-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-dialog="dlg-resolucao" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>
+        <button type="submit" id="res-submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Confirmar decisão</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: OCULTAR AVALIAÇÃO (UC-ADM-10) -->
+  <dialog id="dlg-ocultar-ava" aria-labelledby="titulo-dlg-ava" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="titulo-dlg-ava" class="text-lg font-semibold">Ocultar Avaliação</h2>
+      <button type="button" data-close-dialog="dlg-ocultar-ava" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+    <p class="mt-2 text-xs text-muted-foreground">A Avaliação deixa de contar na nota média do Produto, mas continua visível para o autor com o motivo informado (RN-AVA-05).</p>
+    <form id="form-ocultar-ava" novalidate class="mt-4 space-y-4">
+      <input type="hidden" id="ava-modal-id">
+      <div>
+        <label for="ava-motivo-input" class="block text-sm font-medium text-foreground">Motivo obrigatório da ocultação</label>
+        <textarea id="ava-motivo-input" rows="3" aria-describedby="ava-motivo-erro" placeholder="Ex.: Conteúdo promocional externo sem relação com o Produto." class="mt-1 min-h-24 w-full rounded-lg border border-input bg-card p-3 text-base text-foreground"></textarea>
+        <p id="ava-motivo-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2">
+        <button type="button" data-close-dialog="dlg-ocultar-ava" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>
+        <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Confirmar ocultação</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: NOVA CONTA INTERNA (UC-ADM-07) -->
+  <dialog id="dlg-nova-conta" aria-labelledby="titulo-dlg-conta" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="titulo-dlg-conta" class="text-lg font-semibold">Criar conta interna</h2>
+      <button type="button" data-close-dialog="dlg-nova-conta" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+    <p class="mt-1 text-xs text-muted-foreground">A conta nasce com senha temporária de 12+ caracteres e troca obrigatória no primeiro acesso (RN-CON-05).</p>
+    <form id="form-nova-conta" novalidate class="mt-4 space-y-3">
+      <div>
+        <label for="conta-nome" class="block text-sm font-medium text-foreground">Nome completo</label>
+        <input id="conta-nome" type="text" aria-describedby="conta-nome-erro" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+        <p id="conta-nome-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+      <div>
+        <label for="conta-email" class="block text-sm font-medium text-foreground">E-mail corporativo</label>
+        <input id="conta-email" type="email" aria-describedby="conta-email-erro" placeholder="nome@volteletronicos.example" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+        <p id="conta-email-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+      <div>
+        <label for="conta-papel" class="block text-sm font-medium text-foreground">Papel do Usuário</label>
+        <select id="conta-papel" class="tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base text-foreground">
+          <option value="Operador Logístico">Operador Logístico</option>
+          <option value="Administrador">Administrador</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" data-close-dialog="dlg-nova-conta" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Cancelar</button>
+        <button type="submit" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Criar conta e gerar senha</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: CANCELAR PEDIDO (UC-ADM-08) -->
+  <dialog id="dlg-cancelar-pedido" aria-labelledby="titulo-dlg-canc" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/50">
+    <div class="flex items-start justify-between gap-3">
+      <h2 id="titulo-dlg-canc" class="text-lg font-semibold">Cancelar Pedido como Administrador (UC-ADM-08)</h2>
+      <button type="button" data-close-dialog="dlg-cancelar-pedido" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+    <p class="mt-1 text-xs text-muted-foreground">Apenas Pedidos antes de Enviado podem ser cancelados (RN-CAN-01). Devolve Estoque, libera uso de Cupom e solicita Estorno se já estiver Pago.</p>
+    <form id="form-cancelar-pedido" novalidate class="mt-4 space-y-3">
+      <div>
+        <label for="canc-pedido" class="block text-sm font-medium text-foreground">Pedido elegível</label>
+        <select id="canc-pedido" class="code tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground">
+          <option value="PED-2026-00409">PED-2026-00409 (Pago · R$ 4.548,00)</option>
+          <option value="PED-2026-00412">PED-2026-00412 (Aguardando Pagamento · R$ 899,00)</option>
+        </select>
+      </div>
+      <div>
+        <label for="canc-motivo" class="block text-sm font-medium text-foreground">Motivo obrigatório (gravado no Histórico do Pedido)</label>
+        <textarea id="canc-motivo" rows="3" aria-describedby="canc-motivo-erro" class="mt-1 min-h-24 w-full rounded-lg border border-input bg-card p-3 text-base text-foreground"></textarea>
+        <p id="canc-motivo-erro" role="alert" hidden class="mt-1 text-xs font-medium text-destructive"></p>
+      </div>
+      <div class="flex flex-wrap justify-end gap-2 pt-2">
+        <button type="button" data-close-dialog="dlg-cancelar-pedido" class="tap rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Voltar</button>
+        <button type="submit" class="tap rounded-lg bg-destructive px-4 text-sm font-semibold text-destructive-foreground">Confirmar cancelamento</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (function () {
+      var produtos = [
+        { id: "P1", nome: 'Notebook VoltBook Pro 14"', marca: "Volt", subcat: "Informática > Notebooks", preco: "R$ 5.499,00", estoque: 12, minimo: 5, imagens: 6, ativo: true },
+        { id: "P2", nome: "SSD NVMe PCIe 4.0 2 TB Pro", marca: "Volt Storage", subcat: "Informática > Armazenamento SSD", preco: "R$ 899,00", estoque: 2, minimo: 5, imagens: 4, ativo: true },
+        { id: "P3", nome: 'Monitor Ultrawide 34" QHD 144 Hz', marca: "Volt Display", subcat: "Informática > Monitores", preco: "R$ 2.899,00", estoque: 3, minimo: 5, imagens: 5, ativo: true },
+        { id: "P4", nome: "Fone Over-Ear ANC Studio Pro", marca: "Volt Audio", subcat: "Smartphones e Áudio > Fones de Ouvido", preco: "R$ 1.299,00", estoque: 5, minimo: 5, imagens: 4, ativo: true },
+        { id: "P5", nome: "Teclado Mecânico Compact 65% Legacy", marca: "Volt Gear", subcat: "Periféricos > Teclados e Mouses", preco: "R$ 549,00", estoque: 8, minimo: 5, imagens: 3, ativo: false },
+        { id: "P6", nome: "Dock Station Thunderbolt 5 (rascunho)", marca: "Volt Gear", subcat: "Periféricos > Teclados e Mouses", preco: "R$ 1.699,00", estoque: 0, minimo: 5, imagens: 0, ativo: false }
+      ];
+
+      var movimentacoes = [
+        { data: "27/11/2026 10:10", produto: "Fone Over-Ear ANC Studio Pro", tipo: "Reserva", qtd: -1, motivo: "Reserva automática Pedido PED-2026-00411", autor: "Sistema" },
+        { data: "26/11/2026 18:04", produto: "SSD NVMe PCIe 4.0 2 TB Pro", tipo: "Reserva", qtd: -2, motivo: "Reserva automática Pedido PED-2026-00402", autor: "Sistema" },
+        { data: "25/11/2026 11:30", produto: 'Notebook VoltBook Pro 14"', tipo: "Entrada", qtd: 15, motivo: "Nota de compra 4498 — lote novembro", autor: "Camila Duarte" },
+        { data: "24/11/2026 16:45", produto: 'Monitor Ultrawide 34" QHD 144 Hz', tipo: "Devolução", qtd: 1, motivo: "Cancelamento do Pedido PED-2026-00389", autor: "Sistema" },
+        { data: "23/11/2026 09:22", produto: "SSD NVMe PCIe 4.0 2 TB Pro", tipo: "Ajuste", qtd: -1, motivo: "Unidade com lacre rompido na conferência", autor: "Eduardo Vasconcelos" }
+      ];
+
+      var contas = [
+        { id: "U1", nome: "Camila Duarte", email: "camila.duarte@volteletronicos.example", papel: "Administrador", situacao: "Ativa", ultimoAcesso: "27/11/2026 14:30", propria: true },
+        { id: "U2", nome: "Eduardo Vasconcelos", email: "eduardo.v@volteletronicos.example", papel: "Administrador", situacao: "Ativa", ultimoAcesso: "27/11/2026 11:15", propria: false },
+        { id: "U3", nome: "Rafael Souza", email: "rafael.souza@volteletronicos.example", papel: "Operador Logístico", situacao: "Ativa", ultimoAcesso: "27/11/2026 14:32", propria: false },
+        { id: "U4", nome: "Marcos Vinicius", email: "marcos.v@volteletronicos.example", papel: "Operador Logístico", situacao: "Senha temporária", ultimoAcesso: "Nunca acessou", propria: false },
+        { id: "U5", nome: "Carla Teixeira", email: "carla.t@volteletronicos.example", papel: "Operador Logístico", situacao: "Desativada", ultimoAcesso: "12/10/2026 17:48", propria: false }
+      ];
+
+      var estornosFalha = 2;
+      var ocorrenciasAbertas = 2;
+
+      var anuncioEl = document.getElementById("anuncio-admin");
+      var feedbackEl = document.getElementById("admin-feedback");
+      var feedbackTxt = document.getElementById("admin-feedback-texto");
+
+      function anunciar(msg) {
+        anuncioEl.textContent = "";
+        setTimeout(function () { anuncioEl.textContent = msg; }, 30);
+        feedbackTxt.textContent = msg;
+        feedbackEl.hidden = false;
+      }
+
+      function renderCatalogo() {
+        var q = document.getElementById("busca-catalogo").value.trim().toLowerCase();
+        var sit = document.getElementById("filtro-catalogo-situacao").value;
+        var filtrados = produtos.filter(function (p) {
+          if (sit === "ativo" && !p.ativo) return false;
+          if (sit === "desativado" && p.ativo) return false;
+          if (!q) return true;
+          return p.nome.toLowerCase().indexOf(q) !== -1 || p.marca.toLowerCase().indexOf(q) !== -1 || p.subcat.toLowerCase().indexOf(q) !== -1;
+        });
+
+        document.getElementById("tbody-catalogo").innerHTML = filtrados.map(function (p) {
+          var badgeSit = p.ativo
+            ? '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Ativo</span>'
+            : '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Produto Desativado</span>';
+          var alertaEst = p.estoque <= p.minimo
+            ? '<span class="text-warning font-semibold">' + p.estoque + '</span> / ' + p.minimo
+            : '<span>' + p.estoque + '</span> / ' + p.minimo;
+          var btnLabel = p.ativo ? "Desativar" : "Ativar";
+          return '<tr>' +
+            '<td class="px-3 py-3"><p class="font-medium text-foreground">' + p.nome + '</p><p class="text-xs text-muted-foreground">' + p.marca + '</p></td>' +
+            '<td class="px-3 py-3 text-xs text-muted-foreground">' + p.subcat + '</td>' +
+            '<td class="num px-3 py-3 font-semibold">' + p.preco + '</td>' +
+            '<td class="num px-3 py-3">' + alertaEst + '</td>' +
+            '<td class="num px-3 py-3 text-xs">' + p.imagens + ' / 8</td>' +
+            '<td class="px-3 py-3">' + badgeSit + '</td>' +
+            '<td class="px-3 py-3"><button type="button" data-toggle-produto="' + p.id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">' + btnLabel + '</button></td>' +
+          '</tr>';
+        }).join("") || '<tr><td colspan="7" class="px-3 py-6 text-center text-sm text-muted-foreground">Nenhum Produto encontrado para os filtros informados.</td></tr>';
+      }
+
+      function renderSelectEstoque() {
+        var sel = document.getElementById("mov-produto");
+        var atual = sel.value;
+        sel.innerHTML = produtos.map(function (p) {
+          return '<option value="' + p.id + '">' + p.nome + ' (Estoque atual: ' + p.estoque + ')</option>';
+        }).join("");
+        if (atual) sel.value = atual;
+      }
+
+      function renderMovimentacoes() {
+        document.getElementById("tbody-movimentacoes").innerHTML = movimentacoes.map(function (m) {
+          var corQtd = m.qtd > 0 ? "text-success" : "text-destructive";
+          var sinal = m.qtd > 0 ? "+" + m.qtd : String(m.qtd);
+          return '<tr>' +
+            '<td class="code px-2.5 py-2.5 text-xs text-muted-foreground">' + m.data + '</td>' +
+            '<td class="px-2.5 py-2.5 font-medium">' + m.produto + '</td>' +
+            '<td class="px-2.5 py-2.5"><span class="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">' + m.tipo + '</span></td>' +
+            '<td class="num px-2.5 py-2.5 font-semibold ' + corQtd + '">' + sinal + '</td>' +
+            '<td class="px-2.5 py-2.5 text-xs text-muted-foreground">' + m.motivo + '</td>' +
+            '<td class="px-2.5 py-2.5 text-xs">' + m.autor + '</td>' +
+          '</tr>';
+        }).join("");
+      }
+
+      function renderContas() {
+        document.getElementById("tbody-contas").innerHTML = contas.map(function (c) {
+          var badge = c.situacao === "Ativa"
+            ? '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Ativa</span>'
+            : (c.situacao === "Senha temporária"
+              ? '<span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Senha temporária</span>'
+              : '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Desativada</span>');
+          var btnSit = c.situacao === "Desativada" ? "Reativar" : "Desativar";
+          return '<tr>' +
+            '<td class="px-3 py-3 font-medium">' + c.nome + (c.propria ? ' <span class="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">Você</span>' : '') + '</td>' +
+            '<td class="code px-3 py-3 text-xs text-muted-foreground">' + c.email + '</td>' +
+            '<td class="px-3 py-3">' + c.papel + '</td>' +
+            '<td class="px-3 py-3">' + badge + '</td>' +
+            '<td class="code px-3 py-3 text-xs text-muted-foreground">' + c.ultimoAcesso + '</td>' +
+            '<td class="px-3 py-3"><div class="flex flex-wrap gap-2">' +
+              '<button type="button" data-redefinir-conta="' + c.id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Redefinir senha</button>' +
+              '<button type="button" data-toggle-conta="' + c.id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">' + btnSit + '</button>' +
+            '</div></td>' +
+          '</tr>';
+        }).join("");
+      }
+
+      // Estados do protótipo (UC-ADM-11 2a: período zerado sem divisão por zero)
+      function aplicarEstadoAdmin(modo) {
+        document.querySelectorAll("[data-admin-state]").forEach(function (btn) {
+          var ativo = btn.getAttribute("data-admin-state") === modo;
+          btn.setAttribute("aria-pressed", String(ativo));
+          btn.className = ativo
+            ? "tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+            : "tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted";
+        });
+        document.getElementById("admin-erro").hidden = modo !== "erro";
+        document.getElementById("admin-conteudo").hidden = modo === "erro";
+        if (modo === "zerado") {
+          document.getElementById("kpi-rec-dia").textContent = "R$ 0,00";
+          document.getElementById("kpi-rec-dia-sub").textContent = "0 Pedidos pagos hoje";
+          document.getElementById("kpi-rec-mes").textContent = "R$ 0,00";
+          document.getElementById("kpi-rec-mes-sub").textContent = "0 Pedidos pagos no período";
+          document.getElementById("kpi-ticket").textContent = "R$ 0,00";
+          document.getElementById("kpi-ticket-sub").textContent = "Sem divisão por zero (UC-ADM-11 2a)";
+          document.getElementById("kpi-atraso").textContent = "0";
+          document.getElementById("total-pedidos-mes").textContent = "0";
+        } else if (modo === "normal") {
+          document.getElementById("kpi-rec-dia").textContent = "R$ 18.490,00";
+          document.getElementById("kpi-rec-dia-sub").textContent = "8 Pedidos pagos hoje";
+          document.getElementById("kpi-rec-mes").textContent = "R$ 342.870,00";
+          document.getElementById("kpi-rec-mes-sub").textContent = "148 Pedidos pagos · Estornos: R$ 4.120,00";
+          document.getElementById("kpi-ticket").textContent = "R$ 2.316,69";
+          document.getElementById("kpi-ticket-sub").textContent = "Receita líquida ÷ Pedidos pagos";
+          document.getElementById("kpi-atraso").textContent = "2";
+          document.getElementById("total-pedidos-mes").textContent = "182";
+        }
+      }
+
+      document.querySelectorAll("[data-admin-state]").forEach(function (btn) {
+        btn.addEventListener("click", function () { aplicarEstadoAdmin(btn.getAttribute("data-admin-state")); });
+      });
+      document.getElementById("btn-recuperar-admin").addEventListener("click", function () {
+        aplicarEstadoAdmin("normal");
+        anunciar("Painel do Administrador recarregado.");
+      });
+      document.getElementById("btn-fechar-admin-feedback").addEventListener("click", function () {
+        feedbackEl.hidden = true;
+      });
+
+      // Estornos: Reprocessar (D-57)
+      document.getElementById("tbody-estornos").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-reprocessar]");
+        if (!btn) return;
+        var row = btn.closest("tr");
+        var ped = btn.getAttribute("data-pedido");
+        row.querySelector("[data-estorno-status]").innerHTML = '<span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Solicitado (reprocessando)</span>';
+        btn.replaceWith(Object.assign(document.createElement("span"), { className: "text-xs font-medium text-muted-foreground", textContent: "Aguardando webhook" }));
+        estornosFalha = Math.max(0, estornosFalha - 1);
+        document.querySelectorAll("[data-count-estornos]").forEach(function (el) { el.textContent = String(estornosFalha); });
+        anunciar("Estorno do Pedido " + ped + " reenfileirado com a mesma chave de idempotência. Aguardando retorno do webhook do gateway.");
+      });
+
+      // Ocorrências: abrir modal de resolução (UC-ADM-09)
+      document.getElementById("lista-ocorrencias").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-abrir-resolucao]");
+        if (!btn) return;
+        var modo = btn.getAttribute("data-modo");
+        var occId = btn.getAttribute("data-abrir-resolucao");
+        var ped = btn.getAttribute("data-pedido");
+        document.getElementById("res-occ-id").value = occId;
+        document.getElementById("res-modo").value = modo;
+        document.getElementById("res-pedido-id").value = ped;
+        document.getElementById("titulo-dlg-resolucao").textContent = modo === "liberar" ? "Liberar separação do Pedido" : "Resolver Ocorrência cancelando o Pedido";
+        document.getElementById("res-subtitulo").textContent = occId + " · " + ped;
+        document.getElementById("res-label").textContent = modo === "liberar" ? "Observação obrigatória para o Histórico do Pedido" : "Motivo obrigatório do cancelamento (gera Estorno automático)";
+        document.getElementById("res-texto").value = "";
+        document.getElementById("res-erro").hidden = true;
+        document.getElementById("dlg-resolucao").showModal();
+      });
+
+      document.getElementById("form-resolucao").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var txtEl = document.getElementById("res-texto");
+        var errEl = document.getElementById("res-erro");
+        if (!txtEl.value.trim()) {
+          errEl.textContent = "Informe a observação ou o motivo antes de confirmar a decisão.";
+          errEl.hidden = false;
+          txtEl.focus();
+          return;
+        }
+        errEl.hidden = true;
+        var occId = document.getElementById("res-occ-id").value;
+        var modo = document.getElementById("res-modo").value;
+        var ped = document.getElementById("res-pedido-id").value;
+        var card = document.querySelector('[data-occ-card="' + occId + '"]');
+        if (card) {
+          card.classList.remove("border-l-warning-strong");
+          card.classList.add("border-l-success");
+          card.querySelector("[data-occ-badge]").className = "rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success";
+          card.querySelector("[data-occ-badge]").textContent = modo === "liberar" ? "Resolvida · Separação liberada" : "Resolvida · Pedido Cancelado";
+          card.querySelector("[data-occ-actions]").innerHTML = '<p class="text-xs font-medium text-muted-foreground">Decisão registrada por Camila Duarte: ' + txtEl.value.trim() + '</p>';
+        }
+        ocorrenciasAbertas = Math.max(0, ocorrenciasAbertas - 1);
+        document.querySelectorAll("[data-count-ocorrencias]").forEach(function (el) { el.textContent = String(ocorrenciasAbertas); });
+        document.getElementById("dlg-resolucao").close();
+        anunciar(modo === "liberar"
+          ? "Ocorrência " + occId + " resolvida: Pedido " + ped + " liberado para o Operador Logístico."
+          : "Ocorrência " + occId + " resolvida com cancelamento do Pedido " + ped + ". Estoque devolvido e Estorno solicitado.");
+      });
+
+      // Atalho: preencher produto no formulário de Estoque
+      document.addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-preencher-estoque]");
+        if (!btn) return;
+        var nome = btn.getAttribute("data-preencher-estoque");
+        var prod = produtos.find(function (p) { return p.nome === nome; });
+        if (prod) {
+          document.getElementById("mov-produto").value = prod.id;
+          document.getElementById("mov-tipo").value = "Entrada";
+          document.getElementById("estoque").scrollIntoView({ behavior: "smooth" });
+          document.getElementById("mov-qtd").focus();
+        }
+      });
+
+      // Catálogo: busca, filtro e ativar/desativar (RN-CAT-05 / RN-CAT-07)
+      document.getElementById("busca-catalogo").addEventListener("input", renderCatalogo);
+      document.getElementById("filtro-catalogo-situacao").addEventListener("change", renderCatalogo);
+      document.getElementById("tbody-catalogo").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-toggle-produto]");
+        if (!btn) return;
+        var id = btn.getAttribute("data-toggle-produto");
+        var prod = produtos.find(function (p) { return p.id === id; });
+        if (!prod) return;
+        if (!prod.ativo && prod.imagens < 1) {
+          anunciar("Não é possível ativar \"" + prod.nome + "\": envie pelo menos 1 imagem antes de ativar o Produto (RN-CAT-05).");
+          return;
+        }
+        prod.ativo = !prod.ativo;
+        renderCatalogo();
+        anunciar(prod.ativo
+          ? "Produto \"" + prod.nome + "\" ativado e visível na vitrine."
+          : "Produto \"" + prod.nome + "\" marcado como Produto Desativado (removido da vitrine e preservado nos Pedidos antigos).");
+      });
+
+      document.getElementById("btn-novo-produto").addEventListener("click", function () {
+        anunciar("Novo Produto no fluxo UC-ADM-02 nasce como Produto Desativado com Estoque zero até receber pelo menos 1 imagem e entrada de Estoque.");
+      });
+
+      // Movimentação de Estoque (UC-ADM-03)
+      document.getElementById("form-movimentacao").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var prodId = document.getElementById("mov-produto").value;
+        var tipo = document.getElementById("mov-tipo").value;
+        var qtdEl = document.getElementById("mov-qtd");
+        var motEl = document.getElementById("mov-motivo");
+        var errQtd = document.getElementById("mov-qtd-erro");
+        var errMot = document.getElementById("mov-motivo-erro");
+        var prod = produtos.find(function (p) { return p.id === prodId; });
+        var qtd = parseInt(qtdEl.value, 10);
+        var primeiroErro = null;
+
+        if (isNaN(qtd) || qtd === 0 || (tipo === "Entrada" && qtd < 0)) {
+          errQtd.textContent = tipo === "Entrada" ? "Informe uma quantidade positiva para Entrada." : "Informe uma quantidade inteira diferente de zero para Ajuste.";
+          errQtd.hidden = false;
+          primeiroErro = primeiroErro || qtdEl;
+        } else if (prod && prod.estoque + qtd < 0) {
+          errQtd.textContent = "Recusado (RN-EST-01): o ajuste deixaria o Estoque negativo. Estoque atual: " + prod.estoque + " unidade(s).";
+          errQtd.hidden = false;
+          primeiroErro = primeiroErro || qtdEl;
+        } else { errQtd.hidden = true; }
+
+        if (!motEl.value.trim()) {
+          errMot.textContent = "Informe o motivo da Movimentação de Estoque (ex.: nota de compra ou contagem).";
+          errMot.hidden = false;
+          primeiroErro = primeiroErro || motEl;
+        } else { errMot.hidden = true; }
+
+        if (primeiroErro) { primeiroErro.focus(); return; }
+
+        prod.estoque += qtd;
+        movimentacoes.unshift({
+          data: "27/11/2026 14:40",
+          produto: prod.nome,
+          tipo: tipo,
+          qtd: qtd,
+          motivo: motEl.value.trim(),
+          autor: "Camila Duarte"
+        });
+        qtdEl.value = "";
+        motEl.value = "";
+        renderCatalogo();
+        renderSelectEstoque();
+        renderMovimentacoes();
+        anunciar("Movimentação gravada: " + tipo + " de " + (qtd > 0 ? "+" + qtd : qtd) + " em \"" + prod.nome + "\". Novo Estoque: " + prod.estoque + " unidade(s).");
+      });
+
+      // Promoções
+      document.getElementById("tbody-promocoes").addEventListener("click", function (ev) {
+        var enc = ev.target.closest("button[data-encerrar-promo]");
+        if (enc) {
+          var row = enc.closest("tr");
+          row.querySelector("[data-promo-status]").innerHTML = '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Encerrada agora</span>';
+          enc.replaceWith(Object.assign(document.createElement("span"), { className: "text-xs text-muted-foreground", textContent: "Encerrada" }));
+          anunciar("Promoção vigente encerrada. Pedidos já criados mantêm o preço registrado (RN-PED-02).");
+          return;
+        }
+        var exc = ev.target.closest("button[data-excluir-promo]");
+        if (exc) {
+          exc.closest("tr").remove();
+          anunciar("Promoção futura excluída antes do início da vigência (UC-ADM-04 2b).");
+        }
+      });
+
+      // Cupons
+      document.getElementById("tbody-cupons").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("button[data-toggle-cupom]");
+        if (!btn) return;
+        var cod = btn.getAttribute("data-toggle-cupom");
+        var row = btn.closest("tr");
+        var desativando = btn.textContent.trim() === "Desativar";
+        row.querySelector("[data-cupom-status]").innerHTML = desativando
+          ? '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground">Desativado</span>'
+          : '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Ativo</span>';
+        btn.textContent = desativando ? "Reativar" : "Desativar";
+        anunciar("Cupom " + cod + (desativando ? " desativado para novos Pedidos." : " reativado dentro da validade."));
+      });
+
+      // Parâmetros D-10 / D-11
+      document.getElementById("form-parametros").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var campos = [
+          { el: document.getElementById("param-max-un"), err: document.getElementById("param-max-un-erro"), nome: "Máximo de unidades por Produto" },
+          { el: document.getElementById("param-max-ped"), err: document.getElementById("param-max-ped-erro"), nome: "Máximo de Pedidos em Aguardando Pagamento" },
+          { el: document.getElementById("param-frete-gratis"), err: document.getElementById("param-frete-gratis-erro"), nome: "Valor mínimo para Frete grátis" },
+          { el: document.getElementById("param-parcela-min"), err: document.getElementById("param-parcela-min-erro"), nome: "Parcela mínima" }
+        ];
+        var primeiroErro = null;
+        campos.forEach(function (c) {
+          var v = parseFloat(String(c.el.value).replace(/\./g, "").replace(",", "."));
+          if (isNaN(v) || v <= 0) {
+            c.err.textContent = c.nome + " deve ser maior que zero (UC-ADM-06 6a).";
+            c.err.hidden = false;
+            primeiroErro = primeiroErro || c.el;
+          } else {
+            c.err.hidden = true;
+          }
+        });
+        if (primeiroErro) { primeiroErro.focus(); return; }
+        anunciar("Parâmetros da loja atualizados para os próximos Pedidos e cálculos de Frete.");
+      });
+
+      // Avaliações: ocultar / reexibir (UC-ADM-10)
+      document.getElementById("lista-avaliacoes").addEventListener("click", function (ev) {
+        var btnOcultar = ev.target.closest("button[data-ocultar-ava]");
+        if (btnOcultar) {
+          document.getElementById("ava-modal-id").value = btnOcultar.getAttribute("data-ocultar-ava");
+          document.getElementById("ava-motivo-input").value = "";
+          document.getElementById("ava-motivo-erro").hidden = true;
+          document.getElementById("dlg-ocultar-ava").showModal();
+          return;
+        }
+        var btnReexibir = ev.target.closest("button[data-reexibir-ava]");
+        if (btnReexibir) {
+          var id = btnReexibir.getAttribute("data-reexibir-ava");
+          var card = document.querySelector('[data-ava-id="' + id + '"]');
+          card.querySelector("[data-ava-badge]").className = "rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success";
+          card.querySelector("[data-ava-badge]").textContent = "Publicada";
+          card.querySelector("[data-ava-motivo]").hidden = true;
+          card.querySelector("[data-ava-actions]").innerHTML = '<button type="button" data-ocultar-ava="' + id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Ocultar</button>';
+          anunciar("Avaliação " + id + " publicada novamente. Nota média do Produto recalculada.");
+        }
+      });
+
+      document.getElementById("form-ocultar-ava").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var motEl = document.getElementById("ava-motivo-input");
+        var errEl = document.getElementById("ava-motivo-erro");
+        if (!motEl.value.trim()) {
+          errEl.textContent = "Informe o motivo obrigatório para ocultar a Avaliação (RN-AVA-04).";
+          errEl.hidden = false;
+          motEl.focus();
+          return;
+        }
+        errEl.hidden = true;
+        var id = document.getElementById("ava-modal-id").value;
+        var card = document.querySelector('[data-ava-id="' + id + '"]');
+        card.querySelector("[data-ava-badge]").className = "rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning";
+        card.querySelector("[data-ava-badge]").textContent = "Oculta";
+        var motBox = card.querySelector("[data-ava-motivo]");
+        motBox.innerHTML = "<strong>Motivo da ocultação:</strong> " + motEl.value.trim() + " (fora da nota média).";
+        motBox.hidden = false;
+        card.querySelector("[data-ava-actions]").innerHTML = '<button type="button" data-reexibir-ava="' + id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Aprovar / Mostrar de novo</button>';
+        document.getElementById("dlg-ocultar-ava").close();
+        anunciar("Avaliação " + id + " ocultada com motivo registrado e nota média do Produto recalculada.");
+      });
+
+      // Contas internas (UC-ADM-07, D-19, D-50, RN-CON-07)
+      document.getElementById("tbody-contas").addEventListener("click", function (ev) {
+        var btnRedef = ev.target.closest("button[data-redefinir-conta]");
+        if (btnRedef) {
+          var c1 = contas.find(function (u) { return u.id === btnRedef.getAttribute("data-redefinir-conta"); });
+          if (!c1) return;
+          c1.situacao = "Senha temporária";
+          renderContas();
+          anunciar("Senha temporária gerada para " + c1.nome + " (exibição única: Volt#Temp2026!) e todas as sessões anteriores foram encerradas (RN-CON-09).");
+          return;
+        }
+        var btnTog = ev.target.closest("button[data-toggle-conta]");
+        if (btnTog) {
+          var c2 = contas.find(function (u) { return u.id === btnTog.getAttribute("data-toggle-conta"); });
+          if (!c2) return;
+          if (c2.propria) {
+            anunciar("Ação recusada (RN-CON-07): um Administrador não pode desativar a própria conta.");
+            return;
+          }
+          var adminsAtivos = contas.filter(function (u) { return u.papel === "Administrador" && u.situacao !== "Desativada"; }).length;
+          if (c2.papel === "Administrador" && c2.situacao !== "Desativada" && adminsAtivos <= 1) {
+            anunciar("Ação recusada (RN-CON-07): o sistema exige pelo menos um Administrador ativo.");
+            return;
+          }
+          if (c2.situacao === "Desativada") {
+            c2.situacao = "Senha temporária";
+            anunciar("Conta de " + c2.nome + " reativada com nova senha temporária obrigatória no próximo acesso.");
+          } else {
+            c2.situacao = "Desativada";
+            anunciar("Conta de " + c2.nome + " desativada e todas as sessões abertas encerradas (RN-CON-06 e RN-CON-09).");
+          }
+          renderContas();
+        }
+      });
+
+      document.getElementById("btn-nova-conta").addEventListener("click", function () {
+        document.getElementById("conta-nome").value = "";
+        document.getElementById("conta-email").value = "";
+        document.getElementById("conta-nome-erro").hidden = true;
+        document.getElementById("conta-email-erro").hidden = true;
+        document.getElementById("dlg-nova-conta").showModal();
+      });
+
+      document.getElementById("form-nova-conta").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var nomeEl = document.getElementById("conta-nome");
+        var emailEl = document.getElementById("conta-email");
+        var papel = document.getElementById("conta-papel").value;
+        var errNome = document.getElementById("conta-nome-erro");
+        var errEmail = document.getElementById("conta-email-erro");
+        var primeiroErro = null;
+
+        if (!nomeEl.value.trim()) {
+          errNome.textContent = "Informe o nome completo da pessoa.";
+          errNome.hidden = false;
+          primeiroErro = primeiroErro || nomeEl;
+        } else { errNome.hidden = true; }
+
+        if (!emailEl.value.trim() || emailEl.value.indexOf("@") === -1) {
+          errEmail.textContent = "Informe um e-mail corporativo válido.";
+          errEmail.hidden = false;
+          primeiroErro = primeiroErro || emailEl;
+        } else if (contas.some(function (u) { return u.email.toLowerCase() === emailEl.value.trim().toLowerCase(); })) {
+          errEmail.textContent = "Este e-mail já pertence a outra conta interna (UC-ADM-07 2a).";
+          errEmail.hidden = false;
+          primeiroErro = primeiroErro || emailEl;
+        } else { errEmail.hidden = true; }
+
+        if (primeiroErro) { primeiroErro.focus(); return; }
+
+        contas.push({
+          id: "U" + (contas.length + 1),
+          nome: nomeEl.value.trim(),
+          email: emailEl.value.trim().toLowerCase(),
+          papel: papel,
+          situacao: "Senha temporária",
+          ultimoAcesso: "Nunca acessou",
+          propria: false
+        });
+        renderContas();
+        document.getElementById("dlg-nova-conta").close();
+        anunciar("Conta criada para " + nomeEl.value.trim() + " (" + papel + "). Senha temporária de exibição única: Volt#Novo2026!");
+      });
+
+      // Cancelar Pedido (UC-ADM-08)
+      document.getElementById("btn-cancelar-pedido-adm").addEventListener("click", function () {
+        document.getElementById("canc-motivo").value = "";
+        document.getElementById("canc-motivo-erro").hidden = true;
+        document.getElementById("dlg-cancelar-pedido").showModal();
+      });
+      document.getElementById("form-cancelar-pedido").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var motEl = document.getElementById("canc-motivo");
+        var errEl = document.getElementById("canc-motivo-erro");
+        if (!motEl.value.trim()) {
+          errEl.textContent = "Informe o motivo obrigatório do cancelamento (RN-CAN-02).";
+          errEl.hidden = false;
+          motEl.focus();
+          return;
+        }
+        errEl.hidden = true;
+        var ped = document.getElementById("canc-pedido").value;
+        document.getElementById("dlg-cancelar-pedido").close();
+        anunciar("Pedido " + ped + " cancelado pelo Administrador com motivo gravado no Histórico do Pedido. Estoque devolvido e Estorno solicitado se aplicável.");
+      });
+
+      // Menu mobile e fechamento de modais
+      var dlgMenu = document.getElementById("dlg-menu-admin");
+      var btnMenu = document.getElementById("btn-menu-admin");
+      btnMenu.addEventListener("click", function () {
+        dlgMenu.showModal();
+        btnMenu.setAttribute("aria-expanded", "true");
+      });
+      dlgMenu.addEventListener("close", function () {
+        btnMenu.setAttribute("aria-expanded", "false");
+      });
+      document.querySelectorAll("[data-nav-close]").forEach(function (a) {
+        a.addEventListener("click", function () { if (dlgMenu.open) dlgMenu.close(); });
+      });
+      document.querySelectorAll("[data-close-dialog]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var d = document.getElementById(btn.getAttribute("data-close-dialog"));
+          if (d && d.open) d.close();
+        });
+      });
+
+      renderCatalogo();
+      renderSelectEstoque();
+      renderMovimentacoes();
+      renderContas();
+    })();
+  </script>
+</body>
+</html>

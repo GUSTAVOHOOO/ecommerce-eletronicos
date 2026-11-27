@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Índice dos Protótipos — Volt Eletrônicos (Fase 2)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2">
+      <a href="index.html" aria-current="page" class="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground hover:bg-muted">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="truncate text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <nav aria-label="Atalhos das áreas" class="ml-auto hidden items-center gap-1 lg:flex">
+        <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Vitrine</a>
+        <a href="operador.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Operador Logístico</a>
+        <a href="admin.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Painel do Administrador</a>
+      </nav>
+
+      <!-- Mobile: botão único de ciclo -->
+      <button type="button" data-theme-cycle class="tap ml-auto inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium text-foreground md:hidden">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+        <span data-theme-label>Claro</span>
+      </button>
+
+      <!-- Desktop: alternador segmentado -->
+      <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:ml-2 md:flex lg:ml-2">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div id="anuncio-indice" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- HERO / INTRODUÇÃO -->
+    <section aria-labelledby="h-titulo" class="rounded-xl bg-card p-6 shadow-hairline sm:p-8">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">Fase 2 · Protótipos navegáveis estáticos</span>
+        <span class="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">HTML + Tailwind CSS v4 local (sem CDN)</span>
+        <span class="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">WCAG 2.2 AA · 360 px / 375 px / 1280 px</span>
+      </div>
+
+      <h1 id="h-titulo" class="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">Índice dos Protótipos — Volt Eletrônicos</h1>
+      <p class="mt-2 max-w-3xl text-sm text-muted-foreground sm:text-base">
+        Protótipos estáticos construídos para validar a experiência de uso das 8 jornadas prioritárias antes da implementação em React (Next.js 16 App Router). Aplicam integralmente os tokens do <span class="code text-xs text-foreground">DESIGN.md</span> (identidade <strong>Hardware Lab Industrial + Laranja Engenharia AA</strong>), alternância de tema Claro/Escuro/Sistema sem FOUC e alvos mínimos de <span class="num">48 × 48 px</span>.
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Abrir Vitrine (Jornada 1)</a>
+        <a href="../../DESIGN.md" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ler DESIGN.md</a>
+        <a href="../pre-implementacao.md" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ler docs/pre-implementacao.md</a>
+      </div>
+
+      <!-- Resumo de tokens -->
+      <div class="mt-6 grid grid-cols-1 gap-3 border-t border-border pt-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-lg bg-background p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cores &amp; Contraste</p>
+          <p class="mt-1 text-sm font-medium text-foreground">Claro padrão + Escuro via toggle</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">Texto ≥ 4,5:1 · Laranja AA <span class="code">#c2410c</span> / texto <span class="code">#9a3412</span></p>
+        </div>
+        <div class="rounded-lg bg-background p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Tipografia</p>
+          <p class="mt-1 text-sm font-medium text-foreground">DM Sans + JetBrains Mono</p>
+          <p class="mt-0.5 text-xs text-muted-foreground"><span class="num">R$ 4.299,00</span> (tabular) · <span class="code">PED-2026-00412</span></p>
+        </div>
+        <div class="rounded-lg bg-background p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Interação &amp; Toque</p>
+          <p class="mt-1 text-sm font-medium text-foreground">Alvos ≥ 48 × 48 px (8 px gap)</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">Foco bicolor 2 px · sem rolagem horizontal em 360 px</p>
+        </div>
+        <div class="rounded-lg bg-background p-3">
+          <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cobertura</p>
+          <p class="num mt-1 text-sm font-medium text-foreground">8 jornadas · 13 páginas HTML</p>
+          <p class="mt-0.5 text-xs text-muted-foreground">Visitante, Cliente, Operador Logístico e Administrador</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- AS 8 JORNADAS PRIORITÁRIAS -->
+    <section aria-labelledby="h-jornadas" class="mt-10">
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 id="h-jornadas" class="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">As 8 Jornadas Prioritárias (Tabela 2.2)</h2>
+          <p class="mt-1 text-sm text-muted-foreground">Navegue diretamente pelas páginas de cada jornada com os casos de uso e requisitos-chave cobertos.</p>
+        </div>
+      </div>
+
+      <div class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
+        <!-- Jornada 1 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 1 · Vitrine</span>
+              <span class="code text-xs text-muted-foreground">UC-CAT-01 · RF-LEG-01</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">1. Home e Busca</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Vitrine inicial de eletrônicos, barra de busca tolerante a acentos e erros de digitação (D-20), navegação por Categoria/Subcategoria em até dois níveis e rodapé institucional com identificação da loja e contato estático (D-40, D-63, RNF-DES-01).</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">home.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 2 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 2 · Catálogo</span>
+              <span class="code text-xs text-muted-foreground">UC-CAT-01 · D-20 · D-30</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">2. Listagem facetada</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Filtros por Categoria, marca, faixa de preço, nota média e "em Estoque" refletidos na URL (sem filtro por Especificação), ordenação, paginação explícita sem rolagem infinita (RNF-INT-14) e estados vazio, carregando e erro.</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="listagem.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">listagem.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 3 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 3 · Produto</span>
+              <span class="code text-xs text-muted-foreground">UC-CAT-02 · UC-CAT-03 · D-21</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">3. PDP e Comparador</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Galeria com até 8 imagens e zoom (D-22), preço à vista em destaque e parcelamento até 12x sem juros (D-07, D-13), cálculo de Frete por CEP antes do login (RNF-INT-09), Especificações expandidas no desktop / acordeões no mobile, Avaliações paginadas e comparação de até 4 Produtos da mesma Categoria.</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="pdp.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">pdp.html</span></a>
+            <a href="comparar.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Abrir <span class="code ml-1.5 text-xs">comparar.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 4 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 4 · Carrinho</span>
+              <span class="code text-xs text-muted-foreground">UC-CAR-01 · D-05 · D-06 · D-11</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">4. Carrinho e Cupom</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Alteração de quantidade e remoção em uma ação só (RNF-INT-13), aplicação e remoção de Cupom (nunca sobre o Frete), cálculo de Frete por CEP, progresso para Frete grátis (R$ 299,00) e faixa de avisos de união de Carrinho ou mudança de preço (D-25, D-42).</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="carrinho.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">carrinho.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 5 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 5 · Checkout</span>
+              <span class="code text-xs text-muted-foreground">UC-COM-01..04 · D-08 · D-16</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">5. Checkout linear (4 etapas) e Confirmação</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Identificação com redirecionamento contextual (RNF-INT-10), Endereço de Entrega com ViaCEP e fallback manual (D-24), Pagamento PIX / Cartão (Luhn + parcelas RNF-INT-12) / Boleto, revisão obrigatória (D-13, tratamento de 409, botão nunca desabilitado RNF-INT-08) e confirmação com QR Code PIX e contador por <span class="code text-xs">expiresAt</span>.</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="checkout.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">checkout.html</span></a>
+            <a href="confirmacao.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Abrir <span class="code ml-1.5 text-xs">confirmacao.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 6 -->
+        <article class="flex flex-col justify-between rounded-xl bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Jornada 6 · Pós-venda</span>
+              <span class="code text-xs text-muted-foreground">UC-COM-05..08 · D-09 · ADR-0006</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">6. Meus Pedidos e Notificações SSE</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Listagem por Status do Pedido, detalhe com Linha do Tempo do Histórico do Pedido ao vivo via SSE, comprovante, cancelamento permitido em até 2 cliques (RNF-INT-15), Avaliação após entrega (D-12) e central de Notificações com marcação de lida (D-27, D-59).</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">pedidos.html</span></a>
+            <a href="pedido-detalhe.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Abrir <span class="code ml-1.5 text-xs">pedido-detalhe.html</span></a>
+            <a href="notificacoes.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Abrir <span class="code ml-1.5 text-xs">notificacoes.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 7 -->
+        <article class="flex flex-col justify-between rounded-xl border-l-4 border-l-primary bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Jornada 7 · Back-office Logística</span>
+              <span class="code text-xs text-muted-foreground">UC-LOG-01..04 · D-17 · D-18 · D-62</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">7. Fila do Operador Logístico</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Fila priorizada de Pedidos <span class="font-medium text-foreground">Pago</span> e <span class="font-medium text-foreground">Em Separação</span> (mais antigos primeiro) com marcador "Pago há mais de 2 dias úteis sem envio" (RN-LOG-06), ações diretas para iniciar separação, registrar Ocorrência (trava sem mudar Status), informar envio com lista fixa de Transportadoras + aviso de imutabilidade (D-62) e confirmar entrega.</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="operador.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">operador.html</span></a>
+          </div>
+        </article>
+
+        <!-- Jornada 8 -->
+        <article class="flex flex-col justify-between rounded-xl border-l-4 border-l-primary bg-card p-5 shadow-hairline">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">Jornada 8 · Back-office Gestão</span>
+              <span class="code text-xs text-muted-foreground">UC-ADM-01..11 · D-10 · D-28 · D-57</span>
+            </div>
+            <h3 class="mt-2 text-lg font-semibold text-foreground">8. Painel do Administrador</h3>
+            <p class="mt-1 text-sm text-muted-foreground">Dashboard de indicadores (D-28), Estornos com falha em destaque com ação "Reprocessar" (D-57), resolução de Ocorrências, gestão de Catálogo e Categorias (Produto Desativado), Movimentações de Estoque somente leitura + entrada/ajuste, Promoções, Cupons, 10 Regiões de Frete, parâmetros D-10/D-11, moderação de Avaliações e contas internas (D-19, D-50).</p>
+          </div>
+          <div class="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
+            <a href="admin.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Abrir <span class="code ml-1.5 text-xs">admin.html</span></a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- COMO VALIDAR -->
+    <section aria-labelledby="h-validar" class="mt-10 rounded-xl bg-card p-6 shadow-hairline">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 id="h-validar" class="text-xl font-semibold text-foreground">Como validar os protótipos (Playwright)</h2>
+          <p class="mt-1 text-sm text-muted-foreground">O script <span class="code text-xs text-foreground">validar_prototipos.py</span> audita automaticamente cada página nas larguras <span class="num">360 px</span>, <span class="num">375 px</span> e <span class="num">1280 px</span>, nos temas claro e escuro, verificando:</p>
+        </div>
+        <button type="button" id="btn-copiar-cmd" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Copiar comando</button>
+      </div>
+
+      <ul class="mt-4 grid grid-cols-1 gap-2 text-sm text-foreground sm:grid-cols-2">
+        <li class="rounded-lg bg-background p-3"><strong>1. Integridade:</strong> 0 erros de console, 0 exceções de página e 0 requisições com falha.</li>
+        <li class="rounded-lg bg-background p-3"><strong>2. Responsividade:</strong> zero rolagem horizontal (<span class="code text-xs">scrollWidth ≤ innerWidth</span>) a partir de 360 px.</li>
+        <li class="rounded-lg bg-background p-3"><strong>3. Alvos de toque:</strong> todos os controles visíveis em mobile ≥ <span class="num">48 × 48 px</span> (RNF-INT-03).</li>
+        <li class="rounded-lg bg-background p-3"><strong>4. Contraste WCAG 2.2 AA:</strong> todo texto visível ≥ 4,5:1 (ou ≥ 3:1 para texto grande) em ambos os temas.</li>
+      </ul>
+
+      <div role="region" aria-label="Comando do validador Playwright" tabindex="0" class="mt-4 overflow-x-auto rounded-lg border border-border bg-muted p-4">
+        <pre id="cmd-validacao" class="code m-0 whitespace-pre text-xs text-foreground sm:text-sm">cd docs/prototipos
+python validar_prototipos.py
+# Ou validando arquivos específicos:
+python validar_prototipos.py operador.html admin.html index.html</pre>
+      </div>
+      <p id="msg-copia" hidden class="mt-2 text-xs font-semibold text-success">Comando copiado para a área de transferência.</p>
+      <p class="mt-3 text-xs text-muted-foreground">O validador grava o relatório em <span class="code">docs/prototipos/relatorio-validacao.json</span> e capturas de tela de conferência visual em <span class="code">docs/prototipos/screenshots/</span> (diretório ignorado pelo Git).</p>
+    </section>
+
+    <!-- RODAPÉ -->
+    <footer class="mt-12 border-t border-border pt-6 text-sm text-muted-foreground">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p>Volt Eletrônicos Ltda. · CNPJ 00.000.000/0001-00 · Av. Paulista, 1000, São Paulo/SP · Protótipos estáticos da Fase 2</p>
+        <nav aria-label="Links institucionais do índice" class="flex flex-wrap gap-2">
+          <a href="../../DESIGN.md" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">DESIGN.md</a>
+          <a href="../pre-implementacao.md" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Pré-implementação</a>
+        </nav>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.getElementById("btn-copiar-cmd");
+      var cmd = document.getElementById("cmd-validacao");
+      var msg = document.getElementById("msg-copia");
+      var live = document.getElementById("anuncio-indice");
+
+      btn.addEventListener("click", function () {
+        var texto = "cd docs/prototipos && python validar_prototipos.py";
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).catch(function () {});
+        }
+        msg.hidden = false;
+        live.textContent = "";
+        setTimeout(function () { live.textContent = "Comando de validação copiado."; }, 30);
+      });
+    })();
+  </script>
+</body>
+</html>

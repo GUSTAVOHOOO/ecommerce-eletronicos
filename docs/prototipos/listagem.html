@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notebooks e Busca — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <!-- Busca Desktop -->
+      <form id="form-busca-topo" action="listagem.html" method="get" role="search" class="mx-3 hidden max-w-md flex-1 lg:flex lg:items-center lg:gap-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Refinar busca no catálogo..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+      </form>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+        <a href="listagem.html" aria-current="page" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text">Categorias</a>
+        <a href="pedidos.html#lista-desejos" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold">3</span>
+        </a>
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <span>Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+      </nav>
+
+      <!-- Ações Mobile -->
+      <div class="ml-auto flex items-center gap-2 md:hidden">
+        <a href="carrinho.html" aria-label="Carrinho com 2 Produtos" class="tap inline-flex items-center justify-center rounded-lg border border-border px-2 hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only sm:not-sr-only">Claro</span>
+        </button>
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="drawer-menu" aria-label="Abrir menu de navegação" class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only sm:not-sr-only">Menu</span>
+        </button>
+      </div>
+
+      <!-- Alternador de tema Desktop -->
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+
+    <!-- Busca Mobile -->
+    <div class="border-t border-border px-3 py-2 lg:hidden">
+      <form id="form-busca-mobile" action="listagem.html" method="get" role="search" class="mx-auto flex max-w-7xl items-center gap-2">
+        <label for="busca-mobile" class="sr-only">Buscar Produtos</label>
+        <input id="busca-mobile" name="q" type="search" enterkeyhint="search" placeholder="Buscar no catálogo..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground">
+        <button type="submit" class="tap shrink-0 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+      </form>
+    </div>
+  </header>
+
+  <!-- GAVETA MENU MOBILE -->
+  <dialog id="drawer-menu" aria-labelledby="drawer-menu-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-menu-titulo" class="text-base font-semibold">Menu Volt Eletrônicos</h2>
+        <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+      </div>
+      <nav aria-label="Links do menu" class="flex-1 space-y-2 overflow-y-auto p-4">
+        <a href="home.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Home</a>
+        <a href="listagem.html" aria-current="page" class="tap flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Categorias e Busca</a>
+        <a href="comparar.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Comparar Produtos</a>
+        <a href="pedidos.html#lista-desejos" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Notificações (3)</a>
+        <a href="pedidos.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="index.html" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-5 sm:px-4">
+    <div id="live-listagem" aria-live="polite" class="sr-only"></div>
+
+    <!-- BARRA DE ESTADOS DO PROTÓTIPO (API-09..11) -->
+    <section aria-label="Estados do protótipo" class="mb-4 rounded-xl border border-border-strong bg-card p-3 shadow-hairline">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ver estado:</span>
+        <button type="button" data-estado="normal" aria-pressed="true" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Normal</button>
+        <button type="button" data-estado="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Carregando</button>
+        <button type="button" data-estado="vazio-filtros" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Vazio (filtros)</button>
+        <button type="button" data-estado="vazio-busca" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Vazio (busca)</button>
+        <button type="button" data-estado="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong px-3 text-xs font-semibold aria-pressed:bg-primary aria-pressed:text-primary-foreground">Erro com retry</button>
+      </div>
+    </section>
+
+    <!-- TRILHA DE NAVEGAÇÃO (BREADCRUMB) -->
+    <nav aria-label="Trilha de navegação" class="mb-3">
+      <ol class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <li><a href="home.html" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Início</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Informática</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="px-2 font-semibold text-foreground">Catálogo de Eletrônicos</li>
+      </ol>
+    </nav>
+
+    <!-- CABEÇALHO DA LISTAGEM + URL SINCRONIZADA (ROTA-14) -->
+    <div class="rounded-xl bg-card p-4 shadow-hairline">
+      <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">Catálogo de Eletrônicos</h1>
+          <p id="resumo-contagem" class="num mt-0.5 text-sm text-muted-foreground">Exibindo 6 de 8 Produtos encontrados</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botão Filtros Mobile (abre drawer) -->
+          <button type="button" id="btn-abrir-filtros" aria-haspopup="dialog" aria-controls="drawer-filtros" class="tap inline-flex items-center gap-2 rounded-lg border border-border-strong bg-background px-4 text-sm font-semibold hover:bg-muted lg:hidden">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            <span>Filtros</span>
+            <span id="badge-filtros-mobile" class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">1</span>
+          </button>
+
+          <div class="flex items-center gap-2">
+            <label for="ordenar-select" class="text-sm font-medium text-muted-foreground">Ordenar:</label>
+            <select id="ordenar-select" class="tap rounded-lg border border-input bg-card px-3 text-sm font-medium text-foreground">
+              <option value="relevancia">Relevância</option>
+              <option value="menor_preco">Menor preço</option>
+              <option value="maior_preco">Maior preço</option>
+              <option value="avaliacao">Mais bem avaliados</option>
+              <option value="novidades">Novidades</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Indicador da URL sincronizada com filtros (ROTA-14) -->
+      <div class="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs">
+        <span class="font-semibold text-foreground">URL sincronizada:</span>
+        <span id="url-ativa" class="code break-all text-muted-foreground">/busca?emEstoque=1&amp;ordenar=relevancia&amp;page=1&amp;size=6</span>
+      </div>
+
+      <!-- Chips de filtros ativos removíveis -->
+      <div id="barra-chips" class="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtros aplicados"></div>
+    </div>
+
+    <!-- CORPO: FILTROS LATERAIS (DESKTOP) + GRADE -->
+    <div class="mt-6 grid gap-6 lg:grid-cols-12">
+      <!-- Sidebar de Filtros Desktop -->
+      <aside aria-label="Filtros do catálogo" class="hidden lg:col-span-3 lg:block">
+        <div id="filtros-desktop-slot" class="sticky top-24 rounded-xl bg-card p-4 shadow-hairline">
+          <!-- Formulário único movido/clonado ou compartilhado com drawer -->
+        </div>
+      </aside>
+
+      <!-- Área Principal de Resultados -->
+      <section aria-label="Lista de Produtos" class="lg:col-span-9">
+        <!-- Estado Normal -->
+        <div id="estado-normal">
+          <div id="grade-produtos" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+
+          <!-- Paginação explícita numerada (sem rolagem infinita, D-30, RNF-INT-14) -->
+          <nav id="paginacao" aria-label="Paginação de resultados" class="mt-8 flex flex-col items-center justify-between gap-3 rounded-xl bg-card p-4 shadow-hairline sm:flex-row">
+            <p id="paginacao-resumo" class="num text-sm text-muted-foreground">Página 1 de 2 · 8 Produtos (máx. 50 por página)</p>
+            <div class="flex flex-wrap items-center gap-2" id="paginacao-botoes"></div>
+          </nav>
+        </div>
+
+        <!-- Estado Carregando (Skeleton, API-09) -->
+        <div id="estado-carregando" hidden role="status" aria-busy="true" aria-label="Carregando Produtos" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div class="rounded-xl bg-card p-4 shadow-hairline">
+            <div class="aspect-square w-full animate-pulse rounded-lg bg-muted"></div>
+            <div class="mt-3 h-3 w-24 animate-pulse rounded bg-muted"></div>
+            <div class="mt-2 h-5 w-full animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-7 w-32 animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-12 w-full animate-pulse rounded-lg bg-muted"></div>
+          </div>
+          <div class="rounded-xl bg-card p-4 shadow-hairline">
+            <div class="aspect-square w-full animate-pulse rounded-lg bg-muted"></div>
+            <div class="mt-3 h-3 w-24 animate-pulse rounded bg-muted"></div>
+            <div class="mt-2 h-5 w-full animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-7 w-32 animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-12 w-full animate-pulse rounded-lg bg-muted"></div>
+          </div>
+          <div class="rounded-xl bg-card p-4 shadow-hairline">
+            <div class="aspect-square w-full animate-pulse rounded-lg bg-muted"></div>
+            <div class="mt-3 h-3 w-24 animate-pulse rounded bg-muted"></div>
+            <div class="mt-2 h-5 w-full animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-7 w-32 animate-pulse rounded bg-muted"></div>
+            <div class="mt-4 h-12 w-full animate-pulse rounded-lg bg-muted"></div>
+          </div>
+        </div>
+
+        <!-- Estado Vazio por Filtros (UC-CAT-01 3a) -->
+        <div id="estado-vazio-filtros" hidden class="rounded-xl bg-card p-8 text-center shadow-hairline">
+          <h2 class="text-lg font-semibold">Nenhum Produto atende a todos os filtros selecionados</h2>
+          <p class="mt-2 text-sm text-muted-foreground">Remova um ou mais filtros ativos abaixo para voltar a ver Produtos disponíveis.</p>
+          <div id="vazio-filtros-acoes" class="mt-5 flex flex-wrap justify-center gap-2"></div>
+        </div>
+
+        <!-- Estado Vazio por Busca (UC-CAT-01 2a) -->
+        <div id="estado-vazio-busca" hidden class="rounded-xl bg-card p-8 shadow-hairline">
+          <h2 class="text-lg font-semibold">Nenhum resultado para "notbuk gamr 64gb"</h2>
+          <p class="mt-2 text-sm text-muted-foreground">Verifique a grafia ou tente um dos termos parecidos e Categorias principais abaixo.</p>
+          <div class="mt-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Termos sugeridos</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <button type="button" data-aplicar-termo="Notebook" class="tap rounded-lg bg-primary-soft px-4 text-sm font-semibold text-primary-text">Notebook</button>
+              <button type="button" data-aplicar-termo="Workstation" class="tap rounded-lg bg-primary-soft px-4 text-sm font-semibold text-primary-text">Workstation</button>
+              <button type="button" data-aplicar-termo="Monitor 4K" class="tap rounded-lg bg-primary-soft px-4 text-sm font-semibold text-primary-text">Monitor 4K</button>
+            </div>
+          </div>
+          <div class="mt-5 border-t border-border pt-4">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categorias principais</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+              <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Informática · Notebooks</a>
+              <a href="listagem.html?categoria=monitores" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Monitores e Vídeo</a>
+              <a href="listagem.html?categoria=audio" class="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted">Áudio</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estado Erro com Retry (API-11) -->
+        <div id="estado-erro" hidden role="alert" class="rounded-xl border border-destructive/40 bg-destructive-soft p-6">
+          <h2 class="text-lg font-semibold text-destructive">Não foi possível carregar a listagem agora</h2>
+          <p class="mt-1 text-sm text-foreground">O servidor de catálogo demorou para responder. Seus filtros na URL foram preservados.</p>
+          <p class="mt-2 text-xs text-muted-foreground">Referência de diagnóstico: <span class="code">corr-9f21a8c4-5b10</span></p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" id="btn-retry-listagem" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Tentar de novo</button>
+            <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-5 text-sm font-medium hover:bg-muted">Voltar para a Home</a>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BARRA DE COMPARAÇÃO (UC-CAT-03) -->
+    <aside id="barra-comparacao" aria-label="Produtos selecionados para comparação" class="mt-6 rounded-xl border border-border-strong bg-card p-4 shadow-hairline">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <span class="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-text">Comparação</span>
+          <p id="texto-comparacao" class="text-sm font-medium">3 de 4 Produtos selecionados (Notebooks)</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a id="link-abrir-comparar" href="comparar.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Comparar agora</a>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- DRAWER DE FILTROS MOBILE -->
+  <dialog id="drawer-filtros" aria-labelledby="drawer-filtros-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-filtros-titulo" class="text-base font-semibold">Filtros do catálogo</h2>
+        <button type="button" id="btn-fechar-filtros" class="tap inline-flex items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+      </div>
+      <div id="filtros-mobile-slot" class="flex-1 overflow-y-auto p-4"></div>
+      <div class="flex items-center gap-2 border-t border-border bg-card p-3">
+        <button type="button" id="btn-limpar-drawer" class="tap flex-1 rounded-lg border border-border-strong text-sm font-medium hover:bg-muted">Limpar</button>
+        <button type="button" id="btn-aplicar-drawer" class="tap flex-1 rounded-lg bg-primary text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver resultados</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- TEMPLATE DO FORMULÁRIO DE FILTROS (D-20: Categoria, Marca, Preço, Nota média, Em Estoque) -->
+  <template id="tpl-filtros">
+    <form id="form-filtros" class="space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold">Filtrar por</h2>
+        <button type="button" id="btn-limpar-todos-form" class="tap rounded-lg px-2 text-xs font-semibold text-primary-text hover:bg-primary-soft">Limpar todos</button>
+      </div>
+
+      <!-- 1. Categoria -->
+      <fieldset class="space-y-1 border-t border-border pt-4">
+        <legend class="text-sm font-semibold">Categoria</legend>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="" checked class="size-4 accent-primary">
+          <span class="text-sm">Todas as Categorias</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="notebooks" class="size-4 accent-primary">
+          <span class="text-sm">Informática › Notebooks</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="monitores" class="size-4 accent-primary">
+          <span class="text-sm">Monitores e Vídeo</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="audio" class="size-4 accent-primary">
+          <span class="text-sm">Áudio › Fones de Ouvido</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="perifericos" class="size-4 accent-primary">
+          <span class="text-sm">Periféricos</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="categoria" value="hardware" class="size-4 accent-primary">
+          <span class="text-sm">Hardware › Armazenamento</span>
+        </label>
+      </fieldset>
+
+      <!-- 2. Marca (múltipla seleção) -->
+      <fieldset class="space-y-1 border-t border-border pt-4">
+        <legend class="text-sm font-semibold">Marca</legend>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="marca" value="ApexTech" class="size-4 accent-primary">
+          <span class="text-sm">ApexTech</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="marca" value="Kronos" class="size-4 accent-primary">
+          <span class="text-sm">Kronos</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="marca" value="Luminar" class="size-4 accent-primary">
+          <span class="text-sm">Luminar</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="marca" value="Sonora" class="size-4 accent-primary">
+          <span class="text-sm">Sonora</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="marca" value="NovaTech" class="size-4 accent-primary">
+          <span class="text-sm">NovaTech</span>
+        </label>
+      </fieldset>
+
+      <!-- 3. Faixa de preço -->
+      <fieldset class="space-y-2 border-t border-border pt-4">
+        <legend class="text-sm font-semibold">Faixa de preço (R$)</legend>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="preco-min" class="block text-xs text-muted-foreground">Mínimo</label>
+            <input id="preco-min" name="precoMin" type="text" inputmode="numeric" placeholder="0" class="num tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+          </div>
+          <div>
+            <label for="preco-max" class="block text-xs text-muted-foreground">Máximo</label>
+            <input id="preco-max" name="precoMax" type="text" inputmode="numeric" placeholder="8000" class="num tap mt-1 w-full rounded-lg border border-input bg-card px-3 text-base">
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 4. Nota média -->
+      <fieldset class="space-y-1 border-t border-border pt-4">
+        <legend class="text-sm font-semibold">Nota média</legend>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="notaMin" value="0" checked class="size-4 accent-primary">
+          <span class="text-sm">Qualquer avaliação</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="notaMin" value="4.5" class="size-4 accent-primary">
+          <span class="num text-sm">4,5 estrelas ou mais</span>
+        </label>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="radio" name="notaMin" value="4.8" class="size-4 accent-primary">
+          <span class="num text-sm">4,8 estrelas ou mais</span>
+        </label>
+      </fieldset>
+
+      <!-- 5. Disponibilidade -->
+      <fieldset class="space-y-1 border-t border-border pt-4">
+        <legend class="text-sm font-semibold">Disponibilidade</legend>
+        <label class="tap flex cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-muted">
+          <input type="checkbox" name="emEstoque" value="1" checked class="size-4 accent-primary">
+          <span class="text-sm">Somente em Estoque</span>
+        </label>
+      </fieldset>
+
+      <p class="border-t border-border pt-3 text-xs text-muted-foreground">Nota técnica (D-20): no MVP, Especificações são comparadas na Tabela Comparativa e não viram filtro.</p>
+    </form>
+  </template>
+
+  <!-- RODAPÉ -->
+  <footer class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <p>Volt Eletrônicos Ltda. · CNPJ <span class="code">12.345.678/0001-99</span> · Garantia legal de 90 dias</p>
+      <div class="flex flex-wrap gap-2">
+        <a href="home.html#contato" class="tap inline-flex items-center rounded-lg px-3 hover:bg-muted hover:text-foreground">Contato e políticas</a>
+        <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var drawerMenu = document.getElementById("drawer-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { drawerMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { drawerMenu.close(); });
+
+      var live = document.getElementById("live-listagem");
+      function anunciar(txt) {
+        live.textContent = "";
+        setTimeout(function () { live.textContent = txt; }, 30);
+      }
+
+      // Catálogo de dados da listagem
+      var PRODUTOS = [
+        { id: "VLT-NB-X16-512", nome: "Notebook ProBook X16 Intel Core Ultra 7 16GB 512GB SSD", marca: "ApexTech", categoria: "notebooks", catNome: "Notebooks", preco: 4699, precoOrig: 5499, promo: "-15% Promoção", parcelas: "12x de R$ 391,58", nota: 4.8, avaliacoes: 128, estoque: 14, novidade: 9, tipoSvg: "laptop", comparar: true },
+        { id: "VLT-NB-M14-1TB", nome: "Notebook Ultrabook Air M14 Ryzen 7 16GB 1TB SSD", marca: "Kronos", categoria: "notebooks", catNome: "Notebooks", preco: 4299, precoOrig: null, promo: null, parcelas: "12x de R$ 358,25", nota: 4.7, avaliacoes: 84, estoque: 2, novidade: 8, tipoSvg: "laptop", comparar: true },
+        { id: "VLT-NB-ST15-1TB", nome: "Notebook Workstation Studio 15 Core i9 32GB 1TB RTX 4060", marca: "ApexTech", categoria: "notebooks", catNome: "Notebooks", preco: 6899, precoOrig: 7899, promo: "-13% Promoção", parcelas: "12x de R$ 574,92", nota: 4.9, avaliacoes: 46, estoque: 6, novidade: 10, tipoSvg: "laptop", comparar: true },
+        { id: "VLT-NB-SL15-256", nome: "Notebook Essencial Slim 15 Core i5 8GB 256GB SSD", marca: "NovaTech", categoria: "notebooks", catNome: "Notebooks", preco: 2699, precoOrig: null, promo: null, parcelas: "12x de R$ 224,92", nota: 4.4, avaliacoes: 215, estoque: 18, novidade: 4, tipoSvg: "laptop", comparar: false },
+        { id: "VLT-MN-274K-USBC", nome: "Monitor Profissional 27\" 4K IPS USB-C 90W", marca: "Luminar", categoria: "monitores", catNome: "Monitores", preco: 2199, precoOrig: 2599, promo: "-15% Promoção", parcelas: "12x de R$ 183,25", nota: 4.9, avaliacoes: 92, estoque: 9, novidade: 7, tipoSvg: "monitor", comparar: false },
+        { id: "VLT-AU-ANC-PRO", nome: "Fone Bluetooth Over-Ear ANC Studio Pro", marca: "Sonora", categoria: "audio", catNome: "Fones de Ouvido", preco: 699, precoOrig: 899, promo: "-22% Promoção", parcelas: "12x de R$ 58,25", nota: 4.8, avaliacoes: 163, estoque: 22, novidade: 6, tipoSvg: "fone", comparar: false },
+        { id: "VLT-PF-KB75-BR", nome: "Teclado Mecânico Compacto 75% Switch Tátil ABNT2", marca: "Kronos", categoria: "perifericos", catNome: "Teclados", preco: 349, precoOrig: null, promo: null, parcelas: "6x de R$ 58,17", nota: 4.7, avaliacoes: 77, estoque: 11, novidade: 5, tipoSvg: "teclado", comparar: false },
+        { id: "VLT-HW-NVME-1TB", nome: "SSD NVMe PCIe 4.0 1TB 7000 MB/s", marca: "ApexTech", categoria: "hardware", catNome: "Armazenamento", preco: 449, precoOrig: 549, promo: "-18% Promoção", parcelas: "8x de R$ 56,13", nota: 4.9, avaliacoes: 112, estoque: 31, novidade: 7, tipoSvg: "ssd", comparar: false },
+        { id: "VLT-PF-MS8K-BK", nome: "Mouse Sem Fio Ergonômico Precisão 8000 DPI", marca: "NovaTech", categoria: "perifericos", catNome: "Mouses", preco: 229, precoOrig: null, promo: null, parcelas: "4x de R$ 57,25", nota: 4.5, avaliacoes: 53, estoque: 0, novidade: 3, tipoSvg: "mouse", comparar: false }
+      ];
+
+      function svgProduto(tipo) {
+        if (tipo === "monitor") return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><rect x="24" y="34" width="152" height="100" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><path d="M100 134 V160 M70 160 H130" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><rect x="46" y="54" width="60" height="58" rx="3" stroke="var(--primary)" stroke-width="2"/></svg>';
+        if (tipo === "fone") return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><path d="M44 114 V96 A56 56 0 0 1 156 96 V114" stroke="currentColor" stroke-width="5"/><rect x="34" y="108" width="28" height="52" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="138" y="108" width="28" height="52" rx="12" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><circle cx="48" cy="134" r="5" fill="var(--primary)"/><circle cx="152" cy="134" r="5" fill="var(--primary)"/></svg>';
+        if (tipo === "teclado") return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><rect x="20" y="66" width="160" height="68" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="32" y="78" width="16" height="16" rx="2" fill="var(--primary)"/><rect x="54" y="104" width="92" height="16" rx="2" fill="var(--muted)" stroke="currentColor" stroke-width="1.5"/></svg>';
+        if (tipo === "ssd") return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><rect x="30" y="72" width="140" height="56" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="46" y="84" width="32" height="32" rx="3" fill="var(--muted)" stroke="currentColor" stroke-width="1.5"/><rect x="128" y="88" width="24" height="24" rx="2" stroke="var(--primary)" stroke-width="2"/></svg>';
+        if (tipo === "mouse") return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><rect x="64" y="34" width="72" height="132" rx="34" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><path d="M100 34 V88 M64 88 H136" stroke="currentColor" stroke-width="2"/><rect x="96" y="54" width="8" height="20" rx="4" fill="var(--primary)"/></svg>';
+        return '<svg aria-hidden="true" viewBox="0 0 200 200" class="h-full w-full text-foreground" fill="none"><rect x="26" y="34" width="148" height="96" rx="8" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><rect x="38" y="46" width="124" height="72" rx="3" fill="var(--muted)"/><path d="M16 138 H184 L174 152 H26 Z" fill="var(--card)" stroke="currentColor" stroke-width="2.5"/><path d="M52 96 L84 68 L112 86 L146 58" stroke="var(--primary)" stroke-width="3" stroke-linecap="round"/></svg>';
+      }
+
+      function formatarBRL(v) {
+        return "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      // Monta o mesmo formulário no desktop ou no drawer mobile dependendo da largura
+      var tpl = document.getElementById("tpl-filtros");
+      var slotDesktop = document.getElementById("filtros-desktop-slot");
+      var slotMobile = document.getElementById("filtros-mobile-slot");
+      var formFiltros = tpl.content.firstElementChild.cloneNode(true);
+      function posicionarForm() {
+        var destino = window.innerWidth >= 1024 ? slotDesktop : slotMobile;
+        if (formFiltros.parentElement !== destino) destino.appendChild(formFiltros);
+      }
+      posicionarForm();
+      window.addEventListener("resize", posicionarForm);
+
+      var drawerFiltros = document.getElementById("drawer-filtros");
+      document.getElementById("btn-abrir-filtros").addEventListener("click", function () {
+        posicionarForm();
+        drawerFiltros.showModal();
+      });
+      document.getElementById("btn-fechar-filtros").addEventListener("click", function () { drawerFiltros.close(); });
+      document.getElementById("btn-aplicar-drawer").addEventListener("click", function () { drawerFiltros.close(); });
+
+      var estado = {
+        modo: "normal",
+        q: "",
+        categoria: "",
+        marcas: [],
+        precoMin: "",
+        precoMax: "",
+        notaMin: 0,
+        emEstoque: true,
+        ordenar: "relevancia",
+        page: 1,
+        size: 6
+      };
+
+      // Ler querystring inicial se houver
+      try {
+        var qs = new URLSearchParams(window.location.search);
+        if (qs.get("q")) { estado.q = qs.get("q"); document.getElementById("busca-topo").value = estado.q; document.getElementById("busca-mobile").value = estado.q; }
+        if (qs.get("categoria")) estado.categoria = qs.get("categoria");
+        if (qs.get("ordenar")) { estado.ordenar = qs.get("ordenar"); document.getElementById("ordenar-select").value = estado.ordenar; }
+      } catch (e) {}
+
+      function sincronizarForm() {
+        formFiltros.querySelectorAll('input[name="categoria"]').forEach(function (r) { r.checked = r.value === estado.categoria; });
+        formFiltros.querySelectorAll('input[name="marca"]').forEach(function (c) { c.checked = estado.marcas.indexOf(c.value) !== -1; });
+        formFiltros.querySelector('input[name="precoMin"]').value = estado.precoMin;
+        formFiltros.querySelector('input[name="precoMax"]').value = estado.precoMax;
+        formFiltros.querySelectorAll('input[name="notaMin"]').forEach(function (r) { r.checked = Number(r.value) === estado.notaMin; });
+        formFiltros.querySelector('input[name="emEstoque"]').checked = estado.emEstoque;
+      }
+
+      function lerForm() {
+        var cat = formFiltros.querySelector('input[name="categoria"]:checked');
+        estado.categoria = cat ? cat.value : "";
+        estado.marcas = Array.prototype.slice.call(formFiltros.querySelectorAll('input[name="marca"]:checked')).map(function (c) { return c.value; });
+        estado.precoMin = formFiltros.querySelector('input[name="precoMin"]').value.replace(/\D/g, "");
+        estado.precoMax = formFiltros.querySelector('input[name="precoMax"]').value.replace(/\D/g, "");
+        var nota = formFiltros.querySelector('input[name="notaMin"]:checked');
+        estado.notaMin = nota ? Number(nota.value) : 0;
+        estado.emEstoque = formFiltros.querySelector('input[name="emEstoque"]').checked;
+        estado.page = 1;
+        estado.modo = "normal";
+        atualizarBotoesEstado();
+        renderizar();
+      }
+
+      formFiltros.addEventListener("change", lerForm);
+      formFiltros.querySelector('input[name="precoMin"]').addEventListener("blur", lerForm);
+      formFiltros.querySelector('input[name="precoMax"]').addEventListener("blur", lerForm);
+
+      function limparFiltros() {
+        estado.q = "";
+        estado.categoria = "";
+        estado.marcas = [];
+        estado.precoMin = "";
+        estado.precoMax = "";
+        estado.notaMin = 0;
+        estado.emEstoque = false;
+        estado.page = 1;
+        estado.modo = "normal";
+        document.getElementById("busca-topo").value = "";
+        document.getElementById("busca-mobile").value = "";
+        sincronizarForm();
+        atualizarBotoesEstado();
+        renderizar();
+        anunciar("Todos os filtros foram removidos.");
+      }
+
+      formFiltros.querySelector("#btn-limpar-todos-form").addEventListener("click", limparFiltros);
+      document.getElementById("btn-limpar-drawer").addEventListener("click", limparFiltros);
+      document.getElementById("ordenar-select").addEventListener("change", function (ev) {
+        estado.ordenar = ev.target.value;
+        estado.page = 1;
+        renderizar();
+      });
+
+      function filtrarProdutos() {
+        var lista = PRODUTOS.filter(function (p) {
+          if (estado.q) {
+            var qn = estado.q.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            var pn = (p.nome + " " + p.marca + " " + p.catNome).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+            if (pn.indexOf(qn) === -1) return false;
+          }
+          if (estado.categoria && p.categoria !== estado.categoria) return false;
+          if (estado.marcas.length && estado.marcas.indexOf(p.marca) === -1) return false;
+          if (estado.precoMin && p.preco < Number(estado.precoMin)) return false;
+          if (estado.precoMax && p.preco > Number(estado.precoMax)) return false;
+          if (estado.notaMin && p.nota < estado.notaMin) return false;
+          if (estado.emEstoque && p.estoque <= 0) return false;
+          return true;
+        });
+
+        if (estado.ordenar === "menor_preco") lista.sort(function (a, b) { return a.preco - b.preco; });
+        else if (estado.ordenar === "maior_preco") lista.sort(function (a, b) { return b.preco - a.preco; });
+        else if (estado.ordenar === "avaliacao") lista.sort(function (a, b) { return b.nota - a.nota; });
+        else if (estado.ordenar === "novidades") lista.sort(function (a, b) { return b.novidade - a.novidade; });
+        return lista;
+      }
+
+      function obterChips() {
+        var chips = [];
+        if (estado.q) chips.push({ chave: "q", valor: estado.q, texto: 'Busca: "' + estado.q + '"' });
+        if (estado.categoria) chips.push({ chave: "categoria", valor: estado.categoria, texto: "Categoria: " + estado.categoria });
+        estado.marcas.forEach(function (m) { chips.push({ chave: "marca", valor: m, texto: "Marca: " + m }); });
+        if (estado.precoMin) chips.push({ chave: "precoMin", valor: estado.precoMin, texto: "Preço mín.: R$ " + estado.precoMin });
+        if (estado.precoMax) chips.push({ chave: "precoMax", valor: estado.precoMax, texto: "Preço máx.: R$ " + estado.precoMax });
+        if (estado.notaMin) chips.push({ chave: "notaMin", valor: String(estado.notaMin), texto: "Nota " + String(estado.notaMin).replace(".", ",") + "+" });
+        if (estado.emEstoque) chips.push({ chave: "emEstoque", valor: "1", texto: "Em Estoque" });
+        return chips;
+      }
+
+      function removerChip(chave, valor) {
+        if (chave === "q") { estado.q = ""; document.getElementById("busca-topo").value = ""; document.getElementById("busca-mobile").value = ""; }
+        if (chave === "categoria") estado.categoria = "";
+        if (chave === "marca") estado.marcas = estado.marcas.filter(function (m) { return m !== valor; });
+        if (chave === "precoMin") estado.precoMin = "";
+        if (chave === "precoMax") estado.precoMax = "";
+        if (chave === "notaMin") estado.notaMin = 0;
+        if (chave === "emEstoque") estado.emEstoque = false;
+        estado.page = 1;
+        estado.modo = "normal";
+        sincronizarForm();
+        atualizarBotoesEstado();
+        renderizar();
+        anunciar("Filtro removido.");
+      }
+
+      function montarURL() {
+        var p = new URLSearchParams();
+        if (estado.q) p.set("q", estado.q);
+        if (estado.categoria) p.set("categoria", estado.categoria);
+        estado.marcas.forEach(function (m) { p.append("marca", m); });
+        if (estado.precoMin) p.set("precoMin", estado.precoMin);
+        if (estado.precoMax) p.set("precoMax", estado.precoMax);
+        if (estado.notaMin) p.set("notaMin", String(estado.notaMin));
+        if (estado.emEstoque) p.set("emEstoque", "1");
+        p.set("ordenar", estado.ordenar);
+        p.set("page", String(estado.page));
+        p.set("size", String(estado.size));
+        return "/busca?" + p.toString();
+      }
+
+      function atualizarBotoesEstado() {
+        document.querySelectorAll("[data-estado]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-estado") === estado.modo));
+        });
+      }
+
+      function renderizar() {
+        var filtrados = filtrarProdutos();
+        var chips = obterChips();
+        document.getElementById("badge-filtros-mobile").textContent = String(chips.length);
+        document.getElementById("url-ativa").textContent = montarURL();
+
+        // Renderizar chips ativos
+        var barraChips = document.getElementById("barra-chips");
+        barraChips.innerHTML = "";
+        chips.forEach(function (c) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "tap inline-flex items-center gap-2 rounded-full bg-primary-soft px-3.5 text-xs font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy hover:bg-muted";
+          b.setAttribute("aria-label", "Remover filtro " + c.texto);
+          b.innerHTML = '<span>' + c.texto + '</span><span aria-hidden="true">×</span>';
+          b.addEventListener("click", function () { removerChip(c.chave, c.valor); });
+          barraChips.appendChild(b);
+        });
+        if (chips.length > 0) {
+          var limpar = document.createElement("button");
+          limpar.type = "button";
+          limpar.className = "tap inline-flex items-center rounded-lg px-3 text-xs font-semibold text-foreground underline hover:bg-muted";
+          limpar.textContent = "Limpar todos";
+          limpar.addEventListener("click", limparFiltros);
+          barraChips.appendChild(limpar);
+        }
+
+        // Controlar painéis de estado
+        var modoReal = estado.modo;
+        if (modoReal === "normal" && filtrados.length === 0) modoReal = "vazio-filtros";
+
+        document.getElementById("estado-normal").hidden = modoReal !== "normal";
+        document.getElementById("estado-carregando").hidden = modoReal !== "carregando";
+        document.getElementById("estado-vazio-filtros").hidden = modoReal !== "vazio-filtros";
+        document.getElementById("estado-vazio-busca").hidden = modoReal !== "vazio-busca";
+        document.getElementById("estado-erro").hidden = modoReal !== "erro";
+
+        if (modoReal === "vazio-filtros") {
+          document.getElementById("resumo-contagem").textContent = "0 Produtos encontrados com os filtros ativos";
+          var acoes = document.getElementById("vazio-filtros-acoes");
+          acoes.innerHTML = "";
+          var chipsParaVazio = chips.length ? chips : [
+            { chave: "marca", valor: "Luminar", texto: "Marca: Luminar" },
+            { chave: "precoMax", valor: "500", texto: "Preço máx.: R$ 500" }
+          ];
+          chipsParaVazio.forEach(function (c) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "tap inline-flex items-center gap-2 rounded-lg border border-border-strong px-4 text-sm font-medium hover:bg-muted";
+            b.textContent = "Remover " + c.texto + " ×";
+            b.addEventListener("click", function () { removerChip(c.chave, c.valor); });
+            acoes.appendChild(b);
+          });
+          var todos = document.createElement("button");
+          todos.type = "button";
+          todos.className = "tap inline-flex items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover";
+          todos.textContent = "Limpar todos os filtros";
+          todos.addEventListener("click", limparFiltros);
+          acoes.appendChild(todos);
+          return;
+        }
+
+        if (modoReal !== "normal") {
+          document.getElementById("resumo-contagem").textContent = modoReal === "carregando" ? "Carregando Produtos..." : (modoReal === "erro" ? "Falha temporária ao carregar resultados" : "0 Produtos encontrados");
+          return;
+        }
+
+        var totalPaginas = Math.max(1, Math.ceil(filtrados.length / estado.size));
+        if (estado.page > totalPaginas) estado.page = totalPaginas;
+        var inicio = (estado.page - 1) * estado.size;
+        var paginaItens = filtrados.slice(inicio, inicio + estado.size);
+
+        document.getElementById("resumo-contagem").textContent = "Exibindo " + (inicio + 1) + "–" + (inicio + paginaItens.length) + " de " + filtrados.length + " Produtos";
+
+        var grade = document.getElementById("grade-produtos");
+        grade.innerHTML = "";
+        paginaItens.forEach(function (p) {
+          var seloEstoque = p.estoque === 0
+            ? '<span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Esgotado</span>'
+            : (p.estoque <= 2
+              ? '<span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Últimas ' + p.estoque + ' unidades</span>'
+              : '<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Em Estoque</span>');
+
+          var card = document.createElement("article");
+          card.className = "flex flex-col rounded-xl bg-card p-4 shadow-hairline";
+          card.innerHTML =
+            '<div class="relative aspect-square w-full overflow-hidden rounded-lg bg-muted p-5">' +
+              (p.promo ? '<span class="absolute left-2.5 top-2.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">' + p.promo + '</span>' : '') +
+              svgProduto(p.tipoSvg) +
+            '</div>' +
+            '<p class="mt-3 text-xs font-medium text-muted-foreground">' + p.marca + ' · ' + p.catNome + '</p>' +
+            '<h2 class="mt-1 text-sm font-semibold leading-snug"><a href="pdp.html" class="tap inline-flex items-center rounded-md hover:text-primary-text">' + p.nome + '</a></h2>' +
+            '<p class="num mt-1 text-xs text-muted-foreground">★ ' + p.nota.toFixed(1).replace(".", ",") + ' (' + p.avaliacoes + ' Avaliações)</p>' +
+            '<div class="mt-3">' +
+              (p.precoOrig ? '<p class="num text-xs text-muted-foreground line-through">' + formatarBRL(p.precoOrig) + '</p>' : '') +
+              '<p class="num text-xl font-bold">' + formatarBRL(p.preco) + '</p>' +
+              '<p class="num text-xs text-muted-foreground">até ' + p.parcelas + ' sem juros</p>' +
+            '</div>' +
+            '<div class="mt-3 flex flex-wrap items-center gap-2">' + seloEstoque + '</div>' +
+            '<div class="mt-auto flex flex-wrap gap-2 pt-4">' +
+              '<a href="pdp.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver Produto</a>' +
+              '<button type="button" data-toggle-comparar="' + p.id + '" aria-pressed="' + String(p.comparar) + '" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-semibold ' + (p.comparar ? 'bg-primary-soft text-primary-text' : 'bg-card hover:bg-muted') + '">' + (p.comparar ? 'Comparando ✓' : 'Comparar') + '</button>' +
+            '</div>';
+          grade.appendChild(card);
+        });
+
+        grade.querySelectorAll("[data-toggle-comparar]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.getAttribute("data-toggle-comparar");
+            var prod = PRODUTOS.find(function (x) { return x.id === id; });
+            if (!prod) return;
+            var selecionados = PRODUTOS.filter(function (x) { return x.comparar; });
+            if (!prod.comparar && selecionados.length >= 4) {
+              anunciar("Limite de 4 Produtos atingido na comparação.");
+              return;
+            }
+            prod.comparar = !prod.comparar;
+            var qtd = PRODUTOS.filter(function (x) { return x.comparar; }).length;
+            document.getElementById("texto-comparacao").textContent = qtd + " de 4 Produtos selecionados para comparação";
+            renderizar();
+            anunciar(prod.comparar ? prod.nome + " adicionado à comparação." : prod.nome + " removido da comparação.");
+          });
+        });
+
+        // Paginação explícita numerada
+        document.getElementById("paginacao-resumo").textContent = "Página " + estado.page + " de " + totalPaginas + " · " + filtrados.length + " Produtos (máx. 50 por página)";
+        var boxPag = document.getElementById("paginacao-botoes");
+        boxPag.innerHTML = "";
+
+        var btnAnt = document.createElement("button");
+        btnAnt.type = "button";
+        btnAnt.className = "tap inline-flex items-center justify-center rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted disabled:opacity-50";
+        btnAnt.textContent = "Anterior";
+        btnAnt.disabled = estado.page <= 1;
+        btnAnt.addEventListener("click", function () { if (estado.page > 1) { estado.page--; renderizar(); } });
+        boxPag.appendChild(btnAnt);
+
+        for (var i = 1; i <= totalPaginas; i++) {
+          (function (num) {
+            var bp = document.createElement("button");
+            bp.type = "button";
+            bp.className = "num tap inline-flex items-center justify-center rounded-lg px-3 text-sm font-semibold " + (num === estado.page ? "bg-primary text-primary-foreground" : "border border-border-strong hover:bg-muted");
+            bp.textContent = String(num);
+            if (num === estado.page) bp.setAttribute("aria-current", "page");
+            bp.addEventListener("click", function () { estado.page = num; renderizar(); });
+            boxPag.appendChild(bp);
+          })(i);
+        }
+
+        var btnProx = document.createElement("button");
+        btnProx.type = "button";
+        btnProx.className = "tap inline-flex items-center justify-center rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted disabled:opacity-50";
+        btnProx.textContent = "Próxima";
+        btnProx.disabled = estado.page >= totalPaginas;
+        btnProx.addEventListener("click", function () { if (estado.page < totalPaginas) { estado.page++; renderizar(); } });
+        boxPag.appendChild(btnProx);
+      }
+
+      // Alternador de estados do protótipo
+      document.querySelectorAll("[data-estado]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          estado.modo = btn.getAttribute("data-estado");
+          atualizarBotoesEstado();
+          renderizar();
+          anunciar("Estado da listagem alterado para " + btn.textContent.trim());
+        });
+      });
+
+      document.getElementById("btn-retry-listagem").addEventListener("click", function () {
+        estado.modo = "normal";
+        atualizarBotoesEstado();
+        renderizar();
+        anunciar("Listagem recarregada com sucesso.");
+      });
+
+      document.querySelectorAll("[data-aplicar-termo]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          estado.q = b.getAttribute("data-aplicar-termo");
+          document.getElementById("busca-topo").value = estado.q;
+          document.getElementById("busca-mobile").value = estado.q;
+          estado.modo = "normal";
+          estado.page = 1;
+          atualizarBotoesEstado();
+          renderizar();
+        });
+      });
+
+      // Interceptar submit dos formulários de busca nesta página
+      ["form-busca-topo", "form-busca-mobile"].forEach(function (fid) {
+        document.getElementById(fid).addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var v = ev.target.querySelector('input[name="q"]').value.trim();
+          estado.q = v;
+          document.getElementById("busca-topo").value = v;
+          document.getElementById("busca-mobile").value = v;
+          estado.page = 1;
+          estado.modo = "normal";
+          atualizarBotoesEstado();
+          renderizar();
+        });
+      });
+
+      sincronizarForm();
+      renderizar();
+    })();
+  </script>
+</body>
+</html>

@@ -14,9 +14,12 @@
 8. **Requisitos e rastreabilidade** ([`requisitos/`](requisitos/)) — requisitos funcionais (`RF`), não funcionais (`RNF`), casos de teste (`TC`) e matriz de rastreabilidade.
 9. **Contrato da API** ([`contrato/dtos.md`](contrato/dtos.md) e [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml)) — especificação OpenAPI 3.1 (fonte da verdade), DTOs e catálogo de erros.
 10. **Guia do Front-end e BFF** ([`frontend.md`](frontend.md)) — arquitetura do Next.js 16 App Router como BFF, rotas por papel, cliente HTTP único, sessão em cookies `__Host-`, SSE, formulários e testes (Fase 1 concluída).
-11. **Roadmap de pré-implementação** ([`pre-implementacao.md`](pre-implementacao.md)) — sequência imediata em 3 Fases (Fase 1 concluída, Fase 2 próxima e Fase 3 na sequência) cobrindo Design System, protótipos, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e fundação do monorepo.
-12. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação, legislação e front-end/BFF ([`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md)).
-13. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
+11. **Roadmap de pré-implementação** ([`pre-implementacao.md`](pre-implementacao.md)) — sequência imediata em 3 Fases (Fases 1 e 2 concluídas, Fase 3 em execução) cobrindo Design System, protótipos, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e fundação do monorepo.
+12. **Design System** ([`../DESIGN.md`](../DESIGN.md)) — identidade visual Hardware Lab Industrial, tokens OKLCH claro/escuro com contraste medido, tipografia, movimento, `shadcn/ui` sobre `Base UI` e os 6 componentes de domínio (Fase 2).
+13. **Protótipos de tela** ([`prototipos/index.html`](prototipos/index.html)) — 13 páginas navegáveis das 8 jornadas prioritárias, validadas com Playwright em 360, 375 e 1280 px (Fase 2).
+14. **Guia de desenvolvimento** ([`guia-desenvolvimento.md`](guia-desenvolvimento.md)) — setup local, `.env.example`, papéis do PostgreSQL 18, Seed, Gateway Simulado, PR, `CODEOWNERS` e CI (Fase 2).
+15. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação, legislação, front-end/BFF ([`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md)) e design system ([`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md)).
+16. **Pendências** ([`pendencias.md`](pendencias.md)) — registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`.
 
 ## Como os documentos se relacionam
 
@@ -51,6 +54,13 @@ flowchart TD
     RF --> FE
     OA --> FE
     FE --> PRE["Roadmap de Pré-Implementação (docs/pre-implementacao.md)"]
+    PESQ --> DS["Design System (DESIGN.md)"]
+    FE --> DS
+    DS --> PROTO["Protótipos de Tela (docs/prototipos/)"]
+    UC --> PROTO
+    PRE --> GUIA["Guia de Desenvolvimento (docs/guia-desenvolvimento.md)"]
+    ADR --> GUIA
+    MD --> GUIA
     OA --> PRE
     MD --> PRE
     TC --> PRE
@@ -133,7 +143,10 @@ flowchart TD
 | Documento | Descrição |
 |---|---|
 | [`frontend.md`](frontend.md) | Guia normativo do Front-end e BFF (Next.js 16 App Router): stack, rotas por papel, cliente único `lib/api.ts`, sessão por cookies `__Host-`, SSE, proxy `/imagens/...`, formulários RHF + Zod e testes (Fase 1 concluída). |
-| [`pre-implementacao.md`](pre-implementacao.md) | Roadmap de pré-implementação em 3 Fases (Fase 1 concluída, Fase 2 próxima e Fase 3 na sequência) para os 2 desenvolvedores: Design System, protótipos de tela, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e Marco 0 do monorepo. |
+| [`pre-implementacao.md`](pre-implementacao.md) | Roadmap de pré-implementação em 3 Fases (Fases 1 e 2 concluídas, Fase 3 em execução) para os 2 desenvolvedores: Design System, protótipos de tela, guia de ambiente/gateway simulado, fatiamento semanal Front × Back e Marco 0 do monorepo. |
+| [`../DESIGN.md`](../DESIGN.md) | Design System da loja: identidade Hardware Lab Industrial, tokens OKLCH claro/escuro com contraste WCAG 2.2 AA medido, `globals.css` para Tailwind CSS v4, tipografia DM Sans + `tabular-nums`, movimento Snappy Linear, receitas de `shadcn/ui` sobre `Base UI` e os 6 componentes de domínio. |
+| [`prototipos/index.html`](prototipos/index.html) | Índice dos 13 protótipos navegáveis (HTML + Tailwind CSS v4 local, tema claro/escuro) das 8 jornadas prioritárias, com o validador Playwright `prototipos/validar_prototipos.py`. |
+| [`guia-desenvolvimento.md`](guia-desenvolvimento.md) | Guia operacional: subida em 3 comandos, `.env.example` de `apps/web` e `apps/api`, papéis do PostgreSQL 18, Seed padrão e de carga, tabela determinística do Gateway Simulado, PR, `CODEOWNERS` e CI. |
 
 ### Pesquisas de base
 
@@ -144,3 +157,4 @@ flowchart TD
 | [`pesquisa/03-seguranca.md`](pesquisa/03-seguranca.md) | Pesquisa de controles de segurança: OWASP API Top 10, ASVS 5.0.0, NIST SP 800-63B-4, PCI DSS, LGPD e checklist `RNF-SEG`. |
 | [`pesquisa/04-operacao-requisitos.md`](pesquisa/04-operacao-requisitos.md) | Pesquisa de back-office, logística, cancelamento/estorno, legislação brasileira (CDC, Decreto 7.962) e normas de documentação de requisitos. |
 | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) | Pesquisa de Front-end e BFF (Hyperresearch): Next.js 16 App Router como BFF, cookies `__Host-`, proteção CSRF, SSE em Route Handlers, CSP com *nonce*, acessibilidade WCAG 2.2 AA e desempenho LCP. |
+| [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) | Pesquisa de design system (Hyperresearch V8, 36 fontes) + extração ao vivo de 14 sites com Playwright e Scrapling, e o registro da escolha final da identidade visual (Mix & Match). |

@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparar Produtos — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <!-- Busca Desktop -->
+      <form action="listagem.html" method="get" role="search" class="mx-2 hidden w-56 shrink lg:flex lg:items-center lg:gap-1.5 xl:w-72">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap inline-flex shrink-0 items-center justify-center rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Buscar</button>
+      </form>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-0.5 md:flex">
+        <a href="listagem.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="comparar.html" aria-current="page" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary-soft px-2 text-sm font-semibold text-primary-text">Comparar</a>
+        <a href="pedidos.html#lista-desejos" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-muted">
+          <span>Notificações</span>
+          <span class="num rounded-full bg-muted px-1.5 py-0.5 text-xs font-semibold">3</span>
+        </a>
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-sm font-medium hover:bg-muted">
+          <span>Carrinho</span>
+          <span data-contador-carrinho class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+      </nav>
+
+      <!-- Ações Mobile -->
+      <div class="ml-auto flex items-center gap-2 md:hidden">
+        <a href="carrinho.html" aria-label="Carrinho" class="tap inline-flex items-center justify-center rounded-lg border border-border px-2 hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span data-contador-carrinho class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only sm:not-sr-only">Claro</span>
+        </button>
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="drawer-menu" aria-label="Abrir menu de navegação" class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border px-2 text-xs font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only sm:not-sr-only">Menu</span>
+        </button>
+      </div>
+
+      <!-- Alternador de tema Desktop -->
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GAVETA MENU MOBILE -->
+  <dialog id="drawer-menu" aria-labelledby="drawer-menu-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-menu-titulo" class="text-base font-semibold">Menu Volt Eletrônicos</h2>
+        <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+      </div>
+      <nav aria-label="Links do menu" class="flex-1 space-y-2 overflow-y-auto p-4">
+        <a href="home.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Home</a>
+        <a href="listagem.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias e Busca</a>
+        <a href="comparar.html" aria-current="page" class="tap flex items-center rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text">Comparar Produtos</a>
+        <a href="pedidos.html#lista-desejos" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Notificações (3)</a>
+        <a href="pedidos.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="index.html" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </nav>
+    </div>
+  </dialog>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-5 sm:px-4">
+    <div id="live-comparar" aria-live="polite" class="sr-only"></div>
+
+    <!-- TRILHA DE NAVEGAÇÃO -->
+    <nav aria-label="Trilha de navegação" class="mb-3">
+      <ol class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <li><a href="home.html" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Início</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Notebooks</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page" class="px-2 font-semibold text-foreground">Tabela Comparativa</li>
+      </ol>
+    </nav>
+
+    <!-- CABEÇALHO E CONTROLES DE COMPARAÇÃO (UC-CAT-03, D-21) -->
+    <section aria-labelledby="titulo-comparar" class="rounded-xl bg-card p-4 shadow-hairline sm:p-5">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <h1 id="titulo-comparar" class="text-2xl font-bold tracking-tight">Comparar Produtos lado a lado</h1>
+          <p id="subtitulo-comparar" class="mt-1 text-sm text-muted-foreground">Comparando <span class="num font-semibold text-foreground">3</span> de <span class="num">4</span> Produtos · Categoria: <strong class="text-foreground">Informática › Notebooks</strong></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="tap inline-flex cursor-pointer items-center gap-3 rounded-lg border border-border-strong bg-background px-4 text-sm font-medium hover:bg-muted">
+            <input id="chk-so-diferencas" type="checkbox" class="size-4 accent-primary">
+            <span>Mostrar só diferenças</span>
+          </label>
+          <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Voltar à listagem</a>
+        </div>
+      </div>
+
+      <!-- Ações de teste de regras de negócio (UC-CAT-03 1a, 1b, 4a) -->
+      <div aria-label="Estados do protótipo" class="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Testar regras (UC-CAT-03):</span>
+        <button type="button" id="btn-add-4" class="tap rounded-lg border border-border-strong bg-background px-3 text-xs font-semibold hover:bg-muted">+ Adicionar 4º Notebook</button>
+        <button type="button" id="btn-testar-5" class="tap rounded-lg border border-border-strong bg-background px-3 text-xs font-semibold hover:bg-muted">Tentar adicionar 5º Produto</button>
+        <button type="button" id="btn-testar-outra-cat" class="tap rounded-lg border border-border-strong bg-background px-3 text-xs font-semibold hover:bg-muted">Tentar outra Categoria (Monitor 4K)</button>
+        <button type="button" id="btn-testar-desativado" class="tap rounded-lg border border-border-strong bg-background px-3 text-xs font-semibold hover:bg-muted">Simular Produto Desativado</button>
+      </div>
+    </section>
+
+    <!-- ÁREA DE AVISOS (LIMITE DE 4, CATEGORIA DIFERENTE, DESATIVADO) -->
+    <div id="area-avisos" class="mt-4 space-y-3" aria-live="polite"></div>
+
+    <!-- LEGENDA DE DIFERENÇAS (CSS-12: COR + RÓTULO TEXTUAL) -->
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="rounded-full bg-primary-soft px-2.5 py-0.5 font-semibold text-primary-text">Diferente</span>
+          <span>Especificação varia entre os Produtos</span>
+        </span>
+        <span class="inline-flex items-center gap-1.5">
+          <span class="rounded-full bg-muted px-2.5 py-0.5 font-semibold text-muted-foreground">Igual</span>
+          <span>Mesmo valor em todos os Produtos</span>
+        </span>
+      </div>
+      <p class="md:hidden">Deslize lateralmente dentro da tabela para ver todas as colunas.</p>
+    </div>
+
+    <!-- AVISO QUANDO RESTA MENOS DE 2 PRODUTOS (UC-CAT-03 3a) -->
+    <section id="aviso-poucos" hidden class="mt-4 rounded-xl border border-warning-strong bg-warning-soft p-5">
+      <h2 class="text-base font-semibold text-warning">Selecione pelo menos 2 Produtos da mesma Categoria</h2>
+      <p class="mt-1 text-sm text-foreground">A comparação lado a lado requer entre 2 e 4 Produtos da mesma Categoria (RN-CAT-11). Adicione outro Notebook ou restaure a seleção de exemplo.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" id="btn-restaurar-comparacao" class="tap rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Restaurar 3 Notebooks</button>
+        <a href="listagem.html?categoria=notebooks" class="tap inline-flex items-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Escolher na listagem</a>
+      </div>
+    </section>
+
+    <!-- TABELA COMPARATIVA COM ROLAGEM CONTIDA NO COMPONENTE (RNF-INT-02, CSS-12) -->
+    <div id="container-tabela" role="region" aria-label="Tabela comparativa de Especificações dos Produtos" tabindex="0" class="mt-4 overflow-x-auto rounded-xl bg-card shadow-hairline">
+      <table id="tabela-comparacao" class="w-full min-w-[680px] border-collapse text-left text-sm">
+        <caption class="sr-only">Comparação de preço, avaliação e Especificações entre Produtos da mesma Categoria</caption>
+        <thead id="thead-comparacao" class="sticky top-0 z-10 border-b border-border-strong bg-card"></thead>
+        <tbody id="tbody-comparacao" class="divide-y divide-border"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- RODAPÉ -->
+  <footer class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+      <p>Volt Eletrônicos Ltda. · CNPJ <span class="code">12.345.678/0001-99</span> · Seleção de comparação mantida no navegador (D-21)</p>
+      <div class="flex flex-wrap gap-2">
+        <a href="home.html#contato" class="tap inline-flex items-center rounded-lg px-3 hover:bg-muted hover:text-foreground">Contato e políticas</a>
+        <a href="index.html" class="tap inline-flex items-center rounded-lg px-3 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var drawerMenu = document.getElementById("drawer-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { drawerMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { drawerMenu.close(); });
+
+      var live = document.getElementById("live-comparar");
+      function anunciar(txt) {
+        live.textContent = "";
+        setTimeout(function () { live.textContent = txt; }, 30);
+      }
+
+      var NOTEBOOKS = {
+        x16: {
+          id: "x16",
+          sku: "VLT-NB-X16-512",
+          marca: "ApexTech",
+          nome: "Notebook ProBook X16 Core Ultra 7 16GB 512GB",
+          categoria: "Informática › Notebooks",
+          preco: "R$ 4.699,00",
+          precoOrig: "R$ 5.499,00",
+          parcelas: "12x de R$ 391,58 sem juros",
+          nota: "4,8 (128 Avaliações)",
+          estoque: "Em Estoque",
+          estoqueTone: "success",
+          specs: {
+            processador: "Intel Core Ultra 7 155H (16 núcleos)",
+            ram: "16 GB LPDDR5X 7467 MHz",
+            armazenamento: "512 GB SSD NVMe PCIe 4.0",
+            tela: "16\" IPS 16:10 · 120 Hz",
+            resolucao: "2560 × 1600 px (2.5K)",
+            gpu: "Intel Arc Graphics integrada",
+            portas: "2× Thunderbolt 4, 2× USB-A, HDMI 2.1",
+            semFio: "Wi-Fi 6E + Bluetooth 5.3",
+            bateria: "80 Wh · Carregador USB-C PD 100 W",
+            peso: "1.680 g",
+            garantiaLegal: "90 dias (CDC art. 26, II)",
+            garantiaContratual: "12 meses"
+          }
+        },
+        m14: {
+          id: "m14",
+          sku: "VLT-NB-M14-1TB",
+          marca: "Kronos",
+          nome: "Notebook Ultrabook Air M14 Ryzen 7 16GB 1TB",
+          categoria: "Informática › Notebooks",
+          preco: "R$ 4.299,00",
+          precoOrig: null,
+          parcelas: "12x de R$ 358,25 sem juros",
+          nota: "4,7 (84 Avaliações)",
+          estoque: "Últimas 2 unidades",
+          estoqueTone: "warning",
+          specs: {
+            processador: "AMD Ryzen 7 8840U (8 núcleos)",
+            ram: "16 GB LPDDR5X 6400 MHz",
+            armazenamento: "1 TB SSD NVMe PCIe 4.0",
+            tela: "14\" IPS 16:10 · 90 Hz",
+            resolucao: "2240 × 1400 px",
+            gpu: "AMD Radeon 780M integrada",
+            portas: "2× USB4, 1× USB-A, HDMI 2.1",
+            semFio: "Wi-Fi 6E + Bluetooth 5.3",
+            bateria: "75 Wh · Carregador USB-C PD 65 W",
+            peso: "1.390 g",
+            garantiaLegal: "90 dias (CDC art. 26, II)",
+            garantiaContratual: "12 meses"
+          }
+        },
+        st15: {
+          id: "st15",
+          sku: "VLT-NB-ST15-1TB",
+          marca: "ApexTech",
+          nome: "Notebook Workstation Studio 15 Core i9 32GB RTX 4060",
+          categoria: "Informática › Notebooks",
+          preco: "R$ 6.899,00",
+          precoOrig: "R$ 7.899,00",
+          parcelas: "12x de R$ 574,92 sem juros",
+          nota: "4,9 (46 Avaliações)",
+          estoque: "Em Estoque",
+          estoqueTone: "success",
+          specs: {
+            processador: "Intel Core i9-14900HX (24 núcleos)",
+            ram: "32 GB DDR5 5600 MHz (expansível)",
+            armazenamento: "1 TB SSD NVMe PCIe 4.0",
+            tela: "15,6\" IPS 16:9 · 165 Hz",
+            resolucao: "2560 × 1440 px (QHD)",
+            gpu: "NVIDIA GeForce RTX 4060 8 GB GDDR6",
+            portas: "1× Thunderbolt 4, 3× USB-A, HDMI 2.1, RJ-45",
+            semFio: "Wi-Fi 6E + Bluetooth 5.3",
+            bateria: "90 Wh · Fonte 230 W + USB-C PD",
+            peso: "2.150 g",
+            garantiaLegal: "90 dias (CDC art. 26, II)",
+            garantiaContratual: "24 meses"
+          }
+        },
+        sl15: {
+          id: "sl15",
+          sku: "VLT-NB-SL15-256",
+          marca: "NovaTech",
+          nome: "Notebook Essencial Slim 15 Core i5 8GB 256GB",
+          categoria: "Informática › Notebooks",
+          preco: "R$ 2.699,00",
+          precoOrig: null,
+          parcelas: "12x de R$ 224,92 sem juros",
+          nota: "4,4 (215 Avaliações)",
+          estoque: "Em Estoque",
+          estoqueTone: "success",
+          specs: {
+            processador: "Intel Core i5-1335U (10 núcleos)",
+            ram: "8 GB DDR4 3200 MHz",
+            armazenamento: "256 GB SSD NVMe PCIe 3.0",
+            tela: "15,6\" IPS 16:9 · 60 Hz",
+            resolucao: "1920 × 1080 px (Full HD)",
+            gpu: "Intel Iris Xe integrada",
+            portas: "1× USB-C, 2× USB-A, HDMI 1.4",
+            semFio: "Wi-Fi 6E + Bluetooth 5.3",
+            bateria: "54 Wh · Fonte 65 W",
+            peso: "1.620 g",
+            garantiaLegal: "90 dias (CDC art. 26, II)",
+            garantiaContratual: "12 meses"
+          }
+        }
+      };
+
+      var GRUPOS = [
+        {
+          titulo: "Processamento e Memória",
+          linhas: [
+            { chave: "processador", nome: "Processador" },
+            { chave: "ram", nome: "Memória RAM" },
+            { chave: "armazenamento", nome: "Armazenamento" }
+          ]
+        },
+        {
+          titulo: "Tela e Gráficos",
+          linhas: [
+            { chave: "tela", nome: "Tela" },
+            { chave: "resolucao", nome: "Resolução" },
+            { chave: "gpu", nome: "Placa de vídeo" }
+          ]
+        },
+        {
+          titulo: "Conectividade, Energia e Peso",
+          linhas: [
+            { chave: "portas", nome: "Portas físicas" },
+            { chave: "semFio", nome: "Rede sem fio" },
+            { chave: "bateria", nome: "Bateria e carregador" },
+            { chave: "peso", nome: "Peso (Frete)" }
+          ]
+        },
+        {
+          titulo: "Garantia",
+          linhas: [
+            { chave: "garantiaLegal", nome: "Garantia legal" },
+            { chave: "garantiaContratual", nome: "Garantia contratual" }
+          ]
+        }
+      ];
+
+      var selecionados = ["x16", "m14", "st15"];
+      var soDiferencas = false;
+      var contadorCarrinho = 2;
+
+      var areaAvisos = document.getElementById("area-avisos");
+      function mostrarAviso(tipo, titulo, mensagem, botoesHtml) {
+        var classes = tipo === "erro"
+          ? "border-destructive/40 bg-destructive-soft text-destructive"
+          : "border-warning-strong bg-warning-soft text-warning";
+        areaAvisos.innerHTML =
+          '<div role="alert" class="rounded-xl border p-4 ' + classes + '">' +
+            '<div class="flex flex-wrap items-start justify-between gap-3">' +
+              '<div>' +
+                '<p class="text-sm font-semibold">' + titulo + '</p>' +
+                '<p class="mt-1 text-sm text-foreground">' + mensagem + '</p>' +
+              '</div>' +
+              '<button type="button" id="btn-fechar-aviso" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-semibold text-foreground hover:bg-muted">Dispensar</button>' +
+            '</div>' +
+            (botoesHtml ? '<div class="mt-3 flex flex-wrap gap-2">' + botoesHtml + '</div>' : '') +
+          '</div>';
+        document.getElementById("btn-fechar-aviso").addEventListener("click", function () { areaAvisos.innerHTML = ""; });
+        anunciar(titulo + " " + mensagem);
+      }
+
+      function svgMiniNotebook() {
+        return '<svg aria-hidden="true" viewBox="0 0 160 110" class="h-full w-full text-foreground" fill="none"><rect x="24" y="14" width="112" height="68" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="2"/><rect x="34" y="22" width="92" height="52" rx="2" fill="var(--background)"/><path d="M12 86 H148 L140 96 H20 Z" fill="var(--card)" stroke="currentColor" stroke-width="2"/><path d="M48 58 L72 40 L92 52 L114 34" stroke="var(--primary)" stroke-width="2.5" stroke-linecap="round"/></svg>';
+      }
+
+      function renderizar() {
+        var itens = selecionados.map(function (id) { return NOTEBOOKS[id]; }).filter(Boolean);
+        document.getElementById("subtitulo-comparar").innerHTML =
+          'Comparando <span class="num font-semibold text-foreground">' + itens.length + '</span> de <span class="num">4</span> Produtos · Categoria: <strong class="text-foreground">Informática › Notebooks</strong>';
+
+        var btnAdd4 = document.getElementById("btn-add-4");
+        btnAdd4.hidden = selecionados.indexOf("sl15") !== -1 || itens.length >= 4;
+
+        document.getElementById("aviso-poucos").hidden = itens.length >= 2;
+        document.getElementById("container-tabela").hidden = itens.length === 0;
+        if (!itens.length) return;
+
+        // Cabeçalho fixo com imagem, nome, preço e botão de remoção individual
+        var thead = document.getElementById("thead-comparacao");
+        var ths = ['<th scope="col" class="w-52 bg-card p-4 align-bottom text-xs font-semibold uppercase tracking-wider text-muted-foreground">Especificação</th>'];
+        itens.forEach(function (p) {
+          var badgeTone = p.estoqueTone === "warning" ? "bg-warning-soft text-warning" : "bg-success-soft text-success";
+          ths.push(
+            '<th scope="col" class="min-w-[210px] border-l border-border bg-card p-4 align-top font-normal">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<span class="code text-xs text-muted-foreground">' + p.sku + '</span>' +
+                '<button type="button" data-remover="' + p.id + '" aria-label="Remover ' + p.nome + ' da comparação" class="tap -mr-2 -mt-2 inline-flex items-center justify-center rounded-lg border border-border-strong bg-background px-3 text-xs font-semibold text-foreground hover:bg-destructive-soft hover:text-destructive">Remover</button>' +
+              '</div>' +
+              '<div class="mt-2 aspect-[16/10] w-full rounded-lg bg-muted p-3">' + svgMiniNotebook() + '</div>' +
+              '<p class="mt-2 text-xs font-medium text-muted-foreground">' + p.marca + '</p>' +
+              '<a href="pdp.html" class="tap mt-0.5 inline-flex items-center rounded-md text-sm font-semibold leading-snug hover:text-primary-text">' + p.nome + '</a>' +
+              '<p class="num mt-1 text-xs text-muted-foreground">★ ' + p.nota + '</p>' +
+              '<div class="mt-2">' +
+                (p.precoOrig ? '<p class="num text-xs text-muted-foreground line-through">' + p.precoOrig + '</p>' : '') +
+                '<p class="num text-xl font-bold text-foreground">' + p.preco + '</p>' +
+                '<p class="num text-xs text-muted-foreground">' + p.parcelas + '</p>' +
+              '</div>' +
+              '<div class="mt-2 flex flex-wrap items-center gap-2">' +
+                '<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ' + badgeTone + '">' + p.estoque + '</span>' +
+              '</div>' +
+              '<button type="button" data-add-car="' + p.id + '" class="tap mt-3 inline-flex w-full items-center justify-center rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Adicionar ao Carrinho</button>' +
+            '</th>'
+          );
+        });
+        thead.innerHTML = "<tr>" + ths.join("") + "</tr>";
+
+        // Corpo agrupado por Especificação
+        var tbody = document.getElementById("tbody-comparacao");
+        var linhasHtml = [];
+        var visiveis = 0;
+
+        GRUPOS.forEach(function (g) {
+          var linhasDoGrupo = [];
+          g.linhas.forEach(function (l) {
+            var valores = itens.map(function (p) { return p.specs[l.chave]; });
+            var unicos = valores.filter(function (v, idx) { return valores.indexOf(v) === idx; });
+            var diferente = unicos.length > 1;
+            if (soDiferencas && !diferente) return;
+            visiveis++;
+
+            var badgeDif = diferente
+              ? '<span class="mt-1 inline-block rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary-text">Diferente</span>'
+              : '<span class="mt-1 inline-block rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Igual</span>';
+
+            var rowBg = diferente ? "bg-primary-soft/50" : "bg-card";
+            var cells = [
+              '<th scope="row" class="p-3.5 align-top font-semibold text-foreground">' +
+                '<div>' + l.nome + '</div>' +
+                badgeDif +
+              '</th>'
+            ];
+            itens.forEach(function (p) {
+              cells.push('<td class="border-l border-border p-3.5 align-top ' + (diferente ? 'font-medium text-foreground' : 'text-muted-foreground') + '">' + p.specs[l.chave] + '</td>');
+            });
+            linhasDoGrupo.push('<tr class="' + rowBg + '">' + cells.join("") + '</tr>');
+          });
+
+          if (linhasDoGrupo.length) {
+            linhasHtml.push('<tr class="bg-muted"><th colspan="' + (itens.length + 1) + '" scope="colgroup" class="px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">' + g.titulo + '</th></tr>');
+            linhasHtml = linhasHtml.concat(linhasDoGrupo);
+          }
+        });
+
+        tbody.innerHTML = linhasHtml.join("");
+
+        thead.querySelectorAll("[data-remover]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var id = b.getAttribute("data-remover");
+            var prod = NOTEBOOKS[id];
+            selecionados = selecionados.filter(function (x) { return x !== id; });
+            renderizar();
+            anunciar((prod ? prod.nome : "Produto") + " removido da comparação.");
+          });
+        });
+
+        thead.querySelectorAll("[data-add-car]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            var prod = NOTEBOOKS[b.getAttribute("data-add-car")];
+            contadorCarrinho++;
+            document.querySelectorAll("[data-contador-carrinho]").forEach(function (el) { el.textContent = String(contadorCarrinho); });
+            mostrarAviso("aviso", "Adicionado ao Carrinho", (prod ? prod.nome : "Produto") + " foi incluído no seu Carrinho (" + contadorCarrinho + " Produtos no total).", '<a href="carrinho.html" class="tap inline-flex items-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground">Ir para o Carrinho →</a>');
+          });
+        });
+
+        if (soDiferencas) {
+          anunciar("Exibindo apenas " + visiveis + " Especificações com diferenças entre os Produtos.");
+        }
+      }
+
+      document.getElementById("chk-so-diferencas").addEventListener("change", function (ev) {
+        soDiferencas = ev.target.checked;
+        renderizar();
+      });
+
+      document.getElementById("btn-add-4").addEventListener("click", function () {
+        if (selecionados.length >= 4) return;
+        if (selecionados.indexOf("sl15") === -1) selecionados.push("sl15");
+        areaAvisos.innerHTML = "";
+        renderizar();
+        anunciar("Notebook Essencial Slim 15 adicionado. Agora há " + selecionados.length + " Produtos na comparação.");
+      });
+
+      // UC-CAT-03 1b: tentar adicionar 5º Produto
+      document.getElementById("btn-testar-5").addEventListener("click", function () {
+        if (selecionados.length < 4 && selecionados.indexOf("sl15") === -1) {
+          selecionados.push("sl15");
+          renderizar();
+        }
+        mostrarAviso(
+          "aviso",
+          "Limite de 4 Produtos atingido (RN-CAT-11)",
+          "A Tabela Comparativa aceita no máximo 4 Produtos ao mesmo tempo. Remova um dos Notebooks no cabeçalho da tabela antes de adicionar outro."
+        );
+      });
+
+      // UC-CAT-03 1a: tentar adicionar Produto de outra Categoria
+      document.getElementById("btn-testar-outra-cat").addEventListener("click", function () {
+        mostrarAviso(
+          "aviso",
+          "Produto de outra Categoria (UC-CAT-03)",
+          'O "Monitor Profissional 27\" 4K IPS USB-C 90W" pertence à Categoria Monitores e Vídeo, diferente da Categoria atual (Informática › Notebooks). Deseja iniciar uma nova comparação com ele?',
+          '<button type="button" id="btn-manter-cat" class="tap rounded-lg border border-border-strong bg-card px-4 text-xs font-semibold text-foreground hover:bg-muted">Manter Notebooks atuais</button>' +
+          '<a href="listagem.html?categoria=monitores" class="tap inline-flex items-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Iniciar nova comparação em Monitores</a>'
+        );
+        var btnManter = document.getElementById("btn-manter-cat");
+        if (btnManter) btnManter.addEventListener("click", function () { areaAvisos.innerHTML = ""; anunciar("Comparação atual mantida."); });
+      });
+
+      // UC-CAT-03 4a: Produto desativado retirado da tabela
+      document.getElementById("btn-testar-desativado").addEventListener("click", function () {
+        if (selecionados.length > 2) {
+          var removidoId = selecionados.pop();
+          var nomeRem = NOTEBOOKS[removidoId] ? NOTEBOOKS[removidoId].nome : "Produto";
+          renderizar();
+          mostrarAviso(
+            "erro",
+            "Produto Desativado retirado da comparação",
+            '"' + nomeRem + '" foi desativado no catálogo e removido automaticamente desta tabela (UC-CAT-03 4a).'
+          );
+        } else {
+          mostrarAviso(
+            "erro",
+            "Produto Desativado retirado da comparação",
+            'Um Produto da seleção foi desativado no catálogo e removido automaticamente desta tabela (UC-CAT-03 4a).'
+          );
+        }
+      });
+
+      document.getElementById("btn-restaurar-comparacao").addEventListener("click", function () {
+        selecionados = ["x16", "m14", "st15"];
+        areaAvisos.innerHTML = "";
+        renderizar();
+        anunciar("Seleção de 3 Notebooks restaurada.");
+      });
+
+      renderizar();
+    })();
+  </script>
+</body>
+</html>

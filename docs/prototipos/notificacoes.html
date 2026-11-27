@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notificações — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA LOJA -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <form action="listagem.html" method="get" role="search" class="hidden flex-1 max-w-md items-center gap-2 lg:flex ml-2">
+        <label for="busca-topo" class="sr-only">Buscar Produtos</label>
+        <input id="busca-topo" name="q" type="search" enterkeyhint="search" placeholder="Buscar notebooks, monitores, periféricos..." class="tap w-full rounded-lg border border-input bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground">
+        <button type="submit" class="tap shrink-0 inline-flex items-center justify-center rounded-lg border border-border-strong bg-muted px-3 text-sm font-medium hover:bg-accent">Buscar</button>
+      </form>
+
+      <nav aria-label="Principal" class="ml-auto flex items-center gap-2">
+        <a href="listagem.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Categorias</a>
+        <a href="listagem.html#lista-desejos" class="hidden tap xl:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+        <a href="notificacoes.html" aria-current="page" class="hidden tap md:inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text">
+          <span>Notificações</span>
+          <span id="header-notif-badge" class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+        <a href="pedidos.html" class="hidden tap lg:inline-flex items-center justify-center rounded-lg px-2.5 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.8a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">3</span>
+        </a>
+
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <div role="group" aria-label="Tema" class="hidden rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="dialog-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2.5 text-xs font-medium hover:bg-muted lg:hidden">Menu</button>
+      </nav>
+    </div>
+  </header>
+
+  <dialog id="dialog-menu" aria-labelledby="titulo-menu-mobile" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-border bg-card p-4 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-menu-mobile" class="text-base font-semibold">Navegação</h2>
+      <button type="button" id="btn-fechar-menu" class="tap rounded-lg border border-border-strong px-3 text-sm font-medium hover:bg-muted">Fechar</button>
+    </div>
+    <nav aria-label="Menu móvel" class="mt-4 flex flex-col gap-2">
+      <a href="home.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Início</a>
+      <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Categorias</a>
+      <a href="listagem.html#lista-desejos" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Lista de Desejos</a>
+      <a href="notificacoes.html" aria-current="page" class="tap inline-flex items-center justify-between rounded-lg bg-primary-soft px-3 text-sm font-semibold text-primary-text"><span>Notificações</span><span id="mobile-notif-badge" class="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">3</span></a>
+      <a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Meus Pedidos</a>
+      <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium hover:bg-muted">Carrinho</a>
+    </nav>
+  </dialog>
+
+  <!-- BARRA DE ESTADOS DO PROTÓTIPO -->
+  <section aria-label="Estados do protótipo" class="border-b border-border bg-muted">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
+      <span class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Protótipo:</span>
+      <button type="button" data-proto-view="lista" aria-pressed="true" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Com Notificações</button>
+      <button type="button" id="btn-simular-notif-sse" class="tap rounded-lg border border-success bg-success-soft px-3 text-xs font-semibold text-success hover:bg-card">Simular nova Notificação SSE</button>
+      <button type="button" data-proto-view="vazio" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Estado vazio</button>
+      <button type="button" data-proto-view="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Carregando</button>
+      <button type="button" data-proto-view="erro" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-background aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Erro</button>
+    </div>
+  </section>
+
+  <main id="conteudo" class="mx-auto max-w-4xl px-3 py-6 sm:px-4">
+    <div id="live-notificacoes" role="status" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- Cabeçalho da Central de Notificações -->
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-semibold tracking-tight">Central de Notificações</h1>
+        <p id="resumo-nao-lidas" class="num mt-1 text-sm text-muted-foreground">3 não lidas de 6 Notificações · Chegam em tempo real no app (RN-NOT-04)</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">
+          <span aria-hidden="true" class="size-2 rounded-full bg-success"></span>
+          SSE ativo
+        </span>
+        <button type="button" id="btn-marcar-todas" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted transition-colors duration-[120ms] ease-snappy">Marcar todas como lidas</button>
+      </div>
+    </div>
+
+    <!-- ÁREA DE LISTA -->
+    <div id="visao-lista" class="mt-5 space-y-4">
+      <!-- Filtros -->
+      <div role="group" aria-label="Filtrar Notificações" class="flex flex-wrap gap-2">
+        <button type="button" data-filtro="todas" aria-pressed="true" class="tap rounded-full border border-border-strong bg-card px-4 text-xs font-semibold hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Todas</button>
+        <button type="button" data-filtro="nao-lidas" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-4 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Não lidas (<span id="filtro-count-nao-lidas" class="num">3</span>)</button>
+        <button type="button" data-filtro="pedido" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-4 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Status do Pedido</button>
+        <button type="button" data-filtro="pagamento" aria-pressed="false" class="tap rounded-full border border-border-strong bg-card px-4 text-xs font-medium hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Pagamentos e Estornos</button>
+      </div>
+
+      <!-- Lista de Notificações -->
+      <ul id="lista-notificacoes" class="space-y-3" aria-label="Lista de Notificações"></ul>
+
+      <!-- Estado vazio do filtro -->
+      <section id="vazio-filtro" hidden class="rounded-xl bg-card p-6 text-center shadow-hairline">
+        <h2 class="text-base font-semibold">Tudo em dia neste filtro</h2>
+        <p class="mt-1 text-sm text-muted-foreground">Não há Notificações correspondentes no momento.</p>
+        <button type="button" id="btn-ver-todas" class="tap mt-4 inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-semibold hover:bg-muted">Ver todas as Notificações</button>
+      </section>
+    </div>
+
+    <!-- ESTADO VAZIO GLOBAL -->
+    <section id="visao-vazio" hidden class="mt-6 rounded-xl bg-card p-8 text-center shadow-hairline">
+      <div class="mx-auto grid size-16 place-items-center rounded-full bg-muted text-muted-foreground">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <h2 class="mt-4 text-xl font-semibold">Você ainda não tem Notificações</h2>
+      <p class="mx-auto mt-2 max-w-md text-sm text-muted-foreground">Sempre que o Status do Pedido mudar, um Pagamento for recusado ou um Estorno for concluído, avisaremos aqui dentro do app em tempo real.</p>
+      <div class="mt-6 flex justify-center gap-2">
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ir para Meus Pedidos</a>
+      </div>
+    </section>
+
+    <!-- ESTADO CARREGANDO -->
+    <section id="visao-carregando" hidden aria-busy="true" aria-label="Carregando Notificações" class="mt-6 space-y-3">
+      <div class="h-28 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      <div class="h-28 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+      <div class="h-28 animate-pulse rounded-xl bg-card shadow-hairline"></div>
+    </section>
+
+    <!-- ESTADO ERRO -->
+    <section id="visao-erro" hidden role="alert" class="mt-6 rounded-xl border border-destructive bg-destructive-soft p-6">
+      <h2 class="text-lg font-semibold text-destructive">Não foi possível carregar suas Notificações</h2>
+      <p class="mt-1 text-sm text-foreground">Ocorreu um erro temporário ao buscar suas Notificações. Tente novamente.</p>
+      <button type="button" id="btn-retry-notifs" class="tap mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Tentar de novo</button>
+    </section>
+  </main>
+
+  <footer class="mt-12 border-t border-border bg-card">
+    <div class="mx-auto flex max-w-7xl flex-col gap-3 px-3 py-6 text-sm text-muted-foreground sm:px-4 md:flex-row md:items-center md:justify-between">
+      <div>
+        <p class="font-medium text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda. · CNPJ 00.000.000/0001-00</p>
+        <p class="mt-0.5 text-xs">Av. Paulista, 1000 — São Paulo/SP · contato@volteletronicos.exemplo · Garantia legal de 90 dias e arrependimento em 7 dias (CDC).</p>
+      </div>
+      <a href="index.html" class="tap inline-flex shrink-0 items-center justify-center rounded-lg border border-border-strong px-3 text-xs font-medium text-foreground hover:bg-muted">Índice dos protótipos</a>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var notificacoes = [
+        {
+          id: "n-1",
+          categoria: "pedido",
+          titulo: "Pedido enviado com Código de Rastreio",
+          descricao: "Seu Pedido #PED-2026-004712 foi despachado pela Transportadora Jadlog. Código de Rastreio: JD984210554BR.",
+          data: "27/11/2026 19:10",
+          lida: false,
+          href: "pedido-detalhe.html?status=enviado",
+          linkTexto: "Abrir Pedido"
+        },
+        {
+          id: "n-2",
+          categoria: "pagamento",
+          titulo: "Estorno concluído via PIX",
+          descricao: "O Estorno integral de R$ 849,00 referente ao Pedido cancelado #PED-2026-004611 foi concluído pelo gateway (ESTORNO_CONCLUIDO).",
+          data: "27/11/2026 18:45",
+          lida: false,
+          href: "pedido-detalhe.html?status=cancelado",
+          linkTexto: "Ver Estorno"
+        },
+        {
+          id: "n-3",
+          categoria: "pagamento",
+          titulo: "Pagamento com cartão recusado",
+          descricao: "A tentativa com cartão final 8821 no Pedido #PED-2026-004821 foi recusada pelo emissor. Você ainda pode tentar outro cartão ou pagar por PIX dentro do Prazo de Pagamento.",
+          data: "27/11/2026 18:12",
+          lida: false,
+          href: "confirmacao.html?metodo=pix",
+          linkTexto: "Tentar outro Pagamento"
+        },
+        {
+          id: "n-4",
+          categoria: "pedido",
+          titulo: "Pedido Entregue — Avalie seus Produtos",
+          descricao: "O Pedido #PED-2026-004650 foi marcado como Entregue. Compartilhe sua Avaliação dos Produtos recebidos.",
+          data: "25/11/2026 15:30",
+          lida: true,
+          href: "pedido-detalhe.html?status=entregue#avaliacoes",
+          linkTexto: "Avaliar Produtos"
+        },
+        {
+          id: "n-5",
+          categoria: "pedido",
+          titulo: "Pedido Em Separação",
+          descricao: "O Operador Logístico iniciou a separação dos Produtos do Pedido #PED-2026-004765.",
+          data: "25/11/2026 11:15",
+          lida: true,
+          href: "pedido-detalhe.html?status=separacao",
+          linkTexto: "Abrir Pedido"
+        },
+        {
+          id: "n-6",
+          categoria: "pagamento",
+          titulo: "Pagamento aprovado",
+          descricao: "O Pagamento do Pedido #PED-2026-004798 foi aprovado e encaminhado para a fila de separação.",
+          data: "24/11/2026 14:25",
+          lida: true,
+          href: "pedido-detalhe.html?status=pago",
+          linkTexto: "Abrir Pedido"
+        }
+      ];
+
+      var filtroAtual = "todas";
+      var visaoAtual = "lista";
+      var seqSse = 7;
+
+      function anunciar(msg) {
+        var el = document.getElementById("live-notificacoes");
+        el.textContent = "";
+        setTimeout(function () { el.textContent = msg; }, 30);
+      }
+
+      function renderizar() {
+        document.getElementById("visao-lista").hidden = visaoAtual !== "lista";
+        document.getElementById("visao-vazio").hidden = visaoAtual !== "vazio";
+        document.getElementById("visao-carregando").hidden = visaoAtual !== "carregando";
+        document.getElementById("visao-erro").hidden = visaoAtual !== "erro";
+
+        var naoLidas = notificacoes.filter(function (n) { return !n.lida; }).length;
+        var countVisivel = visaoAtual === "vazio" ? 0 : naoLidas;
+
+        document.getElementById("header-notif-badge").textContent = String(countVisivel);
+        document.getElementById("mobile-notif-badge").textContent = String(countVisivel);
+        document.getElementById("filtro-count-nao-lidas").textContent = String(naoLidas);
+        document.getElementById("resumo-nao-lidas").textContent =
+          countVisivel + (countVisivel === 1 ? " não lida" : " não lidas") + " de " +
+          (visaoAtual === "vazio" ? 0 : notificacoes.length) + " Notificações · Chegam em tempo real no app (RN-NOT-04)";
+
+        var filtradas = notificacoes.filter(function (n) {
+          if (filtroAtual === "nao-lidas") return !n.lida;
+          if (filtroAtual === "pedido") return n.categoria === "pedido";
+          if (filtroAtual === "pagamento") return n.categoria === "pagamento";
+          return true;
+        });
+
+        document.getElementById("vazio-filtro").hidden = filtradas.length > 0;
+
+        var ul = document.getElementById("lista-notificacoes");
+        ul.innerHTML = "";
+        filtradas.forEach(function (n) {
+          var li = document.createElement("li");
+          li.className = n.lida
+            ? "rounded-xl bg-card p-4 shadow-hairline"
+            : "rounded-xl border-l-4 border-primary bg-card p-4 shadow-hairline";
+
+          var seloLeitura = n.lida
+            ? '<span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Lida</span>'
+            : '<span class="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text"><span aria-hidden="true" class="size-2 rounded-full bg-primary"></span>Não lida</span>';
+
+          var btnMarcar = n.lida
+            ? '<button type="button" data-toggle-lida="' + n.id + '" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium hover:bg-muted">Marcar como não lida</button>'
+            : '<button type="button" data-toggle-lida="' + n.id + '" class="tap rounded-lg border border-border-strong bg-muted px-3 text-xs font-semibold hover:bg-accent">Marcar como lida</button>';
+
+          var linkCls = n.lida
+            ? 'border border-border-strong bg-card text-foreground hover:bg-muted'
+            : 'bg-primary text-primary-foreground hover:bg-primary-hover';
+
+          li.innerHTML =
+            '<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">' +
+              '<div class="min-w-0 flex-1 space-y-1.5">' +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                  seloLeitura +
+                  '<time class="num text-xs text-muted-foreground">' + n.data + '</time>' +
+                '</div>' +
+                '<h2 class="text-base font-semibold text-foreground">' + n.titulo + '</h2>' +
+                '<p class="text-sm text-muted-foreground">' + n.descricao + '</p>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-2 shrink-0">' +
+                btnMarcar +
+                '<a href="' + n.href + '" data-abrir-notif="' + n.id + '" class="tap inline-flex items-center justify-center rounded-lg px-4 text-xs font-semibold transition-colors duration-[120ms] ease-snappy ' + linkCls + '">' + n.linkTexto + '</a>' +
+              '</div>' +
+            '</div>';
+          ul.appendChild(li);
+        });
+      }
+
+      document.getElementById("lista-notificacoes").addEventListener("click", function (ev) {
+        var btn = ev.target.closest("[data-toggle-lida]");
+        if (btn) {
+          var id = btn.getAttribute("data-toggle-lida");
+          var n = notificacoes.find(function (x) { return x.id === id; });
+          if (n) {
+            n.lida = !n.lida;
+            renderizar();
+            anunciar('Notificação "' + n.titulo + '" marcada como ' + (n.lida ? "lida" : "não lida") + ".");
+          }
+          return;
+        }
+        var link = ev.target.closest("[data-abrir-notif]");
+        if (link) {
+          var idL = link.getAttribute("data-abrir-notif");
+          var nL = notificacoes.find(function (x) { return x.id === idL; });
+          if (nL && !nL.lida) {
+            nL.lida = true;
+            renderizar();
+          }
+        }
+      });
+
+      document.getElementById("btn-marcar-todas").addEventListener("click", function () {
+        notificacoes.forEach(function (n) { n.lida = true; });
+        renderizar();
+        anunciar("Todas as Notificações foram marcadas como lidas. Contador zerado.");
+      });
+
+      document.getElementById("btn-simular-notif-sse").addEventListener("click", function () {
+        visaoAtual = "lista";
+        document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b.getAttribute("data-proto-view") === "lista"));
+        });
+        var nova = {
+          id: "n-sse-" + seqSse++,
+          categoria: "pedido",
+          titulo: "Novo evento SSE: Pedido #PED-2026-004765 enviado",
+          descricao: "O Operador Logístico despachou o Pedido #PED-2026-004765 via Correios (Código de Rastreio BR771920441BR).",
+          data: "27/11/2026 19:25",
+          lida: false,
+          href: "pedido-detalhe.html?status=enviado",
+          linkTexto: "Abrir Pedido"
+        };
+        notificacoes.unshift(nova);
+        renderizar();
+        anunciar("Nova Notificação recebida em tempo real: " + nova.titulo);
+      });
+
+      document.querySelectorAll("[data-filtro]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          filtroAtual = b.getAttribute("data-filtro");
+          document.querySelectorAll("[data-filtro]").forEach(function (x) {
+            x.setAttribute("aria-pressed", String(x === b));
+          });
+          renderizar();
+        });
+      });
+
+      document.getElementById("btn-ver-todas").addEventListener("click", function () {
+        filtroAtual = "todas";
+        document.querySelectorAll("[data-filtro]").forEach(function (x) {
+          x.setAttribute("aria-pressed", String(x.getAttribute("data-filtro") === "todas"));
+        });
+        renderizar();
+      });
+
+      document.querySelectorAll("[data-proto-view]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          visaoAtual = b.getAttribute("data-proto-view");
+          document.querySelectorAll("[data-proto-view]").forEach(function (x) {
+            x.setAttribute("aria-pressed", String(x === b));
+          });
+          renderizar();
+        });
+      });
+
+      document.getElementById("btn-retry-notifs").addEventListener("click", function () {
+        visaoAtual = "lista";
+        document.querySelectorAll("[data-proto-view]").forEach(function (x) {
+          x.setAttribute("aria-pressed", String(x.getAttribute("data-proto-view") === "lista"));
+        });
+        renderizar();
+      });
+
+      var dlgMenu = document.getElementById("dialog-menu");
+      document.getElementById("btn-abrir-menu").addEventListener("click", function () { dlgMenu.showModal(); });
+      document.getElementById("btn-fechar-menu").addEventListener("click", function () { dlgMenu.close(); });
+      dlgMenu.addEventListener("click", function (ev) { if (ev.target === dlgMenu) dlgMenu.close(); });
+
+      renderizar();
+    })();
+  </script>
+</body>
+</html>
