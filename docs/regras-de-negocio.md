@@ -43,6 +43,7 @@ Políticas, cálculos e restrições que o sistema precisa respeitar, qualquer q
 | RN-PRC-12 | Os percentuais são arredondados para o centavo pelo método *half-even*. A diferença de centavos de uma divisão vai para a primeira parcela ou o primeiro item, e nenhum centavo se perde. | Pesquisa 02 |
 | RN-PRC-13 | Todos os preços, descontos e totais são calculados pelo servidor. Qualquer valor enviado pelo navegador é ignorado. | RNF-SEG-04 |
 | RN-PRC-14 | Ao cancelar um Pedido, o uso do Cupom é devolvido: ele volta a contar para o limite total e libera o "um uso por Cliente". | D-06 |
+| RN-PRC-15 | Depois que um Cupom foi usado pela primeira vez, só a validade, o limite total de usos e a situação (ativo ou desativado) podem mudar. Tipo e valor ficam travados. | UC-ADM-05 |
 
 ## RN-FRT: Frete e endereço
 
@@ -54,6 +55,7 @@ Políticas, cálculos e restrições que o sistema precisa respeitar, qualquer q
 | RN-FRT-04 | O Frete é grátis quando o subtotal com o desconto do Cupom passa de R$ 299,00 **(configurável)**. O prazo de entrega não muda. | D-11 |
 | RN-FRT-05 | A Região de Frete é calculada pelo próprio sistema a partir do CEP e não depende de consulta externa. | D-24 |
 | RN-FRT-06 | Um Cliente pode ter até 5 Endereços de Entrega, e um deles é o padrão. Excluir um Endereço não altera os Pedidos que o usaram. | D-33, Glossário |
+| RN-FRT-07 | As faixas de peso de cada Região de Frete começam em 0 g e terminam numa faixa sem limite superior. | UC-ADM-06 |
 
 ## RN-CAR: Carrinho e Lista de Desejos
 
@@ -152,6 +154,7 @@ Entregue e Cancelado são finais.
 | RN-AVA-02 | Cada Cliente tem no máximo uma Avaliação por Produto, mesmo que compre o Produto mais de uma vez. | D-12 |
 | RN-AVA-03 | A Avaliação tem nota inteira de 1 a 5 e um comentário opcional de até 2.000 caracteres. Ela é publicada na hora, e o autor pode editá-la. | D-12 |
 | RN-AVA-04 | O Administrador pode ocultar uma Avaliação, informando o motivo. Uma Avaliação oculta não conta para a nota média. | D-12 |
+| RN-AVA-05 | O autor continua vendo a própria Avaliação depois que ela é ocultada, com a indicação de oculta e o motivo. | UC-COM-07 |
 
 ## RN-CON: Contas e acesso
 
@@ -166,6 +169,10 @@ Entregue e Cancelado são finais.
 | RN-CON-07 | Um Administrador não pode desativar a própria conta, e o sistema sempre mantém pelo menos um Administrador ativo. | D-19 |
 | RN-CON-08 | Um Cliente só vê e altera os próprios Pedidos, Endereços, Carrinho, Lista de Desejos e Avaliações. | RNF-SEG-01 |
 | RN-CON-09 | Logout, troca de senha, mudança de papel e desativação encerram todas as sessões do Usuário. | D-02, ADR-0010 |
+| RN-CON-10 | Depois de 5 tentativas de login erradas para o mesmo e-mail em 15 minutos, novas tentativas para esse e-mail ficam bloqueadas por 15 minutos. | UC-CON-03, RNF-SEG-14 |
+| RN-CON-11 | O link de verificação de e-mail vale por 24 horas e uma vez só. Um novo envio invalida o anterior e só pode ser pedido uma vez a cada 60 segundos. | UC-CON-02 |
+| RN-CON-12 | O link de recuperação de senha vale por 30 minutos e uma vez só. Para o mesmo e-mail, no máximo 3 links são enviados a cada 15 minutos. | UC-CON-04, RNF-SEG-13 |
+| RN-CON-13 | As respostas de cadastro, login e recuperação de senha nunca revelam se um e-mail ou um CPF já tem conta na loja. | UC-CON-01, UC-CON-03, UC-CON-04 |
 
 ## RN-NOT: Notificação
 
@@ -186,6 +193,8 @@ Entregue e Cancelado são finais.
 | RN-LEG-04 | O Cliente pode exportar seus dados pessoais. | D-14, LGPD art. 18 |
 | RN-LEG-05 | O Cliente pode pedir a exclusão da conta. Os dados pessoais da conta são anonimizados, e os Pedidos, com o Endereço de Entrega gravado em cada um, ficam guardados por 5 anos. | D-14, LGPD art. 16, CTN art. 173 |
 | RN-LEG-06 | O consentimento é pedido só para comunicação de marketing, e o Cliente pode retirá-lo a qualquer momento. | D-14, LGPD art. 8º |
+| RN-LEG-07 | O Cliente pode gerar uma nova exportação dos seus dados no máximo uma vez a cada 24 horas. | UC-CON-08 |
+| RN-LEG-08 | A conta só pode ser excluída quando todos os Pedidos do Cliente estiverem Entregues ou Cancelados. Depois da exclusão, as Avaliações dele aparecem como de "Cliente". | UC-CON-09 |
 
 ## Fora do escopo
 
