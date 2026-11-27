@@ -2,7 +2,7 @@
 
 Trabalho de faculdade: loja virtual própria de uma empresa de eletrônicos, com área do cliente, painel administrativo e área de logística.
 
-O projeto ainda está na fase de modelagem. A documentação está em [`docs/`](docs/), e o vocabulário do domínio está em [`GLOSSARY.md`](GLOSSARY.md).
+O projeto ainda está na fase de modelagem. A documentação está em [`docs/`](docs/), as decisões de arquitetura em [`docs/adr/`](docs/adr/), as pesquisas de base em [`docs/pesquisa/`](docs/pesquisa/), e o vocabulário do domínio em [`GLOSSARY.md`](GLOSSARY.md).
 
 ## Estrutura planejada
 

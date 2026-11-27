@@ -1,0 +1,7 @@
+# Confirmação de pagamento por webhook assinado e eventos publicados por outbox transacional
+
+O gateway simulado (ADR-0003) se comporta como um provedor real: PIX e boleto são confirmados de forma assíncrona, por um webhook assinado com HMAC-SHA256 que o próprio simulador dispara para a API. Em desenvolvimento, um gatilho interno simula pagamento, recusa ou expiração. Responder a confirmação na mesma chamada seria mais simples, mas trocar o simulador por um provedor de verdade exigiria reescrever o fluxo de Pagamento, e a ADR-0003 existe justamente para evitar isso.
+
+O endpoint de webhook valida a assinatura sobre o corpo bruto, recusa timestamps com mais de 5 minutos e grava `(provedor, evento_id)` numa tabela com `UNIQUE`, na mesma transação que atualiza o Pagamento. Assim uma reentrega não tem efeito. As transições do Pagamento só avançam: um evento atrasado não leva um Pagamento aprovado de volta para pendente.
+
+Toda mudança de Status do Pedido grava, na mesma transação, uma linha em `outbox_eventos`. Um processo dentro da API lê essa tabela com `FOR UPDATE SKIP LOCKED`, publica no fluxo SSE (ADR-0006), cria as Notificações e marca o evento como publicado. Sem isso, se a API caísse entre o `COMMIT` e o envio, o Pedido ficaria Pago sem o Cliente ser avisado. A entrega é pelo menos uma vez, então o navegador reconecta com `Last-Event-ID` e ignora o que já viu. Fontes em `docs/pesquisa/02-backend-api.md` e `docs/pesquisa/03-seguranca.md`.

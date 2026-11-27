@@ -112,12 +112,16 @@ _Evitar_: alerta, mensagem
 
 ## Estoque
 
+**Estoque**:
+Quantidade de um Produto disponível para venda. É sempre igual à soma das Movimentações de Estoque daquele Produto e nunca fica negativa.
+_Evitar_: saldo, inventário, quantidade (sozinha)
+
 **Movimentação de Estoque**:
-Registro de uma entrada, saída ou ajuste na quantidade de um Produto, com o motivo e quem fez. O estoque de um Produto é a soma das movimentações.
+Registro permanente de uma entrada, Reserva, devolução ou ajuste na quantidade de um Produto, com o motivo e quem fez. Uma Movimentação nunca é alterada nem apagada: um erro se corrige com outra Movimentação.
 _Evitar_: lançamento, log de estoque
 
 **Reserva de Estoque**:
-Baixa do estoque feita no momento em que o Pedido é criado. É desfeita se o Pedido for cancelado ou se o Prazo de Pagamento passar.
+Movimentação que baixa o Estoque no momento em que o Pedido é criado. É desfeita por uma Movimentação de devolução se o Pedido for cancelado ou se o Prazo de Pagamento passar.
 _Evitar_: bloqueio, hold
 
 **Estoque Mínimo**:
