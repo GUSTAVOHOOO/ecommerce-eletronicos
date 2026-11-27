@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Users/Windows 11/AppData/Roaming/uv/tools/hyperresearch/Scripts/hyperresearch.exe\" run stop-gate"
+          }
+        ]
+      }
+    ]
+  }
+}

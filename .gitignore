@@ -26,3 +26,9 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# hyperresearch (cofre local: índice SQLite e notas recriáveis)
+.hyperresearch/*.db
+.hyperresearch/*.db-shm
+.hyperresearch/*.db-wal
+research/

@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "WebSearch|WebFetch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"C:/Users/Windows 11/Documents/Ecomerce-Trabalho/.hyperresearch/hook.js\""
+          }
+        ]
+      }
+    ]
+  }
+}

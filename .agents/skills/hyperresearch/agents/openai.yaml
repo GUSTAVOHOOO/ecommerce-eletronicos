@@ -1,0 +1,7 @@
+# Installed by hyperresearch — Codex skill metadata for $hyperresearch.
+interface:
+  display_name: "Hyperresearch"
+  short_description: "Deep research pipeline: fetch sources, critique, ship a cited report"
+  default_prompt: "Use $hyperresearch to research: "
+policy:
+  allow_implicit_invocation: true
