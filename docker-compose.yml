@@ -10,7 +10,7 @@ services:
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORTA_HOST:-5432}:5432"  # troque a porta do host em .env na raiz (guia 7.1)
     volumes:
       - pgdata_ecommerce:/var/lib/postgresql  # PostgreSQL 18+: PGDATA = /var/lib/postgresql/18/docker
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro

@@ -93,7 +93,7 @@ Todas as **98 operações** declaradas em [`packages/contrato/openapi.yaml`](../
 ### 3.2 Regra de Mudança de Contrato (`ADR-0001`, `ADR-0004`, `RNF-MAN-01`, `RNF-MAN-03`)
 
 1. **Contrato antes do código (`RNF-MAN-01`):** nenhuma rota HTTP, parâmetro, campo de DTO ou `codigo` de erro RFC 9457 pode ser implementado em `apps/api` ou consumido em `apps/web` sem antes estar especificado em `packages/contrato/openapi.yaml`.
-2. **Aprovação dupla obrigatória (`CODEOWNERS`, `RNF-MAN-03`):** qualquer PR que modifique arquivos em `packages/contrato/` ou `docs/contrato/` exige aprovação explícita de **ambos os desenvolvedores** (`@dev-frontend` e `@dev-backend`) na proteção da branch `main`.
+2. **Aprovação dupla obrigatória (`CODEOWNERS`, `RNF-MAN-03`):** qualquer PR que modifique arquivos em `packages/contrato/` ou `docs/contrato/` exige aprovação explícita de **ambos os desenvolvedores** (`@GUSTAVOHOOO` e `@maiocacedo`: o autor é um dos donos e o outro aprova) na proteção da branch `main`.
 3. **Passos obrigatórios em todo PR de contrato:**
    - Editar `packages/contrato/openapi.yaml` (e `docs/contrato/dtos.md` quando mudar DTO ou código de erro).
    - Executar `pnpm --filter @loja/contrato lint` (Redocly sem erros, `RNF-COM-03`).

@@ -586,7 +586,7 @@ services:
       TZ: UTC
       PGTZ: UTC
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORTA_HOST:-5432}:5432"  # troque a porta do host em .env na raiz (guia 7.1)
     volumes:
       - pgdata_ecommerce:/var/lib/postgresql  # PostgreSQL 18+: PGDATA = /var/lib/postgresql/18/docker
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
@@ -946,18 +946,19 @@ Escopos recomendados: `web`, `api`, `contrato`, `infra`, `seed`, `auth`, `catalo
 
 ### 6.3 `.github/CODEOWNERS` (`ADR-0004`, `RNF-MAN-03`)
 
-No Marco 0, substitua os placeholders `@dev-frontend` e `@dev-backend` pelos handles reais do GitHub dos dois desenvolvedores. Ao ativar *"Require review from Code Owners"* na proteção da `main`, qualquer alteração em `packages/contrato/` exigirá aprovação explícita de `@dev-frontend` e `@dev-backend`:
+Os donos são `@GUSTAVOHOOO` e `@maiocacedo` (Caio Macedo). Enquanto a divisão Front-end × Back-end não for fixada, os dois respondem por todas as áreas. Com *"Require review from Code Owners"* ativo na proteção da `main`, o autor do PR é um dos donos e o outro precisa aprovar, o que garante a aprovação dupla em `packages/contrato/` (o GitHub não conta a aprovação do próprio autor). O arquivo versionado está em [`.github/CODEOWNERS`](../.github/CODEOWNERS):
 
 ```text
 # .github/CODEOWNERS
 # Qualquer mudança no contrato OpenAPI ou tipos gerados exige ambos os desenvolvedores (ADR-0004, RNF-MAN-03)
-/packages/contrato/    @dev-frontend @dev-backend
-/docs/contrato/        @dev-frontend @dev-backend
+/packages/contrato/    @GUSTAVOHOOO @maiocacedo
+/docs/contrato/        @GUSTAVOHOOO @maiocacedo
 
 # Donos padrão por aplicação
-/apps/web/             @dev-frontend
-/apps/api/             @dev-backend
-/infra/                @dev-backend
+/apps/web/             @GUSTAVOHOOO @maiocacedo
+/apps/api/             @GUSTAVOHOOO @maiocacedo
+/infra/                @GUSTAVOHOOO @maiocacedo
+/.github/              @GUSTAVOHOOO @maiocacedo
 ```
 
 ### 6.4 Template de Pull Request (`.github/pull_request_template.md`)
@@ -970,7 +971,7 @@ No Marco 0, substitua os placeholders `@dev-frontend` e `@dev-backend` pelos han
 - [ ] `feat` — Nova funcionalidade
 - [ ] `fix` — Correção de bug
 - [ ] `refactor` / `test` / `chore` / `docs`
-- [ ] Alteração em `packages/contrato/` (exige aprovação de `@dev-frontend` e `@dev-backend`)
+- [ ] Alteração em `packages/contrato/` (exige aprovação do outro dono: `@GUSTAVOHOOO` ou `@maiocacedo`)
 
 ## Checklist obrigatório antes de pedir revisão
 - [ ] Termos de domínio conferidos com `GLOSSARY.md` (sem termos da coluna _Evitar_).
@@ -1094,7 +1095,18 @@ jobs:
   # Linux / macOS
   lsof -i :5432
   ```
-- **Solução:** encerre o serviço local conflitante (por exemplo, um PostgreSQL nativo instalado no sistema ocupando `5432`) ou mapeie outra porta no host em `docker-compose.override.yml` (sem alterar o `docker-compose.yml` versionado), ajustando `DATABASE_URL_MIGRATIONS` e `DATABASE_URL_API` no `.env` local.
+- **Sintoma silencioso no Windows:** com um PostgreSQL nativo instalado como serviço (ex.: `postgresql-x64-18`) escutando em `5432`, o Docker Compose sobe sem erro, mas `localhost:5432` chega ao banco nativo. A migração falha com `autenticação do tipo senha falhou para o usuário "ecommerce_owner"` (mensagem em português, vinda do servidor nativo; a imagem Alpine responde em inglês).
+- **Solução:** escolha outra porta no host criando um `.env` na raiz do repositório (ignorado pelo git; o Docker Compose lê esse arquivo sozinho) e ajuste as duas URLs em `apps/api/.env`:
+  ```dotenv
+  # .env (raiz)
+  POSTGRES_PORTA_HOST=5433
+  ```
+  ```dotenv
+  # apps/api/.env
+  DATABASE_URL_MIGRATIONS=postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5433/ecommerce
+  DATABASE_URL_API=postgresql://ecommerce_app:ecommerce_app_dev@localhost:5433/ecommerce
+  ```
+  Depois rode `docker compose up -d` para recriar o contêiner com a nova porta. A alternativa é parar o serviço nativo, se ele não for usado por outro projeto. Um `docker-compose.override.yml` não resolve, porque o Compose soma a lista `ports` do override em vez de substituí-la.
 
 ### 7.2 Volume antigo do PostgreSQL impede `01-papeis.sql` de rodar novamente
 
@@ -1133,7 +1145,7 @@ jobs:
 ### 7.6 CI falha com diff em `packages/contrato/`
 
 - **Sintoma:** o passo `git diff --exit-code packages/contrato/` falha após alterar `openapi.yaml`.
-- **Solução:** rode `pnpm --filter @loja/contrato lint && pnpm --filter @loja/contrato generate`, verifique se não há erros de tipo em `apps/web` e `apps/api` (`pnpm typecheck`) e inclua os arquivos gerados atualizados no mesmo PR (que precisará da aprovação de `@dev-frontend` e `@dev-backend`).
+- **Solução:** rode `pnpm --filter @loja/contrato lint && pnpm --filter @loja/contrato generate`, verifique se não há erros de tipo em `apps/web` e `apps/api` (`pnpm typecheck`) e inclua os arquivos gerados atualizados no mesmo PR (que precisará da aprovação do outro dono em `.github/CODEOWNERS`).
 
 ### 7.7 Cookie `__Host-` em `http://localhost` no Safari
 

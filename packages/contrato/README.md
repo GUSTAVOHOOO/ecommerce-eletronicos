@@ -4,7 +4,7 @@ Pacote compartilhado do monorepo que mantém `openapi.yaml` como fonte única da
 
 ## Governança (`CODEOWNERS`)
 
-Qualquer alteração em `packages/contrato/` exige aprovação de ambos os desenvolvedores (`@dev-frontend` e `@dev-backend`) conforme `.github/CODEOWNERS` (`RNF-MAN-03`).
+Qualquer alteração em `packages/contrato/` exige aprovação de ambos os desenvolvedores (`@GUSTAVOHOOO` e `@maiocacedo`) conforme `.github/CODEOWNERS` (`RNF-MAN-03`).
 
 ## Comandos disponíveis
 

@@ -5,7 +5,7 @@
 - [ ] `feat` — Nova funcionalidade
 - [ ] `fix` — Correção de bug
 - [ ] `refactor` / `test` / `chore` / `docs`
-- [ ] Alteração em `packages/contrato/` (exige aprovação de `@dev-frontend` e `@dev-backend`)
+- [ ] Alteração em `packages/contrato/` (exige aprovação do outro dono: `@GUSTAVOHOOO` ou `@maiocacedo`)
 
 ## Checklist obrigatório antes de pedir revisão
 - [ ] Termos de domínio conferidos com `GLOSSARY.md` (sem termos da coluna _Evitar_).

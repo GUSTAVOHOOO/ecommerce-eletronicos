@@ -10,14 +10,14 @@ A documentação base do projeto — glossário, 71 decisões ([`decisoes.md`](d
 |---|---|---|---|
 | **Fase 1** | Guia do Front-end e BFF | **Concluída** | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) e [`frontend.md`](frontend.md) |
 | **Fase 2** | Design System, Protótipos de Tela e Guia de Ambiente | **Concluída** | [`../DESIGN.md`](../DESIGN.md), [`prototipos/`](prototipos/index.html), [`guia-desenvolvimento.md`](guia-desenvolvimento.md) e [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) |
-| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Concluída (pendente: Compose com Docker e primeiro CI no GitHub)** | [`plano-de-implementacao.md`](plano-de-implementacao.md) e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
+| **Fase 3** | Plano de Sprints em Fatias Verticais e Fundação do Monorepo | **Concluída** | [`plano-de-implementacao.md`](plano-de-implementacao.md) e Marco 0 do código (`pnpm`, Docker Compose, `packages/contrato`, esqueletos de `apps/api` e `apps/web`) |
 
 ```mermaid
 flowchart TD
     BASE["Documentação Base Concluída (Glossário, 71 Decisões, 11 ADRs, 108 RN, 41 UC, Modelo de Dados, Requisitos e OpenAPI 3.1)"]
     F1["Fase 1 - Concluída: Guia do Front-end e BFF (docs/pesquisa/05-frontend-bff.md e docs/frontend.md)"]
     F2["Fase 2 - Concluída: Design System (DESIGN.md), 13 Protótipos (docs/prototipos/) e Guia de Ambiente (docs/guia-desenvolvimento.md)"]
-    F3["Fase 3 - Concluída (pendente Docker e CI): Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
+    F3["Fase 3 - Concluída: Plano de Sprints (docs/plano-de-implementacao.md) e Fundação do Monorepo (Marco 0)"]
     DEV_FE["Dev Front-end (Next.js 16 BFF + Prism Mock)"]
     DEV_BE["Dev Back-end (NestJS + TypeORM + PostgreSQL 18)"]
     GATE["Integração Semanal por Marco (packages/contrato + prism proxy --errors)"]
@@ -154,7 +154,7 @@ Documento operacional único para subir o ambiente e testar todos os fluxos de f
 
 ---
 
-## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Concluída — pendências de Docker e CI)
+## Fase 3 — Plano de Sprints em Fatias Verticais e Fundação do Monorepo (Concluída)
 
 **Sequência:** executada imediatamente após a conclusão da Fase 2.
 
@@ -209,6 +209,6 @@ Verificação conjunta no monorepo integrado: `pnpm install --frozen-lockfile`, 
 ### Critérios de saída da Fase 3
 
 - [x] `docs/plano-de-implementacao.md` fechado com definição de cada marco e seus critérios de aceite (acordo formal dos 2 desenvolvedores no gate do Marco 0).
-- [ ] Monorepo `pnpm` inicializado com `docker-compose.yml` subindo PostgreSQL 18 (2 papéis confirmados via inspeção de `GRANT`s, `D-70`) e Mailpit sem intervenção manual. *Monorepo e arquivos prontos; falta subir o Compose e rodar `infra/postgres/inspecao.sql` e `pnpm --filter api migration:run` (Docker indisponível na máquina durante a execução).*
+- [x] Monorepo `pnpm` inicializado com `docker-compose.yml` subindo PostgreSQL 18 (2 papéis confirmados via inspeção de `GRANT`s, `D-70`) e Mailpit sem intervenção manual. *Verificado localmente (PostgreSQL 18.7 no Docker) e no CI: `01-papeis.sql` roda sozinho na criação do volume; `ecommerce_owner` e `ecommerce_app` sem `SUPERUSER`/`CREATEDB`; `ecommerce_app` com `USAGE` e sem `CREATE` no esquema (`CREATE TABLE` recusado com `permission denied for schema public`); `uuidv7()` e as extensões `btree_gist`, `citext`, `pg_trgm` e `unaccent` ativas; migração inicial aplicada como `ecommerce_owner`; API respondendo `GET /saude` conectada como `ecommerce_app`. Com PostgreSQL nativo ocupando `5432`, use `POSTGRES_PORTA_HOST` (guia 7.1).*
 - [x] `packages/contrato` validando `openapi.yaml` com Redocly, gerando tipos TypeScript sem divergências e subindo `prism mock` com sucesso (`RNF-COM-03`, `RNF-COM-04`, `RNF-MAN-01`).
-- [ ] `apps/api` e `apps/web` inicializados (sem `cacheComponents`, `DEC-10`; com `synchronize: false`, `ADR-0011`), falhando explicitamente quando falta variável de ambiente (`RNF-FLX-02`), e passando no pipeline inicial do GitHub Actions com `CODEOWNERS` ativo em `packages/contrato/` (`RNF-MAN-03`, `RNF-MAN-04`). *Apps inicializados e verificados localmente; falta o primeiro push para o GitHub Actions rodar e a ativação da proteção de branch com `CODEOWNERS` (trocar os marcadores `@dev-frontend`/`@dev-backend` pelos usuários reais).*
+- [x] `apps/api` e `apps/web` inicializados (sem `cacheComponents`, `DEC-10`; com `synchronize: false`, `ADR-0011`), falhando explicitamente quando falta variável de ambiente (`RNF-FLX-02`), e passando no pipeline inicial do GitHub Actions com `CODEOWNERS` ativo em `packages/contrato/` (`RNF-MAN-03`, `RNF-MAN-04`). *CI `qualidade-e-contrato` verde no GitHub Actions; `.github/CODEOWNERS` com `@GUSTAVOHOOO` e `@maiocacedo`; `main` protegida exigindo o job do CI verde, sem force-push nem exclusão. A exigência de PR com aprovação de code owner entra quando o segundo dev aceitar o convite de colaborador.*

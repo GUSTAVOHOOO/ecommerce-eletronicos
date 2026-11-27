@@ -1,9 +1,14 @@
 # .github/CODEOWNERS
-# Qualquer mudança no contrato OpenAPI ou tipos gerados exige ambos os desenvolvedores (ADR-0004, RNF-MAN-03)
-/packages/contrato/    @dev-frontend @dev-backend
-/docs/contrato/        @dev-frontend @dev-backend
+# Donos: GUSTAVOHOOO e maiocacedo (Caio Macedo). A divisão Front-end x Back-end ainda não foi
+# fixada, então os dois respondem por todas as áreas. Com "Require review from Code Owners",
+# o autor do PR é um dos donos e o outro precisa aprovar: aprovação dupla (ADR-0004, RNF-MAN-03).
 
-# Donos padrão por aplicação
-/apps/web/             @dev-frontend
-/apps/api/             @dev-backend
-/infra/                @dev-backend
+# Contrato OpenAPI, tipos gerados e DTOs
+/packages/contrato/    @GUSTAVOHOOO @maiocacedo
+/docs/contrato/        @GUSTAVOHOOO @maiocacedo
+
+# Aplicações e infraestrutura
+/apps/web/             @GUSTAVOHOOO @maiocacedo
+/apps/api/             @GUSTAVOHOOO @maiocacedo
+/infra/                @GUSTAVOHOOO @maiocacedo
+/.github/              @GUSTAVOHOOO @maiocacedo
