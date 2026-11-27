@@ -57,7 +57,7 @@ Produtos que o Cliente marcou para ver ou comprar depois. Não reserva estoque.
 _Evitar_: favoritos, wishlist
 
 **Cupom**:
-Código digitado pelo Cliente que dá desconto de valor fixo ou percentual, com validade, limite de usos, valor mínimo do pedido e regra opcional de um uso por Cliente.
+Código digitado pelo Cliente que dá desconto de valor fixo ou percentual sobre os Produtos do Pedido, nunca sobre o Frete. Tem validade, limite de usos, valor mínimo do pedido, regra opcional de um uso por Cliente e a indicação de se acumula com Promoção. Um Pedido aceita no máximo um Cupom.
 _Evitar_: voucher, código promocional, desconto (sozinho)
 
 **Endereço de Entrega**:
@@ -85,11 +85,11 @@ Sequência das mudanças de Status de um Pedido, com data, autor e observação.
 _Evitar_: log, timeline
 
 **Prazo de Pagamento**:
-Tempo que o Cliente tem para pagar um Pedido (30 minutos no PIX, 3 dias no boleto). Se o prazo passar, o Pedido é cancelado automaticamente.
+Tempo que o Cliente tem para pagar um Pedido: 30 minutos no PIX e no cartão, 3 dias no boleto. Conta a partir da criação do Pedido e não é renovado por uma nova tentativa. Se o prazo passar, o Pedido é cancelado automaticamente.
 _Evitar_: validade, vencimento (exceto no boleto)
 
 **Pagamento**:
-Tentativa de pagar um Pedido por PIX, cartão de crédito ou boleto, processada pelo gateway simulado.
+Tentativa de pagar um Pedido por PIX, cartão de crédito (até 12x sem juros) ou boleto, processada pelo gateway simulado. Um Pedido pode ter várias tentativas, mas só uma é aprovada.
 _Evitar_: transação, cobrança
 
 ## Pós-venda
@@ -99,11 +99,19 @@ Devolução do valor de um Pedido pago que foi cancelado antes do envio.
 _Evitar_: reembolso, devolução (devolução é de produto, e está fora do escopo)
 
 **Código de Rastreio**:
-Identificador da remessa informado pelo Operador Logístico quando o Pedido é enviado.
+Identificador da remessa, informado pelo Operador Logístico junto com a Transportadora quando o Pedido é enviado.
 _Evitar_: tracking
 
+**Transportadora**:
+Empresa que leva o Pedido até o Cliente, escolhida pelo Operador Logístico numa lista fixa da loja.
+_Evitar_: entregadora, frete (como empresa)
+
+**Ocorrência**:
+Problema que o Operador Logístico registra num Pedido (estoque divergente, avaria, endereço inválido) para o Administrador resolver. Uma Ocorrência não muda o Status do Pedido.
+_Evitar_: incidente, chamado, problema (sozinho)
+
 **Avaliação**:
-Nota e comentário de um Cliente sobre um Produto que ele recebeu. O Administrador pode ocultar uma Avaliação abusiva.
+Nota de 1 a 5, com comentário opcional, de um Cliente sobre um Produto que ele recebeu. Cada Cliente tem no máximo uma Avaliação por Produto. O Administrador pode ocultar uma Avaliação abusiva.
 _Evitar_: review, comentário (sozinho)
 
 **Notificação**:
