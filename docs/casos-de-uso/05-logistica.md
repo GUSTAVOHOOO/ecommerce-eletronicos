@@ -83,14 +83,12 @@ flowchart TD
 **Extensões**
 
 - **1a.** O Pedido não está Pago nem Em Separação: o sistema não oferece "Registrar Ocorrência". Um problema depois de Enviado, como extravio, está fora do escopo (D-17).
-- **1b.** O Pedido já tem uma Ocorrência aberta: o sistema mostra a Ocorrência existente em vez do formulário.
+- **1b.** O Pedido já tem uma Ocorrência aberta: o sistema mostra a Ocorrência existente em vez do formulário, mantendo no máximo uma Ocorrência aberta por Pedido (`openapi.yaml`, `POST /v1/operacao/pedidos/{pedidoId}/ocorrencias`, `409 OCORRENCIA_JA_ABERTA`).
 - **3a.** A descrição está vazia: o sistema não permite confirmar.
 - **4a.** Enquanto o Operador Logístico preenchia, o Pedido foi cancelado: o sistema responde `409`, nada é gravado, e o sistema mostra o Pedido Cancelado.
 - **\*a.** O Administrador resolve a Ocorrência liberando a separação: o Pedido volta a poder seguir pelo UC-LOG-01 ou pelo UC-LOG-03, conforme o Status. Se o Administrador cancelar o Pedido, ele sai da fila (UC-ADM-09).
 
-> **Decisão pendente:** os documentos não dizem se um Pedido pode ter mais de uma Ocorrência aberta ao mesmo tempo. Este caso de uso adota o caminho mais simples: no máximo uma Ocorrência aberta por Pedido. Um novo problema no mesmo Pedido só é registrado depois que a Ocorrência aberta for resolvida.
-
-> **Decisão pendente:** a ADR-0008 só fala em gravar no outbox as mudanças de Status, mas a Notificação de Ocorrência aberta (RN-NOT-03) não muda o Status. Este caso de uso grava também esse evento no outbox, na mesma transação, para que a Notificação saia pelo mesmo processo (UC-SIS-04).
+A gravação do evento de Ocorrência aberta no outbox segue a ADR-0008, na mesma transação, para que a Notificação aos Administradores (RN-NOT-03) saia pelo mesmo processo (UC-SIS-04).
 
 **Regras:** RN-LOG-02 a RN-LOG-04, RN-CAN-04, RN-NOT-03, ADR-0008.
 
@@ -144,7 +142,7 @@ flowchart TD
 - **4b.** Uma Ocorrência foi aberta no Pedido depois que a tela foi carregada: o sistema responde `409`, nada muda, e mostra a Ocorrência.
 - **4c.** Outro Operador Logístico expediu o Pedido um instante antes: o sistema responde `409`, nada muda, e mostra o Pedido Enviado com a Transportadora e o Código de Rastreio já gravados.
 
-> **Decisão pendente:** os documentos não preveem corrigir a Transportadora ou o Código de Rastreio depois que o Pedido passou a Enviado. Este caso de uso adota o caminho mais simples: os dois ficam fixos depois da expedição, e o Operador Logístico confere os dados antes de confirmar.
+> **Decisão pendente (P-22):** os documentos não preveem corrigir a Transportadora ou o Código de Rastreio depois que o Pedido passou a Enviado. Este caso de uso adota o caminho mais simples: os dois ficam fixos depois da expedição, e o Operador Logístico confere os dados antes de confirmar.
 
 **Regras:** RN-PED-08, RN-PED-09, RN-LOG-01, RN-LOG-03, RN-EST-04, RN-NOT-01, ADR-0008.
 

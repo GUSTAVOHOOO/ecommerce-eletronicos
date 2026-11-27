@@ -85,9 +85,9 @@ stateDiagram-v2
     end note
 ```
 
-> **Decisão pendente:** o diagrama trata a confirmação que chega depois do cancelamento (RN-PAG-08) como uma transição de Expirado ou Cancelado para Aprovado. O dinheiro entrou, então o Pagamento precisa constar como Aprovado para que o Estorno tenha o que devolver. O Pedido continua Cancelado.
+> **Decisão pendente (P-15):** o diagrama trata a confirmação que chega depois do cancelamento (RN-PAG-08) como uma transição de Expirado ou Cancelado para Aprovado. O dinheiro entrou, então o Pagamento precisa constar como Aprovado para que o Estorno tenha o que devolver. O Pedido continua Cancelado.
 
-> **Decisão pendente:** os documentos não dizem quem marca o Pagamento pendente como Expirado quando o Prazo de Pagamento vence. A proposta é que o job de expiração faça isso na mesma transação que cancela o Pedido (ADR-0009), como o cancelamento manual faz no UC-COM-06, passo 4.
+> **Decisão pendente (P-16):** os documentos não dizem quem marca o Pagamento pendente como Expirado quando o Prazo de Pagamento vence. A proposta é que o job de expiração faça isso na mesma transação que cancela o Pedido (ADR-0009), como o cancelamento manual faz no UC-COM-06, passo 4.
 
 **Regras:** RN-PAG-03 a RN-PAG-08, RN-CAN-03, ADR-0003, ADR-0008, UC-COM-02, UC-COM-03, UC-COM-04.
 
@@ -116,7 +116,7 @@ stateDiagram-v2
     end note
 ```
 
-> **Decisão pendente:** os documentos não dizem quem dispara a nova tentativa de um Estorno que falhou, nem quantas vezes. A proposta mais simples é o sistema tentar de novo a cada minuto, junto com o job de expiração, e o Administrador ver o Estorno com falha no Pedido (UC-ADM-08, passo 3).
+> **Decisão pendente (P-17):** os documentos não dizem quem dispara a nova tentativa de um Estorno que falhou, nem quantas vezes. A proposta mais simples é o sistema tentar de novo a cada minuto, junto com o job de expiração, e o Administrador ver o Estorno com falha no Pedido (UC-ADM-08, passo 3).
 
 **Regras:** RN-CAN-03, RN-PAG-08, ADR-0007, UC-COM-06, UC-ADM-08.
 
@@ -180,9 +180,9 @@ stateDiagram-v2
     ANO --> [*]
 ```
 
-> **Decisão pendente:** nenhum caso de uso descreve o Administrador desativando um Cliente. O diagrama mostra a desativação só nas contas internas (UC-ADM-07). Para o Cliente, a única saída é a exclusão pela LGPD (UC-CON-09), que também desativa o Usuário.
+> **Decisão pendente (P-10):** nenhum caso de uso descreve o Administrador desativando um Cliente. O diagrama mostra a desativação só nas contas internas (UC-ADM-07). Para o Cliente, a única saída é a exclusão pela LGPD (UC-CON-09), que também desativa o Usuário.
 
-> **Decisão pendente:** o seed cria o primeiro Administrador (D-19), mas os documentos não dizem se ele também começa com senha temporária. O diagrama supõe que sim, igual às outras contas internas.
+> **Decisão pendente (P-11):** o seed cria o primeiro Administrador (D-19), mas os documentos não dizem se ele também começa com senha temporária. O diagrama supõe que sim, igual às outras contas internas.
 
 **Regras:** RN-CON-04 a RN-CON-07, RN-CON-09, RN-PED-01, RN-LEG-05, RN-LEG-08, UC-CON-01, UC-CON-02, UC-CON-07, UC-CON-09, UC-ADM-07.
 
@@ -219,7 +219,7 @@ stateDiagram-v2
     end note
 ```
 
-> **Decisão pendente:** ao reativar um Cupom desativado, ele volta a Ativo só se ainda estiver dentro da validade e abaixo do limite. Fora disso, ele aparece como Vencido ou Esgotado. O diagrama mostra o caso comum.
+Ao reativar um Cupom desativado (RN-PRC-15), ele volta a Ativo só se ainda estiver dentro da validade e abaixo do limite (RN-PRC-07); fora disso, aparece como Vencido ou Esgotado. O diagrama mostra o caso comum.
 
 **Regras:** RN-PRC-04, RN-PRC-07, RN-PRC-14, RN-PRC-15, UC-ADM-05.
 
@@ -244,6 +244,6 @@ stateDiagram-v2
     end note
 ```
 
-> **Decisão pendente:** os documentos não dizem o que acontece se o Administrador tentar remover a última imagem de um Produto Ativo. A proposta é recusar, para manter RN-CAT-05 verdadeira enquanto o Produto estiver Ativo.
+A remoção da última imagem de um Produto ativo é recusada com `409 ULTIMA_IMAGEM_PRODUTO_ATIVO`, para manter RN-CAT-05 verdadeira enquanto o Produto estiver Ativo (`openapi.yaml`, `DELETE /v1/admin/produtos/{produtoId}/imagens/{imagemId}`).
 
-**Regras:** RN-CAT-05, RN-CAT-07, RN-CAT-08, RN-CAR-07, UC-ADM-02.
+**Regras:** RN-CAT-05, RN-CAT-07, RN-CAT-08, RN-CAR-07, UC-ADM-02, `openapi.yaml`.

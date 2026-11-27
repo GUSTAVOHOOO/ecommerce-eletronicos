@@ -143,7 +143,7 @@ flowchart TD
 
 - **2a.** Algum dado está inválido: o formulário marca o campo antes do envio.
 - **4a.** O cartão é recusado: o sistema mostra o motivo de forma clara (saldo insuficiente, cartão vencido, recusado pelo emissor), mantém Endereço, Cupom e parcelas, e permite tentar outro cartão ou trocar para PIX (UC-COM-02) enquanto houver prazo. Cada tentativa é um novo Pagamento (RN-PAG-04). O Cliente recebe uma Notificação de Pagamento recusado.
-- **4b.** O gateway não responde: o BFF repete com a mesma chave. Se continuar sem resposta, o sistema mostra "não foi possível confirmar, tente de novo", e o Cliente tenta com a mesma tentativa, sem risco de cobrança dupla.
+- **4b.** O gateway não responde: o BFF repete com a mesma chave. Se continuar sem resposta, o sistema mostra "não foi possível confirmar, tente de novo", e o Cliente tenta com a mesma tentativa, sem risco de Pagamento duplo.
 - **4c.** O Prazo de Pagamento vence durante as tentativas: o Pedido é cancelado pelo UC-SIS-02.
 
 **Regras:** RN-PAG-02 a RN-PAG-05, RN-PAG-07, RN-PAG-09, RN-NOT-01, ADR-0003, ADR-0007.

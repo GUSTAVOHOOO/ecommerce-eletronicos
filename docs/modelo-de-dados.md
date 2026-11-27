@@ -34,7 +34,7 @@ Toda tabela tem `id uuid PRIMARY KEY DEFAULT uuidv7()`. Escolhemos a versão 7, 
 
 Duas coisas continuam aleatórias e não são chaves primárias: os tokens de sessão, de verificação e de recuperação, guardados só como hash SHA-256 (ADR-0010), e a `Idempotency-Key`, que é um UUID v4 gerado pelo BFF (ADR-0007).
 
-> **Decisão pendente:** a função `uuidv7()` existe a partir do PostgreSQL 18. Este modelo assume a imagem `postgres:18` no Docker Compose (D-29). Se a versão tiver de ser menor, a API passa a gerar o UUID v7 antes do `INSERT` e o `DEFAULT` sai das migrações.
+> **Decisão pendente (P-24):** a função `uuidv7()` existe a partir do PostgreSQL 18. Este modelo assume a imagem `postgres:18` no Docker Compose (D-29). Se a versão tiver de ser menor, a API passa a gerar o UUID v7 antes do `INSERT` e o `DEFAULT` sai das migrações.
 
 **Exceção:** `pedidos.numero` é um `bigint` sequencial, mostrado ao Cliente e usado na busca do Administrador (UC-ADM-08). Ele não substitui o `id`, que continua sendo a chave usada nas rotas e nas chaves estrangeiras.
 
@@ -782,7 +782,7 @@ Tokens de renovação opacos, de 7 dias, trocados a cada uso (ADR-0010). Tokens 
 | `ck_tokens_recuperacao_estado` | `CHECK (usado_em IS NULL OR invalidado_em IS NULL)` | RN-CON-12 (vale uma vez só) |
 | `ix_tokens_recuperacao_usuario` | `(usuario_id, criado_em DESC)` | RN-CON-12 (no máximo 3 links a cada 15 minutos) |
 
-> **Decisão pendente:** as regras não dizem o que acontece com os outros links abertos quando um deles é usado. O modelo assume que, na troca da senha, a API marca `invalidado_em` em todos os outros tokens abertos do Usuário, já que a troca encerra todas as sessões (RN-CON-09).
+> **Decisão pendente (P-07):** as regras não dizem o que acontece com os outros links abertos quando um deles é usado. O modelo assume que, na troca da senha, a API marca `invalidado_em` em todos os outros tokens abertos do Usuário, já que a troca encerra todas as sessões (RN-CON-09).
 
 #### `tentativas_login`
 
@@ -832,7 +832,7 @@ Categorias e Subcategorias, em no máximo dois níveis (RN-CAT-01).
 | `uq_categorias_slug` | `UNIQUE INDEX (categoria_pai_id, slug) NULLS NOT DISTINCT` | UC-CAT-01 (URL única) |
 | `ix_categorias_menu` | `(categoria_pai_id, ordem)` | UC-ADM-01 passo 4 (ordem do menu) |
 
-> **Decisão pendente:** UC-ADM-01 diz que o nome "não se repete no mesmo nível". O modelo lê "mesmo nível" como "entre as Categorias irmãs": duas Categorias de primeiro nível não podem ter o mesmo nome, e duas Subcategorias da mesma Categoria também não, mas "Acessórios" pode existir em Informática e em Celulares.
+> **Decisão pendente (P-25):** UC-ADM-01 diz que o nome "não se repete no mesmo nível". O modelo lê "mesmo nível" como "entre as Categorias irmãs": duas Categorias de primeiro nível não podem ter o mesmo nome, e duas Subcategorias da mesma Categoria também não, mas "Acessórios" pode existir em Informática e em Celulares.
 
 #### `produtos`
 
@@ -914,9 +914,7 @@ As Especificações não têm índice de busca nem de filtro, porque não servem
 | `uq_imagens_ordem` | `UNIQUE (produto_id, ordem) DEFERRABLE INITIALLY IMMEDIATE`. A reordenação roda com `SET CONSTRAINTS uq_imagens_ordem DEFERRED`. | RN-CAT-05, UC-ADM-02 passo 4 |
 | `uq_imagens_principal` | `UNIQUE (produto_id) WHERE principal` | UC-ADM-02 passo 4 (uma imagem principal) |
 
-O tipo, o tamanho e o conteúdo real do arquivo enviado (RN-CAT-06) são conferidos pela API antes da conversão, e o banco só vê o resultado.
-
-> **Decisão pendente:** RN-CAT-05 exige uma imagem para ativar o Produto, mas não diz o que acontece se o Administrador remover a última imagem de um Produto ativo. O modelo assume que a API recusa essa remoção enquanto o Produto estiver ativo.
+O tipo, o tamanho e o conteúdo real do arquivo enviado (RN-CAT-06) são conferidos pela API antes da conversão, e o banco só vê o resultado. A remoção da única imagem restante de um Produto ativo é recusada pela API com `409 ULTIMA_IMAGEM_PRODUTO_ATIVO`, para manter RN-CAT-05 verdadeira (`openapi.yaml`, `DELETE /v1/admin/produtos/{produtoId}/imagens/{imagemId}`).
 
 #### `avaliacoes`
 
@@ -1053,7 +1051,7 @@ Na união do RN-CAR-04, a API move os itens do Carrinho do Visitante para o do C
 |---|---|---|
 | `uq_itens_carrinho_produto` | `UNIQUE (carrinho_id, produto_id)` | UC-CAR-01 2a (o mesmo Produto soma a quantidade, não duplica) |
 
-> **Decisão pendente:** RN-CAR-01 diz que o Carrinho "não guarda preço", mas RN-CAR-02 e UC-CAR-01 4a pedem mostrar "o preço anterior e o atual". Sem guardar o preço de quando o item foi adicionado, não há preço anterior para mostrar. O modelo guarda `preco_referencia_centavos` só para esse aviso, e todo cálculo continua usando o preço vigente.
+Conforme RN-CAR-01 e RN-CAR-02, `preco_referencia_centavos` serve apenas para exibir o aviso de alteração de preço e nunca entra em cálculo: todo cálculo usa o preço vigente (RN-PRC-03).
 
 #### `itens_lista_desejos`
 
@@ -1290,7 +1288,7 @@ A confirmação que chega depois do cancelamento do Pedido aprova o Pagamento ex
 | `uq_estornos_um_por_pagamento` | `UNIQUE (pagamento_id) WHERE status <> 'FALHOU'` | RN-CAN-03 (o total estornado nunca passa do valor pago), UC-COM-06 e UC-ADM-08 (cancelar duas vezes não gera dois Estornos) |
 | `ck_estornos_conclusao` | `CHECK ((status = 'CONCLUIDO') = (concluido_em IS NOT NULL))` | RN-CAN-03 |
 
-Um Estorno que falhou pode ser pedido de novo, numa nova linha. A criação do Estorno também exige `Idempotency-Key` (ADR-0007).
+Um Estorno que falhou pode ser pedido de novo, numa nova linha. O Estorno não tem endpoint próprio e usa o próprio `id` como chave de idempotência na chamada ao gateway (ADR-0007).
 
 ### 3.6 Estoque
 
@@ -1460,7 +1458,7 @@ Eventos gravados na mesma transação que muda o Status do Pedido, para publica�
 | `ix_outbox_pendentes` | `(sequencia) WHERE publicado_em IS NULL` | ADR-0008 (o publicador lê os pendentes em ordem com `FOR UPDATE SKIP LOCKED`) |
 | `ix_outbox_agregado` | `(agregado_tipo, agregado_id, sequencia)` | ADR-0006 (reenviar os eventos de um Pedido depois de `Last-Event-ID`) |
 
-> **Decisão pendente:** nenhuma regra fixa por quanto tempo os eventos publicados ficam no outbox. O modelo assume que um job apaga os eventos publicados há mais de 7 dias, prazo maior que o de qualquer reconexão SSE. As Notificações geradas continuam, porque `notificacoes.evento_id` é `ON DELETE SET NULL`.
+> **Decisão pendente (P-05):** nenhuma regra fixa por quanto tempo os eventos publicados ficam no outbox (7 dias aqui frente a 24 horas em `UC-SIS-04` e `docs/fluxos/04-sequencias-sistema.md`). O modelo assume que um job apaga os eventos publicados há mais de 7 dias, prazo maior que o de qualquer reconexão SSE. As Notificações geradas continuam, porque `notificacoes.evento_id` é `ON DELETE SET NULL`.
 
 #### `webhook_eventos_processados`
 
@@ -1486,12 +1484,12 @@ O registro entra com `INSERT ... ON CONFLICT (provedor, evento_id) DO NOTHING RE
 | `id` | `uuid` | não | `uuidv7()` | PK | |
 | `usuario_id` | `uuid` | não | | FK `usuarios(id)`, `uq_idempotency_usuario_chave` | Dono da chave, tirado do JWT. |
 | `chave` | `uuid` | não | | `uq_idempotency_usuario_chave`, `ck_idempotency_v4` | Valor do cabeçalho `Idempotency-Key`, um UUID v4 gerado pelo BFF (ADR-0007, D-16). |
-| `operacao` | `text` | não | | `CHECK (operacao IN ('CRIAR_PEDIDO', 'CRIAR_PAGAMENTO', 'CRIAR_ESTORNO'))` | Os três endpoints que exigem a chave (ADR-0007). |
+| `operacao` | `text` | não | | `CHECK (operacao IN ('CRIAR_PEDIDO', 'CRIAR_PAGAMENTO'))` | Os dois endpoints que exigem a chave (ADR-0007). |
 | `corpo_hash` | `bytea` | não | | `CHECK (octet_length(corpo_hash) = 32)` | SHA-256 da operação, do recurso da rota e do corpo. Outro corpo com a mesma chave recebe `422` (ADR-0007). |
 | `status` | `text` | não | `'EM_ANDAMENTO'` | `ck_idempotency_resposta` | `EM_ANDAMENTO` ou `CONCLUIDA`. Uma segunda requisição com a chave em andamento recebe `409` (ADR-0007). |
 | `resposta_status` | `smallint` | sim | | `ck_idempotency_resposta` | Status HTTP gravado. |
 | `resposta_corpo` | `jsonb` | sim | | | Corpo gravado, devolvido igual na repetição (ADR-0007). |
-| `recurso_id` | `uuid` | sim | | | `id` do Pedido, Pagamento ou Estorno criado. |
+| `recurso_id` | `uuid` | sim | | | `id` do Pedido ou Pagamento criado. |
 | `expira_em` | `timestamptz` | não | | `CHECK (expira_em > criado_em)` | 24 horas depois da criação (ADR-0007). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
 | `atualizado_em` | `timestamptz` | não | `now()` | | |
@@ -1568,7 +1566,7 @@ A migração inicial insere a linha com os valores das regras. Como o Pedido gua
 |---|---|---|
 | `ix_exportacoes_cliente` | `(cliente_id, criado_em DESC)` | RN-LEG-07 (uma nova exportação a cada 24 horas), UC-CON-08 3a (baixar a anterior) |
 
-> **Decisão pendente:** as regras não dizem quantas exportações ficam guardadas. O modelo assume que a API guarda só a mais recente, apagando a anterior quando gera outra, e que a exclusão da conta apaga todas, já que o arquivo tem dados pessoais.
+> **Decisão pendente (P-26):** as regras não dizem quantas exportações ficam guardadas. O modelo assume que a API guarda só a mais recente, apagando a anterior quando gera outra, e que a exclusão da conta apaga todas, já que o arquivo tem dados pessoais.
 
 ---
 
@@ -1620,11 +1618,11 @@ HAVING p.estoque <> COALESCE(SUM(m.quantidade), 0);
 A requisição com a chave passa por duas etapas (ADR-0007):
 
 1. **Registro.** `INSERT INTO idempotency_keys (...) VALUES (..., 'EM_ANDAMENTO', ...) ON CONFLICT (usuario_id, chave) DO NOTHING`, numa transação curta e já confirmada. Se a linha já existe: com outro `corpo_hash`, responde `422`; com `EM_ANDAMENTO`, responde `409`; com `CONCLUIDA`, devolve `resposta_status` e `resposta_corpo`.
-2. **Execução.** A transação do negócio cria o Pedido, o Pagamento ou o Estorno e, antes do `COMMIT`, muda a chave para `CONCLUIDA` com a resposta. A conclusão da chave e o efeito entram juntos, como a ADR-0007 pede.
+2. **Execução.** A transação do negócio cria o Pedido ou o Pagamento e, antes do `COMMIT`, muda a chave para `CONCLUIDA` com a resposta. A conclusão da chave e o efeito entram juntos, como a ADR-0007 pede.
 
 Se a chave fosse inserida só dentro da transação do negócio, uma segunda requisição esperaria o fim da primeira no índice único, e a resposta `409` de "em andamento" nunca aconteceria. Por isso o registro é uma etapa separada.
 
-> **Decisão pendente:** a ADR-0007 não diz o que fazer com uma chave que fica em `EM_ANDAMENTO` porque a API caiu no meio da execução. O modelo assume que, se a transação do negócio falha, a API apaga a linha da chave para liberar a nova tentativa, e que uma chave em `EM_ANDAMENTO` com `atualizado_em` mais antigo que 60 segundos pode ser retomada pela próxima requisição com a mesma chave e o mesmo corpo.
+> **Decisão pendente (P-04, P-21):** este fluxo em duas transações com estado `EM_ANDAMENTO` diverge da estratégia de transação única com `pg_try_advisory_xact_lock` descrita na ADR-0007 (P-04). Além disso, caso se mantenha o modelo em duas transações, a ADR-0007 não diz o que fazer com uma chave que fica em `EM_ANDAMENTO` porque a API caiu no meio da execução (P-21): este modelo assume que, se a transação do negócio falha, a API apaga a linha da chave para liberar a nova tentativa, e que uma chave em `EM_ANDAMENTO` com `atualizado_em` mais antigo que 60 segundos pode ser retomada pela próxima requisição com a mesma chave e o mesmo corpo.
 
 ### 4.4 Anonimização da conta (LGPD)
 
@@ -1661,7 +1659,7 @@ Nenhuma chave estrangeira quebra, porque a linha de `usuarios` continua existind
 
 O e-mail e o CPF ficam nulos, o que os libera para um novo cadastro (UC-CON-09, garantia de sucesso), já que os índices únicos não comparam nulos. O `CHECK` `ck_usuarios_anonimizado` impede que uma linha marcada como anonimizada guarde algum desses dados.
 
-> **Decisão pendente:** as regras dizem que os Pedidos ficam guardados por 5 anos (RN-LEG-05), mas não dizem o que acontece depois. O modelo não tem expurgo automático no MVP.
+> **Decisão pendente (P-27):** as regras dizem que os Pedidos ficam guardados por 5 anos (RN-LEG-05), mas não dizem o que acontece depois. O modelo não tem expurgo automático no MVP.
 
 ### 4.5 Bloqueio de login (RN-CON-10)
 
@@ -1792,14 +1790,12 @@ RETURNING falhas;
 
 ## 6. Decisões pendentes
 
-Decisões que os documentos não tomam e que este modelo resolveu pelo caminho mais simples. Cada uma está marcada no ponto em que aparece.
+Decisões que os documentos ainda não fecham e que este modelo resolveu pelo caminho mais simples. Cada uma está marcada no ponto em que aparece e consolidada em [`pendencias.md`](pendencias.md).
 
-1. **PostgreSQL 18** para usar `uuidv7()` como padrão da chave primária ([convenções](#chave-primária-id-uuid-versão-7)).
-2. **Nome de Categoria único entre irmãs**, como leitura de "mesmo nível" do UC-ADM-01 ([`categorias`](#categorias)).
-3. **Preço de referência no item do Carrinho**, para o aviso de RN-CAR-02, apesar de RN-CAR-01 ([`itens_carrinho`](#itens_carrinho)).
-4. **Remover a última imagem de um Produto ativo é recusado** ([`imagens_produto`](#imagens_produto)).
-5. **Usar um link de recuperação invalida os outros abertos** ([`tokens_recuperacao_senha`](#tokens_recuperacao_senha)).
-6. **Eventos publicados ficam 7 dias no outbox** ([`outbox_eventos`](#outbox_eventos)).
-7. **Só a exportação mais recente fica guardada**, e a exclusão da conta apaga todas ([`exportacoes_dados`](#exportacoes_dados)).
-8. **Chave de idempotência abandonada:** apagada quando a transação falha e retomável depois de 60 segundos em andamento ([seção 4.3](#43-idempotency-key)).
-9. **Sem expurgo automático** dos Pedidos depois de 5 anos no MVP ([seção 4.4](#44-anonimização-da-conta-lgpd)).
+1. **P-24 — PostgreSQL 18** para usar `uuidv7()` como padrão da chave primária ([convenções](#chave-primária-id-uuid-versão-7)).
+2. **P-25 — Nome de Categoria único entre irmãs**, como leitura de "mesmo nível" do UC-ADM-01 ([`categorias`](#categorias)).
+3. **P-07 — Usar um link de recuperação invalida os outros abertos** ([`tokens_recuperacao_senha`](#tokens_recuperacao_senha)).
+4. **P-05 — Eventos publicados ficam 7 dias no outbox** ([`outbox_eventos`](#outbox_eventos); em aberto frente às 24 horas de `UC-SIS-04` e `docs/fluxos/04-sequencias-sistema.md`).
+5. **P-26 — Só a exportação mais recente fica guardada**, e a exclusão da conta apaga todas ([`exportacoes_dados`](#exportacoes_dados)).
+6. **P-04 e P-21 — Estratégia de idempotência e chave abandonada:** duas transações com estado `EM_ANDAMENTO` frente ao `pg_try_advisory_xact_lock` da ADR-0007, além da limpeza em falha e retomada depois de 60 segundos ([seção 4.3](#43-idempotency-key)).
+7. **P-27 — Sem expurgo automático** dos Pedidos depois de 5 anos no MVP ([seção 4.4](#44-anonimização-da-conta-lgpd)).

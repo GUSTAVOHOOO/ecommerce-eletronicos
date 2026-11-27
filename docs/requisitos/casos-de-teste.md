@@ -363,15 +363,15 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-PED-07 — Idempotência (ADR-0007 — Situações 1 e 2): chave ausente e repetição com mesmo corpo
-- **Objetivo:** validar o comportamento de `Idempotency-Key` ausente (`400`) e repetição após término com mesmo corpo em criação de Pedido, Pagamento e Estorno.
+- **Objetivo:** validar o comportamento de `Idempotency-Key` ausente (`400`) e repetição após término com mesmo corpo em criação de Pedido e Pagamento (ADR-0007; o Estorno não tem endpoint próprio e sua idempotência é testada em `TC-PAG-06` e `TC-CAN-03`).
 - **Pré-condições:** Cliente verificado pronto para criar Pedido; Produto com Estoque 5.
 - **Passos:**
   1. Enviar `POST` de criação de Pedido sem o cabeçalho `Idempotency-Key`.
   2. Enviar `POST` de criação de Pedido com `Idempotency-Key: K1` e aguardar `201`.
   3. Reenviar exatamente o mesmo `POST` com `Idempotency-Key: K1` e mesmo corpo.
-  4. Repetir os passos 1 a 3 nos endpoints de criar Pagamento e criar Estorno.
-- **Resultado esperado:** sem cabeçalho, a API responde `400` em Problem Details; na repetição com mesma chave e mesmo corpo, a API devolve exatamente o mesmo status e corpo gravados da primeira chamada, existindo apenas 1 Pedido, 1 conjunto de Reservas de Estoque, 1 Pagamento e 1 Estorno.
-- **RF e RN cobertos:** RF-PED-06 | RN-PED-07, RN-CAN-03 | RNF-CON-05.
+  4. Repetir os passos 1 a 3 no endpoint de criar Pagamento.
+- **Resultado esperado:** sem cabeçalho, a API responde `400` em Problem Details; na repetição com mesma chave e mesmo corpo, a API devolve exatamente o mesmo status e corpo gravados da primeira chamada, existindo apenas 1 Pedido, 1 conjunto de Reservas de Estoque e 1 Pagamento.
+- **RF e RN cobertos:** RF-PED-06 | RN-PED-07 | RNF-CON-05.
 - **Nível do teste:** ponta a ponta da API.
 
 ### TC-PED-08 — Idempotência (ADR-0007 — Situações 3 e 4): mesma chave com corpo diferente e chamada simultânea
@@ -527,7 +527,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Pré-condições:** Pedido `Pago` com 2 unidades de Produto A e Cupom aplicado.
 - **Passos:**
   1. Disparar duas chamadas de cancelamento para o mesmo Pedido (em paralelo e em sequência).
-  2. Consultar `movimentacoes_estoque`, usos do Cupom, `historico_pedidos` e `estornos`.
+  2. Consultar `movimentacoes_estoque`, usos do Cupom, `historico_pedido` e `estornos`.
 - **Resultado esperado:** ambas retornam o Pedido `Cancelado`; existe exatamente 1 Movimentação de devolução de +2 unidades, 1 devolução de Cupom, 1 entrada de `Cancelado` no Histórico e 1 Estorno.
 - **RF e RN cobertos:** RF-CAN-03 | RN-CAN-03, RN-EST-04, RN-PRC-14.
 - **Nível do teste:** ponta a ponta da API.
@@ -662,7 +662,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **RF e RN cobertos:** RF-ADM-04 | RN-CAT-05, RN-CAT-07, RN-CAT-08, RN-CAR-07.
 - **Nível do teste:** ponta a ponta da API.
 
-### TC-ADM-05 — Movimentação de Estoque imutável, proteção contra saldo negativo e alerta de Estoque Mínimo
+### TC-ADM-05 — Movimentação de Estoque imutável, proteção contra Estoque negativo e Notificação de Estoque Mínimo
 - **Objetivo:** verificar entradas e ajustes manuais com motivo obrigatório, imutabilidade do ledger, concorrência com Reserva e Notificação de Estoque Mínimo.
 - **Pré-condições:** Produto P com Estoque 8 e Estoque Mínimo 5; Administrador autenticado.
 - **Passos:**
@@ -847,7 +847,7 @@ Casos de teste que validam os requisitos funcionais ([`funcionais.md`](funcionai
 - **Pré-condições:** Pedido em `Aguardando Pagamento` com Pagamento PIX pendente.
 - **Passos:**
   1. Enviar o mesmo webhook válido (`evento_id = EVT-001`) 5 vezes em paralelo e mais 1 vez em seguida.
-  2. Consultar tabela de eventos recebidos, `historico_pedidos` e `outbox_eventos`.
+  2. Consultar tabela de eventos recebidos, `historico_pedido` e `outbox_eventos`.
 - **Resultado esperado:** todas as 6 chamadas respondem `200`; existe exatamente 1 registro de `EVT-001`, 1 transição do Pedido para `Pago`, 1 entrada no Histórico do Pedido e 1 evento no outbox.
 - **RF e RN cobertos:** RF-SIS-02 | RN-PAG-06 | RNF-CON-07, RNF-SEG-16.
 - **Nível do teste:** ponta a ponta da API.

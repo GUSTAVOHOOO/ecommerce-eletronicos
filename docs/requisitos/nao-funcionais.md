@@ -65,7 +65,7 @@ Tempo de resposta e uso de recursos, medidos no ambiente descrito nas convençõ
 | RNF-DES-06 | Nenhuma listagem da API devolve mais itens do que o limite de página. | `size` aceita de 1 a 50. Uma requisição com `size=51` é recusado com `400`. Toda resposta paginada traz o total de itens. | Teste (ponta a ponta da API) | D-30, RNF-SEG-03 |
 | RNF-DES-07 | As imagens de Produto são entregues em formato leve. | 100% das imagens servidas em `/imagens/...` são WebP, gerado pelo `sharp` no envio. | Teste (ponta a ponta) e Inspeção | D-22, RNF-SEG-20 |
 
-> **Decisão pendente:** D-36 fixa os percentis, mas não a carga do teste. Adotamos 20 conexões virtuais simultâneas durante 2 minutos, que é a carga mais simples que ainda põe a fila de conexões do PostgreSQL em uso. A ferramenta (k6 ou Artillery) fica a critério de quem implementar.
+> **Decisão pendente (P-29):** D-36 fixa os percentis, mas não a carga do teste. Adotamos 20 conexões virtuais simultâneas durante 2 minutos, que é a carga mais simples que ainda põe a fila de conexões do PostgreSQL em uso. A ferramenta (k6 ou Artillery) fica a critério de quem implementar.
 
 ---
 
@@ -116,14 +116,14 @@ Integridade de Estoque, Pedidos e Pagamentos sob concorrência, repetição e fa
 | RNF-CON-02 | Pedidos com vários Produtos não travam uns aos outros. | 50 pares de Pedidos simultâneos com os mesmos 2 Produtos em ordem inversa no Carrinho terminam sem erro de *deadlock* e sem resposta `5xx`. | Teste (ponta a ponta da API) | ADR-0005 |
 | RNF-CON-03 | O Estoque é sempre igual à soma das Movimentações de Estoque. | Depois de toda a suíte de testes de ponta a ponta, uma consulta confirma, para 100% dos Produtos, que a coluna de Estoque é igual à soma de `movimentacoes_estoque`. O banco recusa `UPDATE` e `DELETE` em `movimentacoes_estoque`. | Teste e Inspeção (migração) | ADR-0005, RN-EST-01, RN-EST-02 |
 | RNF-CON-04 | Não existe Pedido pela metade. | Com uma falha forçada em cada passo da criação do Pedido (reserva, Cupom, gravação dos itens, Histórico, outbox), nada fica gravado: zero Pedido, zero Movimentação de Estoque, zero uso de Cupom. O mesmo vale para cancelamento e expiração. | Teste (ponta a ponta da API, com injeção de falha) | UC-COM-01 (garantia mínima), ADR-0005, ADR-0008, ADR-0009 |
-| RNF-CON-05 | Repetir um `POST` que move Estoque ou dinheiro não duplica o efeito. | Em criar Pedido, criar Pagamento e criar Estorno: sem `Idempotency-Key` → `400`; mesma chave e mesmo corpo → mesmo status e mesmo corpo da primeira resposta, sem novo registro; mesma chave e outro corpo → `422`; segunda chamada enquanto a primeira roda → `409`. A chave é apagada depois de 24 h. | Teste (ponta a ponta da API) | ADR-0007, RN-PED-07, RN-CAN-03, D-16 |
+| RNF-CON-05 | Repetir um `POST` que move Estoque ou dinheiro não duplica o efeito. | Em criar Pedido e criar Pagamento: sem `Idempotency-Key` → `400`; mesma chave e mesmo corpo → mesmo status e mesmo corpo da primeira resposta, sem novo registro; mesma chave e outro corpo → `422`; segunda chamada enquanto a primeira roda → `409`. A chave é apagada depois de 24 h. O Estorno não tem endpoint próprio e usa o próprio id como chave de idempotência na chamada ao gateway (ADR-0007). | Teste (ponta a ponta da API) | ADR-0007, RN-PED-07, RN-CAN-03, D-16 |
 | RNF-CON-06 | Todo evento de mudança de Status é entregue pelo menos uma vez, e o navegador não o mostra duas vezes. | Se a API cai depois do `COMMIT` e antes da publicação, o evento é publicado depois que ela volta, em 100% dos casos testados. Ao reconectar com `Last-Event-ID`, o navegador recebe os eventos perdidos e ignora os repetidos: cada evento aparece uma vez na tela. | Teste (ponta a ponta, derrubando a API) | ADR-0008, ADR-0006 |
 | RNF-CON-07 | Um aviso de confirmação de Pagamento recebido várias vezes tem efeito uma vez só. | O mesmo webhook entregue 5 vezes, inclusive em paralelo, gera 1 mudança de Status, 1 entrada no Histórico do Pedido e 1 evento no outbox. Um evento atrasado nunca leva um Pagamento aprovado ou estornado de volta a pendente. | Teste (ponta a ponta da API) | ADR-0008, RN-PAG-06, RN-PAG-07 |
 | RNF-CON-08 | A expiração cancela cada Pedido vencido uma vez só, mesmo com várias instâncias da API. | Com 2 instâncias rodando o job ao mesmo tempo sobre 100 Pedidos vencidos: 100 cancelamentos, 1 Movimentação de devolução por item de cada Pedido e nenhum cancelamento duplicado. | Teste (ponta a ponta, 2 processos) | ADR-0009, RN-EST-04 |
 | RNF-CON-09 | Um Pagamento aprovado depois do cancelamento vira Estorno, e o Estorno nunca passa do valor pago. | Um Pagamento aprovado para um Pedido Cancelado deixa o Pedido Cancelado e gera 1 Estorno do valor total. Em qualquer sequência de requisições de Estorno repetidas, a soma estornada ≤ valor pago. | Teste (ponta a ponta da API) | RN-PAG-08, RN-CAN-03, D-15, ADR-0009 |
-| RNF-CON-10 | A falta do ViaCEP não impede o cadastro de Endereço de Entrega. | Se o ViaCEP não responde em 3 s ou responde com erro, o formulário libera a digitação manual de todos os campos, e o Endereço pode ser salvo. O Frete continua sendo calculado (RN-FRT-05). | Teste (ponta a ponta, com ViaCEP simulado fora do ar) | D-24, RN-FRT-05 |
+| RNF-CON-10 | A falta do ViaCEP não impede o cadastro de Endereço de Entrega. | Se o ViaCEP não responde em 3 s ou responde com erro, o formulário libera a digitação manual de todos os campos, e o Endereço pode ser salvo. O Frete continua sendo calculado (RN-FRT-05). | Teste (ponta a ponta, com ViaCEP simulado fora do ar) | D-24, RN-FRT-05, `openapi.yaml` (`GET /v1/cep/{cep}`) |
 
-> **Decisão pendente:** D-24 não fixa o tempo de espera do ViaCEP. Adotamos 3 s, o mesmo limite para todas as chamadas externas da API.
+O tempo limite de 3 s para o ViaCEP está fixado em `openapi.yaml` (`GET /v1/cep/{cep}`, `503 SERVICO_CEP_INDISPONIVEL`).
 
 ---
 
@@ -170,11 +170,11 @@ A base é o **OWASP ASVS 5.0.0 nível 1**, com os controles do nível 2 que se a
 | Abrir conexão SSE | 5 conexões abertas ao mesmo tempo | Usuário |
 | Qualquer rota da API | 300 por minuto | Usuário, ou IP real para Visitante |
 
-> **Decisão pendente:** só os três primeiros limites estão nas regras de negócio. Os demais valores são o caminho mais simples coerente com a pesquisa 03 e com o uso esperado de um Cliente: ninguém aplica 10 Cupons nem cria 10 Pedidos por minuto, e um Cliente com 5 abas abertas continua recebendo os eventos.
+> **Decisão pendente (P-12):** só os três primeiros limites estão nas regras de negócio. Os demais valores são o caminho mais simples coerente com a pesquisa 03 e com o uso esperado de um Cliente: ninguém aplica 10 Cupons nem cria 10 Pedidos por minuto, e um Cliente com 5 abas abertas continua recebendo os eventos (o limite de 5 conexões SSE consta também no `openapi.yaml`).
 
-> **Decisão pendente:** RNF-SEG-21 proíbe DDL ao papel da API, mas as migrações (ADR-0011) precisam de DDL. Adotamos dois papéis no PostgreSQL: o dono do esquema, usado só para rodar as migrações, e o papel da API, com `SELECT`, `INSERT`, `UPDATE` e `DELETE` nas tabelas.
+> **Decisão pendente (P-30):** RNF-SEG-21 proíbe DDL ao papel da API, mas as migrações (ADR-0011) precisam de DDL. Adotamos dois papéis no PostgreSQL: o dono do esquema, usado só para rodar as migrações, e o papel da API, com `SELECT`, `INSERT`, `UPDATE` e `DELETE` nas tabelas.
 
-> **Decisão pendente:** D-39 não fixa por quanto tempo os logs ficam guardados. RNF-SEG-18 mantém os 6 meses de registros de acesso que a pesquisa 03 tira do Marco Civil art. 15, porque esse prazo é exigência legal e não escolha de produto.
+> **Decisão pendente (P-31):** D-39 não fixa por quanto tempo os logs ficam guardados. RNF-SEG-18 mantém os 6 meses de registros de acesso que a pesquisa 03 tira do Marco Civil art. 15, porque esse prazo é exigência legal e não escolha de produto.
 
 ---
 
@@ -193,7 +193,7 @@ Contrato, testes, migrações e diagnóstico.
 | RNF-MAN-07 | Os logs são JSON, e uma mesma requisição tem o mesmo `correlationId` no BFF e na API. | 100% das linhas de log do BFF e da API são JSON válido com `correlationId`. Uma requisição do navegador gera o mesmo `correlationId` nos logs dos dois lados e na resposta de erro (RNF-COM-02). | Teste (leitura dos logs) | D-39, RNF-SEG-22 |
 | RNF-MAN-08 | As regras de domínio não dependem de framework nem de serviço externo. | Zero importações de TypeORM, do simulador do gateway ou do armazenamento em disco nos arquivos de cálculo de preço, Frete e transição de Status. Esses cálculos têm testes unitários que rodam sem banco. | Análise (dependências entre módulos) e Teste | ADR-0003, D-22, RNF-FLX-03, RNF-FLX-04 |
 
-> **Decisão pendente:** D-39 não dá nome ao cabeçalho que leva o `correlationId` do BFF para a API. Adotamos `X-Correlation-Id`, gerado pelo BFF como UUID v4 quando a requisição do navegador chega, e devolvido pela API na resposta.
+O cabeçalho que leva o `correlationId` do BFF para a API está fixado como `X-Correlation-Id` (UUID v4) em `openapi.yaml` (D-39).
 
 ---
 
@@ -209,7 +209,7 @@ Instalação, configuração e troca de peças sem mudar o domínio.
 | RNF-FLX-04 | O armazenamento de imagens pode ser trocado sem mudar o domínio. | O módulo de Produto depende só da interface de armazenamento. Trocar o disco local por um armazenamento de objetos exige uma nova implementação e uma mudança de configuração, com zero alterações no módulo de Produto. As URLs continuam em `/imagens/...` pelo Next. | Análise (dependências) e Teste | D-22 |
 | RNF-FLX-05 | A expiração e a publicação de eventos continuam corretas com mais de uma instância da API. | Com 2 instâncias, nenhum Pedido é cancelado duas vezes (RNF-CON-08) e nenhum evento do outbox é marcado como publicado duas vezes. | Teste (2 processos) | ADR-0008, ADR-0009 |
 
-> **Decisão pendente:** pela ADR-0008, o evento é publicado no fluxo SSE pela instância que o tira do outbox. Com 2 instâncias, um Cliente ligado à outra instância não o receberia. Adotamos que o MVP roda uma instância da API, e a distribuição do SSE entre instâncias fica como evolução.
+> **Decisão pendente (P-03):** pela ADR-0008, o evento é publicado no fluxo SSE pela instância que o tira do outbox. Com 2 instâncias, um Cliente ligado à outra instância não o receberia (em aberto frente ao UC-SIS-04, extensão 5d). Adotamos aqui que o MVP roda uma instância da API, e a distribuição do SSE entre instâncias fica como evolução.
 
 ---
 

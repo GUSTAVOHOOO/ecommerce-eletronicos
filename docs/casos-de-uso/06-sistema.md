@@ -36,9 +36,9 @@ O cartão não passa por este caso de uso: o gateway responde na hora (UC-COM-03
 - **6a.** O Pagamento é aprovado depois de o Pedido ter sido cancelado, pela expiração (UC-SIS-02) ou pelo Cliente (UC-COM-06): o Pagamento fica aprovado, porque o dinheiro entrou, mas o Pedido continua Cancelado e a API pede o Estorno do valor total (RN-PAG-08, ADR-0009, UC-SIS-03).
 - **6b.** O Pedido já está Pago por outro Pagamento: o Pedido não muda, e a API pede o Estorno deste segundo Pagamento (UC-SIS-03).
 
-> **Decisão pendente:** a resposta da extensão 4a não está definida. Este caso de uso adota o caminho mais simples: a API grava o evento como recebido, para que o gateway não reenvie, responde `200` e registra o erro nos logs da API, com o `correlationId` (D-39). O Administrador confere o Pagamento pelo UC-ADM-08.
+> **Decisão pendente (P-13):** a resposta da extensão 4a não está definida. Este caso de uso adota o caminho mais simples: a API grava o evento como recebido, para que o gateway não reenvie, responde `200` e registra o erro nos logs da API, com o `correlationId` (D-39). O Administrador confere o Pagamento pelo UC-ADM-08.
 
-> **Decisão pendente:** a extensão 6b não está nas regras. A RN-PAG-05 impede dois Pagamentos pendentes, mas um provedor real pode confirmar um Pagamento que a loja já tinha cancelado. Este caso de uso aplica o mesmo tratamento da RN-PAG-08: o segundo Pagamento é estornado.
+> **Decisão pendente (P-14):** a extensão 6b não está nas regras. A RN-PAG-05 impede dois Pagamentos pendentes, mas um provedor real pode confirmar um Pagamento que a loja já tinha cancelado. Este caso de uso aplica o mesmo tratamento da RN-PAG-08: o segundo Pagamento é estornado.
 
 **Regras:** RN-PAG-04 a RN-PAG-08, RN-PED-08, RN-PED-09, RN-NOT-01, RN-NOT-02, ADR-0003, ADR-0008, ADR-0009.
 
@@ -168,13 +168,13 @@ flowchart TD
 - **2a.** O valor pedido passaria do valor pago: o sistema recusa e não grava nada (RN-CAN-03).
 - **3a.** O gateway falha ou não responde: o Estorno continua pendente, com a tentativa registrada. O Relógio tenta de novo, com a mesma chave de idempotência, até o gateway confirmar. O Administrador vê o Estorno pendente no Pedido (UC-ADM-08).
 - **3b.** O gateway responde que já processou aquela chave, porque a resposta anterior se perdeu: o sistema trata como confirmado e segue do passo 6.
-- **4a.** O Pagamento foi por boleto: o Estorno fica pendente até a transferência ao titular ser feita. Com um provedor real, ela depende dos dados bancários do Cliente (ver a decisão pendente abaixo).
+- **4a.** O Pagamento foi por boleto: o Estorno fica pendente até a transferência ao titular ser feita. Com um provedor real, ela depende dos dados bancários do Cliente (ver P-18 abaixo).
 
-> **Decisão pendente:** nenhuma ADR define como o Estorno pendente é tentado de novo. Este caso de uso adota o caminho mais simples, coerente com a ADR-0008 e a ADR-0009: o Estorno pendente é gravado na mesma transação do cancelamento, e um job do Relógio, a cada minuto, com `FOR UPDATE SKIP LOCKED`, pede ao gateway os Estornos pendentes, sem limite de tentativas.
+> **Decisão pendente (P-17):** nenhuma ADR define como o Estorno pendente é tentado de novo. Este caso de uso adota o caminho mais simples, coerente com a ADR-0008 e a ADR-0009: o Estorno pendente é gravado na mesma transação do cancelamento, e um job do Relógio, a cada minuto, com `FOR UPDATE SKIP LOCKED`, pede ao gateway os Estornos pendentes, sem limite de tentativas.
 
-> **Decisão pendente:** para o boleto, a pesquisa 04 mostra que não é possível estornar "pelo mesmo meio", como pede a RN-CAN-03, e que a transferência exige os dados bancários do Cliente. Os documentos não dizem como o Cliente informa esses dados. Como o gateway é simulado (ADR-0003), este caso de uso adota o caminho mais simples: o simulador registra a transferência para o titular sem pedir dados bancários, e confirma o Estorno pelo mesmo webhook do UC-SIS-01.
+> **Decisão pendente (P-18):** para o boleto, a pesquisa 04 mostra que não é possível estornar "pelo mesmo meio", como pede a RN-CAN-03, e que a transferência exige os dados bancários do Cliente. Os documentos não dizem como o Cliente informa esses dados. Como o gateway é simulado (ADR-0003), este caso de uso adota o caminho mais simples: o simulador registra a transferência para o titular sem pedir dados bancários, e confirma o Estorno pelo mesmo webhook do UC-SIS-01.
 
-> **Decisão pendente:** a RN-NOT-01 não prevê Notificação quando o Estorno é concluído. Este caso de uso segue a regra como está: o Cliente acompanha o Estorno pela tela do Pedido.
+> **Decisão pendente (P-19):** a RN-NOT-01 não prevê Notificação quando o Estorno é concluído. Este caso de uso segue a regra como está: o Cliente acompanha o Estorno pela tela do Pedido.
 
 **Regras:** RN-CAN-03, RN-PAG-07, RN-PAG-08, ADR-0003, ADR-0007, ADR-0008.
 
@@ -235,9 +235,9 @@ flowchart TD
 - **5c.** A conexão SSE cai: o navegador reconecta sozinho e envia o cabeçalho `Last-Event-ID` com o último evento que recebeu. O Next repassa o cabeçalho à API, que reenvia os eventos daquele Usuário com identificador maior. O navegador ignora os que já viu (ADR-0008).
 - **5d.** O destinatário está conectado a outra instância da API: aquela instância entrega o evento às conexões abertas nela.
 
-> **Decisão pendente:** a ADR-0008 não define de quanto em quanto tempo o processo roda nem o tamanho do lote. Este caso de uso adota o caminho mais simples: o Relógio dispara o processo a cada segundo, com lotes de até 50 eventos, como o job da ADR-0009.
+> **Decisão pendente (P-20):** a ADR-0008 não define de quanto em quanto tempo o processo roda nem o tamanho do lote. Este caso de uso adota o caminho mais simples: o Relógio dispara o processo a cada segundo, com lotes de até 50 eventos, como o job da ADR-0009.
 
-> **Decisão pendente:** a ADR-0008 não diz como uma instância entrega um evento publicado por outra (extensão 5d) nem por quanto tempo os eventos publicados ficam guardados para o reenvio da extensão 5c. Este caso de uso adota o caminho mais simples: cada instância lê da tabela `outbox_eventos` os eventos já publicados com identificador maior que o último que entregou e os envia às suas conexões, usando o mesmo mecanismo do `Last-Event-ID`. Os eventos publicados ficam guardados por 24 horas, como as chaves da ADR-0007. Se o `Last-Event-ID` for mais antigo que isso, o navegador recarrega o Pedido e o contador do sino.
+> **Decisão pendente (P-03, P-05):** a ADR-0008 não diz como uma instância entrega um evento publicado por outra (extensão 5d, em aberto frente a RNF-FLX-05 — P-03) nem por quanto tempo os eventos publicados ficam guardados para o reenvio da extensão 5c (24 horas aqui frente a 7 dias em `docs/modelo-de-dados.md` — P-05). Este caso de uso adota o caminho mais simples: cada instância lê da tabela `outbox_eventos` os eventos já publicados com identificador maior que o último que entregou e os envia às suas conexões, usando o mesmo mecanismo do `Last-Event-ID`. Os eventos publicados ficam guardados por 24 horas, como as chaves da ADR-0007. Se o `Last-Event-ID` for mais antigo que isso, o navegador recarrega o Pedido e o contador do sino.
 
 **Regras:** RN-NOT-01 a RN-NOT-04, RN-EST-06, ADR-0002, ADR-0006, ADR-0008.
 

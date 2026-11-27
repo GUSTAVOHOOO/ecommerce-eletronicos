@@ -78,7 +78,7 @@ flowchart LR
 | API → ViaCEP | HTTPS, com preenchimento manual se falhar. | D-24 |
 | API → Mailpit | SMTP, só para verificação de e-mail e recuperação de senha. | D-04, RN-NOT-04 |
 
-> **Decisão pendente:** os documentos não dizem em que módulo ficam os Endereços de Entrega, a consulta ao ViaCEP e o envio de e-mail. O diagrama os coloca no módulo Auth, junto com os dados da conta. O fluxo SSE fica no módulo Notificações, que também recebe os eventos do relay. O módulo do painel aparece como "Administração", para não usar a palavra "admin" (GLOSSARY.md).
+> **Decisão pendente (P-28):** os documentos não dizem em que módulo ficam os Endereços de Entrega, a consulta ao ViaCEP e o envio de e-mail. O diagrama os coloca no módulo Auth, junto com os dados da conta. O fluxo SSE fica no módulo Notificações, que também recebe os eventos do relay. O módulo do painel aparece como "Administração", para não usar a palavra "admin" (GLOSSARY.md).
 
 **Regras:** ADR-0002, ADR-0003, ADR-0006, ADR-0008, ADR-0009, ADR-0010, ADR-0011, D-04, D-22, D-24, D-29, D-30, D-39.
 
@@ -86,7 +86,7 @@ flowchart LR
 
 ## Requisição autenticada comum
 
-O navegador manda o cookie ao Next. O Next confere o `Origin` quando a requisição muda dados, tira o token de acesso do cookie e chama a API com `Authorization: Bearer` e um `correlationId`, que aparece nos logs dos dois lados (D-39). A API valida o JWT, o papel e o dono do recurso (RN-CON-08). Todo erro `4xx` e `5xx` volta como Problem Details (RFC 9457, `application/problem+json`), sem stack trace nem SQL. Quando o token de acesso venceu, o Next renova o par sem o ator perceber e repete a chamada (UC-CON-03, extensão \*a); o detalhe está em [04-sequencias-sistema.md](04-sequencias-sistema.md#entrar-renovar-o-token-e-detectar-reuso).
+O navegador manda o cookie ao Next. O Next confere o `Origin` quando a requisição muda dados, tira o token de acesso do cookie e chama a API com `Authorization: Bearer` e o cabeçalho `X-Correlation-Id` (`openapi.yaml`, D-39, RNF-MAN-07), que aparece nos logs dos dois lados e no campo `correlationId` do Problem Details (RNF-COM-02). A API valida o JWT, o papel e o dono do recurso (RN-CON-08). Todo erro `4xx` e `5xx` volta como Problem Details (RFC 9457, `application/problem+json`), sem stack trace nem SQL. Quando o token de acesso venceu, o Next renova o par sem o ator perceber e repete a chamada (UC-CON-03, extensão \*a); o detalhe está em [04-sequencias-sistema.md](04-sequencias-sistema.md#entrar-renovar-o-token-e-detectar-reuso).
 
 ```mermaid
 sequenceDiagram
@@ -128,6 +128,4 @@ sequenceDiagram
     end
 ```
 
-> **Decisão pendente:** o nome do cabeçalho que leva o `correlationId` não está definido. A proposta é `X-Correlation-Id`, devolvido também no campo `instance` do Problem Details.
-
-**Regras:** ADR-0002, ADR-0010, D-39, RN-CON-08, UC-CON-03, UC-COM-05.
+**Regras:** ADR-0002, ADR-0010, D-39, RN-CON-08, RNF-COM-02, RNF-MAN-07, UC-CON-03, UC-COM-05, `openapi.yaml`.

@@ -103,7 +103,7 @@ flowchart TD
 ## UC-ADM-03 Movimentar Estoque
 
 - **Ator principal:** Administrador.
-- **Objetivo:** registrar entradas de mercadoria e corrigir o Estoque.
+- **Objetivo:** registrar entradas de Produtos e corrigir o Estoque.
 - **Pré-condições:** o Administrador está logado e o Produto existe.
 - **Garantia mínima:** o Estoque nunca fica negativo, e nenhuma Movimentação é alterada ou apagada.
 - **Garantia de sucesso:** há uma nova Movimentação com autor e motivo, e o Estoque foi atualizado na mesma transação.

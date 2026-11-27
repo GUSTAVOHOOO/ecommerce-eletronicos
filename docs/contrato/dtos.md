@@ -8,15 +8,10 @@ O arquivo [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yam
 - **Proteção contra mass assignment:** no NestJS, o `ValidationPipe` global roda com `whitelist: true`, `forbidNonWhitelisted: true` e `transform: true`, espelhando `additionalProperties: false` de todos os DTOs de entrada (RNF-SEG-03). Nenhum DTO de entrada aceita campos calculados pelo servidor, como preço de item do Pedido, total ou Status do Pedido (RN-PRC-13).
 - **Dinheiro, datas e IDs:** valores monetários são sempre `integer` (`int64`) em centavos de real com sufixo `Centavos` (RNF-ADQ-01); datas seguem ISO 8601 UTC (`format: date-time`, D-37, RNF-ADQ-06); identificadores são UUID (`format: uuid`).
 - **Paginação:** todas as listagens paginadas usam `page` (padrão `1`, mínimo `1`) e `size` (padrão `20`, mínimo `1`, máximo `50`) e devolvem `{ itens, page, size, total }` (D-30, RNF-DES-06).
-- **Rastreabilidade:** o Next (BFF) envia `X-Correlation-Id` (UUID v4) em toda chamada, refletido nos logs JSON e no campo `correlationId` do Problem Details (D-39, RNF-MAN-07).
-
-> **Decisão pendente:** o nome do cabeçalho de correlação não está fixado em D-39. Este contrato adota `X-Correlation-Id` (alinhado a `docs/fluxos/01-arquitetura.md` e `docs/requisitos/nao-funcionais.md`).
-
-> **Decisão pendente:** para detectar mudanças de preço, Promoção, Cupom ou Frete entre a tela de revisão e a confirmação (RN-PED-06) sem aceitar campos calculados (`subtotalCentavos`, `totalCentavos`) no DTO de entrada de `POST /v1/pedidos` (RNF-SEG-03, RN-PRC-13), este contrato adota `revisaoHash`: um resumo criptográfico SHA-256 retornado por `POST /v1/pedidos/revisao` e reenviado em `POST /v1/pedidos`. O servidor recalcula todos os valores e compara o hash; se divergir, responde `409 VALORES_ALTERADOS` com os novos totais.
-
-> **Decisão pendente:** a ADR-0008 e a RNF-SEG-16 exigem assinatura HMAC-SHA256 sobre o corpo bruto e janela de 5 minutos no webhook de Pagamento, mas não fixam os nomes dos cabeçalhos. Este contrato adota `X-Webhook-Signature` (HMAC-SHA256 hexadecimal de `<timestamp>.<rawBody>`) e `X-Webhook-Timestamp` (timestamp Unix em segundos).
-
-> **Decisão pendente:** para o UC-CAT-03 (Comparar Produtos), mantendo a seleção apenas no navegador (D-21), este contrato expõe `GET /v1/produtos/comparacao?ids=...` para carregar de 2 a 4 Produtos da mesma Categoria com suas Especificações e sinalizar Produtos Desativados.
+- **Rastreabilidade:** o Next (BFF) envia `X-Correlation-Id` (UUID v4) em toda chamada, refletido nos logs JSON e no campo `correlationId` do Problem Details (`openapi.yaml`, D-39, RNF-MAN-07).
+- **Detecção de alteração de valores no checkout:** para cumprir RN-PED-06 sem aceitar campos calculados no corpo de `POST /v1/pedidos` (RNF-SEG-03, RN-PRC-13), `POST /v1/pedidos/revisao` retorna `revisaoHash` (SHA-256), reenviado em `POST /v1/pedidos`; se o recálculo no servidor divergir, a API responde `409 VALORES_ALTERADOS` com os novos totais (`openapi.yaml`).
+- **Cabeçalhos de webhook:** `POST /v1/webhooks/pagamentos` recebe `X-Webhook-Signature` (HMAC-SHA256 hexadecimal de `<timestamp>.<rawBody>`) e `X-Webhook-Timestamp` (timestamp Unix em segundos), com janela de 5 minutos (`openapi.yaml`, ADR-0008, RNF-SEG-16).
+- **Comparação de Produtos:** mantendo a seleção apenas no navegador (D-21), o contrato expõe `GET /v1/produtos/comparacao?ids=...` para carregar de 2 a 4 Produtos da mesma Categoria com suas Especificações e sinalizar Produtos Desativados (`openapi.yaml`, UC-CAT-03).
 
 ---
 
@@ -603,7 +598,7 @@ Todas as respostas `4xx` e `5xx` utilizam `Content-Type: application/problem+jso
 | `ERRO_INTERNO` | `500` | Falha inesperada da API; resposta genérica sem stack trace nem SQL, acompanhada de `correlationId`. | RNF-COM-02, RNF-SEG-24 |
 | `SERVICO_CEP_INDISPONIVEL` | `503` | ViaCEP não respondeu em 3 s ou retornou erro; interface libera preenchimento manual. | D-24, RNF-CON-10, UC-CON-06 3a |
 
-> **Decisão pendente:** os status HTTP exatos para recusa genérica de cadastro duplicado (`422 CADASTRO_NAO_CONCLUIDO`), token expirado/usado (`410 TOKEN_EXPIRADO_OU_USADO`), bloqueio por tentativas de login (`429 LOGIN_BLOQUEADO`), segunda Ocorrência aberta (`409 OCORRENCIA_JA_ABERTA`) e remoção da última imagem de Produto ativo (`409 ULTIMA_IMAGEM_PRODUTO_ATIVO`) não estão fechados nas regras de negócio e foram fixados neste contrato de forma coerente com `docs/fluxos/04-sequencias-sistema.md` e `docs/modelo-de-dados.md`.
+Todos os status HTTP e códigos de erro da tabela acima estão fixados no enum `CodigoErro` e nas respostas de [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml) (ADR-0001).
 
 ---
 

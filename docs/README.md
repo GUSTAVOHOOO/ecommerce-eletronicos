@@ -1,0 +1,127 @@
+# Documentação — Loja de Eletrônicos
+
+Índice completo da documentação de modelagem, arquitetura, requisitos e contrato da API da Loja de Eletrônicos. Todos os documentos usam o vocabulário definido em [`../GLOSSARY.md`](../GLOSSARY.md).
+
+## Ordem de leitura recomendada
+
+1. **Glossário** ([`../GLOSSARY.md`](../GLOSSARY.md)) — termos oficiais do domínio e palavras a evitar.
+2. **Decisões de produto** ([`decisoes.md`](decisoes.md)) — registro das decisões `D-01` a `D-40` tomadas nas rodadas de grilling.
+3. **ADRs** ([`adr/`](adr/)) — decisões de arquitetura `ADR-0001` a `ADR-0011`.
+4. **Regras de negócio** ([`regras-de-negocio.md`](regras-de-negocio.md)) — políticas, cálculos e restrições `RN-xxx-nn` independentes de tela ou endpoint.
+5. **Casos de uso** ([`casos-de-uso/README.md`](casos-de-uso/README.md)) — fluxos interativos e automáticos `UC-xxx-nn` com fluxogramas por ator.
+6. **Fluxos do sistema** ([`fluxos/README.md`](fluxos/README.md)) — arquitetura de componentes, máquinas de estado e diagramas de sequência.
+7. **Modelo de dados** ([`modelo-de-dados.md`](modelo-de-dados.md)) — esquema PostgreSQL, diagramas ER, restrições de banco e consultas críticas.
+8. **Requisitos e rastreabilidade** ([`requisitos/`](requisitos/)) — requisitos funcionais (`RF`), não funcionais (`RNF`), casos de teste (`TC`) e matriz de rastreabilidade.
+9. **Contrato da API** ([`contrato/dtos.md`](contrato/dtos.md) e [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml)) — especificação OpenAPI 3.1 (fonte da verdade), DTOs e catálogo de erros.
+10. **Pesquisas de base** ([`pesquisa/`](pesquisa/)) — referências externas de UX, back-end, segurança, operação e legislação.
+11. **Pendências em aberto** ([`pendencias.md`](pendencias.md)) — contradições escritas e decisões `P-01` a `P-31` que ainda precisam de definição.
+
+## Como os documentos se relacionam
+
+```mermaid
+flowchart TD
+    PESQ["Pesquisas de base (docs/pesquisa/)"] --> DEC["Decisões do grilling (docs/decisoes.md)"]
+    GLOS["Glossário (GLOSSARY.md)"] -. "vocabulário comum" .-> DEC
+    GLOS -. "vocabulário comum" .-> RN
+    DEC --> ADR["ADRs 0001 a 0011 (docs/adr/)"]
+    DEC --> RN["Regras de Negócio (docs/regras-de-negocio.md)"]
+    ADR --> RN
+    RN --> UC["Casos de Uso (docs/casos-de-uso/)"]
+    ADR --> FLX["Fluxos e Estados (docs/fluxos/)"]
+    UC --> FLX
+    RN --> MD["Modelo de Dados (docs/modelo-de-dados.md)"]
+    ADR --> MD
+    UC --> RF["Requisitos Funcionais e Não Funcionais (docs/requisitos/)"]
+    RN --> RF
+    ADR --> RF
+    RF --> TC["Casos de Teste (docs/requisitos/casos-de-teste.md)"]
+    MD --> OA["Contrato OpenAPI 3.1 e DTOs (openapi.yaml e docs/contrato/dtos.md)"]
+    FLX --> OA
+    RF --> OA
+    RN --> RAST["Rastreabilidade (docs/requisitos/rastreabilidade.md)"]
+    UC --> RAST
+    RF --> RAST
+    TC --> RAST
+    OA --> RAST
+    FLX -. "pontos em aberto" .-> PEND["Pendências (docs/pendencias.md)"]
+    MD -. "pontos em aberto" .-> PEND
+    RF -. "pontos em aberto" .-> PEND
+    UC -. "pontos em aberto" .-> PEND
+```
+
+---
+
+## Índice de documentos
+
+### Fundamentos e decisões
+
+| Documento | Descrição |
+|---|---|
+| [`../GLOSSARY.md`](../GLOSSARY.md) | Vocabulário oficial do domínio (papéis, catálogo, compra, pós-venda e Estoque) e lista de termos a evitar. |
+| [`decisoes.md`](decisoes.md) | Registro consolidado das 40 decisões de produto (`D-01` a `D-40`) tomadas nas três rodadas de grilling. |
+| [`regras-de-negocio.md`](regras-de-negocio.md) | Catálogo das 108 regras de negócio (`RN-CAT` a `RN-LEG`), tabela de transições de Status e itens fora do escopo. |
+| [`pendencias.md`](pendencias.md) | Lista única das contradições escritas e decisões em aberto (`P-01` a `P-31`) agrupadas por tema. |
+
+### Decisões de Arquitetura (ADRs)
+
+| Documento | Descrição |
+|---|---|
+| [`adr/0001-contrato-openapi-primeiro.md`](adr/0001-contrato-openapi-primeiro.md) | Adota OpenAPI 3.1 escrito antes do código como fonte da verdade da API, com mock via Prism. |
+| [`adr/0002-next-como-bff-com-cookie.md`](adr/0002-next-como-bff-com-cookie.md) | Define o Next.js como único cliente da API (BFF), guardando tokens em cookie `HttpOnly` sem expô-los ao navegador. |
+| [`adr/0003-gateway-de-pagamento-simulado.md`](adr/0003-gateway-de-pagamento-simulado.md) | Define o gateway de pagamento simulado interno atrás de uma interface para PIX, cartão e boleto sem guardar dados sensíveis. |
+| [`adr/0004-monorepo-pnpm-com-pacote-de-contrato.md`](adr/0004-monorepo-pnpm-com-pacote-de-contrato.md) | Organiza front, back e `packages/contrato` em monorepo com pnpm workspaces e tipos gerados do contrato. |
+| [`adr/0005-estoque-reservado-na-criacao-do-pedido.md`](adr/0005-estoque-reservado-na-criacao-do-pedido.md) | Determina a Reserva de Estoque atômica na criação do Pedido com coluna de Estoque e tabela imutável de Movimentações. |
+| [`adr/0006-tempo-real-por-sse-repassado-pelo-next.md`](adr/0006-tempo-real-por-sse-repassado-pelo-next.md) | Escolhe Server-Sent Events (SSE) repassados por Route Handler do Next para Status do Pedido e Notificações em tempo real. |
+| [`adr/0007-idempotency-key-nos-posts-criticos.md`](adr/0007-idempotency-key-nos-posts-criticos.md) | Exige `Idempotency-Key` no PostgreSQL em criar Pedido e criar Pagamento, usando o id do Estorno como chave junto ao gateway. |
+| [`adr/0008-outbox-transacional-e-webhooks-de-pagamento.md`](adr/0008-outbox-transacional-e-webhooks-de-pagamento.md) | Define webhooks assinados com HMAC-SHA256 e publicação confiável de eventos e Notificações via outbox transacional. |
+| [`adr/0009-expiracao-por-job-no-proprio-nestjs.md`](adr/0009-expiracao-por-job-no-proprio-nestjs.md) | Agenda a expiração do Prazo de Pagamento no próprio NestJS com `FOR UPDATE SKIP LOCKED`, sem fila externa. |
+| [`adr/0010-senha-e-sessao.md`](adr/0010-senha-e-sessao.md) | Fixa política de senhas com Argon2id, JWT de acesso de 15 min, renovação rotativa de 7 dias e cookies `__Host-` com `SameSite=Lax`. |
+| [`adr/0011-typeorm-com-migracoes-manuais.md`](adr/0011-typeorm-com-migracoes-manuais.md) | Escolhe TypeORM com `synchronize` desligado, migrações manuais versionadas e SQL parametrizado em operações críticas. |
+
+### Casos de uso
+
+| Documento | Descrição |
+|---|---|
+| [`casos-de-uso/README.md`](casos-de-uso/README.md) | Índice dos 41 casos de uso, modelo de escrita, atores, diagrama geral e jornada completa de compra. |
+| [`casos-de-uso/01-catalogo-e-carrinho.md`](casos-de-uso/01-catalogo-e-carrinho.md) | Busca, detalhe e comparação de Produtos, gerenciamento do Carrinho e Lista de Desejos (`UC-CAT-01` a `UC-CAR-02`). |
+| [`casos-de-uso/02-conta.md`](casos-de-uso/02-conta.md) | Cadastro, verificação de e-mail, acesso, recuperação de senha, Endereços de Entrega, dados pessoais e direitos LGPD (`UC-CON-01` a `UC-CON-09`). |
+| [`casos-de-uso/03-compra-e-pos-venda.md`](casos-de-uso/03-compra-e-pos-venda.md) | Finalização de compra, Pagamento (PIX, cartão e boleto), acompanhamento, cancelamento, Avaliação e Notificações (`UC-COM-01` a `UC-COM-08`). |
+| [`casos-de-uso/04-administracao.md`](casos-de-uso/04-administracao.md) | Painel do Administrador: catálogo, Estoque, Promoções, Cupons, Frete, contas internas, Pedidos, Ocorrências, Avaliações e indicadores (`UC-ADM-01` a `UC-ADM-11`). |
+| [`casos-de-uso/05-logistica.md`](casos-de-uso/05-logistica.md) | Operação do Operador Logístico: separação, registro de Ocorrência, expedição e confirmação de entrega (`UC-LOG-01` a `UC-LOG-04`). |
+| [`casos-de-uso/06-sistema.md`](casos-de-uso/06-sistema.md) | Processos automáticos: confirmação por webhook, expiração de prazo, Estorno e publicação do outbox (`UC-SIS-01` a `UC-SIS-04`). |
+
+### Fluxos e modelo de dados
+
+| Documento | Descrição |
+|---|---|
+| [`fluxos/README.md`](fluxos/README.md) | Índice dos diagramas de arquitetura, máquinas de estado e sequências entre componentes. |
+| [`fluxos/01-arquitetura.md`](fluxos/01-arquitetura.md) | Mapa de componentes e protocolos (Navegador, Next, API, PostgreSQL, disco, ViaCEP e Mailpit) e requisição autenticada comum. |
+| [`fluxos/02-estados.md`](fluxos/02-estados.md) | Máquinas de estado de Pedido, Pagamento, Estorno, Ocorrência, conta de Usuário, Cupom e Produto. |
+| [`fluxos/03-sequencias-compra.md`](fluxos/03-sequencias-compra.md) | Sequências de criação de Pedido com idempotência, PIX, cartão, boleto, disputa pela última unidade e cancelamento com Estorno. |
+| [`fluxos/04-sequencias-sistema.md`](fluxos/04-sequencias-sistema.md) | Sequências do job de expiração, relay/SSE, autenticação e renovação, cadastro/recuperação, união de Carrinhos, upload de imagens, Ocorrência e exclusão LGPD. |
+| [`modelo-de-dados.md`](modelo-de-dados.md) | Esquema relacional completo em PostgreSQL: convenções, 9 diagramas ER, dicionário de tabelas, consultas críticas e divisão banco × aplicação. |
+
+### Requisitos, testes e rastreabilidade
+
+| Documento | Descrição |
+|---|---|
+| [`requisitos/funcionais.md`](requisitos/funcionais.md) | Especificação dos 90 requisitos funcionais (`RF-CAT` a `RF-LEG`) no formato ISO/IEC/IEEE 29148 com prioridade MoSCoW e verificação. |
+| [`requisitos/nao-funcionais.md`](requisitos/nao-funcionais.md) | Especificação dos requisitos não funcionais (`RNF-ADQ` a `RNF-FLX`) pela ISO/IEC 25010:2023 e OWASP ASVS 5.0.0, com métricas e escopo de MVP. |
+| [`requisitos/casos-de-teste.md`](requisitos/casos-de-teste.md) | Catálogo dos 88 casos de teste de aceitação (`TC-CAT` a `TC-SEG`) cobrindo fluxos críticos Playwright, concorrência, segurança e contrato. |
+| [`requisitos/rastreabilidade.md`](requisitos/rastreabilidade.md) | Matrizes bidirecionais ligando todas as 108 RN, 41 UC, 90 RF, RNF, 88 TC e 98 operações do `openapi.yaml`, com relatório de cobertura. |
+
+### Contrato da API
+
+| Documento | Descrição |
+|---|---|
+| [`../packages/contrato/openapi.yaml`](../packages/contrato/openapi.yaml) | Especificação OpenAPI 3.1 completa com as 98 rotas `/v1`, schemas, cabeçalhos, papéis (`x-papeis`) e respostas Problem Details. |
+| [`contrato/dtos.md`](contrato/dtos.md) | Catálogo legível das 98 rotas, DTOs de entrada e saída com equivalentes `class-validator`, códigos de erro e sequências exemplares. |
+
+### Pesquisas de base
+
+| Documento | Descrição |
+|---|---|
+| [`pesquisa/01-ux-telas.md`](pesquisa/01-ux-telas.md) | Pesquisa de UX, inventário de telas, acessibilidade WCAG 2.2 AA e anti-padrões para e-commerce de eletrônicos no Brasil. |
+| [`pesquisa/02-backend-api.md`](pesquisa/02-backend-api.md) | Pesquisa de arquitetura back-end: idempotência, concorrência ACID, cálculo monetário em centavos, outbox e modelo de dados de referência. |
+| [`pesquisa/03-seguranca.md`](pesquisa/03-seguranca.md) | Pesquisa de controles de segurança: OWASP API Top 10, ASVS 5.0.0, NIST SP 800-63B-4, PCI DSS, LGPD e checklist `RNF-SEG`. |
+| [`pesquisa/04-operacao-requisitos.md`](pesquisa/04-operacao-requisitos.md) | Pesquisa de back-office, logística, cancelamento/estorno, legislação brasileira (CDC, Decreto 7.962) e normas de documentação de requisitos. |

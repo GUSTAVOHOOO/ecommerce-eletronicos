@@ -86,11 +86,11 @@ sequenceDiagram
     NAV->>NAV: ignora ids já vistos
 ```
 
-> **Decisão pendente:** os documentos não dizem de onde vêm os eventos reenviados depois de uma reconexão, nem por quanto tempo eles ficam guardados. A proposta é ler os próprios `outbox_eventos` publicados, filtrados pelo Usuário, e apagá-los depois de 24 horas, o mesmo prazo das chaves de idempotência (ADR-0007).
+> **Decisão pendente (P-05):** os documentos não dizem de onde vêm os eventos reenviados depois de uma reconexão, nem por quanto tempo eles ficam guardados (24 horas aqui e no UC-SIS-04 frente a 7 dias em `docs/modelo-de-dados.md`). A proposta aqui é ler os próprios `outbox_eventos` publicados, filtrados pelo Usuário, e apagá-los depois de 24 horas, o mesmo prazo das chaves de idempotência (ADR-0007).
 
-> **Decisão pendente:** o intervalo do ciclo do relay não está definido. A proposta é 1 segundo, que basta para o requisito de tempo real (ADR-0006).
+> **Decisão pendente (P-20):** o intervalo do ciclo do relay não está definido. A proposta é 1 segundo, que basta para o requisito de tempo real (ADR-0006).
 
-> **Decisão pendente:** a ADR-0008 fala de outbox só para mudança de Status do Pedido. Pagamento recusado (RN-NOT-01), Ocorrência aberta e Estoque Mínimo (RN-NOT-03) também geram Notificação. A proposta é que todo evento que gera Notificação passe pelo mesmo outbox.
+Todo evento que gera Notificação (mudanças de Status do Pedido, Pagamento recusado, Ocorrência aberta e Produto no Estoque Mínimo) passa pelo mesmo `outbox_eventos` (ADR-0008, D-27).
 
 **Regras:** RN-NOT-01 a RN-NOT-04, ADR-0006, ADR-0008, UC-COM-02, UC-COM-08.
 
@@ -153,13 +153,13 @@ sequenceDiagram
     BFF-->>NAV: apaga o cookie e pede login
 ```
 
-> **Decisão pendente:** duas requisições do mesmo navegador, como duas abas abertas, podem tentar renovar o mesmo token ao mesmo tempo, e a segunda pareceria reuso. A proposta é uma janela de tolerância de poucos segundos em que o token recém-trocado devolve o mesmo par novo, em vez de revogar a sessão.
+> **Decisão pendente (P-08):** duas requisições do mesmo navegador, como duas abas abertas, podem tentar renovar o mesmo token ao mesmo tempo, e a segunda pareceria reuso. A proposta é uma janela de tolerância de poucos segundos em que o token recém-trocado devolve o mesmo par novo, em vez de revogar a sessão.
 
-> **Decisão pendente:** o JWT de acesso já emitido continua válido até vencer, no máximo 15 minutos depois de a sessão ser revogada. A proposta é colocar o id da sessão no JWT e conferir se ela foi revogada a cada requisição, para cumprir "perde as sessões abertas" (RN-CON-06) na hora.
+> **Decisão pendente (P-09):** o JWT de acesso já emitido continua válido até vencer, no máximo 15 minutos depois de a sessão ser revogada. A proposta é colocar o id da sessão no JWT e conferir se ela foi revogada a cada requisição, para cumprir "perde as sessões abertas" (RN-CON-06) na hora.
 
-> **Decisão pendente:** o status HTTP do bloqueio por tentativas não está definido. O diagrama usa `429`.
+O status HTTP `429` (`LOGIN_BLOQUEADO`) para o bloqueio por tentativas está fixado em `openapi.yaml` (`POST /v1/auth/login`) e RNF-SEG-14.
 
-**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, ADR-0010, UC-CON-03.
+**Regras:** RN-CON-03, RN-CON-05, RN-CON-06, RN-CON-09, RN-CON-10, RN-CON-13, ADR-0010, RNF-SEG-14, UC-CON-03, `openapi.yaml`.
 
 ---
 
@@ -213,7 +213,7 @@ sequenceDiagram
     end
 ```
 
-> **Decisão pendente:** a troca de senha encerra "todas as sessões" em RN-CON-09 e na ADR-0010, mas o UC-CON-07 diz que ela mantém a sessão atual. O diagrama segue o UC-CON-07, que é mais específico. A recuperação de senha encerra todas (UC-CON-04).
+> **Decisão pendente (P-01):** a troca de senha encerra "todas as sessões" em RN-CON-09, na ADR-0010 e em RNF-SEG-10, mas o UC-CON-07 e o `openapi.yaml` (`PUT /v1/conta/senha`) mantêm a sessão atual. O diagrama segue o UC-CON-07, que é mais específico. A recuperação de senha encerra todas (UC-CON-04).
 
 **Regras:** RN-CON-03, RN-CON-06, RN-CON-07, RN-CON-09, ADR-0010, UC-CON-05, UC-CON-07, UC-ADM-07.
 
@@ -296,9 +296,9 @@ sequenceDiagram
     end
 ```
 
-> **Decisão pendente:** os status HTTP do cadastro com e-mail ou CPF repetido e do link vencido não estão definidos. O diagrama usa `410` para o link vencido ou usado. Para o cadastro repetido, a resposta precisa ser a mesma de qualquer outra recusa genérica, para não revelar a conta (RN-CON-13).
+Os status HTTP `422` (`CADASTRO_NAO_CONCLUIDO`, recusa genérica para e-mail ou CPF já cadastrado, RN-CON-13) e `410` (`TOKEN_EXPIRADO_OU_USADO`, link vencido ou já usado) estão fixados no `openapi.yaml`.
 
-**Regras:** RN-CON-02, RN-CON-03, RN-CON-09, RN-CON-11 a RN-CON-13, RN-LEG-06, RN-NOT-04, UC-CON-01, UC-CON-02, UC-CON-04.
+**Regras:** RN-CON-02, RN-CON-03, RN-CON-09, RN-CON-11 a RN-CON-13, RN-LEG-06, RN-NOT-04, UC-CON-01, UC-CON-02, UC-CON-04, `openapi.yaml`.
 
 ---
 
@@ -388,9 +388,9 @@ sequenceDiagram
     BFF-->>NAV: repassa com cabeçalhos de cache
 ```
 
-> **Decisão pendente:** os documentos dizem que o navegador recebe as imagens "pelo Next em `/imagens/...`" (D-22), mas não se o Next lê o arquivo da API ou direto do disco. O diagrama faz o Next repassar a chamada para a API, para manter a regra de que só a API acessa o armazenamento.
+O repasse das imagens pelo Next (`/imagens/...`) para o endpoint `GET /v1/imagens/{arquivo}` da API está definido no `openapi.yaml` (`obterImagemProduto`, D-22), mantendo o acesso ao armazenamento apenas na API.
 
-**Regras:** RN-CAT-05, RN-CAT-06, D-22, RNF-SEG-20, UC-ADM-02.
+**Regras:** RN-CAT-05, RN-CAT-06, D-22, RNF-SEG-20, UC-ADM-02, `openapi.yaml`.
 
 ---
 
@@ -449,7 +449,7 @@ O cancelamento completo é o mesmo da seção "Cancelamento com Estorno" de [03-
 
 ## Exclusão de conta pela LGPD
 
-A conta só pode ser excluída quando todos os Pedidos do Cliente estão Entregues ou Cancelados (RN-LEG-08). A API pede a senha de novo e, numa transação, anonimiza nome, e-mail, CPF, telefone e Endereços salvos, remove Carrinho, Lista de Desejos, Notificações e consentimentos, e desativa o Usuário. As Avaliações passam a aparecer como de "Cliente". Os Pedidos ficam guardados por 5 anos, com o Endereço de Entrega gravado em cada um (RN-LEG-05, RN-PED-02). Todas as sessões são encerradas, e o e-mail e o CPF ficam livres para um novo cadastro (UC-CON-09).
+A conta só pode ser excluída quando todos os Pedidos do Cliente estão Entregues ou Cancelados (RN-LEG-08). A API pede a senha de novo e, numa transação (alinhada a `docs/modelo-de-dados.md`, seção 4.4), remove tentativas de login, Endereços de Entrega salvos, Carrinho, Lista de Desejos, Notificações, exportações de dados, chaves de idempotência e tokens de verificação e recuperação, revoga todas as sessões e anonimiza o Usuário (`nome = 'Cliente'`, `email`, `cpf`, `telefone` e `senha_hash` passam a `NULL`, `consentimento_marketing = false`, `ativo = false` e `anonimizado_em = now()`). Como `usuarios.nome` vira `'Cliente'`, as Avaliações passam a aparecer como de "Cliente" sem quebrar chaves estrangeiras. Os Pedidos ficam guardados por 5 anos, com o Endereço de Entrega gravado em cada um (RN-LEG-05, RN-PED-02). Como `email` e `cpf` passam a `NULL`, ambos ficam livres para um novo cadastro sem violar os índices únicos do PostgreSQL (UC-CON-09).
 
 ```mermaid
 sequenceDiagram
@@ -472,12 +472,11 @@ sequenceDiagram
             API-->>BFF: 409 Problem Details com os Pedidos pendentes (RN-LEG-08)
             BFF-->>NAV: lista os Pedidos que impedem a exclusão
         else Todos finalizados
-            API->>PG: UPDATE Usuário com nome, e-mail, CPF e telefone anonimizados e desativa
-            API->>PG: anonimiza os Endereços de Entrega salvos
-            API->>PG: DELETE Carrinho, Lista de Desejos, Notificações e consentimentos
-            API->>PG: Avaliações passam a exibir 'Cliente' como autor
-            API->>PG: revoga todas as sessões (RN-CON-09)
-            Note over API,PG: Pedidos e o Endereço gravado em cada um ficam por 5 anos (RN-LEG-05)
+            API->>PG: DELETE tentativas_login, enderecos_entrega, carrinhos e itens_lista_desejos
+            API->>PG: DELETE notificacoes, exportacoes_dados, idempotency_keys e tokens
+            API->>PG: UPDATE tokens_renovacao revogando todas as sessões (RN-CON-09)
+            API->>PG: UPDATE usuarios: nome='Cliente', email/cpf/telefone/senha_hash=NULL, ativo=false, anonimizado_em=now()
+            Note over API,PG: Avaliações seguem ligadas ao Usuário (autor 'Cliente'). Pedidos e Endereços copiados ficam por 5 anos (RN-LEG-05)
             API->>PG: COMMIT
             API-->>BFF: 204
             BFF-->>NAV: apaga o cookie e leva à loja
@@ -485,8 +484,6 @@ sequenceDiagram
     end
 ```
 
-> **Decisão pendente:** os documentos não dizem quem apaga os Pedidos depois dos 5 anos de guarda (RN-LEG-05). A proposta é deixar esse expurgo fora do MVP, já que nenhum Pedido de demonstração chega a essa idade.
+> **Decisão pendente (P-27):** os documentos não dizem quem apaga os Pedidos depois dos 5 anos de guarda (RN-LEG-05). A proposta é deixar esse expurgo fora do MVP, já que nenhum Pedido de demonstração chega a essa idade.
 
-> **Decisão pendente:** para que o e-mail e o CPF fiquem livres sem quebrar o `UNIQUE`, a anonimização troca os dois por valores únicos sem dado pessoal, como `anonimizado-<uuid>`.
-
-**Regras:** RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09, RN-PED-02, UC-CON-09.
+**Regras:** RN-LEG-05, RN-LEG-08, RN-CON-06, RN-CON-09, RN-PED-02, UC-CON-09, `docs/modelo-de-dados.md` (seção 4.4).

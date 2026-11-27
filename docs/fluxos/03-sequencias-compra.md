@@ -22,15 +22,15 @@ sequenceDiagram
     API-->>BFF: itens, desconto, Frete, prazo e total
     BFF-->>NAV: tela de revisão (RN-PED-05)
     NAV->>BFF: Confirmar (Server Action)
-    BFF->>API: POST /v1/pedidos, Idempotency-Key K, corpo com os valores da revisão
+    BFF->>API: POST /v1/pedidos, Idempotency-Key K, revisaoHash
     API->>PG: BEGIN
     API->>PG: trava a chave K do Usuário sem esperar
     API->>PG: SELECT em idempotency_keys por (usuario_id, K)
     alt Chave nova (primeira vez)
         API->>PG: INSERT idempotency_keys (usuario_id, K, hash SHA-256 do corpo)
         API->>PG: confere e-mail verificado e limites (RN-PED-01, RN-PED-03, RN-PED-04)
-        API->>API: recalcula subtotal, Cupom, Frete e total (RN-PRC-10, RN-PRC-13)
-        alt Valores diferentes dos da revisão
+        API->>API: recalcula subtotal, Cupom, Frete, total e hash (RN-PRC-10, RN-PRC-13)
+        alt Hash diferente do revisaoHash da revisão
             API->>PG: ROLLBACK, a chave também é descartada
             API-->>BFF: 409 Problem Details com os novos valores (RN-PED-06)
             BFF-->>NAV: mostra o que mudou e pede nova confirmação
@@ -68,11 +68,9 @@ sequenceDiagram
     Note over API,PG: As chaves são apagadas depois de 24 horas (ADR-0007).
 ```
 
-> **Decisão pendente:** se a chave entra na mesma transação que cria o Pedido (ADR-0007), uma segunda requisição com a mesma chave ficaria esperando o `UNIQUE` em vez de receber `409`. A proposta é travar a chave com `pg_try_advisory_xact_lock` sobre o hash de `(usuario_id, chave)` no início da transação: se o lock não vier, a requisição está "em andamento" e recebe `409`.
+A trava imediata por `pg_try_advisory_xact_lock` sobre `(usuario_id, chave)` vem da ADR-0007 (ver pendência P-04 quanto à comparação com `docs/modelo-de-dados.md`). Para detectar mudanças entre a revisão e a confirmação (RN-PED-06) sem aceitar campos calculados na entrada (RN-PRC-13, RNF-SEG-03), o contrato usa `revisaoHash` retornado por `POST /v1/pedidos/revisao` e reenviado em `POST /v1/pedidos` (`openapi.yaml`).
 
-> **Decisão pendente:** para a API saber se os valores mudaram desde a revisão (RN-PED-06), o corpo do `POST` leva os valores mostrados na revisão. A API os usa só para comparar e calcula tudo de novo (RN-PRC-13).
-
-**Regras:** RN-PED-01 a RN-PED-07, RN-PRC-10, RN-PRC-13, RN-EST-03, ADR-0005, ADR-0007, D-16, D-25, UC-COM-01.
+**Regras:** RN-PED-01 a RN-PED-07, RN-PRC-10, RN-PRC-13, RN-EST-03, ADR-0005, ADR-0007, D-16, D-25, UC-COM-01, `openapi.yaml`.
 
 ---
 
@@ -109,9 +107,11 @@ sequenceDiagram
     Note over NAV,GW: O Cliente paga no app do banco. Em desenvolvimento, um gatilho interno simula o pagamento.
     GW->>API: POST /v1/webhooks/pagamentos, assinatura HMAC-SHA256 e timestamp
     API->>API: valida a assinatura sobre o corpo bruto e o timestamp
-    alt Assinatura inválida ou timestamp com mais de 5 min
-        API-->>GW: 401, sem efeito
-    else Assinatura válida
+    alt Assinatura inválida
+        API-->>GW: 401, sem efeito (UC-SIS-01 2a, RNF-SEG-16)
+    else Timestamp com mais de 5 min
+        API-->>GW: 400, sem efeito (UC-SIS-01 2b, RNF-SEG-16)
+    else Assinatura e timestamp válidos
         API->>PG: BEGIN
         API->>PG: INSERT webhook_eventos (provedor, evento_id) UNIQUE
         alt Evento repetido (violação do UNIQUE)
@@ -145,7 +145,7 @@ sequenceDiagram
 
 ## Pagamento com cartão
 
-O cartão é síncrono: o gateway simulado decide pelo número de cartão de teste e responde na mesma chamada (ADR-0003). Cada tentativa é um Pagamento novo, com uma `Idempotency-Key` nova (UC-COM-03, passo 3, RN-PAG-04). Do cartão ficam só a bandeira e os 4 últimos dígitos (RN-PAG-09). Se o cartão for recusado, o Cliente recebe uma Notificação (RN-NOT-01) e pode tentar outro cartão ou trocar para PIX enquanto houver prazo. Se a resposta não chegar, o Next repete com a mesma chave, sem risco de cobrança dupla (UC-COM-03, extensão 4b).
+O cartão é síncrono: o gateway simulado decide pelo número de cartão de teste e responde na mesma chamada (ADR-0003). Cada tentativa é um Pagamento novo, com uma `Idempotency-Key` nova (UC-COM-03, passo 3, RN-PAG-04). Do cartão ficam só a bandeira e os 4 últimos dígitos (RN-PAG-09). Se o cartão for recusado, o Cliente recebe uma Notificação (RN-NOT-01) e pode tentar outro cartão ou trocar para PIX enquanto houver prazo. Se a resposta não chegar, o Next repete com a mesma chave, sem risco de Pagamento duplo (UC-COM-03, extensão 4b).
 
 ```mermaid
 sequenceDiagram
@@ -191,12 +191,12 @@ sequenceDiagram
         opt Continua sem resposta
             BFF-->>NAV: 'Não foi possível confirmar, tente de novo'
             NAV->>BFF: tenta de novo
-            BFF->>API: mesma chave K1, nenhuma cobrança dupla
+            BFF->>API: mesma chave K1, nenhum Pagamento duplo
         end
     end
 ```
 
-> **Decisão pendente:** a ADR-0008 só fala em outbox para mudança de Status do Pedido, mas o Pagamento recusado também gera Notificação (RN-NOT-01). A proposta é gravar esse aviso no mesmo outbox, para que ele chegue pelo SSE do mesmo jeito.
+O evento de Pagamento recusado entra no mesmo `outbox_eventos` (ADR-0008), para gerar a Notificação do Cliente (RN-NOT-01) e chegar pelo SSE.
 
 **Regras:** RN-PAG-02 a RN-PAG-05, RN-PAG-07, RN-PAG-09, RN-NOT-01, ADR-0003, ADR-0007, ADR-0008, UC-COM-03.
 
@@ -333,8 +333,8 @@ sequenceDiagram
     API->>PG: UPDATE estorno Concluído e pagamento Estornado
 ```
 
-> **Decisão pendente:** a ADR-0007 exige `Idempotency-Key` em "criar Estorno", mas nenhum caso de uso tem um ator criando Estorno diretamente: ele nasce do cancelamento (UC-COM-06, UC-ADM-08) ou da confirmação tardia (RN-PAG-08). O diagrama protege o cancelamento pela checagem de Status com `FOR UPDATE` e usa o id do Estorno como chave de idempotência na chamada ao gateway.
+O Estorno não tem endpoint próprio: nasce do cancelamento (UC-COM-06, UC-ADM-08) ou da confirmação tardia (RN-PAG-08). A proteção do cancelamento vem da checagem de Status com `FOR UPDATE`, e a API usa o id do Estorno como chave de idempotência na chamada ao gateway (ADR-0007).
 
-> **Decisão pendente:** os documentos não dizem se a resposta do gateway ao Estorno é síncrona ou chega por webhook. O diagrama supõe que é síncrona, como no cartão.
+> **Decisão pendente (P-06):** os documentos não dizem se a resposta do gateway ao Estorno é síncrona ou chega por webhook (em aberto frente ao `openapi.yaml` e ao UC-SIS-03 para boleto, que preveem confirmação por webhook). O diagrama supõe resposta síncrona, como no cartão.
 
 **Regras:** RN-CAN-01, RN-CAN-03, RN-CAN-05, RN-CAN-06, RN-EST-04, RN-PRC-14, RN-PAG-07, RN-PAG-08, RN-PED-09, ADR-0007, ADR-0008, ADR-0009, UC-COM-06, UC-ADM-08.

@@ -2,7 +2,7 @@
 
 Visão do sistema como um todo: componentes, máquinas de estado e diagramas de sequência entre Navegador, Next, API, PostgreSQL e gateway simulado. Os fluxogramas de tela de cada caso de uso estão em [`../casos-de-uso/`](../casos-de-uso/README.md). Os termos seguem o [`GLOSSARY.md`](../../GLOSSARY.md), e cada diagrama cita as regras ([`regras-de-negocio.md`](../regras-de-negocio.md)), as ADRs ([`adr/`](../adr/)) e as decisões ([`decisoes.md`](../decisoes.md)) que aplica. Os caminhos de endpoint nos diagramas são ilustrativos: os definitivos ficam no `openapi.yaml` (ADR-0001).
 
-Os pontos que os documentos ainda não decidem aparecem no texto como **Decisão pendente**, com a proposta mais simples.
+Os pontos que os documentos ainda não decidem aparecem no texto como **Decisão pendente (P-nn)**, com a proposta mais simples, e estão reunidos em [`../pendencias.md`](../pendencias.md).
 
 ## [01-arquitetura.md](01-arquitetura.md)
 
