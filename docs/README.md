@@ -160,3 +160,16 @@ flowchart TD
 | [`pesquisa/04-operacao-requisitos.md`](pesquisa/04-operacao-requisitos.md) | Pesquisa de back-office, logística, cancelamento/estorno, legislação brasileira (CDC, Decreto 7.962) e normas de documentação de requisitos. |
 | [`pesquisa/05-frontend-bff.md`](pesquisa/05-frontend-bff.md) | Pesquisa de Front-end e BFF (Hyperresearch): Next.js 16 App Router como BFF, cookies `__Host-`, proteção CSRF, SSE em Route Handlers, CSP com *nonce*, acessibilidade WCAG 2.2 AA e desempenho LCP. |
 | [`pesquisa/06-design-system-referencias.md`](pesquisa/06-design-system-referencias.md) | Pesquisa de design system (Hyperresearch V8, 36 fontes) + extração ao vivo de 14 sites com Playwright e Scrapling, e o registro da escolha final da identidade visual (Mix & Match). |
+
+### Código do Marco 0 e regras de engenharia
+
+| Documento | Descrição |
+|---|---|
+| [`../apps/api/README.md`](../apps/api/README.md) | Back-end NestJS + TypeORM: scripts, variáveis de ambiente, migrações, módulos de `D-68` e o que cada Marco implementa. |
+| [`../apps/web/README.md`](../apps/web/README.md) | Front-end e BFF Next.js 16: scripts, `lib/env.ts`, `lib/api.ts`, vitrine `/design-system` e testes Vitest/Playwright + axe. |
+| [`../packages/contrato/README.md`](../packages/contrato/README.md) | Pacote `@loja/contrato`: lint Redocly, geração de tipos, `prism mock` e `prism proxy --errors`. |
+| [`../.github/pull_request_template.md`](../.github/pull_request_template.md) | Template de Pull Request com checklist obrigatório (`ADR-0004`). |
+| [`../.claude/skills/frontend-web/SKILL.md`](../.claude/skills/frontend-web/SKILL.md) | Regras verificadas de Front-end (`STACK`, `DEC`, `ROTA`, `API`, `AUTH`, `FORM`, `CSS`, `PROD`) e referências, citadas por `frontend.md` e `DESIGN.md`. |
+| [`../.claude/skills/backend-api/SKILL.md`](../.claude/skills/backend-api/SKILL.md) | Regras verificadas de Back-end e APIs REST (camadas, contrato HTTP, validação, erros, banco, transações, autenticação) e referências NestJS/TypeORM. |
+
+O portal [`documentacao-completa.html`](documentacao-completa.html) reúne todos os documentos acima em uma única página navegável, com busca e o explorador do `openapi.yaml`.
