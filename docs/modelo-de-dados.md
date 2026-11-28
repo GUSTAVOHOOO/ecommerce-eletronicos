@@ -910,6 +910,8 @@ As Especificações não têm índice de busca nem de filtro, porque não servem
 | `uq_imagens_ordem` | `UNIQUE (produto_id, ordem) DEFERRABLE INITIALLY IMMEDIATE`. A reordenação roda com `SET CONSTRAINTS uq_imagens_ordem DEFERRED`. | RN-CAT-05, UC-ADM-02 passo 4 |
 | `uq_imagens_principal` | `UNIQUE (produto_id) WHERE principal` | UC-ADM-02 passo 4 (uma imagem principal) |
 
+O endpoint público `GET /v1/imagens/{arquivo}` entrega o arquivo WebP solicitado por UUID, mantido em `STORAGE_DIR` fora da pasta pública. A conversão usa `sharp`; o upload HTTP de imagens é uma operação administrativa prevista para o Marco 4.
+
 O tipo, o tamanho e o conteúdo real do arquivo enviado (RN-CAT-06) são conferidos pela API antes da conversão, e o banco só vê o resultado. A remoção da única imagem restante de um Produto ativo é recusada pela API com `409 ULTIMA_IMAGEM_PRODUTO_ATIVO`, para manter RN-CAT-05 verdadeira (`openapi.yaml`, `DELETE /v1/admin/produtos/{produtoId}/imagens/{imagemId}`).
 
 #### `avaliacoes`
@@ -961,6 +963,8 @@ O índice GiST criado pelo `EXCLUDE` também serve à busca da Promoção vigent
 
 #### `cupons`
 
+A migração manual `1764374402000-Cupons.ts` cria `cupons` no Marco 1 para a cotação pública. A tabela `usos_cupom` entra no Marco 2, quando os Pedidos passam a registrar consumo e a verificar a restrição de um uso por Cliente.
+
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
 | `id` | `uuid` | não | `uuidv7()` | PK | |
@@ -988,7 +992,7 @@ O índice GiST criado pelo `EXCLUDE` também serve à busca da Promoção vigent
 | `ck_cupons_validade` | `CHECK (valido_ate > valido_de)` | UC-ADM-05 3b |
 | `ck_cupons_limite` | `CHECK (usos >= 0 AND (limite_usos IS NULL OR usos <= limite_usos))` | RN-PRC-07, UC-ADM-05 (o número de usos nunca passa do limite) |
 
-O consumo é um `UPDATE` atômico, como o do Estoque: `UPDATE cupons SET usos = usos + 1 WHERE id = $1 AND ativo AND now() >= valido_de AND now() < valido_ate AND (limite_usos IS NULL OR usos < limite_usos)`. Se nenhuma linha muda, o Cupom não pode ser usado, e o `CHECK` segura qualquer caminho que esqueça a condição. A trava de tipo e valor depois do primeiro uso (RN-PRC-15) é da API, que confere se existe linha em `usos_cupom` antes de aceitar a alteração.
+O consumo é um `UPDATE` atômico, como o do Estoque: `UPDATE cupons SET usos = usos + 1 WHERE id = $1 AND ativo AND now() >= valido_de AND now() < valido_ate AND (limite_usos IS NULL OR usos < limite_usos)`. Se nenhuma linha muda, o Cupom não pode ser usado, e o `CHECK` segura qualquer caminho que esqueça a condição. A cotação pública aplica as regras do Cupom sobre o subtotal calculado com preços vigentes, sem consumir uso; o contador só muda na criação ou no cancelamento do Pedido. A restrição de um uso por Cliente é conferida pela relação com o Pedido no Marco 2. A trava de tipo e valor depois do primeiro uso (RN-PRC-15) é da API, que confere se existe linha em `usos_cupom` antes de aceitar a alteração.
 
 #### `usos_cupom`
 

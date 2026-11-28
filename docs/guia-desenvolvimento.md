@@ -4,7 +4,7 @@ Documento operacional único da **Fase 2** ([`pre-implementacao.md`](pre-impleme
 
 Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md).
 
-**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. Conta, guards globais e rate limiting, demais entregas de Catálogo e Frete e seed também seguem pendentes.
+**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. Permanecem pendentes o seed (incluindo as faixas de peso), rate limiting global, BFF/Front-end e gate do Marco.
 
 > **Escopo deste documento:** os arquivos de infraestrutura, configuração de ambiente, SQL e CI especificados abaixo (`infra/postgres/init/01-papeis.sql`, `docker-compose.yml`, `.env.example`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`) são mantidos como especificação canônica dentro deste guia; sua criação física no repositório ocorre no **Marco 0** (Fase 3).
 
@@ -504,6 +504,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE ecommerce_owner IN SCHEMA public
 
 ### 3.3 Restrições de privilégio por tabela na migração inicial (`RNF-CON-03`, `modelo-de-dados.md`)
 
+As migrações manuais do Marco 1 incluem `1764374400000-ContaESessoes.ts`, `1764374401000-CatalogoEFrete.ts` e `1764374402000-Cupons.ts`; a terceira cria a tabela `cupons` descrita em [`modelo-de-dados.md`](modelo-de-dados.md#33-preço-e-cupom). A API converte e serve arquivos WebP identificados por UUID usando `sharp`; a rota pública é de leitura e o upload HTTP continua no Marco 4.
+
 Como as tabelas ainda não existem no instante em que `01-papeis.sql` roda, os `REVOKE` específicos por tabela entram **na mesma migração TypeORM** (executada como `ecommerce_owner`) logo após os `CREATE TABLE`. Isso cumpre simultaneamente `RNF-CON-03` (`movimentacoes_estoque`) e todas as regras de imutabilidade e não exclusão física de [`modelo-de-dados.md`](modelo-de-dados.md#exclusão-lógica-e-exclusão-física):
 
 ```sql
@@ -654,7 +656,7 @@ O seed padrão (`pnpm --filter api db:seed`) é **idempotente** (executa como `e
 |---|---|---|
 | `max_unidades_por_produto` | `5` | Máximo de 5 unidades de um mesmo Produto por Pedido (`D-10`, `RN-PED-03`). |
 | `max_pedidos_aguardando` | `3` | Máximo de 3 Pedidos em `Aguardando Pagamento` por Cliente (`D-10`, `RN-PED-04`, `RNF-SEG-06`). |
-| `frete_gratis_acima_de_centavos` | `29900` (`R$ 299,00`) | Frete grátis quando subtotal após Promoções e Cupom **passa de** R$ 299,00 (`> 29900`, `D-11`, `RN-FRT-04`). |
+| `frete_gratis_acima_de_centavos` | `29900` (`R$ 299,00`) | Frete grátis somente quando o subtotal após Promoções e Cupom **ultrapassa** R$ 299,00 (`> 29900`, `D-11`, `RN-FRT-04`); no limite exato ainda há cobrança. A gratuidade preserva o prazo da Região de Frete (`RN-FRT-02`). |
 | `parcela_minima_centavos` | `5000` (`R$ 50,00`) | Parcelamento em até 12x sem juros com parcela mínima de R$ 50,00 (`D-07`, `RN-PAG-02`). |
 
 ### 4.3 As 10 Regiões de Frete (`regioes_frete` e `faixas_frete`, `D-11`, `RN-FRT-01`..`07`)
@@ -707,6 +709,8 @@ Todo Produto ativo recebe ao menos 1 imagem WebP de exemplo copiada pelo seed pa
 | 14 | Notebook Legado 2022 8GB | Informática > Notebooks | TechLab | `219900` | R$ 2.199,00 | `1800` | `0` | `5` | **Não** | **Produto Desativado** (`RN-CAT-07`, `RN-CAT-08`, `TC-CAT-01`, `TC-CAT-04`). |
 
 ### 4.5 Promoções e Cupons cobrindo todos os cenários de cálculo (`RNF-ADQ-03`)
+
+Na cotação pública, o Cupom é validado e aplicado sobre o subtotal com preços vigentes, mas a cotação não consome uso nem reserva limite. A verificação de um uso por Cliente e a atualização do contador ocorrem junto à criação do Pedido no Marco 2. O Frete grátis só entra quando o subtotal depois dos descontos ultrapassa `frete_gratis_acima_de_centavos`; o prazo continua sendo o da Região de Frete.
 
 **Promoções do seed (`promocoes`):**
 
