@@ -646,7 +646,7 @@ Toda resposta `4xx` ou `5xx` da API vem em `Content-Type: application/problem+js
 | 50 | `IDEMPOTENCIA_CORPO_DIFERENTE` | `422` | BFF recarrega revisão gerando nova `Idempotency-Key` e exibe aviso para o Cliente revisar e confirmar novamente. |
 | 51 | `CUPOM_INVALIDO` | `422` | `setError('cupomCodigo', detail)` exibindo o motivo exato devolvido pela API (vencido, esgotado, valor mínimo, já usado, sem itens elegíveis) (`TC-CAR-04`). |
 | 52 | `PARCELAMENTO_INVALIDO` | `422` | `setError('parcelas', detail)` mantendo método selecionado e recarregando opções válidas de parcelas (`RN-PAG-02`). |
-| 53 | `SENHA_VAZADA` | `422` | `setError('senha', ...)` ou `setError('novaSenha', ...)` informando que a senha consta em lista de vazamentos ou não atinge o mínimo do papel (`RN-CON-03`). |
+| 53 | `SENHA_VAZADA` | `422` | Use o `detail` do Problem Details em `setError('senha', ...)` ou `setError('novaSenha', ...)`. A API informa se o problema é o comprimento ou uma ocorrência na lista de vazamentos (`RN-CON-03`). |
 | 54 | `CADASTRO_NAO_CONCLUIDO` | `422` | `setError('root', 'Não foi possível concluir o cadastro com os dados informados.')` sem apontar se colidiu e-mail ou CPF (`RN-CON-13`, `TC-CON-02`). |
 | 55 | `CATEGORIAS_DIFERENTES` | `422` | Banner em `/comparar`: "Só é possível comparar Produtos da mesma Categoria." oferecendo limpar seleção (`RN-CAT-11`). |
 | 56 | `HIERARQUIA_CATEGORIA_INVALIDA` | `422` | `setError('categoriaPaiId', ...)` ou `setError('categoriaId', ...)` explicando o limite de 2 níveis e vínculo obrigatório a Subcategoria (`RN-CAT-01`, `RN-CAT-02`). |
