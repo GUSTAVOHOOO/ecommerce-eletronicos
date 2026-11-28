@@ -3,7 +3,7 @@ import { Package, ShoppingCart, Sparkles } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 
 interface CabecalhoVitrineProps {
-  rotaAtiva?: 'inicio' | 'design-system';
+  rotaAtiva?: 'inicio' | 'design-system' | 'conta';
 }
 
 export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps) {
@@ -13,15 +13,15 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps
         <Link
           href="/"
           aria-current={rotaAtiva === 'inicio' ? 'page' : undefined}
-          className="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
+          className="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
         >
           <span
             aria-hidden="true"
-            className="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
+            className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
           >
             V
           </span>
-          <span className="text-sm sm:text-base">Volt Eletrônicos</span>
+          <span className="truncate text-sm sm:text-base">Volt Eletrônicos</span>
         </Link>
 
         <nav
@@ -53,12 +53,20 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps
           </span>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-2">
           <Link
             href={rotaAtiva === 'design-system' ? '/' : '/design-system'}
             className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:hidden"
           >
             {rotaAtiva === 'design-system' ? 'Vitrine' : 'Tokens'}
+          </Link>
+          <Link
+            href="/conta"
+            prefetch={false}
+            aria-current={rotaAtiva === 'conta' ? 'page' : undefined}
+            className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
+          >
+            Conta
           </Link>
           <AlternadorTema />
         </div>
