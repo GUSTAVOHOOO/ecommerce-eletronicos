@@ -4,7 +4,7 @@ Documento operacional único da **Fase 2** ([`pre-implementacao.md`](pre-impleme
 
 Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md).
 
-**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. Permanecem pendentes o seed (incluindo as faixas de peso), rate limiting global, BFF/Front-end e gate do Marco.
+**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. O seed padrão carrega a loja para desenvolvimento. Seguem pendentes o limite global de requisições, a integração com BFF e Front-end e o gate do Marco.
 
 > **Escopo deste documento:** os arquivos de infraestrutura, configuração de ambiente, SQL e CI especificados abaixo (`infra/postgres/init/01-papeis.sql`, `docker-compose.yml`, `.env.example`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`) são mantidos como especificação canônica dentro deste guia; sua criação física no repositório ocorre no **Marco 0** (Fase 3).
 
@@ -38,7 +38,11 @@ Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.m
 
 ### 1.2 Subida completa em até 3 comandos (`RNF-FLX-01`)
 
-A partir de um clone limpo do repositório, o ambiente inteiro sobe em **3 comandos**:
+O gate de `RNF-FLX-01` prevê subir o ambiente inteiro em **3 comandos** a partir de um clone limpo.
+
+No estado atual, copie os arquivos `.env.example`, aplique as migrações com `pnpm --filter api db:migrate` e execute `pnpm --filter api db:seed` antes de `pnpm dev`. Consulte a sequência no [README](../README.md#como-rodar).
+
+Fluxo previsto para o gate.
 
 ```bash
 # 1. Instala dependências do monorepo, gera arquivos .env ausentes a partir dos .env.example e gera os tipos de @loja/contrato
@@ -629,7 +633,9 @@ volumes:
 
 ## 4. Massa de dados do Seed padrão e Seed de carga (10.000 Produtos)
 
-O seed padrão (`pnpm --filter api db:seed`) é **idempotente** (executa como `ecommerce_owner`, usando `ON CONFLICT` / checagens de existência), garantindo que repetir o comando nunca duplique Usuários, Produtos nem Movimentações de Estoque. Toda quantidade inicial de Estoque entra em `produtos.estoque` acompanhada de uma linha `ENTRADA` em `movimentacoes_estoque` na mesma transação (`RN-EST-01`, `RNF-CON-03`).
+Execute `pnpm --filter api db:seed` depois das migrações, usando `DATABASE_URL_MIGRATIONS` (`ecommerce_owner`). A carga é idempotente. Em desenvolvimento e teste, ela carrega contas, Catálogo, Estoque, Frete e Cupons. Toda quantidade inicial de Estoque entra em `produtos.estoque` acompanhada de uma linha `ENTRADA` em `movimentacoes_estoque` na mesma transação (`RN-EST-01`, `RNF-CON-03`).
+
+O seed valida senhas das contas que vai criar usando `SENHAS_VAZADAS_BASE_URL`. Em produção, ele provisiona somente o Administrador configurado em `SEED_ADMIN_EMAIL` e `SEED_ADMIN_TEMP_PASSWORD`.
 
 ### 4.1 Usuários iniciais e Endereços de Entrega (`D-19`, `D-51`, `RNF-SEG-01`)
 
@@ -689,7 +695,7 @@ Todas as Regiões começam em `0 g` (incluído) e terminam numa faixa sem limite
 
 **Produtos do seed padrão (`produtos` + `especificacoes_produto` + `imagens_produto` + `movimentacoes_estoque`):**
 
-Todo Produto ativo recebe ao menos 1 imagem WebP de exemplo copiada pelo seed para `STORAGE_DIR` (`RN-CAT-05`, `D-22`), Especificações técnicas (ex.: Memória RAM, Armazenamento, Tela, Conectividade) e uma `Movimentação de Estoque` de `ENTRADA` igual ao seu Estoque inicial (exceto Produtos com Estoque `0`).
+Todo Produto ativo recebe uma imagem WebP de exemplo gerada pelo seed em `STORAGE_DIR` (`RN-CAT-05`, `D-22`), Especificações técnicas (ex.: Memória RAM, Armazenamento, Tela, Conectividade) e uma `Movimentação de Estoque` de `ENTRADA` igual ao seu Estoque inicial (exceto Produtos com Estoque `0`).
 
 | # | Nome do Produto | Categoria > Subcategoria | Marca | Preço (centavos) | Preço (BRL) | Peso (g) | Estoque | Estoque Mín. | Ativo? | Cenário principal coberto |
 |---|---|---|---|---|---|---|---|---|---|---|
