@@ -29,7 +29,7 @@ Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.m
 
 | Ferramenta | Versão mínima recomendada | Finalidade | Verificação |
 |---|---|---|---|
-| **Node.js** | **22 LTS** (mínimo `20.19+`) | Execução de `apps/web` (Next.js 16), `apps/api` (NestJS) e `openapi-typescript` | `node -v` |
+| **Node.js** | **24 LTS** (Jest da API exige `24.9+`) | Execução de `apps/web` (Next.js 16), `apps/api` (NestJS) e `openapi-typescript` | `node -v` |
 | **pnpm** | **10.x** (via Corepack) | Monorepo com *workspaces*, sem Turborepo (`ADR-0004`) | `pnpm -v` |
 | **Docker + Compose v2** | Docker Engine `24+` / Desktop atual | PostgreSQL 18 (`D-64`, `D-70`) e Mailpit (`D-04`, `D-29`) | `docker compose version` |
 | **Git** | `2.40+` | Fluxo de branches, PRs e conferência de diff no CI | `git --version` |
