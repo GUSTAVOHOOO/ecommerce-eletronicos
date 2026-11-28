@@ -1,16 +1,101 @@
-// [PROD-03] [AUTH-01] Proxy Next.js 16: injeta nonce CSP por requisição (checagem de sessão entra no Marco 1).
+﻿// O proxy faz apenas uma checagem otimista; a API e a DAL decidem a autorização.
 import { NextResponse, type NextRequest } from 'next/server';
+import { renovarSessao } from '@/lib/auth';
+import { ehApiError } from '@/lib/api-error';
+import { apagarSessao, gravarSessao, lerSessao, nomesCookies } from '@/lib/cookie';
+import { retornoSeguro } from '@/lib/retorno';
 
-export function proxy(request: NextRequest) {
+const rotasPrivadas = [
+  '/trocar-senha-obrigatoria',
+  '/checkout',
+  '/pedidos',
+  '/lista-desejos',
+  '/enderecos',
+  '/avaliacoes',
+  '/notificacoes',
+  '/conta',
+  '/admin',
+  '/operacao',
+  '/api/notificacoes/stream',
+  '/api/admin',
+];
+
+function usaSessao(caminho: string): boolean {
+  return rotasPrivadas.some((rota) => caminho === rota || caminho.startsWith(`${rota}/`));
+}
+
+// O conteúdo não verificado do JWT serve exclusivamente para antecipar a renovação.
+function precisaRenovar(token: string | undefined): boolean {
+  if (!token) return true;
+  try {
+    const partes = token.split('.');
+    if (partes.length !== 3 || !partes[1]) return true;
+    const payload: unknown = JSON.parse(Buffer.from(partes[1], 'base64url').toString('utf8'));
+    if (!payload || typeof payload !== 'object' || !('exp' in payload)) return true;
+    const exp = payload.exp;
+    return typeof exp !== 'number' || !Number.isFinite(exp) || exp <= Date.now() / 1000 + 60;
+  } catch {
+    return true;
+  }
+}
+
+function login(request: NextRequest, expirou: boolean): NextResponse {
+  const url = new URL('/login', process.env.APP_BASE_URL);
+  if (expirou) url.searchParams.set('expirou', '1');
+  url.searchParams.set(
+    'retorno',
+    retornoSeguro(request.nextUrl.pathname + request.nextUrl.search),
+  );
+  const status = request.method === 'GET' || request.method === 'HEAD' ? 307 : 303;
+  const response = NextResponse.redirect(url, status);
+  response.headers.set('Cache-Control', 'no-store');
+  if (expirou) apagarSessao(response.cookies);
+  return response;
+}
+
+export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const sessao = lerSessao(request.cookies);
+  let renovada: Awaited<ReturnType<typeof renovarSessao>> | undefined;
+
+  if (usaSessao(request.nextUrl.pathname)) {
+    if (!sessao.accessToken && !sessao.refreshToken) return login(request, false);
+    if (precisaRenovar(sessao.accessToken) && sessao.refreshToken) {
+      try {
+        renovada = await renovarSessao(sessao.refreshToken, request.headers);
+      } catch (erro) {
+        if (ehApiError(erro) && erro.status === 401) return login(request, true);
+        if (ehApiError(erro) && erro.status === 429) {
+          const headers = new Headers({ 'Cache-Control': 'no-store' });
+          if (erro.retryAfterSegundos !== undefined) {
+            headers.set('Retry-After', String(erro.retryAfterSegundos));
+          }
+          return new NextResponse('Muitas requisições. Aguarde antes de tentar novamente.', {
+            status: 429,
+            headers,
+          });
+        }
+        return new NextResponse('Não foi possível verificar sua sessão. Tente novamente.', {
+          status: 503,
+          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+        });
+      }
+    }
+  }
+
+  if (renovada) {
+    const nomes = nomesCookies();
+    request.cookies.set(nomes.acesso, renovada.accessToken);
+    request.cookies.set(nomes.renovacao, renovada.refreshToken);
+  }
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
-
-  return NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  if (renovada) {
+    gravarSessao(response.cookies, renovada);
+    response.headers.set('Cache-Control', 'no-store');
+  }
+  return response;
 }
 
 export const config = {

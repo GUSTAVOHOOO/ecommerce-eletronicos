@@ -34,6 +34,9 @@ const cabecalhosSeguranca = [
 
 // [DEC-10] [PROD-02] Cache explícito por requisição e cabeçalhos de segurança HTTP globais.
 const nextConfig: NextConfig = {
+  agentRules: false,
+  // As ações de autenticação recebem senhas como argumentos.
+  logging: { serverFunctions: false },
   turbopack: {
     rules: {
       '*.css': {

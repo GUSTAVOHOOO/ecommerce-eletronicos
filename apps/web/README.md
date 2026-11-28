@@ -24,6 +24,12 @@ Aplicação web da **Loja de Eletrônicos** construída com Next.js 16 (App Rout
 
 > **Validação de ambiente na subida (`PROD-01`, `API-08`):** `instrumentation.ts` valida `lib/env.ts` com Zod 4 antes de aceitar requisições. Variáveis ausentes ou `NEXT_PUBLIC_API_URL` encerram o processo com código diferente de zero listando os nomes faltantes.
 
+## Autenticação no Marco 1
+
+`/login`, `/trocar-senha-obrigatoria` e `/conta` usam a API configurada em `API_BASE_URL`. O proxy renova a sessão em rotas privadas. A DAL consulta a Conta na API e bloqueia a navegação de contas internas enquanto a troca de senha estiver pendente. A opção **Sair** remove os cookies de sessão mesmo se a API estiver indisponível.
+
+O Next desabilita o log de argumentos das Server Actions em desenvolvimento para preservar as senhas dos formulários.
+
 ## Scripts disponíveis (`pnpm --filter web <script>`)
 
 | Script | Descrição |
