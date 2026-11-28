@@ -73,6 +73,7 @@ jobs:
       - name: Testes ponta a ponta da API (PostgreSQL real + validação de contrato)
         env:
           NODE_ENV: test
+          AUTH_E2E_DATABASE: "1"
           DATABASE_URL_MIGRATIONS: postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce
           DATABASE_URL_API: postgresql://ecommerce_app:ecommerce_app_dev@localhost:5432/ecommerce
           JWT_SECRET: ci_jwt_secret_apenas_para_testes_automatizados_0123456789abcdef

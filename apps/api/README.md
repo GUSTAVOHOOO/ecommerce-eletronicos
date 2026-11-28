@@ -41,6 +41,8 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
 | `seed` / `db:seed` | Executa o seed padrão idempotente (no Marco 0, stub que valida `SEED_ADMIN_EMAIL` e `SEED_ADMIN_TEMP_PASSWORD`). |
 | `dev:simular-webhook` | CLI do Gateway Simulado (`ADR-0003`, `RNF-MAN-01`). Recusa rodar fora de `NODE_ENV=development\|test`; assina com HMAC-SHA256 e `X-Webhook-Timestamp` de 10 dígitos (segundos Unix). |
 
+Para incluir os testes HTTP de sessão localmente, defina `AUTH_E2E_DATABASE=1` e as duas URLs de banco para uma instância de teste já migrada, então execute `pnpm --filter api test:e2e`. O CI ativa essa suíte no PostgreSQL 18 do job.
+
 ## Decisões técnicas do Marco 0
 
 - **Framework de testes — Jest (`D-38`):** escolhido em alinhamento direto à decisão `D-38` e ao pipeline de CI (`.github/workflows/ci.yml`), além do suporte nativo a `reflect-metadata`, decorators do NestJS e `supertest`.
@@ -50,9 +52,23 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
 
 ## Marco 1 — em andamento
 
-- **Estado e escopo:** o Marco 1 permanece em andamento. As migrações manuais `1764374400000-ContaESessoes.ts` e `1764374401000-CatalogoEFrete.ts` passaram por aplicação, reversão, reaplicação e verificação de constraints e privilégios no PostgreSQL 18, com `ecommerce_owner` e `synchronize: false`. A consulta pública de CEP está implementada; módulos HTTP restantes, envio SMTP, guards e seed idempotente continuam pendentes. O gate do Marco 1 ainda não foi concluído.
+- **Estado e escopo:** o Marco 1 permanece em andamento. As migrações manuais `1764374400000-ContaESessoes.ts` e `1764374401000-CatalogoEFrete.ts` passaram por aplicação, reversão, reaplicação e verificação de constraints e privilégios no PostgreSQL 18, com `ecommerce_owner` e `synchronize: false`. As consultas públicas de CEP e Categorias e as rotas de login, renovação e logout passaram na validação com PostgreSQL 18 e Prism. O serviço SMTP está configurado para os e-mails de verificação e recuperação, mas o fluxo de cadastro e recuperação ainda não chama o serviço. Guards, demais rotas, seed idempotente e gate do Marco 1 seguem pendentes.
 - **Migrações:** a migração de Conta cria `usuarios` (incluindo o estado atual de consentimento), `tokens_renovacao` (agrupados por `sessao_id`), tokens de verificação e recuperação, tentativas de login e Endereços de Entrega. A migração de Catálogo/Frete cria as tabelas de Catálogo, Estoque, Frete e Avaliações, além das 10 Regiões de Frete e da linha de `configuracoes_loja`. As tabelas `faixas_frete` existem, mas suas faixas ficam disponíveis após o seed, ainda pendente. `movimentacoes_estoque.pedido_id` tem `CHECK` temporário que impede referência prematura; no Marco 2, a migração que criar Pedidos deverá substituir esse `CHECK` pela FK para `pedidos(id)`.
-- **Escopo funcional do Marco 1 (23 operações OpenAPI):** `Auth` (Argon2id, JWT 15 min com `sessao_id`, renovação rotativa 7 dias com tolerância de 10 s), `Conta` (perfil, troca de senha, Endereços de Entrega com ViaCEP), `Catálogo` (Categorias, Produtos, busca full-text + `pg_trgm`, imagens WebP via `sharp`, cálculo de Frete) e `Integrações` (SMTP/Mailpit e ViaCEP). As rotas e demais módulos continuam em implementação.
+- **Escopo funcional do Marco 1 (23 operações OpenAPI):** `Auth` (Argon2id, JWT 15 min com `sessao_id`, renovação rotativa 7 dias com tolerância de 10 s), `Conta` (perfil, troca de senha, Endereços de Entrega com ViaCEP), `Catálogo` (Categorias, Produtos, busca full-text + `pg_trgm`, imagens WebP via `sharp`, cálculo de Frete) e `Integrações` (SMTP/Mailpit e ViaCEP). O inventário contratual está em [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml); o estado de implementação permanece parcial.
+
+### Categorias, sessões e SMTP
+
+- `GET /v1/categorias` entrega a árvore pública de Categorias e Subcategorias definida no contrato OpenAPI (`operationId: listarCategoriasPublicas`). A ordenação principal usa `ordem`; em valores iguais, o `id` desempata de forma estável. As Subcategorias seguem `ordem` e `id` dentro de cada Categoria.
+- `POST /v1/auth/login`, `POST /v1/auth/renovacao` e `POST /v1/auth/logout` abrem, renovam e encerram sessões. Os testes com PostgreSQL 18 cobrem concorrência na renovação, bloqueio após cinco falhas, revogação por reuso e posse da sessão no logout.
+- O transporte SMTP usa `SMTP_HOST`, `SMTP_PORT` e `SMTP_FROM`, e os links usam `APP_BASE_URL` validada na inicialização, sem depender do cabeçalho `Host`. A API prepara texto em pt-BR para verificação e recuperação; o fluxo de cadastro e recuperação ainda precisa chamar o serviço.
+
+Para consultar a árvore pública quando a API estiver em execução:
+
+```bash
+curl -i http://localhost:3001/v1/categorias
+```
+
+Consulte os schemas e `operationId`s em [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml) (tags **Catálogo** e **Autenticação**); as variáveis SMTP e o Mailpit estão descritos em [`docs/guia-desenvolvimento.md`](../../docs/guia-desenvolvimento.md) §2.2.
 
 ### Consulta pública de CEP
 
