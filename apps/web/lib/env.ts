@@ -7,23 +7,42 @@ const booleanString = z
   .default('false')
   .transform((valor) => valor === 'true');
 
+function urlHttp(mensagem: string) {
+  return z.url({ error: mensagem }).refine(
+    (valor) => {
+      try {
+        const url = new URL(valor);
+        return (
+          ['http:', 'https:'].includes(url.protocol) &&
+          !url.username &&
+          !url.password &&
+          !url.search &&
+          !url.hash
+        );
+      } catch {
+        return false;
+      }
+    },
+    { error: mensagem },
+  );
+}
+
 export const webEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    API_BASE_URL: z.url({
-      error: 'API_BASE_URL deve ser uma URL válida (ex.: http://localhost:3001/v1)',
-    }),
-    APP_BASE_URL: z.url({
-      error: 'APP_BASE_URL deve ser uma URL válida (ex.: http://localhost:3000)',
-    }),
+    API_BASE_URL: urlHttp(
+      'API_BASE_URL deve ser uma URL HTTP(S) válida, sem credenciais, consulta ou fragmento.',
+    ),
+    APP_BASE_URL: urlHttp(
+      'APP_BASE_URL deve ser uma URL HTTP(S) válida, sem credenciais, consulta ou fragmento.',
+    ),
     COOKIE_SECRET: z
       .string({ error: 'COOKIE_SECRET é obrigatória' })
       .min(32, { error: 'COOKIE_SECRET deve ter pelo menos 32 caracteres (>= 256 bits)' }),
-    BFF_PROXY_SHARED_SECRET: z
-      .string({ error: 'BFF_PROXY_SHARED_SECRET é obrigatória' })
-      .min(32, {
-        error: 'BFF_PROXY_SHARED_SECRET deve ter pelo menos 32 caracteres (>= 256 bits)',
-      }),
+    BFF_PROXY_SHARED_SECRET: z.string({ error: 'BFF_PROXY_SHARED_SECRET é obrigatória' }).min(32, {
+      error: 'BFF_PROXY_SHARED_SECRET deve ter pelo menos 32 caracteres (>= 256 bits)',
+    }),
+    BFF_TRUST_INGRESS_CLIENT_IP: booleanString,
     SSE_MOCK_ENABLED: booleanString,
     NEXT_PUBLIC_APP_NAME: z.string().min(1).default('Loja de Eletrônicos'),
     NEXT_PUBLIC_API_URL: z.string().optional(),

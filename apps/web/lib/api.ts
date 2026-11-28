@@ -1,6 +1,7 @@
 // [API-01] [API-06] [API-17] [AUTH-12] [DEC-01] Cliente HTTP único do BFF sobre fetch nativo.
 import 'server-only';
 import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
 import type { paths } from '@loja/contrato';
 import { ApiError, type ErroCampoApi } from '@/lib/api-error';
 import { obterEnv } from '@/lib/env';
@@ -25,15 +26,11 @@ type RespostaJsonPorCodigo<Op, Codigo extends number> = Op extends {
   ? Res
   : never;
 
-export type RespostaSucessoContrato<
-  Caminho extends CaminhoContrato,
-  Metodo extends MetodoHttp,
-> =
+export type RespostaSucessoContrato<Caminho extends CaminhoContrato, Metodo extends MetodoHttp> =
   | RespostaJsonPorCodigo<OperacaoContrato<Caminho, Metodo>, 200>
   | RespostaJsonPorCodigo<OperacaoContrato<Caminho, Metodo>, 201>
-  | (OperacaoContrato<Caminho, Metodo> extends { responses: { 204: unknown } }
-      ? void
-      : never);
+  | RespostaJsonPorCodigo<OperacaoContrato<Caminho, Metodo>, 202>
+  | (OperacaoContrato<Caminho, Metodo> extends { responses: { 204: unknown } } ? void : never);
 
 /** [API-06] Cache sempre explícito: proibido omitir política de cache/revalidação. */
 export type PoliticaCacheFetch =
@@ -56,6 +53,7 @@ export type OpcoesRequisicaoApi<
   correlationId?: string;
   signal?: AbortSignal;
   headersExtras?: Record<string, string>;
+  cabecalhosEntrada?: Pick<Headers, 'get'>;
 };
 
 export interface ResultadoApi<T> {
@@ -73,13 +71,25 @@ function montarCaminho(
   parametrosCaminho?: Record<string, string | number>,
   consulta?: Record<string, string | number | boolean | undefined>,
 ): string {
+  if (
+    !modelo.startsWith('/') ||
+    modelo.startsWith('//') ||
+    /[\\?#%]/.test(modelo) ||
+    modelo.split('/').some((parte) => parte === '.' || parte === '..')
+  ) {
+    throw new TypeError('Caminho da API deve ser interno e relativo à base');
+  }
   let caminho = modelo;
 
   if (parametrosCaminho) {
     for (const [chave, valor] of Object.entries(parametrosCaminho)) {
+      if (String(valor) === '.' || String(valor) === '..')
+        throw new TypeError('Parâmetro de caminho inválido');
       caminho = caminho.replace(`{${chave}}`, encodeURIComponent(String(valor)));
     }
   }
+
+  if (/[{}]/.test(caminho)) throw new TypeError('Parâmetro de caminho ausente');
 
   if (consulta) {
     const search = new URLSearchParams();
@@ -94,13 +104,62 @@ function montarCaminho(
     }
   }
 
-  return caminho.startsWith('/') ? caminho : `/${caminho}`;
+  return caminho;
 }
 
 function extrairRetryAfter(valorHeader: string | null): number | undefined {
   if (!valorHeader) return undefined;
+  if (!/^\d+$/.test(valorHeader)) return undefined;
   const segundos = Number(valorHeader);
-  return Number.isFinite(segundos) && segundos >= 0 ? Math.ceil(segundos) : undefined;
+  return Number.isSafeInteger(segundos) ? segundos : undefined;
+}
+
+const LIMITE_JSON_BYTES = 1024 * 1024;
+const TIMEOUT_JSON_MS = 15_000;
+const HEADERS_PROTEGIDOS = new Set([
+  'authorization',
+  'proxy-authorization',
+  'cookie',
+  'host',
+  'forwarded',
+  'x-api-key',
+  'x-forwarded-for',
+  'x-forwarded-host',
+  'x-forwarded-proto',
+  'x-real-ip',
+  'x-ingress-client-ip',
+  'x-bff-proxy-secret',
+  'x-correlation-id',
+  'idempotency-key',
+  'x-carrinho-id',
+]);
+
+async function lerJsonLimitado(resposta: Response): Promise<unknown> {
+  const tamanho = resposta.headers.get('content-length');
+  if (tamanho && /^\d+$/.test(tamanho) && Number(tamanho) > LIMITE_JSON_BYTES) {
+    void resposta.body?.cancel().catch(() => {});
+    throw new RangeError('Resposta JSON excede o limite de 1 MiB');
+  }
+  if (!resposta.body) throw new SyntaxError('Resposta JSON vazia');
+  const leitor = resposta.body.getReader();
+  const decoder = new TextDecoder();
+  let texto = '';
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await leitor.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > LIMITE_JSON_BYTES) {
+        void leitor.cancel().catch(() => {});
+        throw new RangeError('Resposta JSON excede o limite de 1 MiB');
+      }
+      texto += decoder.decode(value, { stream: true });
+    }
+    return JSON.parse(texto + decoder.decode());
+  } finally {
+    leitor.releaseLock();
+  }
 }
 
 function ehObjetoRegistro(valor: unknown): valor is Record<string, unknown> {
@@ -120,6 +179,7 @@ function extrairErrosCampo(valor: unknown): ErroCampoApi[] {
 async function lerErroResposta(
   resposta: Response,
   correlationIdFallback: string,
+  signal: AbortSignal,
 ): Promise<ApiError> {
   const retryAfterSegundos = extrairRetryAfter(resposta.headers.get('retry-after'));
   const correlationHeader = resposta.headers.get('x-correlation-id') ?? correlationIdFallback;
@@ -131,15 +191,16 @@ async function lerErroResposta(
     contentType.includes('application/json')
   ) {
     try {
-      corpo = await resposta.json();
-    } catch {
+      corpo = await lerJsonLimitado(resposta);
+    } catch (erro) {
+      if (signal.aborted || erro instanceof RangeError) throw erro;
       corpo = null;
     }
   }
 
   if (ehObjetoRegistro(corpo)) {
     const {
-      status,
+      status: _status,
       codigo,
       title,
       detail,
@@ -149,11 +210,12 @@ async function lerErroResposta(
       instance: _instance,
       ...extensoes
     } = corpo;
+    void _status;
     void _type;
     void _instance;
 
     return new ApiError({
-      status: typeof status === 'number' ? status : resposta.status,
+      status: resposta.status,
       codigo: typeof codigo === 'string' ? codigo : 'ERRO_INTERNO',
       title: typeof title === 'string' ? title : resposta.statusText || 'Erro na requisição',
       detail: typeof detail === 'string' ? detail : 'Não foi possível concluir a operação.',
@@ -179,10 +241,7 @@ async function lerErroResposta(
  * No Marco 1 os módulos de domínio (`lib/catalogo.ts`, `lib/auth.ts`, etc.) consumirão esta função
  * validando os payloads críticos com Zod 4 (`API-04`).
  */
-export async function requisitarApi<
-  Caminho extends CaminhoContrato,
-  Metodo extends MetodoHttp,
->(
+export async function requisitarApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
   opcoes: OpcoesRequisicaoApi<Caminho, Metodo>,
 ): Promise<ResultadoApi<RespostaSucessoContrato<Caminho, Metodo>>> {
   const env = obterEnv();
@@ -193,7 +252,18 @@ export async function requisitarApi<
     opcoes.consulta,
   )}`;
 
-  const headers = new Headers(opcoes.headersExtras);
+  const extras = new Headers(opcoes.headersExtras);
+  for (const nome of extras.keys()) {
+    if (HEADERS_PROTEGIDOS.has(nome) || nome.startsWith('x-forwarded-')) {
+      throw new TypeError(`Cabeçalho protegido: ${nome}`);
+    }
+  }
+  const headers = extras;
+  const ip = opcoes.cabecalhosEntrada?.get('x-ingress-client-ip');
+  if (env.BFF_TRUST_INGRESS_CLIENT_IP && ip && isIP(ip)) {
+    headers.set('X-Forwarded-For', ip);
+    headers.set('X-BFF-Proxy-Secret', env.BFF_PROXY_SHARED_SECRET);
+  }
   headers.set('Accept', 'application/json');
   headers.set('X-Correlation-Id', correlationId);
 
@@ -213,12 +283,18 @@ export async function requisitarApi<
     body = JSON.stringify(opcoes.corpo);
   }
 
+  const timeout = new AbortController();
+  const timer = setTimeout(
+    () => timeout.abort(new DOMException('Tempo limite da API excedido', 'TimeoutError')),
+    TIMEOUT_JSON_MS,
+  );
+  const signal = opcoes.signal ? AbortSignal.any([opcoes.signal, timeout.signal]) : timeout.signal;
   const init: RequestInit & { next?: { revalidate?: number; tags?: string[] } } = {
     method: opcoes.metodo.toUpperCase(),
     headers,
     body,
     redirect: 'error',
-    signal: opcoes.signal,
+    signal,
   };
 
   if (opcoes.cache) {
@@ -228,25 +304,29 @@ export async function requisitarApi<
     init.next = opcoes.next;
   }
 
-  const resposta = await fetch(url, init);
-  const correlationResposta = resposta.headers.get('x-correlation-id') ?? correlationId;
+  try {
+    const resposta = await fetch(url, init);
+    const correlationResposta = resposta.headers.get('x-correlation-id') ?? correlationId;
 
-  if (!resposta.ok) {
-    throw await lerErroResposta(resposta, correlationResposta);
-  }
+    if (!resposta.ok) {
+      throw await lerErroResposta(resposta, correlationResposta, signal);
+    }
 
-  if (resposta.status === 204) {
+    if (resposta.status === 204) {
+      return {
+        dados: undefined as RespostaSucessoContrato<Caminho, Metodo>,
+        status: resposta.status,
+        correlationId: correlationResposta,
+      };
+    }
+
+    const dados = (await lerJsonLimitado(resposta)) as RespostaSucessoContrato<Caminho, Metodo>;
     return {
-      dados: undefined as RespostaSucessoContrato<Caminho, Metodo>,
+      dados,
       status: resposta.status,
       correlationId: correlationResposta,
     };
+  } finally {
+    clearTimeout(timer);
   }
-
-  const dados = (await resposta.json()) as RespostaSucessoContrato<Caminho, Metodo>;
-  return {
-    dados,
-    status: resposta.status,
-    correlationId: correlationResposta,
-  };
 }

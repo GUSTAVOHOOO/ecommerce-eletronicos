@@ -232,7 +232,7 @@ pnpm --filter @loja/contrato mock # valida subida sem erros (RNF-COM-04)
 
 | ID | Fatia vertical / Entrega | Vínculos (UC / RN / RNF / D / ADR) | Protótipo / Referência |
 |---|---|---|---|
-| `M1-FE-01` | Completar `lib/api.ts`, `lib/erros-api.ts` (dicionário completo dos 63 códigos RFC 9457), `lib/tratar-erro.ts`, `lib/cookie.ts` (cookies `__Host-acesso`, `__Host-renovacao`, `__Host-carrinho` com ressalva local Safari HTTP), `lib/auth.ts` e `lib/dal.ts` (`verificarSessao()` memoizado com `cache()`, `exigirPapel()`, `obterUsuarioOpcional()`). | `API-01`..`19`, `AUTH-01`..`14`, `D-02`, `D-03`, `D-48`, `D-49`, `ADR-0002`, `ADR-0010`, `RNF-SEG-11`, `RNF-COM-02` | `docs/frontend.md` §5 e §9 |
+| `M1-FE-01` | Implementados `lib/api.ts`, o dicionário dos 63 códigos RFC 9457, `lib/tratar-erro.ts`, `lib/cookie.ts`, `lib/auth.ts` e `lib/dal.ts`. A DAL consulta `GET /conta` com `no-store` e memoiza a leitura por renderização com `cache()`. O BFF usa `__Host-` em HTTPS e a configuração local permite `dev_` em HTTP. | `API-01`..`19`, `AUTH-01`..`14`, `D-02`, `D-03`, `D-48`, `D-49`, `ADR-0002`, `ADR-0010`, `RNF-SEG-11`, `RNF-COM-02` | `docs/frontend.md` §5 e §9 |
 | `M1-FE-02` | Implementar `proxy.ts` com checagem otimista de cookie e renovação proativa (tolerando janela `D-48`), Route Handler `/sessao-expirada` (com proteção contra *open redirect*), Server Action `sair()` resiliente (`try/finally`) e redirecionamentos de `403 ACESSO_NEGADO` e `403 TROCA_SENHA_OBRIGATORIA`. | `UC-CON-03`, `UC-CON-05`, `RN-CON-05`, `RN-CON-09`, `AUTH-01`, `AUTH-06`, `AUTH-09`, `AUTH-13`, `D-48`, `D-51`, `RNF-SEG-11`, `RNF-SEG-12` | `docs/frontend.md` §5.2–§5.4 |
 | `M1-FE-03` | Construir grupo `(auth)`: `/login`, `/cadastro` (com caixa de marketing desmarcada por padrão, CPF e senha 8–64), `/verificar-email` (confirmação + reenvio 60 s), `/recuperar-senha` (solicitar + redefinir) e `/trocar-senha-obrigatoria` (12–64 chars para conta interna), usando RHF + Zod 4 compartilhado (`lib/schemas/auth.ts`). | `UC-CON-01`..`04`, `RN-CON-01`..`13`, `RN-LEG-06`, `FORM-01`..`19`, `RNF-SEG-08`, `RNF-SEG-13`, `RNF-INT-04`..`06`, `RNF-INT-15` | `DESIGN.md` + `_base.html` |
 | `M1-FE-04` | Construir `/conta` (edição de nome/telefone e alteração de senha mantendo sessão atual `D-41`) e `/enderecos` (CRUD até 5 Endereços de Entrega com busca ViaCEP via Server Action e liberação manual em caso de `503 SERVICO_CEP_INDISPONIVEL`). | `UC-CON-06`, `UC-CON-07`, `RN-CON-08`, `RN-CON-09`, `RN-FRT-05`, `RN-FRT-06`, `D-24`, `D-33`, `D-41`, `RNF-CON-10`, `RNF-SEG-01` | `DESIGN.md` + `_base.html` |
@@ -311,10 +311,10 @@ pnpm --filter @loja/contrato proxy # Terminal 1 (porta 4010 -> API :3001/v1 com 
 API_BASE_URL=http://localhost:4010 pnpm --filter web dev # Terminal 2
 ```
 
-- [ ] Todas as **23 operações** do Marco 1 respondem através do `prism proxy --errors` com zero violações de contrato (`RNF-MAN-02`). Para WebP, confira status e cabeçalhos pelo Prism e valide os bytes diretamente na API. O Prism 5.16.0 recodifica o corpo binário como texto no encaminhamento.
+- [x] As **23 operações** do Marco 1 responderam numa execução com PostgreSQL 18 e `prism proxy --errors`, sem violações de contrato (`RNF-MAN-02`). Em WebP, status e cabeçalhos passaram no Prism e os bytes foram validados diretamente na API.
 - [ ] Todos os **18 Casos de Teste** (`TC-CAT-01..06`, `TC-CON-01..12`) executados e aprovados.
-- [ ] Teste real do primeiro login do Administrador do seed (`SEED_ADMIN_EMAIL`) confirmando bloqueio até a troca obrigatória de senha (`D-51`, `RNF-FLX-01`).
-- [ ] Checagem parcial de `TC-SEG-01`: Cliente A tentando ler/editar/excluir Endereço de Entrega do Cliente B recebe `403`/`404` (`RNF-SEG-01`).
+- [x] O primeiro login do Administrador do seed (`SEED_ADMIN_EMAIL`) confirmou pela API o bloqueio até a troca obrigatória de senha (`D-51`, `RNF-FLX-01`).
+- [x] Checagem parcial de `TC-SEG-01`. A listagem é restrita ao titular e tentativas de editar ou excluir Endereço de Entrega de outro Cliente recebem `404` (`RNF-SEG-01`).
 - [ ] Telas Home, Listagem, PDP, Comparador, Login, Cadastro, Conta e Endereços validadas em `360 px` e `1280 px` (Claro e Escuro) com zero violações axe WCAG 2.2 AA (`RNF-INT-01`, `RNF-INT-02`, `RNF-INT-03`).
 
 ### 6.7 Riscos e Mitigação (Marco 1)

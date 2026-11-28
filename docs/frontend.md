@@ -69,6 +69,8 @@ flowchart LR
 
 ### 2.1 Papel exato de cada fronteira
 
+O cliente HTTP do BFF limita respostas JSON a 1 MiB e aguarda até 15 segundos. O encaminhamento de IP fica desativado por padrão. Com `BFF_TRUST_INGRESS_CLIENT_IP=true`, o servidor aceita um único IP de `X-Ingress-Client-IP`, que deve ser sobrescrito pelo proxy de entrada controlado. O Next deve receber tráfego externo pelo proxy. A API recebe esse IP em `X-Forwarded-For` com `X-BFF-Proxy-Secret`.
+
 | Fronteira | Pode ler cookies? | Pode gravar/apagar cookies? | Proteção CSRF | Responsabilidade exata em `apps/web` |
 |---|---|---|---|---|
 | **`proxy.ts`** | Sim (`request.cookies`) | Sim (`response.cookies`) | Manual | 1) Gerar nonce CSP por requisição (`PROD-03`); 2) checagem otimista de presença de cookie em rotas privadas (`AUTH-01`), redirecionando sem cookie para `/login?retorno=...`; 3) renovação proativa de sessão quando o JWT de acesso está ausente/expirado e existe `__Host-renovacao`. **Nunca** é autoridade final de autenticação nem de papel. |

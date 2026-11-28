@@ -40,6 +40,41 @@ describe('lib/env.ts — validação de ambiente do BFF', () => {
     expect(saidaLog).not.toContain(ENV_VALIDO.COOKIE_SECRET);
   });
 
+  it('desativa o IP do ingress por padrão e exige opt-in explícito', () => {
+    expect(
+      validarEnvWeb(ENV_VALIDO, { encerrarProcesso: false }).BFF_TRUST_INGRESS_CLIENT_IP,
+    ).toBe(false);
+    expect(
+      validarEnvWeb(
+        { ...ENV_VALIDO, BFF_TRUST_INGRESS_CLIENT_IP: 'true' },
+        { encerrarProcesso: false },
+      ).BFF_TRUST_INGRESS_CLIENT_IP,
+    ).toBe(true);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() =>
+      validarEnvWeb(
+        { ...ENV_VALIDO, BFF_TRUST_INGRESS_CLIENT_IP: 'yes' },
+        { encerrarProcesso: false },
+      ),
+    ).toThrow(ErroAmbienteInvalido);
+  });
+
+  it('rejeita bases com esquema não HTTP ou credenciais', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() =>
+      validarEnvWeb(
+        { ...ENV_VALIDO, API_BASE_URL: 'ftp://localhost' },
+        { encerrarProcesso: false },
+      ),
+    ).toThrow(ErroAmbienteInvalido);
+    expect(() =>
+      validarEnvWeb(
+        { ...ENV_VALIDO, APP_BASE_URL: 'https://user:pass@host.test' },
+        { encerrarProcesso: false },
+      ),
+    ).toThrow(ErroAmbienteInvalido);
+  });
+
   it('rejeita NEXT_PUBLIC_API_URL conforme API-08 e ADR-0002', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
 
