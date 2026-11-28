@@ -3,6 +3,7 @@ import { type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthService } from '../../modules/auth/auth.service.js';
 import { ProblemaException } from '../errors/problema.exception.js';
+import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
 import { AcessoGuard } from './acesso.guard.js';
 import { Papeis, PermitirTrocaSenhaObrigatoria, Publico, type SessaoAutenticada } from './acesso.js';
 
@@ -30,12 +31,16 @@ function preparar(decorators: MethodDecorator[] = [], atual = sessao, classe?: C
   const contexto = {
     getHandler: () => Controller.prototype.rota,
     getClass: () => Controller,
-    switchToHttp: () => ({ getRequest: () => request }),
+    switchToHttp: () => ({ getRequest: () => request, getResponse: () => ({}) }),
   } as unknown as ExecutionContext;
   const verificarSessao = jest
     .fn<(header: string | undefined) => Promise<SessaoAutenticada>>()
     .mockResolvedValue(atual);
-  const guard = new AcessoGuard(new Reflector(), { verificarSessao } as unknown as AuthService);
+  const guard = new AcessoGuard(
+    new Reflector(),
+    { verificarSessao } as unknown as AuthService,
+    { verificar: async () => {} } as unknown as LimiteGlobalService,
+  );
   return { guard, contexto, request, verificarSessao };
 }
 

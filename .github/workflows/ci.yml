@@ -70,6 +70,9 @@ jobs:
       - name: Testes unitários (web + api)
         run: pnpm test
 
+      - name: Testes HTTP do limite global da API
+        run: pnpm --filter api test:rate-limit
+
       - name: Testes ponta a ponta da API (PostgreSQL real + validação de contrato)
         env:
           NODE_ENV: test
