@@ -38,11 +38,7 @@ Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.m
 
 ### 1.2 Subida completa em até 3 comandos (`RNF-FLX-01`)
 
-O gate de `RNF-FLX-01` prevê subir o ambiente inteiro em **3 comandos** a partir de um clone limpo.
-
-No estado atual, copie os arquivos `.env.example`, aplique as migrações com `pnpm --filter api db:migrate` e execute `pnpm --filter api db:seed` antes de `pnpm dev`. Consulte a sequência no [README](../README.md#como-rodar).
-
-Fluxo previsto para o gate.
+A partir de um clone limpo, use os **3 comandos** previstos em `RNF-FLX-01`.
 
 ```bash
 # 1. Instala dependências do monorepo, gera arquivos .env ausentes a partir dos .env.example e gera os tipos de @loja/contrato
@@ -64,7 +60,7 @@ pnpm dev
    - Sobe o serviço `postgres` (`postgres:18-alpine`) na porta `5432`, montando `./infra/postgres/init` em `/docker-entrypoint-initdb.d/`. Na primeira criação do volume, `01-papeis.sql` cria os papéis `ecommerce_owner` e `ecommerce_app`, as extensões exigidas e os privilégios padrão (`D-70`).
    - Sobe o serviço `mailpit` nas portas `1025` (SMTP) e `8025` (interface web em `http://localhost:8025`) para captura de e-mails de verificação de cadastro e recuperação de senha (`D-04`).
 3. **`pnpm dev`:**
-   - Aguarda o *healthcheck* do PostgreSQL 18.
+   - Aguarda até 30 segundos pela conexão definida em `DATABASE_URL_MIGRATIONS`. Erros de URL inválida ou de autenticação encerram o comando com uma mensagem de configuração.
    - Executa as migrações pendentes do TypeORM usando **exclusivamente** `DATABASE_URL_MIGRATIONS` (`ecommerce_owner`, `synchronize: false`, `ADR-0011`).
    - Executa o seed padrão de forma idempotente (cria o Administrador inicial via `SEED_ADMIN_EMAIL`/`SEED_ADMIN_TEMP_PASSWORD`, o Operador Logístico, os 2 Clientes verificados, parâmetros, 10 Regiões de Frete, Categorias, Produtos, Promoções e Cupons).
    - Inicia `apps/api` (`http://localhost:3001/v1`) usando `DATABASE_URL_API` (`ecommerce_app`) e `apps/web` (`http://localhost:3000`) em paralelo.
