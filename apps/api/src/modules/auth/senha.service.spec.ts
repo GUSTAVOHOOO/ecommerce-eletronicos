@@ -67,6 +67,7 @@ describe('SenhaService', () => {
     await expect(servico.gerarHash(senha, 'CLIENTE')).rejects.toMatchObject({
       codigo: 'SENHA_VAZADA',
       status: 422,
+      detail: 'Esta senha consta em uma lista de vazamentos. Escolha outra.',
     });
     resposta += 'linha inválida';
     await expect(servico.gerarHash(senha, 'CLIENTE')).rejects.toThrow('Falha ao verificar senha.');
@@ -81,6 +82,7 @@ describe('SenhaService', () => {
       await expect(servico.gerarHash(valor, papel)).rejects.toMatchObject({
         codigo: 'SENHA_VAZADA',
         status: 422,
+        detail: `A senha deve ter entre ${papel === 'CLIENTE' ? 8 : 12} e 64 caracteres.`,
       });
     }
     resposta = `${'A'.repeat(35)}:1`;
