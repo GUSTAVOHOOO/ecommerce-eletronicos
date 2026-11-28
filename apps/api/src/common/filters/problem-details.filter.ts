@@ -4,6 +4,7 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -64,8 +65,8 @@ export function construirTypeUri(codigo: CodigoErro): string {
 @Injectable()
 export class ProblemDetailsExceptionFilter implements ExceptionFilter {
   constructor(
-    private readonly logger: AppLoggerService,
-    private readonly configService: ConfigService<ApiEnv, true>,
+    @Inject(AppLoggerService) private readonly logger: AppLoggerService,
+    @Inject(ConfigService) private readonly configService: ConfigService<ApiEnv, true>,
   ) {}
 
   catch(excecao: unknown, host: ArgumentsHost): void {

@@ -716,13 +716,13 @@ RN-CON-07 (sempre um Administrador ativo) é garantida pela API: antes de desati
 
 #### `tokens_renovacao`
 
-Tokens de renovação opacos, de 7 dias, trocados a cada uso (ADR-0010). Tokens da mesma sessão compartilham o `sessao_id`, que é a família de rotação.
+Tokens de renovação opacos, de 7 dias, trocados a cada uso (ADR-0010). Neste recorte, não existe uma tabela `sessoes`.
 
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
 | `id` | `uuid` | não | `uuidv7()` | PK | |
 | `usuario_id` | `uuid` | não | | FK `usuarios(id)` | Dono da sessão. |
-| `sessao_id` | `uuid` | não | | | Igual para todos os tokens de uma mesma sessão. Usado para revogar a sessão inteira. |
+| `sessao_id` | `uuid` | não | | índice `ix_tokens_renovacao_sessao` | Igual para todos os tokens de uma mesma sessão. Agrupa a família e permite revogá-la inteira; não é FK para uma tabela `sessoes`. |
 | `token_hash` | `bytea` | não | | `uq_tokens_renovacao_hash`, `ck_tokens_renovacao_hash` | SHA-256 do token. O token em si nunca é gravado (ADR-0010). |
 | `expira_em` | `timestamptz` | não | | `ck_tokens_renovacao_prazo` | Fim da validade, 7 dias depois da emissão (ADR-0010). |
 | `usado_em` | `timestamptz` | sim | | | Quando o token foi trocado por um novo. Na renovação concorrente, reapresentá-lo dentro de 10 s devolve o mesmo par novo sem revogar (D-48); fora dessa janela, revoga a sessão inteira (UC-CON-03 *b). |
@@ -822,7 +822,7 @@ Categorias e Subcategorias, em no máximo dois níveis (RN-CAT-01).
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
 | `uq_categorias_id_nivel` | `UNIQUE (id, nivel)` | Alvo das chaves estrangeiras compostas. |
-| `ck_categorias_hierarquia` | `CHECK ((categoria_pai_id IS NULL AND nivel = 1 AND nivel_pai IS NULL) OR (categoria_pai_id IS NOT NULL AND nivel = 2 AND nivel_pai = 1))` | RN-CAT-01 |
+| `ck_categorias_hierarquia` | `CHECK ((categoria_pai_id IS NULL AND nivel = 1 AND nivel_pai IS NULL) OR (categoria_pai_id IS NOT NULL AND nivel = 2 AND nivel_pai IS NOT NULL AND nivel_pai = 1))` | RN-CAT-01 |
 | `fk_categorias_pai` | `FOREIGN KEY (categoria_pai_id, nivel_pai) REFERENCES categorias (id, nivel) ON DELETE RESTRICT`. O pai precisa ser de nível 1, então não existe Subcategoria dentro de Subcategoria. | RN-CAT-01, RN-CAT-03 (não exclui Categoria com Subcategorias) |
 | `uq_categorias_nome` | `UNIQUE INDEX (categoria_pai_id, lower(nome)) NULLS NOT DISTINCT` | RN-CAT-03, D-65, UC-ADM-01 3a (nome único entre Categorias irmãs, sem diferenciar maiúsculas de minúsculas) |
 | `uq_categorias_slug` | `UNIQUE INDEX (categoria_pai_id, slug) NULLS NOT DISTINCT` | UC-CAT-01 (URL única) |
@@ -1301,7 +1301,7 @@ Registro permanente de cada mudança no Estoque (RN-EST-02, ADR-0005). Gravada n
 | `quantidade` | `integer` | não | | `ck_movimentacoes_sinal` | Quanto o Estoque mudou: positiva na entrada e na devolução, negativa na Reserva, e com qualquer sinal no ajuste. Nunca zero (RN-EST-02). |
 | `estoque_resultante` | `integer` | não | | `CHECK (estoque_resultante >= 0)` | Estoque do Produto logo depois desta Movimentação. Permite conferir o histórico sem somar a tabela inteira. |
 | `motivo` | `varchar(500)` | não | | `CHECK (char_length(btrim(motivo)) > 0)` | Motivo informado pelo Administrador (RN-EST-05) ou gerado pelo sistema ("Pedido 100123"). |
-| `pedido_id` | `uuid` | sim | | FK `pedidos(id)`, `ck_movimentacoes_pedido` | Pedido que reservou ou devolveu. |
+| `pedido_id` | `uuid` | sim | | FK futura `pedidos(id)`, `ck_movimentacoes_pedido`, `ck_movimentacoes_pedido_temporario` | No Marco 1, a coluna ainda não tem FK e o `CHECK` temporário exige `pedido_id IS NULL`, impedindo referências antes da criação de Pedidos. Na migração que criar `pedidos` no Marco 2, substituir o `CHECK` temporário pela FK para `pedidos(id)`. |
 | `autor_id` | `uuid` | sim | | FK `usuarios(id)`, `ck_movimentacoes_autor` | Quem fez: o Administrador na entrada e no ajuste, o Cliente na Reserva e no cancelamento dele. Nulo quando o autor é o Sistema (expiração, ADR-0009). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
 
@@ -1310,6 +1310,7 @@ Registro permanente de cada mudança no Estoque (RN-EST-02, ADR-0005). Gravada n
 | `ck_movimentacoes_tipo` | `CHECK (tipo IN ('ENTRADA', 'RESERVA', 'DEVOLUCAO', 'AJUSTE'))` | RN-EST-02 |
 | `ck_movimentacoes_sinal` | `CHECK (quantidade <> 0 AND ((tipo IN ('ENTRADA', 'DEVOLUCAO') AND quantidade > 0) OR (tipo = 'RESERVA' AND quantidade < 0) OR tipo = 'AJUSTE'))` | RN-EST-02 |
 | `ck_movimentacoes_pedido` | `CHECK ((tipo IN ('RESERVA', 'DEVOLUCAO')) = (pedido_id IS NOT NULL))` | RN-EST-03, RN-EST-04 |
+| `ck_movimentacoes_pedido_temporario` | `CHECK (pedido_id IS NULL)` no Marco 1; remover quando a migração do Marco 2 adicionar `fk_movimentacoes_pedido` | Impede referências a Pedidos antes de a tabela existir. A criação da FK e remoção do `CHECK` devem ocorrer na migração que cria `pedidos`. |
 | `ck_movimentacoes_autor` | `CHECK (tipo NOT IN ('ENTRADA', 'AJUSTE') OR autor_id IS NOT NULL)` | RN-EST-05 (o ajuste manual tem autor; o papel Administrador é conferido pela API) |
 | `uq_movimentacoes_reserva` | `UNIQUE (pedido_id, produto_id) WHERE tipo = 'RESERVA'` | RN-EST-03 (uma Reserva por item do Pedido) |
 | `uq_movimentacoes_devolucao` | `UNIQUE (pedido_id, produto_id) WHERE tipo = 'DEVOLUCAO'` | RN-EST-04, UC-COM-06 4b (cancelar de novo não devolve o Estoque duas vezes) |
@@ -1360,7 +1361,7 @@ O teto de 5 Endereços (RN-FRT-06) e a escolha de um novo padrão quando o padr�
 |---|---|---|
 | `uq_regioes_digito` | `UNIQUE (digito_cep)` | RN-FRT-01 (com o `CHECK`, no máximo 10 Regiões, uma por dígito) |
 
-As 10 Regiões são criadas pela migração inicial. A API não oferece criar nem excluir Região, só editar o prazo e as faixas (UC-ADM-06).
+As 10 Regiões (dígitos `0` a `9`) são criadas pela migração manual `1764374401000-CatalogoEFrete.ts`. A API não oferece criar nem excluir Região, só editar o prazo e as faixas (UC-ADM-06). As faixas ficam disponíveis após a execução do seed, ainda pendente no Marco 1.
 
 #### `faixas_frete`
 
@@ -1501,7 +1502,7 @@ A linha só é inserida na conclusão da transação de negócio, sem estado `EM
 
 #### `auditoria`
 
-Trilha das alterações feitas no painel, com autor, data, valor anterior e valor novo (UC-ADM, introdução; pesquisa 04).
+Trilha futura das alterações feitas no painel, com autor, data, valor anterior e valor novo (UC-ADM, introdução; pesquisa 04). No Marco 1, o consentimento atual fica em `usuarios.consentimento_marketing` e `usuarios.consentimento_marketing_em`; o histórico das mudanças será registrado em `auditoria` quando essa trilha for implementada. Não há tabela `consentimentos_marketing` neste recorte.
 
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
@@ -1544,7 +1545,7 @@ Os valores marcados como **(configurável)** nas regras. Uma linha só.
 | `uq_configuracoes_loja_unica` | `UNIQUE INDEX ((true))`. Toda linha indexa o mesmo valor, então só cabe uma. | Uma configuração por loja, sem abrir exceção à chave `uuid` |
 | `CHECK (... > 0)` | um por coluna | UC-ADM-06 6a (valores positivos) |
 
-A migração inicial insere a linha com os valores das regras. Como o Pedido guarda Frete, parcelas e itens copiados, mudar a configuração não afeta Pedidos já feitos (UC-ADM-06, garantia mínima).
+A migração manual `1764374401000-CatalogoEFrete.ts` insere a linha com os valores padrão das regras. Como o Pedido guarda Frete, parcelas e itens copiados, mudar a configuração não afeta Pedidos já feitos (UC-ADM-06, garantia mínima). O seed ainda pendente preenche e mantém as faixas de Frete.
 
 #### `exportacoes_dados`
 
