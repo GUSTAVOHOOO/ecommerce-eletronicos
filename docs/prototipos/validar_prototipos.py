@@ -1,7 +1,7 @@
 """
 Validação automática dos protótipos (docs/prototipos/*.html) com Playwright Chromium headless.
 
-Para cada página x largura (360, 375, 1280) x tema (claro, escuro) verifica:
+Para cada página x largura (360, 375, 768, 1024, 1280) x tema (claro, escuro) verifica:
   1. 0 erros de console, 0 exceções de página e 0 requisições com falha;
   2. sem rolagem horizontal (documentElement.scrollWidth <= innerWidth);
   3. em mobile (360/375), alvos interativos visíveis >= 48x48 px (RNF-INT-03);
@@ -20,7 +20,7 @@ from playwright.sync_api import sync_playwright
 
 AQUI = Path(__file__).resolve().parent
 CHROME = r"C:\Users\Windows 11\AppData\Local\ms-playwright\chromium-1254\chrome-win64\chrome.exe"
-LARGURAS = [(360, 780), (375, 812), (1280, 800)]
+LARGURAS = [(360, 780), (375, 812), (768, 1024), (1024, 768), (1280, 800)]
 TEMAS = ["light", "dark"]
 
 JS_AUDITORIA = r"""

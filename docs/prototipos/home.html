@@ -21,7 +21,7 @@
       </a>
 
       <!-- Busca Desktop -->
-      <form id="form-busca-desktop" action="listagem.html" method="get" role="search" class="relative mx-3 hidden max-w-md flex-1 lg:flex lg:items-center lg:gap-2">
+      <form id="form-busca-desktop" action="listagem.html" method="get" role="search" class="relative mx-3 hidden max-w-md flex-1 xl:flex xl:items-center xl:gap-2">
         <label for="busca-desktop" class="sr-only">Buscar Produtos</label>
         <div class="relative min-w-0 flex-1">
           <input id="busca-desktop" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Buscar notebooks, fones, monitores..." aria-controls="painel-sugestoes-desktop" aria-expanded="false" class="tap w-full rounded-lg border border-input bg-card pl-3 pr-12 text-base text-foreground placeholder:text-muted-foreground">
@@ -37,7 +37,7 @@
       </form>
 
       <!-- Navegação Desktop -->
-      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 md:flex">
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 xl:flex">
         <a href="listagem.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Categorias</a>
         <a href="pedidos.html#lista-desejos" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Lista de Desejos</a>
         <a href="notificacoes.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">
@@ -52,7 +52,7 @@
       </nav>
 
       <!-- Ações Mobile (360px sem estouro) -->
-      <div class="ml-auto flex items-center gap-2 md:hidden">
+      <div class="ml-auto flex items-center gap-2 xl:hidden">
         <a href="carrinho.html" aria-label="Carrinho com 2 Produtos" class="tap relative inline-flex items-center justify-center rounded-lg border border-border px-2 transition-colors duration-[120ms] ease-snappy hover:bg-muted">
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
           <span data-contador-carrinho class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
@@ -68,7 +68,7 @@
       </div>
 
       <!-- Alternador de tema Desktop -->
-      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 xl:flex">
         <button type="button" data-theme-set="light" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
         <button type="button" data-theme-set="dark" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
         <button type="button" data-theme-set="system" class="tap rounded-md px-2 text-xs font-medium aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
@@ -76,7 +76,7 @@
     </div>
 
     <!-- Busca Mobile/Tablet -->
-    <div class="border-t border-border px-3 py-2 lg:hidden">
+    <div class="border-t border-border px-3 py-2 xl:hidden">
       <form id="form-busca-mobile" action="listagem.html" method="get" role="search" class="relative mx-auto flex max-w-7xl items-center gap-2">
         <label for="busca-mobile" class="sr-only">Buscar Produtos</label>
         <div class="relative min-w-0 flex-1">
@@ -91,7 +91,7 @@
     </div>
 
     <!-- Barra secundária de Categorias (Desktop) -->
-    <div class="hidden border-t border-border bg-background/80 lg:block">
+    <div class="hidden border-t border-border bg-background/80 xl:block">
       <nav aria-label="Categorias principais" class="mx-auto flex max-w-7xl items-center gap-2 px-4">
         <a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Informática</a>
         <a href="listagem.html?categoria=celulares" class="tap inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors duration-[120ms] ease-snappy hover:bg-muted">Celulares</a>
@@ -775,7 +775,7 @@
       document.querySelectorAll("[data-testar-busca]").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var termo = btn.getAttribute("data-testar-busca");
-          var campoVisivel = window.innerWidth >= 1024 ? document.getElementById("busca-desktop") : document.getElementById("busca-mobile");
+          var campoVisivel = window.innerWidth >= 1280 ? document.getElementById("busca-desktop") : document.getElementById("busca-mobile");
           if (campoVisivel) {
             campoVisivel.value = termo;
             var limparBtn = document.querySelector('[data-limpar-busca="' + campoVisivel.id + '"]');
