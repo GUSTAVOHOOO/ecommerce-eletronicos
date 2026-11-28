@@ -43,7 +43,7 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
 | `seed` / `db:seed` | Aplica, como `ecommerce_owner`, o seed padrão idempotente após as migrações. Usa `SEED_ADMIN_EMAIL`, `SEED_ADMIN_TEMP_PASSWORD` e `STORAGE_DIR`. |
 | `dev:simular-webhook` | CLI do Gateway Simulado (`ADR-0003`, `RNF-MAN-01`). Recusa rodar fora de `NODE_ENV=development\|test`; assina com HMAC-SHA256 e `X-Webhook-Timestamp` de 10 dígitos (segundos Unix). |
 
-Para incluir os testes HTTP de sessão localmente, defina `AUTH_E2E_DATABASE=1` e as duas URLs de banco para uma instância de teste já migrada, então execute `pnpm --filter api test:e2e`. O CI ativa essa suíte no PostgreSQL 18 do job.
+Para incluir os testes HTTP de sessão localmente, use Node.js 24.9 ou superior, defina `AUTH_E2E_DATABASE=1` e aponte as duas URLs de banco para uma instância de teste já migrada. Execute `pnpm --filter api test:e2e`. O Jest usa essa versão do Node para carregar `@nestjs/throttler` (CommonJS) com NestJS (ESM). O CI ativa a suíte no PostgreSQL 18 do job.
 
 ## Decisões técnicas do Marco 0
 
