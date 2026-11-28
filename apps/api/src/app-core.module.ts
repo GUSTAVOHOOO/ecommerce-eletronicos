@@ -14,7 +14,6 @@ import { criarValidationPipeGlobal } from './common/pipes/validacao-global.pipe.
 import { SaudeController } from './health/saude.controller.js';
 import { AdministracaoModule } from './modules/administracao/administracao.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
-import { ContaModule } from './modules/conta/conta.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
 import { LogisticaModule } from './modules/logistica/logistica.module.js';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
@@ -33,7 +32,6 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    ContaModule,
     CarrinhoModule,
     PedidosModule,
     PagamentosModule,

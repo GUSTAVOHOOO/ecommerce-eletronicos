@@ -1,3 +1,4 @@
+import { Publico, Papeis, PermitirTrocaSenhaObrigatoria } from '../../common/auth/acesso.js';
 import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
 import { z } from 'zod';
 import type { components } from '@loja/contrato';
@@ -11,18 +12,22 @@ const tokenSchema = z.strictObject({ refreshToken: z.string().min(16).max(256) }
 export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 
+  @Publico()
   @Post('login')
   @HttpCode(200)
   login(@Body() entrada: unknown): Promise<components['schemas']['SessaoSaida']> {
     return this.auth.login(validarEntrada(loginSchema, entrada));
   }
 
+  @Publico()
   @Post('renovacao')
   @HttpCode(200)
   renovar(@Body() entrada: unknown): Promise<components['schemas']['SessaoSaida']> {
     return this.auth.renovar(validarEntrada(tokenSchema, entrada).refreshToken);
   }
 
+  @Papeis('CLIENTE', 'ADMINISTRADOR', 'OPERADOR_LOGISTICO')
+  @PermitirTrocaSenhaObrigatoria()
   @Post('logout')
   @HttpCode(204)
   logout(

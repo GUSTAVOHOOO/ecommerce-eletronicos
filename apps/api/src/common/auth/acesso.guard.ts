@@ -1,0 +1,59 @@
+import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { AuthService } from '../../modules/auth/auth.service.js';
+import { ProblemaException } from '../errors/problema.exception.js';
+import {
+  PAPEIS,
+  PERMITIR_TROCA_SENHA,
+  PUBLICO,
+  type PapelUsuario,
+  type SessaoAutenticada,
+} from './acesso.js';
+
+@Injectable()
+export class AcessoGuard implements CanActivate {
+  constructor(
+    @Inject(Reflector) private readonly reflector: Reflector,
+    @Inject(AuthService) private readonly auth: AuthService,
+  ) {}
+
+  async canActivate(contexto: ExecutionContext): Promise<boolean> {
+    const rota = contexto.getHandler();
+    const controlador = contexto.getClass();
+    const papeisDaRota = this.reflector.get<PapelUsuario[]>(PAPEIS, rota);
+    const papeisDoControlador = this.reflector.get<PapelUsuario[]>(PAPEIS, controlador);
+    const rotaPublica = this.reflector.get<boolean>(PUBLICO, rota);
+    const publica =
+      rotaPublica ?? (papeisDoControlador === undefined && this.reflector.get<boolean>(PUBLICO, controlador));
+    if (papeisDaRota === undefined && publica) return true;
+
+    const requisicao = contexto.switchToHttp().getRequest<{
+      headers: { authorization?: string };
+      sessao?: SessaoAutenticada;
+    }>();
+    const sessao = await this.auth.verificarSessao(requisicao.headers.authorization);
+    requisicao.sessao = sessao;
+    const permitirTroca = this.reflector.getAllAndOverride<boolean>(PERMITIR_TROCA_SENHA, [
+      rota,
+      controlador,
+    ]);
+    if (sessao.trocaSenhaObrigatoria && !permitirTroca) {
+      throw new ProblemaException({
+        status: 403,
+        codigo: 'TROCA_SENHA_OBRIGATORIA',
+        title: 'Troca de senha obrigatória',
+        detail: 'Troque sua senha antes de acessar este recurso.',
+      });
+    }
+    const papeis = papeisDaRota ?? papeisDoControlador;
+    if (!papeis?.includes(sessao.papel)) {
+      throw new ProblemaException({
+        status: 403,
+        codigo: 'ACESSO_NEGADO',
+        title: 'Acesso negado',
+        detail: 'Você não tem permissão para acessar este recurso.',
+      });
+    }
+    return true;
+  }
+}

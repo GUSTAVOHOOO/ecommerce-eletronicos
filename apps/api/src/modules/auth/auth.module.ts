@@ -12,6 +12,6 @@ import { SenhaService } from './senha.service.js';
   imports: [IntegracoesModule],
   controllers: [AuthController, CadastroController, RecuperacaoSenhaController],
   providers: [AuthService, CadastroService, RecuperacaoSenhaService, SenhaService],
-  exports: [AuthService],
+  exports: [AuthService, SenhaService],
 })
 export class AuthModule {}

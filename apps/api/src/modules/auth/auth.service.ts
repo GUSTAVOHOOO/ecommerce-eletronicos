@@ -5,24 +5,21 @@ import type { components } from '@loja/contrato';
 import * as argon2 from 'argon2';
 import { SignJWT, jwtVerify } from 'jose';
 import { DataSource, type EntityManager } from 'typeorm';
+import type { SessaoAutenticada } from '../../common/auth/acesso.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import type { ApiEnv } from '../../config/env.js';
+import {
+  credencialBloqueada,
+  limparTentativasCredencial,
+  registrarFalhaCredencial,
+  travarTentativasCredencial,
+} from './tentativas-credencial.js';
+import { mapearUsuarioConta, type UsuarioContaLinha } from './usuario-conta.js';
 
-type Perfil = components['schemas']['UsuarioContaSaida'];
 type Sessao = components['schemas']['SessaoSaida'];
-type Usuario = {
-  id: string;
-  papel: Perfil['papel'];
-  nome: string;
-  email: string;
+type Usuario = UsuarioContaLinha & {
   senha_hash: string;
-  cpf: string | null;
-  telefone: string | null;
-  email_verificado_em: Date | null;
-  consentimento_marketing: boolean;
-  troca_senha_obrigatoria: boolean;
   ativo: boolean;
-  criado_em: Date;
 };
 type Token = {
   id: string;
@@ -44,7 +41,7 @@ type ResultadoSessao = { sessao: Sessao } | { falha: CodigoFalhaAuth };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SQL_SESSAO_ATIVA = `
-  SELECT 1
+  SELECT u.papel, u.troca_senha_obrigatoria
   FROM tokens_renovacao t
   JOIN usuarios u ON u.id = t.usuario_id
   WHERE t.sessao_id = $1 AND t.usuario_id = $2
@@ -85,22 +82,6 @@ export class AuthService {
     ]);
   }
 
-  private perfil(u: Usuario): Perfil {
-    return {
-      id: u.id,
-      papel: u.papel,
-      nome: u.nome,
-      email: u.email,
-      cpf: u.cpf,
-      telefone: u.telefone,
-      emailVerificado: !!u.email_verificado_em,
-      emailVerificadoEm: u.email_verificado_em?.toISOString() ?? null,
-      consentimentoMarketing: u.consentimento_marketing,
-      trocaSenhaObrigatoria: u.troca_senha_obrigatoria,
-      criadoEm: u.criado_em.toISOString(),
-    };
-  }
-
   private async montarSessao(u: Usuario, t: Token, refresh: string): Promise<Sessao> {
     const iat = Math.floor(t.criado_em.getTime() / 1000);
     const exp = iat + this.config.get('JWT_ACCESS_TTL_SECONDS', { infer: true });
@@ -114,7 +95,7 @@ export class AuthService {
       .setExpirationTime(exp)
       .sign(this.chave);
     return {
-      usuario: this.perfil(u),
+      usuario: mapearUsuarioConta(u),
       accessToken,
       accessTokenExpiraEm: new Date(exp * 1000).toISOString(),
       refreshToken: refresh,
@@ -178,45 +159,19 @@ export class AuthService {
   async login(entrada: components['schemas']['LoginEntrada']): Promise<Sessao> {
     const email = entrada.email.normalize('NFC').toLowerCase();
     const resultado = await this.banco.transaction<ResultadoSessao>(async (m) => {
-      await this.travar(m, 'login', email);
-      await m.query('INSERT INTO tentativas_login (email) VALUES ($1) ON CONFLICT (email) DO NOTHING', [
-        email,
-      ]);
-      const [tentativa] = (await m.query(
-        'SELECT *, clock_timestamp() AS agora FROM tentativas_login WHERE email = $1 FOR UPDATE',
-        [email],
-      )) as { falhas: number; janela_inicio_em: Date; bloqueado_ate: Date | null; agora: Date }[];
-      if (!tentativa) throw new Error('Falha ao consultar tentativas');
+      const tentativas = await travarTentativasCredencial(m, email);
       const [u] = (await m.query('SELECT * FROM usuarios WHERE email = $1 FOR UPDATE', [
         email,
       ])) as Usuario[];
       const senhaCorreta = await argon2
         .verify(u?.ativo ? u.senha_hash : SENTINELA, entrada.senha.normalize('NFC'))
         .catch(() => false);
-      if (tentativa.bloqueado_ate && tentativa.bloqueado_ate > tentativa.agora)
-        return { falha: 'LOGIN_BLOQUEADO' };
+      if (credencialBloqueada(tentativas)) return { falha: 'LOGIN_BLOQUEADO' };
       if (!u?.ativo || !senhaCorreta) {
-        const reiniciar =
-          tentativa.agora.getTime() - tentativa.janela_inicio_em.getTime() >= 15 * 60_000 ||
-          !!tentativa.bloqueado_ate;
-        const falhas = reiniciar ? 1 : tentativa.falhas + 1;
-        await m.query(
-          `
-            UPDATE tentativas_login
-            SET falhas = $2::smallint,
-                janela_inicio_em = CASE WHEN $3 THEN clock_timestamp() ELSE janela_inicio_em END,
-                bloqueado_ate = CASE WHEN $2::smallint >= 5
-                  THEN clock_timestamp() + interval '15 minutes' ELSE NULL END
-            WHERE email = $1
-          `,
-          [email, falhas, reiniciar],
-        );
+        await registrarFalhaCredencial(m, email, tentativas);
         return { falha: 'CREDENCIAIS_INVALIDAS' };
       }
-      await m.query(
-        'UPDATE tentativas_login SET falhas = 0, janela_inicio_em = clock_timestamp(), bloqueado_ate = NULL WHERE email = $1',
-        [email],
-      );
+      await limparTentativasCredencial(m, email);
       return { sessao: await this.emitirSessao(m, u) };
     });
     if ('falha' in resultado) throw erro(resultado.falha);
@@ -277,7 +232,7 @@ export class AuthService {
   /** Validação reutilizável para rotas autenticadas; consulta o estado atual no banco. */
   async verificarSessao(
     autorizacao: string | undefined,
-  ): Promise<{ usuarioId: string; sessaoId: string }> {
+  ): Promise<SessaoAutenticada> {
     const token = /^Bearer ([^\s]+)$/i.exec(autorizacao ?? '')?.[1];
     if (!token) throw erro('NAO_AUTENTICADO');
     let usuarioId: string;
@@ -302,9 +257,9 @@ export class AuthService {
     } catch {
       throw erro('NAO_AUTENTICADO');
     }
-    const [ativa] = (await this.banco.query(SQL_SESSAO_ATIVA, [sessaoId, usuarioId])) as unknown[];
+    const [ativa] = (await this.banco.query(SQL_SESSAO_ATIVA, [sessaoId, usuarioId])) as { papel: SessaoAutenticada['papel']; troca_senha_obrigatoria: boolean }[];
     if (!ativa) throw erro('SESSAO_REVOGADA');
-    return { usuarioId, sessaoId };
+    return { usuarioId, sessaoId, papel: ativa.papel, trocaSenhaObrigatoria: ativa.troca_senha_obrigatoria };
   }
 
   async logout(autorizacao: string | undefined, refresh: string): Promise<void> {

@@ -37,7 +37,7 @@ executar('Sessão de autenticação (PostgreSQL)', () => {
     app = modulo.createNestApplication();
     configurarAplicacao(app);
     await app.init();
-  });
+  }, 15_000);
   afterAll(async () => {
     if (app) await app.close();
     if (owner?.isInitialized) {
@@ -58,7 +58,12 @@ executar('Sessão de autenticação (PostgreSQL)', () => {
     await post('login').send({ email, senha, papel: 'ADMINISTRADOR' }).expect(400);
     await post('login').send({ email }).expect(400);
     await post('renovacao').send({ refreshToken: 123 }).expect(400);
-    await post('logout').send({}).expect(400);
+    await post('logout').send({}).expect(401);
+    const autenticada = await post('login').send({ email, senha }).expect(200);
+    await post('logout')
+      .set('Authorization', `Bearer ${autenticada.body.accessToken}`)
+      .send({})
+      .expect(400);
   });
 
   it('limita falhas concorrentes inclusive para e-mail inexistente', async () => {

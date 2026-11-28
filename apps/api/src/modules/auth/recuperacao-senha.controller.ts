@@ -1,3 +1,4 @@
+import { Publico } from '../../common/auth/acesso.js';
 import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { z } from 'zod';
@@ -13,6 +14,7 @@ const confirmacaoSchema = z.strictObject({
   }, 'Informe uma senha de 8 a 64 caracteres.'),
 });
 
+@Publico()
 @Controller('auth/recuperacao-senha')
 export class RecuperacaoSenhaController {
   constructor(@Inject(RecuperacaoSenhaService) private readonly recuperacao: RecuperacaoSenhaService) {}
