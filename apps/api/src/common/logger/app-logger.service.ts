@@ -1,4 +1,4 @@
-import { Injectable, type LoggerService } from '@nestjs/common';
+import { Inject, Injectable, type LoggerService } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import pino, { type DestinationStream, type Logger as PinoLogger } from 'pino';
 import type { ApiEnv } from '../../config/env.js';
@@ -137,7 +137,7 @@ export function criarPinoLogger(opcoes: {
 export class AppLoggerService implements LoggerService {
   private readonly logger: PinoLogger;
 
-  constructor(configService: ConfigService<ApiEnv, true>) {
+  constructor(@Inject(ConfigService) configService: ConfigService<ApiEnv, true>) {
     const nivel = configService.get('LOG_LEVEL', { infer: true });
     this.logger = criarPinoLogger({ nivel });
   }

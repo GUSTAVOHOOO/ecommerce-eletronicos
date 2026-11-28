@@ -1,4 +1,4 @@
-import { Injectable, type NestMiddleware } from '@nestjs/common';
+import { Inject, Injectable, type NestMiddleware } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { correlationIdStorage } from '../context/correlation-id.context.js';
@@ -26,7 +26,7 @@ export function resolverCorrelationId(cabecalho: string | string[] | undefined):
 
 @Injectable()
 export class CorrelationIdMiddleware implements NestMiddleware {
-  constructor(private readonly logger: AppLoggerService) {}
+  constructor(@Inject(AppLoggerService) private readonly logger: AppLoggerService) {}
 
   use(req: RequestComCorrelationId, res: Response, next: NextFunction): void {
     const correlationId = resolverCorrelationId(req.headers['x-correlation-id']);

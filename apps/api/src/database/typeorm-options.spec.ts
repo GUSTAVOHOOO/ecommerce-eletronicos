@@ -19,6 +19,7 @@ describe('Configuração TypeORM (ADR-0011, D-70)', () => {
         synchronize: false,
         migrationsRun: false,
         autoLoadEntities: true,
+        logging: false,
       }),
     );
   });

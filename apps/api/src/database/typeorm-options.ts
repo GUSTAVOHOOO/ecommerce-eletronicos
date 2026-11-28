@@ -18,7 +18,8 @@ export function criarOpcoesTypeOrmRuntime(env: Pick<ApiEnv, 'DATABASE_URL_API' |
     synchronize: false,
     migrationsRun: false,
     autoLoadEntities: true,
-    logging: env.NODE_ENV === 'development' ? ['error', 'warn'] : ['error'],
+    // O logger padrão do TypeORM inclui parâmetros da consulta, inclusive hashes de senha.
+    logging: false,
   };
 }
 

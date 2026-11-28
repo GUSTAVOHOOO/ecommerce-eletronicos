@@ -13,10 +13,7 @@ import { CorrelationIdMiddleware } from './common/middleware/correlation-id.midd
 import { criarValidationPipeGlobal } from './common/pipes/validacao-global.pipe.js';
 import { SaudeController } from './health/saude.controller.js';
 import { AdministracaoModule } from './modules/administracao/administracao.module.js';
-import { AuthModule } from './modules/auth/auth.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
-import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
-import { ContaModule } from './modules/conta/conta.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
 import { LogisticaModule } from './modules/logistica/logistica.module.js';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
@@ -26,8 +23,7 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
 /**
  * Núcleo da aplicação sem conexão obrigatória ao banco de dados, permitindo
  * reutilização integral da esteira HTTP (Config, Logger, CorrelationId,
- * ValidationPipe, Problem Details, healthcheck e os 10 módulos D-68) em testes
- * e2e leves sem PostgreSQL.
+ * ValidationPipe, Problem Details e healthcheck) em testes e2e leves.
  */
 @Module({
   imports: [
@@ -36,9 +32,6 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    AuthModule,
-    ContaModule,
-    CatalogoModule,
     CarrinhoModule,
     PedidosModule,
     PagamentosModule,

@@ -41,6 +41,8 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
 | `seed` / `db:seed` | Executa o seed padrão idempotente (no Marco 0, stub que valida `SEED_ADMIN_EMAIL` e `SEED_ADMIN_TEMP_PASSWORD`). |
 | `dev:simular-webhook` | CLI do Gateway Simulado (`ADR-0003`, `RNF-MAN-01`). Recusa rodar fora de `NODE_ENV=development\|test`; assina com HMAC-SHA256 e `X-Webhook-Timestamp` de 10 dígitos (segundos Unix). |
 
+Para incluir os testes HTTP de sessão localmente, defina `AUTH_E2E_DATABASE=1` e as duas URLs de banco para uma instância de teste já migrada, então execute `pnpm --filter api test:e2e`. O CI ativa essa suíte no PostgreSQL 18 do job.
+
 ## Decisões técnicas do Marco 0
 
 - **Framework de testes — Jest (`D-38`):** escolhido em alinhamento direto à decisão `D-38` e ao pipeline de CI (`.github/workflows/ci.yml`), além do suporte nativo a `reflect-metadata`, decorators do NestJS e `supertest`.
@@ -48,8 +50,43 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
 - **Transversais ativos:** `X-Correlation-Id` (gera UUID v4 se ausente/inválido e devolve no response), logger JSON estruturado com Pino e mascaramento automático de segredos/cartão (`D-39`, `RNF-SEG-15`, `RNF-SEG-22`), `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`, `RNF-SEG-03`), filtro global de exceções em Problem Details RFC 9457 (`application/problem+json`, `RNF-COM-02`, `RNF-SEG-24`), `rawBody: true` para validação HMAC-SHA256 (`ADR-0008`), `helmet` e ausência de CORS (`ADR-0002`).
 - **Módulos registrados (`D-68`):** `auth`, `conta`, `catalogo`, `carrinho`, `pedidos`, `pagamentos`, `logistica`, `notificacoes`, `administracao` e `integracoes`.
 
-## O que fica para o Marco 1 (e seguintes)
+## Marco 1 — em andamento
 
-- **Migrações de tabelas de domínio e `REVOKE`s por tabela (`docs/guia-desenvolvimento.md` §3.3):** no Marco 0 a migração inicial `1764288000000-FundacaoBancoDeDados.ts` cria apenas os `DOMAIN`s compartilhados (`papel_usuario`, `status_pedido`, `forma_pagamento`, `uf`, `cep`), a configuração de busca `portugues_sem_acento` e as funções auxiliares (`f_unaccent`, `definir_atualizado_em`, `impedir_alteracao`). No Marco 1 entram as tabelas de Usuários, sessões, Endereços de Entrega, Categorias, Produtos, Especificações, imagens, Movimentações de Estoque, Promoções, Regiões/Faixas de Frete e os respectivos `REVOKE UPDATE, DELETE` / `REVOKE DELETE` para `ecommerce_app`.
-- **Módulos do Marco 1 (23 operações OpenAPI):** `Auth` (Argon2id, JWT 15 min com `sessao_id`, renovação rotativa 7 dias com tolerância de 10 s), `Conta` (perfil, troca de senha, Endereços de Entrega com ViaCEP), `Catálogo` (Categorias, Produtos, busca full-text + `pg_trgm`, imagens WebP via `sharp`, cálculo de Frete), `Integrações` (SMTP/Mailpit e ViaCEP) e implementação completa do seed idempotente (`D-19`, `D-51`).
-- **Marcos 2 a 4:** Carrinho, Checkout/Pedidos/Pagamentos/Webhook/Outbox+SSE (Marco 2); Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico (Marco 3); Painel do Administrador, LGPD e seed de carga de 10.000 Produtos (Marco 4).
+- **Estado e escopo:** o Marco 1 permanece em andamento. As migrações manuais `1764374400000-ContaESessoes.ts` e `1764374401000-CatalogoEFrete.ts` passaram por aplicação, reversão, reaplicação e verificação de constraints e privilégios no PostgreSQL 18, com `ecommerce_owner` e `synchronize: false`. Auth implementa login, renovação, logout, cadastro, verificação/reenvio de e-mail e recuperação de senha; as cinco rotas de cadastro/verificação/recuperação foram validadas no Prism com PostgreSQL 18 e serviços de teste para SMTP e consulta de senhas vazadas. As sete operações de Conta e Endereços e o guard global de autenticação/RBAC com bloqueio por troca obrigatória também estão implementados. As sete rotas foram validadas no Prism com PostgreSQL 18. O gate do Marco ainda depende de rate limiting global, Catálogo restante, Frete, seed idempotente e integração do Front-end.
+- **Migrações:** a migração de Conta cria `usuarios` (incluindo o estado atual de consentimento), `tokens_renovacao` (agrupados por `sessao_id`), tokens de verificação e recuperação, tentativas de login e Endereços de Entrega. A migração de Catálogo/Frete cria as tabelas de Catálogo, Estoque, Frete e Avaliações, além das 10 Regiões de Frete e da linha de `configuracoes_loja`. As tabelas `faixas_frete` existem, mas suas faixas ficam disponíveis após o seed, ainda pendente. `movimentacoes_estoque.pedido_id` tem `CHECK` temporário que impede referência prematura; no Marco 2, a migração que criar Pedidos deverá substituir esse `CHECK` pela FK para `pedidos(id)`.
+- **Escopo funcional do Marco 1 (23 operações OpenAPI):** `Auth` (Argon2id, JWT 15 min com `sessao_id`, renovação rotativa 7 dias com tolerância de 10 s, cadastro, verificação de e-mail e recuperação de senha), `Conta` (perfil, troca de senha, Endereços de Entrega com ViaCEP), `Catálogo` (Categorias, Produtos, busca full-text + `pg_trgm`, imagens WebP via `sharp`, cálculo de Frete) e `Integrações` (SMTP/Mailpit e ViaCEP). O inventário contratual está em [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml); o estado de implementação permanece parcial.
+
+### Conta, Endereços e guard global
+
+O módulo `Conta` implementa sete operações do OpenAPI: `GET /v1/conta`, `PATCH /v1/conta`, `PUT /v1/conta/senha`, `GET /v1/conta/enderecos`, `POST /v1/conta/enderecos`, `PATCH /v1/conta/enderecos/{enderecoId}` e `DELETE /v1/conta/enderecos/{enderecoId}`. Endereços de Entrega são exclusivos do papel `CLIENTE`, limitados a cinco por titular; ao remover o endereço padrão, o mais recente restante é promovido automaticamente (ordenação por `criado_em` e `id`).
+
+O `AcessoGuard` é global e valida a sessão no banco em cada requisição. O acesso é negado por padrão, rotas públicas precisam de `@Publico()`, e `@Papeis()` restringe os papéis. Durante a troca obrigatória, ficam permitidos `GET /v1/conta`, `PUT /v1/conta/senha` e `POST /v1/auth/logout` para `CLIENTE`, `ADMINISTRADOR` e `OPERADOR_LOGISTICO`; os demais recursos exigem a troca. A alteração de senha mantém a sessão atual e revoga as outras sessões do usuário.
+
+### Categorias, sessões e SMTP
+
+- `GET /v1/categorias` entrega a árvore pública de Categorias e Subcategorias definida no contrato OpenAPI (`operationId: listarCategoriasPublicas`). A ordenação principal usa `ordem`; em valores iguais, o `id` desempata de forma estável. As Subcategorias seguem `ordem` e `id` dentro de cada Categoria.
+- `POST /v1/auth/login`, `POST /v1/auth/renovacao` e `POST /v1/auth/logout` abrem, renovam e encerram sessões. Os testes com PostgreSQL 18 cobrem concorrência na renovação, bloqueio após cinco falhas, revogação por reuso e posse da sessão no logout.
+- `POST /v1/auth/cadastro`, `POST /v1/auth/verificacao-email`, `POST /v1/auth/verificacao-email/reenvio`, `POST /v1/auth/recuperacao-senha` e `POST /v1/auth/recuperacao-senha/confirmacao` implementam o cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação previstos no OpenAPI. Os links são enviados pelo transporte SMTP existente usando `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` e `APP_BASE_URL`; esta última é validada na inicialização para não depender do cabeçalho `Host`.
+- A política de senha consulta `SENHAS_VAZADAS_BASE_URL` (padrão `https://api.pwnedpasswords.com`) pelo prefixo de 5 caracteres do hash SHA-1; somente o sufixo é comparado localmente, conforme o k-anonimato da [API oficial do Have I Been Pwned](https://haveibeenpwned.com/API/V3). Se o serviço ficar indisponível, a criação e a redefinição de senha falham até a consulta voltar a funcionar.
+
+Para consultar a árvore pública quando a API estiver em execução:
+
+```bash
+curl -i http://localhost:3001/v1/categorias
+```
+
+Consulte os schemas e `operationId`s em [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml) (tags **Catálogo** e **Autenticação**); as variáveis SMTP e o Mailpit estão descritos em [`docs/guia-desenvolvimento.md`](../../docs/guia-desenvolvimento.md) §2.2.
+
+### Consulta pública de CEP
+
+Após subir a API local em `http://localhost:3001`, consulte manualmente um CEP de oito dígitos:
+
+```bash
+curl -i http://localhost:3001/v1/cep/01001000
+```
+
+`GET /v1/cep/{cep}` é público (`security: []` no OpenAPI). A rota retorna `200` na consulta concluída, `400` para CEP inválido, `404` para CEP inexistente e `503 SERVICO_CEP_INDISPONIVEL` quando o ViaCEP falha ou excede o limite de 3 s. Os retornos `404` e `503` permitem que a interface libere o preenchimento manual.
+
+## Marcos 2 a 4
+
+Carrinho, Checkout/Pedidos/Pagamentos/Webhook/Outbox+SSE (Marco 2); Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico (Marco 3); Painel do Administrador, LGPD e seed de carga de 10.000 Produtos (Marco 4).

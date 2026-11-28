@@ -4,11 +4,13 @@ import {
   type ExceptionFilter,
   HttpException,
   HttpStatus,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
+import { QueryFailedError } from 'typeorm';
 import type { ApiEnv } from '../../config/env.js';
 import {
   type CodigoErro,
@@ -64,8 +66,8 @@ export function construirTypeUri(codigo: CodigoErro): string {
 @Injectable()
 export class ProblemDetailsExceptionFilter implements ExceptionFilter {
   constructor(
-    private readonly logger: AppLoggerService,
-    private readonly configService: ConfigService<ApiEnv, true>,
+    @Inject(AppLoggerService) private readonly logger: AppLoggerService,
+    @Inject(ConfigService) private readonly configService: ConfigService<ApiEnv, true>,
   ) {}
 
   catch(excecao: unknown, host: ArgumentsHost): void {
@@ -85,7 +87,9 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
         metodo: request.method,
         caminho: instance,
         status: problema.status,
-        erro: excecao instanceof Error ? excecao : { valor: String(excecao) },
+        erro: excecao instanceof QueryFailedError
+          ? { nome: excecao.name, codigo: (excecao.driverError as { code?: string }).code }
+          : excecao instanceof Error ? excecao : { valor: String(excecao) },
       });
     } else {
       this.logger.registrar('warn', 'Exceção HTTP tratada', {

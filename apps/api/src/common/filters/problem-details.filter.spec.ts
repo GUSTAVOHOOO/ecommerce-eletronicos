@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import { QueryFailedError } from 'typeorm';
 import type { ApiEnv } from '../../config/env.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import type { AppLoggerService } from '../logger/app-logger.service.js';
@@ -168,6 +169,23 @@ describe('ProblemDetailsExceptionFilter (RFC 9457)', () => {
       'error',
       expect.any(String),
       expect.objectContaining({ status: 500 }),
+    );
+  });
+
+  it('registra apenas o código de falha do PostgreSQL, sem a consulta nem seus parâmetros', () => {
+    const { filtro, logger } = criarFiltro();
+    const { host, response } = criarHostMock({ url: '/v1/auth/cadastro' });
+    const driverError = Object.assign(new Error('erro de persistência com dado sensível'), {
+      code: '23514',
+    });
+
+    filtro.catch(new QueryFailedError('INSERT INTO usuarios VALUES ($1)', ['hash-teste'], driverError), host);
+
+    expect(response.status).toHaveBeenCalledWith(500);
+    expect(logger.registrar).toHaveBeenCalledWith(
+      'error',
+      expect.any(String),
+      expect.objectContaining({ erro: { nome: 'QueryFailedError', codigo: '23514' } }),
     );
   });
 });

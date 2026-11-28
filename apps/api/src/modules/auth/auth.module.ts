@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
+import { IntegracoesModule } from '../integracoes/integracoes.module.js';
+import { AuthController } from './auth.controller.js';
+import { AuthService } from './auth.service.js';
+import { CadastroController } from './cadastro.controller.js';
+import { CadastroService } from './cadastro.service.js';
+import { RecuperacaoSenhaController } from './recuperacao-senha.controller.js';
+import { RecuperacaoSenhaService } from './recuperacao-senha.service.js';
+import { SenhaService } from './senha.service.js';
 
-/**
- * Módulo de autenticação e sessão (D-68 — implementado no Marco 1).
- * Responsável por cadastro, verificação de e-mail, login, JWT (15 min) com
- * `sessao_id`, renovação rotativa (7 dias, janela de 10 s), logout e recuperação de senha.
- */
-@Module({})
+@Module({
+  imports: [IntegracoesModule],
+  controllers: [AuthController, CadastroController, RecuperacaoSenhaController],
+  providers: [AuthService, CadastroService, RecuperacaoSenhaService, SenhaService],
+  exports: [AuthService, SenhaService],
+})
 export class AuthModule {}
