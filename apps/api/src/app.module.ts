@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerStorageService } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { AppCoreModule } from './app-core.module.js';
+import { LimiteGlobalService } from './common/rate-limit/limite-global.service.js';
 import { AcessoGuard } from './common/auth/acesso.guard.js';
 import { DatabaseModule } from './database/database.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
@@ -13,6 +15,10 @@ import { ContaModule } from './modules/conta/conta.module.js';
  */
 @Module({
   imports: [AppCoreModule, DatabaseModule, AuthModule, CatalogoModule, ContaModule],
-  providers: [{ provide: APP_GUARD, useClass: AcessoGuard }],
+  providers: [
+    ThrottlerStorageService,
+    { provide: 'LIMITE_GLOBAL', useClass: LimiteGlobalService },
+    { provide: APP_GUARD, useClass: AcessoGuard },
+  ],
 })
 export class AppModule {}

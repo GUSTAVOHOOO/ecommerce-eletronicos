@@ -1,0 +1,145 @@
+﻿import './setup-e2e-env.js';
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it, mock } from 'node:test';
+import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { Test } from '@nestjs/testing';
+import { ThrottlerStorageService } from '@nestjs/throttler';
+import request from 'supertest';
+import { AppCoreModule } from '../src/app-core.module.js';
+import { configurarAplicacao } from '../src/app.setup.js';
+import { AcessoGuard } from '../src/common/auth/acesso.guard.js';
+import { Papeis, Publico } from '../src/common/auth/acesso.js';
+import { ProblemaException } from '../src/common/errors/problema.exception.js';
+import { AppLoggerService } from '../src/common/logger/app-logger.service.js';
+import { LimiteGlobalService } from '../src/common/rate-limit/limite-global.service.js';
+import { AuthService } from '../src/modules/auth/auth.service.js';
+
+@Controller('limite-teste')
+class TesteController {
+  @Publico() @Get('a') a() {
+    return 'ok';
+  }
+  @Publico() @Get('b') b() {
+    return 'ok';
+  }
+  @Papeis('CLIENTE') @Get('privada') privada() {
+    return 'ok';
+  }
+  @Papeis('ADMINISTRADOR') @Get('negada') negada() {
+    return 'ok';
+  }
+}
+
+const sessao = {
+  usuarioId: 'cliente',
+  sessaoId: 'sessao',
+  papel: 'CLIENTE',
+  trocaSenhaObrigatoria: false,
+};
+let validacoes = 0;
+const verificarSessao = async (header?: string) => {
+  validacoes++;
+  if (header === 'Bearer valido') return sessao;
+  throw new ProblemaException({
+    status: 401,
+    codigo: 'NAO_AUTENTICADO',
+    title: 'Não autenticado',
+    detail: 'Sessão inválida.',
+  });
+};
+
+describe('Limite global HTTP', () => {
+  let app: INestApplication;
+  let storage: ThrottlerStorageService;
+  before(async () => {
+    const modulo = await Test.createTestingModule({
+      imports: [AppCoreModule],
+      controllers: [TesteController],
+      providers: [
+        ThrottlerStorageService,
+        { provide: 'LIMITE_GLOBAL', useClass: LimiteGlobalService },
+        { provide: AuthService, useValue: { verificarSessao } },
+        { provide: APP_GUARD, useClass: AcessoGuard },
+      ],
+    }).compile();
+    app = modulo.createNestApplication();
+    configurarAplicacao(app);
+    mock.method(app.get(AppLoggerService), 'registrar', () => {});
+    await app.init();
+    storage = app.get(ThrottlerStorageService);
+  });
+  beforeEach(() => {
+    storage.onApplicationShutdown();
+    validacoes = 0;
+  });
+  after(async () => {
+    await app.close();
+  });
+
+  it('compartilha rotas públicas, retorna Problem Details e libera após expiração', async () => {
+    const agora = Date.now();
+    const relogio = mock.method(Date, 'now', () => agora);
+    try {
+      for (let i = 0; i < 300; i++)
+        await request(app.getHttpServer())
+          .get(`/v1/limite-teste/${i % 2 ? 'a' : 'b'}`)
+          .expect(200);
+      const resposta = await request(app.getHttpServer()).get('/v1/limite-teste/a').expect(429);
+      assert.match(resposta.headers['content-type'] ?? '', /application\/problem\+json/);
+      assert.equal(resposta.headers['retry-after'], '60');
+      assert.equal(
+        resposta.body.type,
+        'https://api.loja-eletronicos.local/erros/limite-requisicoes-excedido',
+      );
+      assert.equal(resposta.body.status, 429);
+      assert.equal(resposta.body.codigo, 'LIMITE_REQUISICOES_EXCEDIDO');
+      assert.equal(resposta.body.instance, '/v1/limite-teste/a');
+      for (const campo of ['title', 'detail', 'correlationId'])
+        assert.equal(typeof resposta.body[campo], 'string');
+      await request(app.getHttpServer()).get('/saude').expect(200);
+      relogio.mock.mockImplementation(() => agora + 60_000);
+      await request(app.getHttpServer()).get('/v1/limite-teste/b').expect(200);
+    } finally {
+      relogio.mock.restore();
+    }
+  });
+
+  it('usa usuário validado inclusive para 403, sem repetir validação', async () => {
+    for (let i = 0; i < 300; i++)
+      await request(app.getHttpServer())
+        .get(`/v1/limite-teste/${i % 2 ? 'negada' : 'privada'}`)
+        .set('Authorization', 'Bearer valido')
+        .expect(i % 2 ? 403 : 200);
+    await request(app.getHttpServer())
+      .get('/v1/limite-teste/privada')
+      .set('Authorization', 'Bearer valido')
+      .expect(429);
+    assert.equal(validacoes, 301);
+    await request(app.getHttpServer()).get('/v1/limite-teste/a').expect(200);
+  });
+
+  it('conta credenciais rejeitadas no IP e ignora encaminhamento sem segredo', async () => {
+    for (let i = 0; i < 300; i++)
+      await request(app.getHttpServer())
+        .get('/v1/limite-teste/privada')
+        .set('Authorization', 'Bearer invalido')
+        .set('X-Forwarded-For', `192.0.2.${(i % 250) + 1}`)
+        .expect(401);
+    await request(app.getHttpServer())
+      .get('/v1/limite-teste/a')
+      .set('X-Forwarded-For', '198.51.100.1')
+      .set('X-BFF-Proxy-Secret', 'falso')
+      .expect(429);
+    await request(app.getHttpServer())
+      .get('/v1/limite-teste/a')
+      .set('X-Forwarded-For', '198.51.100.1')
+      .set('X-BFF-Proxy-Secret', process.env.BFF_PROXY_SHARED_SECRET!)
+      .expect(200);
+    await request(app.getHttpServer())
+      .get('/v1/limite-teste/a')
+      .set('X-Forwarded-For', '198.51.100.1, 198.51.100.2')
+      .set('X-BFF-Proxy-Secret', process.env.BFF_PROXY_SHARED_SECRET!)
+      .expect(429);
+  });
+});
