@@ -8,17 +8,15 @@ Consulte o [contrato OpenAPI](packages/contrato/openapi.yaml), o [plano de imple
 
 ## Como rodar
 
-Copie `apps/api/.env.example` e `apps/web/.env.example` para `.env` nos respectivos diretórios. Configure `SEED_ADMIN_EMAIL` e `SEED_ADMIN_TEMP_PASSWORD` na API. Consulte os pré-requisitos e as variáveis em [`docs/guia-desenvolvimento.md`](docs/guia-desenvolvimento.md).
-
 ```bash
-pnpm install                # dependências de todo o monorepo
+pnpm install                # dependências, arquivos .env ausentes e tipos do contrato
 docker compose up -d        # PostgreSQL 18 (2 papéis) + Mailpit
-pnpm --filter api db:migrate # migrações manuais do backend
-pnpm --filter api db:seed    # massa padrão de desenvolvimento
-pnpm dev                    # apps/api e apps/web em paralelo
+pnpm dev                    # aguarda o banco, aplica migrações e seed, inicia API e Web
 ```
 
-Sem a API real, o Front-end roda contra o mock do contrato com `pnpm contrato:mock`.
+Configure `SEED_ADMIN_EMAIL` e `SEED_ADMIN_TEMP_PASSWORD` em `apps/api/.env` para personalizar o primeiro acesso. Consulte os pré-requisitos, as portas e as variáveis no [guia de desenvolvimento](docs/guia-desenvolvimento.md).
+
+Para rodar só o Front-end contra o mock, aponte `API_BASE_URL` de `apps/web/.env` para o Prism e execute `pnpm --filter web dev` com `pnpm contrato:mock` em outro terminal.
 
 ## Estrutura
 

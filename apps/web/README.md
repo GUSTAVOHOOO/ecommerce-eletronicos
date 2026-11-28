@@ -8,10 +8,7 @@ Aplicação web da **Loja de Eletrônicos** construída com Next.js 16 (App Rout
    ```bash
    pnpm install
    ```
-2. Copie o arquivo de variáveis de ambiente de exemplo (nunca versione `.env`):
-   ```bash
-   cp apps/web/.env.example apps/web/.env
-   ```
+2. Revise `apps/web/.env`, criado pela instalação a partir de `apps/web/.env.example`.
 3. Inicie o servidor de desenvolvimento na porta `3000`:
    ```bash
    pnpm --filter web dev
