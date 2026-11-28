@@ -152,6 +152,29 @@ export class AuthService {
     return registro;
   }
 
+  private async emitirSessao(manager: EntityManager, usuario: Usuario): Promise<Sessao> {
+    const refresh = randomBytes(32).toString('base64url');
+    const [ids] = (await manager.query('SELECT uuidv7() AS sessao, uuidv7() AS token')) as {
+      sessao: string;
+      token: string;
+    }[];
+    if (!ids) throw new Error('Falha ao gerar identificadores');
+    await manager.query('UPDATE usuarios SET ultimo_acesso_em = clock_timestamp() WHERE id = $1', [
+      usuario.id,
+    ]);
+    const token = await this.criarToken(manager, usuario.id, ids.sessao, ids.token, refresh);
+    return this.montarSessao(usuario, token, refresh);
+  }
+
+  async abrirSessao(manager: EntityManager, usuarioId: string): Promise<Sessao> {
+    const [usuario] = (await manager.query(
+      'SELECT * FROM usuarios WHERE id = $1 AND ativo FOR UPDATE',
+      [usuarioId],
+    )) as Usuario[];
+    if (!usuario) throw erro('NAO_AUTENTICADO');
+    return this.emitirSessao(manager, usuario);
+  }
+
   async login(entrada: components['schemas']['LoginEntrada']): Promise<Sessao> {
     const email = entrada.email.normalize('NFC').toLowerCase();
     const resultado = await this.banco.transaction<ResultadoSessao>(async (m) => {
@@ -194,15 +217,7 @@ export class AuthService {
         'UPDATE tentativas_login SET falhas = 0, janela_inicio_em = clock_timestamp(), bloqueado_ate = NULL WHERE email = $1',
         [email],
       );
-      await m.query('UPDATE usuarios SET ultimo_acesso_em = clock_timestamp() WHERE id = $1', [u.id]);
-      const refresh = randomBytes(32).toString('base64url');
-      const [ids] = (await m.query('SELECT uuidv7() AS sessao, uuidv7() AS token')) as {
-        sessao: string;
-        token: string;
-      }[];
-      if (!ids) throw new Error('Falha ao gerar identificadores');
-      const t = await this.criarToken(m, u.id, ids.sessao, ids.token, refresh);
-      return { sessao: await this.montarSessao(u, t, refresh) };
+      return { sessao: await this.emitirSessao(m, u) };
     });
     if ('falha' in resultado) throw erro(resultado.falha);
     return resultado.sessao;

@@ -4,6 +4,8 @@ Documento operacional único da **Fase 2** ([`pre-implementacao.md`](pre-impleme
 
 Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md).
 
+**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. Conta, guards globais e rate limiting, demais entregas de Catálogo e Frete e seed também seguem pendentes.
+
 > **Escopo deste documento:** os arquivos de infraestrutura, configuração de ambiente, SQL e CI especificados abaixo (`infra/postgres/init/01-papeis.sql`, `docker-compose.yml`, `.env.example`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`) são mantidos como especificação canônica dentro deste guia; sua criação física no repositório ocorre no **Marco 0** (Fase 3).
 
 ---
@@ -204,6 +206,9 @@ SMTP_HOST=localhost
 SMTP_PORT=1025
 SMTP_FROM="Loja de Eletrônicos <nao-responda@loja-eletronicos.local>"
 
+# Verificação de senha contra a lista de senhas vazadas (HTTPS obrigatório em produção)
+SENHAS_VAZADAS_BASE_URL=https://api.pwnedpasswords.com
+
 # --- Armazenamento local de imagens WebP (D-22, RNF-SEG-20, RNF-FLX-04) ---
 # Diretório fora de qualquer pasta pública estática; nunca servido diretamente pelo Express/Fastify
 STORAGE_DIR=./var/storage/imagens
@@ -236,6 +241,7 @@ SEED_ADMIN_TEMP_PASSWORD=AdminTempDev2026!
 | `BFF_PROXY_SHARED_SECRET` | **Sim** | `≥ 32 bytes (64 hex)` | Autentica chamadas do BFF para confiar em `X-Forwarded-For` no rate limiting (`RNF-SEG-14`). |
 | `APP_BASE_URL` | **Sim** | `http://localhost:3000` | Monta links de verificação de e-mail e recuperação de senha sem confiar no cabeçalho `Host` (`RNF-SEG-13`). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_FROM` | **Sim** | `localhost` / `1025` / `nao-responda@...` | Envio de e-mail via Mailpit em dev (`D-04`). Dentro de contêiner Docker, usar `SMTP_HOST=mailpit`. |
+| `SENHAS_VAZADAS_BASE_URL` | Não (padrão `https://api.pwnedpasswords.com`) | `https://api.pwnedpasswords.com` | Base da consulta de senhas vazadas; URL HTTP(S) sem credenciais, query ou fragmento, e HTTPS obrigatório em produção. O padrão usa a API oficial do [Have I Been Pwned](https://haveibeenpwned.com/API/V3). |
 | `STORAGE_DIR` | **Sim** | `./var/storage/imagens` | Diretório local fora de pasta pública para gravação de WebP UUID (`D-22`, `RNF-SEG-20`, `RNF-FLX-04`). |
 | `VIACEP_BASE_URL` / `VIACEP_TIMEOUT_MS` | **Sim** / Não (`3000`) | `https://viacep.com.br/ws` / `3000` | Consulta pública `GET /v1/cep/{cep}` com timeout máximo de 3000 ms e fallback manual; variável de configuração não pode elevar o limite (`D-24`, `RNF-CON-10`). |
 | `SEED_ADMIN_EMAIL` | **Sim** (no seed) | `admin@loja-eletronicos.local` | E-mail do primeiro Administrador criado pelo seed (`D-19`, `RN-CON-05`). |
@@ -244,6 +250,8 @@ SEED_ADMIN_TEMP_PASSWORD=AdminTempDev2026!
 ### 2.3 Validação na subida com Zod (`PROD-01`, `RNF-FLX-02`, `RNF-SEG-23`)
 
 Ambos os aplicativos validam o ambiente na inicialização antes de abrir portas HTTP. Se qualquer variável estiver ausente ou inválida, o processo escreve um log estruturado listando o **nome** de cada variável com falha (jamais o valor) e encerra com `process.exit(1)`.
+
+A política de senha consulta a [API oficial do Have I Been Pwned](https://haveibeenpwned.com/API/V3) pelo endpoint de faixa (`/range/`): a API envia apenas os primeiros 5 caracteres do SHA-1 da senha normalizada, recebe os sufixos e compara o restante localmente, usando k-anonimato. A consulta é obrigatória para criar ou redefinir senha; se a URL estiver indisponível, exceder o timeout ou devolver resposta inválida, a operação falha fechada e não grava a nova senha até o serviço voltar. Em produção, `SENHAS_VAZADAS_BASE_URL` deve usar HTTPS.
 
 #### Exemplo para `apps/web/lib/env.ts` (invocado por `apps/web/instrumentation.ts`)
 

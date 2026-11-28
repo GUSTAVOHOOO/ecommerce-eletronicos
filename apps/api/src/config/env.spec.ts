@@ -30,6 +30,7 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
   it('valida ambiente completo aplicando padrões esperados', () => {
     const env = parseEnvApi(criarEnvValido());
 
+    expect(env.SENHAS_VAZADAS_BASE_URL).toBe('https://api.pwnedpasswords.com');
     expect(env.PORT).toBe(3001);
     expect(env.LOG_LEVEL).toBe('info');
     expect(env.JWT_ISSUER).toBe('loja-eletronicos-api');
@@ -72,6 +73,12 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
       const envErro = erro as EnvInvalidoError;
       expect(envErro.variaveis.some((item) => item.variavel === 'DATABASE_URL_API')).toBe(true);
     }
+  });
+
+  it('valida URL de senhas vazadas e exige HTTPS em producao', () => {
+    expect(parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'http://127.0.0.1:1234' })).SENHAS_VAZADAS_BASE_URL).toBe('http://127.0.0.1:1234');
+    expect(() => parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'ftp://example.com' }))).toThrow(/SENHAS_VAZADAS_BASE_URL/);
+    expect(() => parseEnvApi(criarEnvValido({ NODE_ENV: 'production', SENHAS_VAZADAS_BASE_URL: 'http://localhost:1234' }))).toThrow(/SENHAS_VAZADAS_BASE_URL/);
   });
 
   it('falha quando segredo tem menos de 32 caracteres (RNF-SEG-09)', () => {

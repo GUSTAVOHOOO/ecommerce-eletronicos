@@ -60,6 +60,22 @@ const apiEnvBaseSchema = z.object({
 
   STORAGE_DIR: z.string().min(1, { error: 'STORAGE_DIR é obrigatório' }),
 
+  SENHAS_VAZADAS_BASE_URL: z
+    .url({ error: 'SENHAS_VAZADAS_BASE_URL deve ser uma URL HTTP(S) válida' })
+    .refine((valor) => {
+      try {
+        const url = new URL(valor);
+        return (
+          ['http:', 'https:'].includes(url.protocol) &&
+          !url.username && !url.password && !url.search && !url.hash
+        );
+      } catch {
+        return false;
+      }
+    }, { error: 'SENHAS_VAZADAS_BASE_URL deve ser uma URL HTTP(S) válida' })
+    .transform((valor) => new URL(valor).href.replace(/\/+$/, ''))
+    .default('https://api.pwnedpasswords.com'),
+
   VIACEP_BASE_URL: z.url({ error: 'VIACEP_BASE_URL deve ser uma URL válida' }),
   VIACEP_TIMEOUT_MS: z.coerce.number().int().min(500).max(10000).default(3000),
 
@@ -71,10 +87,15 @@ const apiEnvBaseSchema = z.object({
     .optional(),
 });
 
-function validarPapeisPostgresDistintos(
-  dados: { DATABASE_URL_MIGRATIONS: string; DATABASE_URL_API: string },
+function validarRestricoesAmbiente(
+  dados: Pick<z.infer<typeof apiEnvBaseSchema>,
+    'DATABASE_URL_MIGRATIONS' | 'DATABASE_URL_API' | 'NODE_ENV' | 'SENHAS_VAZADAS_BASE_URL'
+  >,
   ctx: z.RefinementCtx,
 ): void {
+  if (dados.NODE_ENV === 'production' && !dados.SENHAS_VAZADAS_BASE_URL.startsWith('https://')) {
+    ctx.addIssue({ code: 'custom', path: ['SENHAS_VAZADAS_BASE_URL'], message: 'SENHAS_VAZADAS_BASE_URL deve usar HTTPS em produção.' });
+  }
   const usuarioMigracoes = extrairUsuarioPostgres(dados.DATABASE_URL_MIGRATIONS);
   const usuarioApi = extrairUsuarioPostgres(dados.DATABASE_URL_API);
   if (usuarioMigracoes && usuarioApi && usuarioMigracoes === usuarioApi) {
@@ -86,7 +107,7 @@ function validarPapeisPostgresDistintos(
   }
 }
 
-export const apiEnvSchema = apiEnvBaseSchema.superRefine(validarPapeisPostgresDistintos);
+export const apiEnvSchema = apiEnvBaseSchema.superRefine(validarRestricoesAmbiente);
 
 export const seedEnvSchema = apiEnvBaseSchema
   .extend({
@@ -98,7 +119,7 @@ export const seedEnvSchema = apiEnvBaseSchema
       .min(12, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres (RN-CON-03)' })
       .max(64, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres (RN-CON-03)' }),
   })
-  .superRefine(validarPapeisPostgresDistintos);
+  .superRefine(validarRestricoesAmbiente);
 
 export type ApiEnv = z.infer<typeof apiEnvSchema>;
 export type SeedEnv = z.infer<typeof seedEnvSchema>;
