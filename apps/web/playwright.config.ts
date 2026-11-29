@@ -83,35 +83,105 @@ const executablePath = resolverExecutavelChromium();
 const PORTA = Number(process.env.PLAYWRIGHT_PORT ?? '3000');
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORTA}`;
 
+const HOLDOUT_IGNORE = ['**/holdout/**'];
+const HOLDOUT_MATCH = ['**/holdout/**/*.spec.ts'];
+
+function deveRegistrarProjetosHoldout(): boolean {
+  if (process.env.PLAYWRIGHT_HOLDOUT === '1') {
+    return true;
+  }
+
+  return process.argv.some(
+    (arg, indice, argv) =>
+      arg.startsWith('--project=holdout') ||
+      ((arg === '--project' || arg === '-p') && Boolean(argv[indice + 1]?.startsWith('holdout'))),
+  );
+}
+
+const EXECUTAR_HOLDOUT = deveRegistrarProjetosHoldout();
+if (EXECUTAR_HOLDOUT) {
+  // Propaga para processos worker do Playwright, que não recebem os flags CLI em process.argv.
+  process.env.PLAYWRIGHT_HOLDOUT = '1';
+}
+
+const PROJETOS_PADRAO = [
+  {
+    name: 'mobile',
+    testIgnore: HOLDOUT_IGNORE,
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 375, height: 812 },
+      isMobile: true,
+      hasTouch: true,
+    },
+  },
+  {
+    name: 'desktop',
+    testIgnore: HOLDOUT_IGNORE,
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 1280, height: 800 },
+    },
+  },
+];
+
+const PROJETOS_HOLDOUT = [
+  {
+    name: 'holdout-mobile',
+    testMatch: HOLDOUT_MATCH,
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 375, height: 812 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true,
+      reducedMotion: 'reduce' as const,
+    },
+  },
+  {
+    name: 'holdout-tablet',
+    testMatch: HOLDOUT_MATCH,
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 768, height: 1024 },
+      deviceScaleFactor: 1,
+      hasTouch: true,
+      reducedMotion: 'reduce' as const,
+    },
+  },
+  {
+    name: 'holdout-desktop',
+    testMatch: HOLDOUT_MATCH,
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport: { width: 1280, height: 800 },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce' as const,
+    },
+  },
+];
+
 export default defineConfig({
   testDir: './e2e',
+  snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}-{platform}{ext}',
+  updateSnapshots: 'none',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: [['list']],
+  expect: {
+    toHaveScreenshot: {
+      animations: 'disabled',
+      threshold: 0.2,
+      maxDiffPixelRatio: 0.01,
+    },
+  },
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
     launchOptions: executablePath ? { executablePath } : undefined,
   },
-  projects: [
-    {
-      name: 'mobile',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 375, height: 812 },
-        isMobile: true,
-        hasTouch: true,
-      },
-    },
-    {
-      name: 'desktop',
-      use: {
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 800 },
-      },
-    },
-  ],
+  projects: EXECUTAR_HOLDOUT ? [...PROJETOS_PADRAO, ...PROJETOS_HOLDOUT] : PROJETOS_PADRAO,
   webServer: {
     command: `pnpm start -p ${PORTA} -H 127.0.0.1`,
     url: BASE_URL,
