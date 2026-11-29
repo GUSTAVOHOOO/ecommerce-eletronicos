@@ -9,7 +9,8 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --if-present --filter ./apps/* dev",
+    "postinstall": "node scripts/preparar-ambiente.mjs && pnpm contrato:gerar",
+    "dev": "node scripts/aguardar-banco.mjs && pnpm --filter api db:migrate && pnpm --filter api db:seed && pnpm --filter api --filter web --parallel run dev",
     "lint": "pnpm -r --if-present lint",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",

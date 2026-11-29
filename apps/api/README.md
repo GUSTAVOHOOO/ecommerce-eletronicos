@@ -8,10 +8,7 @@ API REST em **NestJS + TypeORM + PostgreSQL 18**, consumida exclusivamente pelo 
    ```bash
    pnpm install
    ```
-2. Copie o arquivo de exemplo e ajuste se necessário (nunca versione `.env`):
-   ```bash
-   cp apps/api/.env.example apps/api/.env
-   ```
+2. Revise `apps/api/.env`, criado pela instalação a partir de `apps/api/.env.example`.
 3. Suba PostgreSQL 18 (papéis `ecommerce_owner` e `ecommerce_app`) e Mailpit na raiz:
    ```bash
    docker compose up -d
