@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:docker": "bash ../../scripts/front-loop/playwright-docker.sh"
+    "test:e2e:docker": "bash ../../scripts/front-loop/playwright-docker.sh",
+    "e2e:stub": "node e2e/mocks/stub-api.mjs --prism"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
