@@ -531,8 +531,185 @@ function validarNovaSenha(senhaRaw, papel) {
   return null;
 }
 
+const PADROES_CENARIO_HTTP = Object.freeze({
+  401: {
+    codigo: 'NAO_AUTENTICADO',
+    title: 'Não autenticado',
+    detail: 'Sessão ausente ou expirada no cenário injetado.',
+  },
+  403: {
+    codigo: 'ACESSO_NEGADO',
+    title: 'Acesso negado',
+    detail: 'Operação negada pelo cenário injetado.',
+  },
+  404: {
+    codigo: 'RECURSO_NAO_ENCONTRADO',
+    title: 'Recurso não encontrado',
+    detail: 'Recurso inexistente no cenário injetado.',
+  },
+  429: {
+    codigo: 'LIMITE_REQUISICOES_EXCEDIDO',
+    title: 'Limite de requisições excedido',
+    detail: 'Muitas solicitações no cenário injetado.',
+    retryAfterSegundos: 30,
+  },
+  500: {
+    codigo: 'ERRO_INTERNO',
+    title: 'Erro interno',
+    detail: 'Falha interna simulada no stub.',
+  },
+  503: {
+    codigo: 'ERRO_INTERNO',
+    title: 'Serviço indisponível',
+    detail: 'API temporariamente indisponível no cenário injetado.',
+  },
+});
+
+function inicializarEstadoStub() {
+  const estado = criarEstadoInicialMarco1();
+  estado.cenariosErro = [];
+  return estado;
+}
+
+function normalizarFiltroRota(rotaBruta) {
+  if (rotaBruta === undefined || rotaBruta === null || rotaBruta === '' || rotaBruta === '*') {
+    return '*';
+  }
+  const texto = String(rotaBruta).trim();
+  if (!texto || texto === '*') return '*';
+  return normalizarCaminho(texto.startsWith('/') ? texto : `/${texto}`);
+}
+
+function validarECriarCenarioErro(corpo, estado) {
+  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) {
+    return { erro: 'Informe um objeto JSON para configurar o cenário de erro.' };
+  }
+
+  const modoBruto = typeof corpo.modo === 'string' ? corpo.modo.trim().toLowerCase() : null;
+  const statusBruto = corpo.status;
+  const fecharConexao =
+    Boolean(corpo.fecharConexao) || modoBruto === 'queda_conexao' || modoBruto === 'queda-conexao';
+
+  let status;
+  if (fecharConexao || modoBruto === 'indisponivel' || statusBruto === 'indisponivel') {
+    status = 503;
+  } else if (typeof statusBruto === 'number' && Number.isInteger(statusBruto) && statusBruto >= 400 && statusBruto <= 599) {
+    status = statusBruto;
+  } else {
+    return {
+      erro: 'Informe status HTTP entre 400 e 599, modo "indisponivel"/"queda_conexao" ou fecharConexao: true.',
+    };
+  }
+
+  let restantes = null;
+  if (corpo.vezes !== undefined && corpo.vezes !== null) {
+    if (typeof corpo.vezes !== 'number' || !Number.isInteger(corpo.vezes) || corpo.vezes < 1) {
+      return { erro: 'Campo "vezes" deve ser um inteiro positivo (>= 1) ou null.' };
+    }
+    restantes = corpo.vezes;
+  }
+
+  const rota = normalizarFiltroRota(corpo.rota ?? corpo.caminho);
+  const metodo = typeof corpo.metodo === 'string' && corpo.metodo.trim()
+    ? corpo.metodo.trim().toUpperCase()
+    : '*';
+
+  const padrao = PADROES_CENARIO_HTTP[status] ?? {
+    codigo: 'ERRO_INTERNO',
+    title: `Erro HTTP ${status}`,
+    detail: `Falha HTTP ${status} simulada no stub.`,
+  };
+
+  let retryAfterSegundos;
+  if (
+    typeof corpo.retryAfterSegundos === 'number' &&
+    Number.isFinite(corpo.retryAfterSegundos) &&
+    corpo.retryAfterSegundos >= 0
+  ) {
+    retryAfterSegundos = Math.floor(corpo.retryAfterSegundos);
+  } else if (status === 429) {
+    retryAfterSegundos = padrao.retryAfterSegundos;
+  }
+
+  const cenario = {
+    id: `cen-${estado.sequencia++}`,
+    metodo,
+    rota,
+    modo: fecharConexao ? 'queda_conexao' : modoBruto === 'indisponivel' || statusBruto === 'indisponivel' ? 'indisponivel' : 'http',
+    fecharConexao,
+    status,
+    codigo: typeof corpo.codigo === 'string' && corpo.codigo.trim() ? corpo.codigo.trim() : padrao.codigo,
+    title: typeof corpo.title === 'string' && corpo.title.trim() ? corpo.title.trim() : padrao.title,
+    detail: typeof corpo.detail === 'string' && corpo.detail.trim() ? corpo.detail.trim() : padrao.detail,
+    erros: Array.isArray(corpo.erros) ? corpo.erros : [],
+    retryAfterSegundos,
+    restantes,
+  };
+
+  return { cenario, substituir: corpo.substituir !== false };
+}
+
+function encontrarCenarioCorrespondente(cenarios, metodo, caminho) {
+  let melhorIndice = -1;
+  let melhorPeso = -1;
+
+  for (let i = cenarios.length - 1; i >= 0; i -= 1) {
+    const c = cenarios[i];
+    const combinaMetodo = c.metodo === '*' || c.metodo === metodo;
+    const combinaRota = c.rota === '*' || c.rota === caminho;
+    if (!combinaMetodo || !combinaRota) continue;
+
+    const peso = (c.rota !== '*' ? 2 : 0) + (c.metodo !== '*' ? 1 : 0);
+    if (peso > melhorPeso) {
+      melhorPeso = peso;
+      melhorIndice = i;
+    }
+  }
+
+  return melhorIndice;
+}
+
+function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId) {
+  const indice = encontrarCenarioCorrespondente(estado.cenariosErro, metodo, caminho);
+  if (indice === -1) return false;
+
+  const cenario = estado.cenariosErro[indice];
+  if (cenario.restantes !== null) {
+    cenario.restantes -= 1;
+    if (cenario.restantes <= 0) {
+      estado.cenariosErro.splice(indice, 1);
+    }
+  }
+
+  if (cenario.fecharConexao) {
+    if (req.socket && !req.socket.destroyed) {
+      req.socket.destroy();
+    } else {
+      res.destroy();
+    }
+    return true;
+  }
+
+  const headersExtras = {};
+  if (cenario.retryAfterSegundos !== undefined) {
+    headersExtras['Retry-After'] = String(cenario.retryAfterSegundos);
+  }
+
+  enviarProblema(res, {
+    status: cenario.status,
+    codigo: cenario.codigo,
+    title: cenario.title,
+    detail: cenario.detail,
+    instance,
+    correlationId,
+    erros: cenario.erros,
+    headersExtras,
+  });
+  return true;
+}
+
 export function criarServidorStub(opcoes = {}) {
-  let estado = criarEstadoInicialMarco1();
+  let estado = inicializarEstadoStub();
 
   async function tratarRequisicao(req, res) {
     const correlationId = resolverCorrelationId(req);
@@ -548,7 +725,7 @@ export function criarServidorStub(opcoes = {}) {
     }
 
     if (metodo === 'POST' && caminho === '/__reset') {
-      estado = criarEstadoInicialMarco1();
+      estado = inicializarEstadoStub();
       enviarJson(
         res,
         200,
@@ -556,6 +733,91 @@ export function criarServidorStub(opcoes = {}) {
         correlationId,
       );
       return;
+    }
+
+    if (caminho === '/__cenario') {
+      if (metodo === 'GET') {
+        enviarJson(res, 200, { cenarios: estado.cenariosErro }, correlationId);
+        return;
+      }
+
+      if (metodo === 'DELETE') {
+        estado.cenariosErro = [];
+        enviarJson(res, 200, { limpo: true, totalCenarios: 0 }, correlationId);
+        return;
+      }
+
+      if (metodo === 'POST') {
+        let corpo = null;
+        try {
+          corpo = await lerCorpoJson(req);
+        } catch (erro) {
+          enviarProblema(res, {
+            status: 400,
+            codigo: 'VALIDACAO_ENTRADA',
+            title: 'Cenário inválido',
+            detail: erro instanceof Error ? erro.message : 'JSON inválido.',
+            instance,
+            correlationId,
+          });
+          return;
+        }
+
+        if (corpo && typeof corpo === 'object' && !Array.isArray(corpo) && (corpo.limpar === true || corpo.ativo === false)) {
+          if (corpo.rota !== undefined || corpo.caminho !== undefined || corpo.metodo !== undefined) {
+            const rotaAlvo = normalizarFiltroRota(corpo.rota ?? corpo.caminho);
+            const metodoAlvo = typeof corpo.metodo === 'string' && corpo.metodo.trim()
+              ? corpo.metodo.trim().toUpperCase()
+              : null;
+            estado.cenariosErro = estado.cenariosErro.filter((item) => {
+              const mesmaRota = rotaAlvo === '*' || item.rota === rotaAlvo;
+              const mesmoMetodo = metodoAlvo === null || item.metodo === metodoAlvo;
+              return !(mesmaRota && mesmoMetodo);
+            });
+          } else {
+            estado.cenariosErro = [];
+          }
+          enviarJson(
+            res,
+            200,
+            { limpo: true, totalCenarios: estado.cenariosErro.length },
+            correlationId,
+          );
+          return;
+        }
+
+        const resultado = validarECriarCenarioErro(corpo, estado);
+        if (resultado.erro) {
+          enviarProblema(res, {
+            status: 400,
+            codigo: 'VALIDACAO_ENTRADA',
+            title: 'Cenário de erro inválido',
+            detail: resultado.erro,
+            instance,
+            correlationId,
+          });
+          return;
+        }
+
+        if (resultado.substituir) {
+          estado.cenariosErro = estado.cenariosErro.filter(
+            (item) => !(item.metodo === resultado.cenario.metodo && item.rota === resultado.cenario.rota),
+          );
+        }
+        estado.cenariosErro.push(resultado.cenario);
+
+        enviarJson(
+          res,
+          200,
+          {
+            configurado: true,
+            totalCenarios: estado.cenariosErro.length,
+            cenario: resultado.cenario,
+          },
+          correlationId,
+        );
+        return;
+      }
     }
 
     if (metodo === 'POST' && caminho === '/__violar-proxima-resposta') {
@@ -581,6 +843,11 @@ export function criarServidorStub(opcoes = {}) {
       const violacao = estado.violarProximaResposta;
       estado.violarProximaResposta = false;
       enviarJson(res, violacao.status, violacao.payload, correlationId);
+      return;
+    }
+
+    // Injeção determinística de falhas HTTP / indisponibilidade (T11)
+    if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId)) {
       return;
     }
 
@@ -2263,7 +2530,7 @@ export function criarServidorStub(opcoes = {}) {
   return {
     servidor,
     resetarEstado() {
-      estado = criarEstadoInicialMarco1();
+      estado = inicializarEstadoStub();
     },
     iniciar(port = opcoes.port ?? 4011, host = opcoes.host ?? '127.0.0.1') {
       return new Promise((resolve, reject) => {
