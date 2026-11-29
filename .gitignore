@@ -42,3 +42,4 @@ apps/api/var/
 *.tsbuildinfo
 playwright-report/
 test-results/
+apps/web/.lighthouseci/

@@ -16,7 +16,8 @@
     "test:run": "vitest run",
     "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs",
     "verify:tarefa": "node ../../scripts/front-loop/cadencia1-check.mjs --related",
-    "verify:main": "node ../../scripts/front-loop/verify-main.mjs"
+    "verify:main": "node ../../scripts/front-loop/verify-main.mjs",
+    "lhci:autorun": "lhci autorun"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -36,6 +37,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",

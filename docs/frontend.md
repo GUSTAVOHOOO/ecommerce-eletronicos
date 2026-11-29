@@ -26,6 +26,7 @@ Os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md). As
 | **Contrato HTTP** | `fetch` nativo + tipos de `@loja/contrato` (`openapi-typescript`) | Centralizado em `lib/api.ts` (`API-17`, `DEC-01`) com validação de ambiente na subida via `instrumentation.ts` e `lib/env.ts` (`PROD-01`). |
 | **Segurança de servidor** | `server-only` | Obrigatório no topo de `lib/api.ts`, `lib/auth.ts`, `lib/dal.ts` e serviços de `lib/<recurso>.ts` (`AUTH-12`, `STACK-06`). |
 | **Testes** | Vitest + Testing Library (`__tests__/`) e Playwright + `@axe-core/playwright` (`e2e/`) | Scripts mínimos no `package.json`: `dev`, `build`, `start`, `lint`, `test`, `test:run`, `e2e` (`STACK-01`, `DEC-06`, `PROD-08`, `PROD-11`, `D-38`). |
+| **Orçamento de desempenho (`STACK-06`)** | `@lhci/cli` (`devDependency` exclusiva de `apps/web`, `lighthouserc.cjs`) | Adição formal aprovada via `STACK-06` (`T13`, sem impacto em `apps/api`): roda somente em `verify:main` (nunca em `verify:tarefa`), sobre `next start` na porta `3100` com `upload.target: 'filesystem'` em `apps/web/.lighthouseci/` (sem upload externo), `aggregationMethod: 'median'`, `error` em `resource-summary:script:size` (bytes, `pessimistic`) e `CLS <= 0.1`, e `warn` em `LCP <= 2500 ms` e `TBT <= 200 ms`. |
 
 ### 1.3 Tecnologias e padrões explicitamente proibidos
 

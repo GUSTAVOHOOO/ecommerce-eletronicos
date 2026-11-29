@@ -8,7 +8,8 @@
  *   3. test (todos os testes unitarios Vitest)
  *   4. build (next build de producao)
  *   5. test:e2e (Playwright mobile e desktop)
- *   6. test:e2e:holdout (SOMENTE se existirem baselines PNG em apps/web/e2e/__screenshots__/;
+ *   6. lhci:autorun (Lighthouse CI sobre o build ja gerado, porta 3100)
+ *   7. test:e2e:holdout (SOMENTE se existirem baselines PNG em apps/web/e2e/__screenshots__/;
  *      caso contrario, emite aviso explicito e segue)
  *
  * Exibe o tempo de cada etapa e o tempo total ao final.
@@ -95,6 +96,7 @@ function main() {
     { script: 'test', label: 'test (unitarios)' },
     { script: 'build', label: 'build' },
     { script: 'test:e2e', label: 'test:e2e' },
+    { script: 'lhci:autorun', label: 'lhci:autorun' },
   ];
 
   process.stdout.write('=== Iniciando verify:main (verificacao completa de apps/web) ===\n');
