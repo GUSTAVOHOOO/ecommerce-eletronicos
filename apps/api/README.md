@@ -100,6 +100,8 @@ curl -i http://localhost:3001/v1/cep/01001000
 
 As duas migrações são aplicadas por `pnpm --filter api db:migrate` com `DATABASE_URL_MIGRATIONS`. O teste de reversão usa uma cópia descartável sem dados transacionais do Marco 2.
 
+O motor de totais em `src/modules/totais/calculo.ts` usa centavos em `bigint`. Calcula o preço vigente, aplica o Cupom aos itens elegíveis, rateia o desconto e compara o subtotal descontado ao limite de Frete grátis. As opções de parcelamento carregam o resto da divisão na primeira parcela. Catálogo e cotação de Frete usam a mesma aritmética.
+
 ## Marcos 3 e 4
 
 O Marco 3 inclui Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico. O Marco 4 inclui Painel do Administrador, LGPD e seed de carga de 10.000 Produtos.
