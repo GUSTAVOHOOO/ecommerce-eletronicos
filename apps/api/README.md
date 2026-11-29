@@ -102,6 +102,12 @@ As duas migrações são aplicadas por `pnpm --filter api db:migrate` com `DATAB
 
 O motor de totais em `src/modules/totais/calculo.ts` usa centavos em `bigint`. Calcula o preço vigente, aplica o Cupom aos itens elegíveis, rateia o desconto e compara o subtotal descontado ao limite de Frete grátis. As opções de parcelamento carregam o resto da divisão na primeira parcela. Catálogo e cotação de Frete usam a mesma aritmética.
 
+### Carrinho
+
+`GET /v1/carrinho`, `POST /v1/carrinho/itens`, `PATCH /v1/carrinho/itens/{produtoId}` e `DELETE /v1/carrinho/itens/{produtoId}` aceitam o token de Visitante em `X-Carrinho-Id` ou a sessão de Cliente. A API entrega um novo token ao criar o Carrinho de Visitante e guarda seu hash SHA-256. O Carrinho expira após 30 dias sem uso e o job remove os expirados.
+
+`POST /v1/carrinho/uniao` exige uma sessão de Cliente e o token do Carrinho de Visitante. A união soma quantidades até o limite de Estoque e da loja, remove Produtos desativados e retorna os avisos de alteração. As operações de Carrinho usam o preço vigente e não reservam Estoque. A leitura simula Cupom e Frete pelos parâmetros opcionais `cupomCodigo` e `cep`.
+
 ## Marcos 3 e 4
 
 O Marco 3 inclui Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico. O Marco 4 inclui Painel do Administrador, LGPD e seed de carga de 10.000 Produtos.
