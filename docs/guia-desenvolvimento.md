@@ -4,7 +4,7 @@ Documento operacional único da **Fase 2** ([`pre-implementacao.md`](pre-impleme
 
 Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md).
 
-**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. O seed padrão carrega a loja para desenvolvimento. Seguem pendentes o limite global de requisições, a integração com BFF e Front-end e o gate do Marco.
+**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. O seed padrão carrega a loja para desenvolvimento. A API aplica o limite global de 300 requisições por minuto. Seguem pendentes a integração com BFF e Front-end e o gate do Marco.
 
 > **Escopo deste documento:** os arquivos de infraestrutura, configuração de ambiente, SQL e CI especificados abaixo (`infra/postgres/init/01-papeis.sql`, `docker-compose.yml`, `.env.example`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`) são mantidos como especificação canônica dentro deste guia; sua criação física no repositório ocorre no **Marco 0** (Fase 3).
 
@@ -29,7 +29,7 @@ Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.m
 
 | Ferramenta | Versão mínima recomendada | Finalidade | Verificação |
 |---|---|---|---|
-| **Node.js** | **22 LTS** (mínimo `20.19+`) | Execução de `apps/web` (Next.js 16), `apps/api` (NestJS) e `openapi-typescript` | `node -v` |
+| **Node.js** | **24 LTS** (Jest da API exige `24.9+`) | Execução de `apps/web` (Next.js 16), `apps/api` (NestJS) e `openapi-typescript` | `node -v` |
 | **pnpm** | **10.x** (via Corepack) | Monorepo com *workspaces*, sem Turborepo (`ADR-0004`) | `pnpm -v` |
 | **Docker + Compose v2** | Docker Engine `24+` / Desktop atual | PostgreSQL 18 (`D-64`, `D-70`) e Mailpit (`D-04`, `D-29`) | `docker compose version` |
 | **Git** | `2.40+` | Fluxo de branches, PRs e conferência de diff no CI | `git --version` |
@@ -242,7 +242,7 @@ SEED_ADMIN_TEMP_PASSWORD=AdminTempDev2026!
 | `GATEWAY_PROVIDER` | Não (padrão `simulador`) | `simulador` | Seleciona a implementação atrás da interface de gateway (`ADR-0003`, `RNF-FLX-03`). |
 | `WEBHOOK_HMAC_SECRET` | **Sim** | `≥ 32 bytes (64 hex)` | Segredo compartilhado da assinatura HMAC-SHA256 de `<timestamp>.<rawBody>` (`ADR-0008`, `RNF-SEG-16`). |
 | `WEBHOOK_TOLERANCE_SECONDS` | Não (padrão `300`) | `300` | Janela máxima de 5 minutos em `X-Webhook-Timestamp` (`ADR-0008`, `RNF-SEG-16`). |
-| `BFF_PROXY_SHARED_SECRET` | **Sim** | `≥ 32 bytes (64 hex)` | Autentica chamadas do BFF para confiar em `X-Forwarded-For` no rate limiting (`RNF-SEG-14`). |
+| `BFF_PROXY_SHARED_SECRET` | **Sim** | `≥ 32 bytes (64 hex)` | Valor de `X-BFF-Proxy-Secret` que autentica `X-Forwarded-For` no limite global da API (`RNF-SEG-14`). |
 | `APP_BASE_URL` | **Sim** | `http://localhost:3000` | Monta links de verificação de e-mail e recuperação de senha sem confiar no cabeçalho `Host` (`RNF-SEG-13`). |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_FROM` | **Sim** | `localhost` / `1025` / `nao-responda@...` | Envio de e-mail via Mailpit em dev (`D-04`). Dentro de contêiner Docker, usar `SMTP_HOST=mailpit`. |
 | `SENHAS_VAZADAS_BASE_URL` | Não (padrão `https://api.pwnedpasswords.com`) | `https://api.pwnedpasswords.com` | Base da consulta de senhas vazadas; URL HTTP(S) sem credenciais, query ou fragmento, e HTTPS obrigatório em produção. O padrão usa a API oficial do [Have I Been Pwned](https://haveibeenpwned.com/API/V3). |

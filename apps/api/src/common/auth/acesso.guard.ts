@@ -1,6 +1,9 @@
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthService } from '../../modules/auth/auth.service.js';
+import type { Request, Response } from 'express';
+import { SaudeController } from '../../health/saude.controller.js';
+import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import {
   PAPEIS,
@@ -15,6 +18,7 @@ export class AcessoGuard implements CanActivate {
   constructor(
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(AuthService) private readonly auth: AuthService,
+    @Inject('LIMITE_GLOBAL') private readonly limite: LimiteGlobalService,
   ) {}
 
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
@@ -24,14 +28,24 @@ export class AcessoGuard implements CanActivate {
     const papeisDoControlador = this.reflector.get<PapelUsuario[]>(PAPEIS, controlador);
     const rotaPublica = this.reflector.get<boolean>(PUBLICO, rota);
     const publica =
-      rotaPublica ?? (papeisDoControlador === undefined && this.reflector.get<boolean>(PUBLICO, controlador));
-    if (papeisDaRota === undefined && publica) return true;
+      rotaPublica ??
+      (papeisDoControlador === undefined && this.reflector.get<boolean>(PUBLICO, controlador));
+    const http = contexto.switchToHttp();
+    const requisicao = http.getRequest<Request & { sessao?: SessaoAutenticada }>();
+    const resposta = http.getResponse<Response>();
+    if (papeisDaRota === undefined && publica) {
+      if (controlador !== SaudeController) await this.limite.verificar(requisicao, resposta);
+      return true;
+    }
 
-    const requisicao = contexto.switchToHttp().getRequest<{
-      headers: { authorization?: string };
-      sessao?: SessaoAutenticada;
-    }>();
-    const sessao = await this.auth.verificarSessao(requisicao.headers.authorization);
+    let sessao: SessaoAutenticada;
+    try {
+      sessao = await this.auth.verificarSessao(requisicao.headers.authorization);
+    } catch (erro) {
+      await this.limite.verificar(requisicao, resposta);
+      throw erro;
+    }
+    await this.limite.verificar(requisicao, resposta, sessao);
     requisicao.sessao = sessao;
     const permitirTroca = this.reflector.getAllAndOverride<boolean>(PERMITIR_TROCA_SENHA, [
       rota,
