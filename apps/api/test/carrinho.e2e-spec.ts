@@ -1,0 +1,265 @@
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import * as argon2 from 'argon2';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import { configurarAplicacao } from '../src/app.setup.js';
+import { LimpezaCarrinhosJob } from '../src/modules/carrinho/limpeza-carrinhos.job.js';
+
+const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
+
+executar('Carrinho (PostgreSQL)', () => {
+  let app: INestApplication;
+  let banco: DataSource;
+  let categoria: string;
+  let subcategoria: string;
+  let produto: string;
+  let produtoDesativavel: string;
+  let cliente: string;
+  let admin: string;
+  let faixa: string | undefined;
+  const carrinhos = new Set<string>();
+  const sufixo = randomUUID();
+  const email = `cliente-${sufixo}@example.com`;
+  const emailAdmin = `admin-${sufixo}@example.com`;
+  const senha = 'Senha segura para teste 1';
+  const cupom = `CARRINHO-${sufixo}`;
+  const cep = '60000000';
+  const http = () => request(app.getHttpServer());
+
+  async function id(sql: string, params: unknown[]): Promise<string> {
+    const [linha] = (await banco.query(sql, params)) as Array<{ id: string }>;
+    return linha!.id;
+  }
+
+  async function visitante(produtoId = produto, quantidade = 1) {
+    const resposta = await http().post('/v1/carrinho/itens').send({ produtoId, quantidade }).expect(200);
+    const token: string = resposta.body.tokenVisitante;
+    const carrinho: string = resposta.body.id;
+    expect(token.length).toBeGreaterThanOrEqual(16);
+    carrinhos.add(carrinho);
+    return { token, carrinho };
+  }
+
+  async function login(emailLogin = email) {
+    const resposta = await http().post('/v1/auth/login').send({ email: emailLogin, senha }).expect(200);
+    return `Bearer ${resposta.body.accessToken}`;
+  }
+
+  beforeAll(async () => {
+    banco = new DataSource({ type: 'postgres', url: process.env.DATABASE_URL_MIGRATIONS });
+    await banco.initialize();
+    const hash = await argon2.hash(senha);
+    cliente = await id(
+      "INSERT INTO usuarios (papel, nome, email, senha_hash, cpf, telefone) VALUES ('CLIENTE', 'Teste Carrinho', $1, $2, $3, '11999999999') RETURNING id",
+      [email, hash, String(randomInt(10000000000, 100000000000))],
+    );
+    admin = await id(
+      "INSERT INTO usuarios (papel, nome, email, senha_hash) VALUES ('ADMINISTRADOR', 'Teste Carrinho', $1, $2) RETURNING id",
+      [emailAdmin, hash],
+    );
+    categoria = await id(
+      "INSERT INTO categorias (nivel, nome, slug) VALUES (1, 'Teste Carrinho', $1) RETURNING id",
+      [`carrinho-${sufixo}`],
+    );
+    subcategoria = await id(
+      "INSERT INTO categorias (categoria_pai_id, nivel, nivel_pai, nome, slug) VALUES ($1, 2, 1, 'Sub', $2) RETURNING id",
+      [categoria, `sub-carrinho-${sufixo}`],
+    );
+    const sqlProduto =
+      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, ativo) VALUES ($1, 'Produto', $2, 'Marca', 'Descricao', 29900, 100, 2, true) RETURNING id";
+    produto = await id(sqlProduto, [subcategoria, `principal-${sufixo}`]);
+    produtoDesativavel = await id(sqlProduto, [subcategoria, `desativavel-${sufixo}`]);
+    const regiao = await id("SELECT id FROM regioes_frete WHERE digito_cep = '6'", []);
+    if (
+      (await banco.query('SELECT id FROM faixas_frete WHERE regiao_frete_id = $1 LIMIT 1', [regiao]))
+        .length === 0
+    ) {
+      faixa = await id(
+        'INSERT INTO faixas_frete (regiao_frete_id, peso_min_gramas, valor_centavos) VALUES ($1, 0, 1590) RETURNING id',
+        [regiao],
+      );
+    }
+    await banco.query(
+      "INSERT INTO cupons (codigo, tipo, valor_centavos, valido_de, valido_ate, acumula_com_promocao, criado_por_id) VALUES ($1, 'VALOR_FIXO', 30000, now() - interval '1 day', now() + interval '1 day', true, $2)",
+      [cupom, admin],
+    );
+    const { AppModule } = await import('../src/app.module.js');
+    const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = modulo.createNestApplication();
+    configurarAplicacao(app);
+    await app.init();
+  }, 30_000);
+
+  afterAll(async () => {
+    if (app) await app.close();
+    if (!banco?.isInitialized) return;
+    await banco.query('DELETE FROM carrinhos WHERE id = ANY($1::uuid[]) OR cliente_id = $2', [
+      [...carrinhos],
+      cliente ?? null,
+    ]);
+    await banco.query('DELETE FROM cupons WHERE codigo = $1', [cupom]);
+    if (faixa) await banco.query('DELETE FROM faixas_frete WHERE id = $1', [faixa]);
+    await banco.query('DELETE FROM produtos WHERE id = ANY($1::uuid[])', [
+      [produto, produtoDesativavel].filter(Boolean),
+    ]);
+    if (subcategoria) await banco.query('DELETE FROM categorias WHERE id = $1', [subcategoria]);
+    if (categoria) await banco.query('DELETE FROM categorias WHERE id = $1', [categoria]);
+    await banco.query('DELETE FROM tokens_renovacao WHERE usuario_id IN ($1, $2)', [
+      cliente ?? null,
+      admin ?? null,
+    ]);
+    await banco.query('DELETE FROM tentativas_login WHERE email IN ($1, $2)', [email, emailAdmin]);
+    await banco.query('DELETE FROM usuarios WHERE id IN ($1, $2)', [cliente ?? null, admin ?? null]);
+    await banco.destroy();
+  });
+
+  it('persiste só o hash, serializa inclusões simultâneas e não reserva estoque', async () => {
+    const { token, carrinho } = await visitante();
+    const [persistido] = (await banco.query('SELECT token_visitante_hash FROM carrinhos WHERE id = $1', [
+      carrinho,
+    ])) as { token_visitante_hash: Buffer }[];
+    expect(persistido!.token_visitante_hash).toEqual(createHash('sha256').update(token).digest());
+    const adicionar = () =>
+      http()
+        .post('/v1/carrinho/itens')
+        .set('X-Carrinho-Id', token)
+        .send({ produtoId: produto, quantidade: 1 });
+    const respostas = await Promise.all([adicionar(), adicionar()]);
+    expect(respostas.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(respostas.find((r) => r.status === 409)?.body.codigo).toBe('ESTOQUE_INSUFICIENTE');
+    const leitura = await http().get('/v1/carrinho').set('X-Carrinho-Id', token).expect(200);
+    expect(leitura.body).toMatchObject({
+      id: carrinho,
+      tokenVisitante: null,
+      itens: [{ quantidade: 2, estoqueDisponivel: 2 }],
+    });
+    await http()
+      .patch(`/v1/carrinho/itens/${produto}`)
+      .set('X-Carrinho-Id', token)
+      .send({ quantidade: 1, precoAtualCentavos: 1 })
+      .expect(400);
+    const atualizacao = await http()
+      .patch(`/v1/carrinho/itens/${produto}`)
+      .set('X-Carrinho-Id', token)
+      .send({ quantidade: 1 })
+      .expect(200);
+    expect(atualizacao.body.itens).toMatchObject([{ quantidade: 1 }]);
+    const removido = await http()
+      .delete(`/v1/carrinho/itens/${produto}`)
+      .set('X-Carrinho-Id', token)
+      .expect(200);
+    expect(removido.body.itens).toEqual([]);
+    await http().delete(`/v1/carrinho/itens/${produto}`).set('X-Carrinho-Id', token).expect(404);
+    expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([
+      { estoque: 2 },
+    ]);
+    expect(
+      await banco.query('SELECT id FROM movimentacoes_estoque WHERE produto_id = $1', [produto]),
+    ).toEqual([]);
+  });
+
+  it('simula cupom sem consumir uso nem desconto sobre o frete e mostra mudança de preço', async () => {
+    const { token } = await visitante();
+    try {
+      await banco.query('UPDATE produtos SET preco_centavos = 30500 WHERE id = $1', [produto]);
+      const resposta = await http()
+        .get('/v1/carrinho')
+        .set('X-Carrinho-Id', token)
+        .query({ cupomCodigo: cupom.toLowerCase(), cep })
+        .expect(200);
+      expect(resposta.body).toMatchObject({
+        subtotalCentavos: 30500,
+        descontoCupomCentavos: 30000,
+        cupomAplicado: cupom,
+        itens: [{ precoAnteriorCentavos: 29900, precoAtualCentavos: 30500, precoAlterado: true }],
+        freteSimulado: { freteGratis: false },
+        avisos: expect.arrayContaining([expect.objectContaining({ tipo: 'PRECO_ALTERADO' })]),
+      });
+      expect(resposta.body.totalEstimadoCentavos).toBe(500 + resposta.body.freteSimulado.valorCentavos);
+      expect(await banco.query('SELECT usos FROM cupons WHERE codigo = $1', [cupom])).toEqual([
+        { usos: 0 },
+      ]);
+      await http()
+        .get('/v1/carrinho')
+        .set('X-Carrinho-Id', token)
+        .query({ cupomCodigo: 'INEXISTENTE' })
+        .expect(422);
+    } finally {
+      await banco.query('UPDATE produtos SET preco_centavos = 29900 WHERE id = $1', [produto]);
+    }
+  });
+
+  it('aplica a expiração e limpa visitantes sem afetar o carrinho de Cliente', async () => {
+    const { token, carrinho } = await visitante();
+    const authorization = await login();
+    const resposta = await http()
+      .post('/v1/carrinho/itens')
+      .set('Authorization', authorization)
+      .send({ produtoId: produto, quantidade: 1 })
+      .expect(200);
+    const carrinhoCliente: string = resposta.body.id;
+    carrinhos.add(carrinhoCliente);
+    await banco.query(
+      "UPDATE carrinhos SET ultimo_uso_em = now() - interval '31 days' WHERE id IN ($1, $2)",
+      [carrinho, carrinhoCliente],
+    );
+    const expirado = await http().get('/v1/carrinho').set('X-Carrinho-Id', token).expect(200);
+    expect(expirado.body).toMatchObject({ id: null, itens: [] });
+    await app.get(LimpezaCarrinhosJob).limpar();
+    expect(await banco.query('SELECT id FROM carrinhos WHERE id = $1', [carrinho])).toEqual([]);
+    expect(await banco.query('SELECT id FROM carrinhos WHERE id = $1', [carrinhoCliente])).toHaveLength(
+      1,
+    );
+    await banco.query('DELETE FROM carrinhos WHERE id = $1', [carrinhoCliente]);
+  });
+
+  it('isola o acesso e une os carrinhos com limites e avisos', async () => {
+    const { token, carrinho } = await visitante(produto, 2);
+    const authorization = await login();
+    const authAdmin = await login(emailAdmin);
+    await http()
+      .get('/v1/carrinho')
+      .set('Authorization', 'Bearer invalido')
+      .set('X-Carrinho-Id', token)
+      .expect(401);
+    await http().get('/v1/carrinho').set('Authorization', authAdmin).expect(403);
+    await http().post('/v1/carrinho/uniao').set('X-Carrinho-Id', token).expect(401);
+    await http()
+      .post('/v1/carrinho/itens')
+      .set('X-Carrinho-Id', token)
+      .send({ produtoId: produtoDesativavel, quantidade: 1 })
+      .expect(200);
+    const clienteAntes = await http()
+      .get('/v1/carrinho')
+      .set('Authorization', authorization)
+      .set('X-Carrinho-Id', token)
+      .expect(200);
+    expect(clienteAntes.body.id).not.toBe(carrinho);
+    await http()
+      .post('/v1/carrinho/itens')
+      .set('Authorization', authorization)
+      .send({ produtoId: produto, quantidade: 1 })
+      .expect(200);
+    try {
+      await banco.query('UPDATE produtos SET ativo = false WHERE id = $1', [produtoDesativavel]);
+      const resultado = await http()
+        .post('/v1/carrinho/uniao')
+        .set('Authorization', authorization)
+        .set('X-Carrinho-Id', token)
+        .expect(200);
+      expect(resultado.body.carrinho.itens).toMatchObject([{ produtoId: produto, quantidade: 2 }]);
+      expect(resultado.body.avisos).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ tipo: 'QUANTIDADE_REDUZIDA', produtoId: produto }),
+          expect.objectContaining({ tipo: 'PRODUTO_DESATIVADO', produtoId: produtoDesativavel }),
+        ]),
+      );
+      expect(await banco.query('SELECT id FROM carrinhos WHERE id = $1', [carrinho])).toEqual([]);
+    } finally {
+      await banco.query('UPDATE produtos SET ativo = true WHERE id = $1', [produtoDesativavel]);
+    }
+  });
+});
