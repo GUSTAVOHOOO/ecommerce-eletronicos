@@ -1,3 +1,4 @@
+import { senhaNormalizada } from '@/lib/senha';
 import { z } from 'zod';
 import { retornoSeguro } from '@/lib/retorno';
 
@@ -7,20 +8,14 @@ export const loginSchema = z.object({
     .trim()
     .max(254, 'Informe um e-mail válido.')
     .pipe(z.email('Informe um e-mail válido.')),
-  senha: z
-    .string()
-    .min(1, 'Informe sua senha.')
-    .max(64, 'A senha deve ter no máximo 64 caracteres.'),
+  senha: senhaNormalizada(1, 'Informe sua senha.', 'A senha deve ter no máximo 64 caracteres.'),
 });
 export const trocaSenhaSchema = z
   .object({
-    novaSenha: z
-      .string()
-      .min(12, 'A nova senha deve ter entre 12 e 64 caracteres.')
-      .max(64, 'A nova senha deve ter entre 12 e 64 caracteres.'),
+    novaSenha: senhaNormalizada(12, 'A nova senha deve ter entre 12 e 64 caracteres.'),
     confirmacao: z.string().min(1, 'Confirme a nova senha.'),
   })
-  .refine((dados) => dados.novaSenha === dados.confirmacao, {
+  .refine((dados) => dados.novaSenha === dados.confirmacao.normalize('NFC'), {
     path: ['confirmacao'],
     message: 'As senhas não coincidem.',
   });

@@ -1,3 +1,4 @@
+import { senhaNormalizada } from '@/lib/senha';
 import { z } from 'zod';
 
 const texto = (nome: string, max: number, min = 1) =>
@@ -8,22 +9,25 @@ const texto = (nome: string, max: number, min = 1) =>
     .max(max, `${nome} deve ter no máximo ${max} caracteres.`);
 export const contaSchema = z.object({
   nome: texto('o nome', 120, 2),
-  telefone: z
-    .string()
-    .regex(/^(?:[0-9]{10,11})?$/, 'Informe um telefone com DDD e 10 ou 11 dígitos.'),
+  telefone: z.string().regex(/^(?:[0-9]{10,11})?$/, 'Informe um telefone com DDD e 10 ou 11 dígitos.'),
   consentimentoMarketing: z.boolean(),
 });
 export const senhaSchema = (min: number) =>
   z
     .object({
-      senhaAtual: z.string().min(1, 'Informe a senha atual.').max(64),
-      novaSenha: z
-        .string()
-        .min(min, `A nova senha deve ter entre ${min} e 64 caracteres.`)
-        .max(64, 'A nova senha deve ter até 64 caracteres.'),
+      senhaAtual: senhaNormalizada(
+        1,
+        'Informe a senha atual.',
+        'A senha atual deve ter at\u00e9 64 caracteres.',
+      ),
+      novaSenha: senhaNormalizada(
+        min,
+        `A nova senha deve ter entre ${min} e 64 caracteres.`,
+        'A nova senha deve ter at\u00e9 64 caracteres.',
+      ),
       confirmacao: z.string().min(1, 'Confirme a nova senha.'),
     })
-    .refine((v) => v.novaSenha === v.confirmacao, {
+    .refine((v) => v.novaSenha === v.confirmacao.normalize('NFC'), {
       path: ['confirmacao'],
       message: 'As senhas não coincidem.',
     });

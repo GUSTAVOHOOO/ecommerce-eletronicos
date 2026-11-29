@@ -1,4 +1,5 @@
-﻿import 'server-only';
+import 'server-only';
+import { senhaNormalizada } from '@/lib/senha';
 import { z } from 'zod';
 import { requisitarApi } from '@/lib/api';
 
@@ -31,7 +32,7 @@ export async function autenticarUsuario(
   cabecalhosEntrada?: CabecalhosEntrada,
 ): Promise<Sessao> {
   const corpo = z
-    .object({ email: z.email().max(254), senha: z.string().min(1).max(64) })
+    .object({ email: z.email().max(254), senha: senhaNormalizada(1, 'Senha inválida.') })
     .strict()
     .parse(entrada);
   const resultado = await requisitarApi({
