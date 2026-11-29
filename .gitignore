@@ -43,3 +43,5 @@ apps/api/var/
 playwright-report/
 test-results/
 apps/web/.lighthouseci/
+.stryker-tmp/
+apps/web/reports/mutation/

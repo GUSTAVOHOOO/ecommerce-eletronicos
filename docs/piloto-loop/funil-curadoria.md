@@ -52,6 +52,7 @@ Antes de um traço bruto entrar na tabela do [`registro-tracos.template.md`](reg
 - **Frequência:** a cada **14 dias** (no piloto: fechamento da Quinzena 1 / Semana 3 e pré-revisão antes da T20, repetindo quinzenalmente nos Marcos 2–4).
 - **Desacoplamento *solver–evolver*:** o agente que executa a tarefa do Marco 1 (`solver`) **nunca** altera seu próprio *harness* ou memória. A sessão de curadoria (`evolver`) roda separada, após o encerramento dos PRs, lendo apenas traços brutos quarentenados.
 - **Volume por lote:** **20 a 30 traços brutos de falha** coletados da Cadência 3 (`pnpm --filter web build`, `test:e2e`, `test:e2e:holdout`, `test:e2e:docker`, `validar-patch-front.mjs`, `loop:c1` e falhas de integração BFF/contrato).
+- **Teste de mutação quinzenal (T14):** rodar `pnpm --filter web run test:mutation` (StrykerJS incremental em `apps/web/lib/`, comando ocasional fora de `verify:tarefa` e `verify:main`) na revisão quinzenal — ou ao alterar lógica pura em `lib/` — para detectar asserções fracas (limiar `break: 75`).
 
 ### 3.2 Pipeline em 4 etapas (Hamel Husain + *Meta-Harness* / *Evo-Harness*)
 

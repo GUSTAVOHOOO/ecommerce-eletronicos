@@ -622,9 +622,9 @@
 
             <!-- 7. Roda verify:main -->
             <rect x="210" y="568" width="420" height="68" rx="10" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.6" />
-            <text x="420" y="590" text-anchor="middle" class="svg-title">6. Antes de juntar: roda verify:main (~1 min 19 s)</text>
-            <text x="420" y="607" text-anchor="middle" class="svg-sub">Lint total · typecheck · unitários · build de produção</text>
-            <text x="420" y="623" text-anchor="middle" class="svg-sub">E2E no navegador (stub + Prism) · holdouts visuais*</text>
+            <text x="420" y="590" text-anchor="middle" class="svg-title">6. Antes de juntar: roda verify:main (~3 min)</text>
+            <text x="420" y="607" text-anchor="middle" class="svg-sub">Lint · typecheck · unitários · build de produção</text>
+            <text x="420" y="623" text-anchor="middle" class="svg-sub">E2E (stub + Prism) · Lighthouse CI · holdouts*</text>
 
             <line x1="420" y1="636" x2="420" y2="660" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
 
@@ -719,7 +719,7 @@
             <rect x="324" y="20" width="272" height="316" rx="14" fill="var(--svg-lane)" stroke="var(--purple-border)" stroke-width="1.8" />
             <rect x="324" y="20" width="272" height="44" rx="14" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.5" />
             <text x="460" y="40" text-anchor="middle" class="svg-title">CADÊNCIA 2 — Por tarefa / merge</text>
-            <text x="460" y="56" text-anchor="middle" class="svg-sub">Completa (~1 min 19 s) · produção</text>
+            <text x="460" y="56" text-anchor="middle" class="svg-sub">Completa (~3 min) · produção</text>
 
             <rect x="340" y="80" width="240" height="54" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
             <text x="460" y="102" text-anchor="middle" class="svg-title">Quando roda</text>
@@ -727,10 +727,10 @@
 
             <rect x="340" y="146" width="240" height="104" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
             <text x="460" y="168" text-anchor="middle" class="svg-title">O que verifica</text>
-            <text x="460" y="187" text-anchor="middle" class="svg-sub">• Lint e testes unitários completos</text>
+            <text x="460" y="187" text-anchor="middle" class="svg-sub">• Lint, tipos e unitários completos</text>
             <text x="460" y="204" text-anchor="middle" class="svg-sub">• Build real de produção (Next.js)</text>
-            <text x="460" y="221" text-anchor="middle" class="svg-sub">• E2E Playwright (stub + Prism)</text>
-            <text x="460" y="238" text-anchor="middle" class="svg-sub">• Acessibilidade, teclado e erros</text>
+            <text x="460" y="221" text-anchor="middle" class="svg-sub">• E2E + a11y (stub + Prism)</text>
+            <text x="460" y="238" text-anchor="middle" class="svg-sub">• Lighthouse CI (3 corridas/rota)</text>
 
             <rect x="340" y="262" width="240" height="58" rx="9" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.3" />
             <text x="460" y="284" text-anchor="middle" class="svg-title">Comando principal</text>
@@ -753,8 +753,8 @@
             <text x="766" y="168" text-anchor="middle" class="svg-title">O que verifica</text>
             <text x="766" y="187" text-anchor="middle" class="svg-sub">• Validador de patch (só apps/web)</text>
             <text x="766" y="204" text-anchor="middle" class="svg-sub">• Holdouts visuais protegidos</text>
-            <text x="766" y="221" text-anchor="middle" class="svg-sub">• Revisão humana + CI com API real*</text>
-            <text x="766" y="238" text-anchor="middle" class="svg-sub">• Curadoria de 20–30 falhas brutas</text>
+            <text x="766" y="221" text-anchor="middle" class="svg-sub">• Revisão humana + CI de referência*</text>
+            <text x="766" y="238" text-anchor="middle" class="svg-sub">• Curadoria quinzenal + StrykerJS</text>
 
             <rect x="646" y="262" width="240" height="58" rx="9" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.3" />
             <text x="766" y="284" text-anchor="middle" class="svg-title">Resultado da quinzena</text>
@@ -768,7 +768,7 @@
         </div>
 
         <div class="callout">
-          <strong>Onde está documentado:</strong> os tempos reais medidos (11,6–14,0 s para <code>verify:tarefa</code> e 1 min 19,4 s para <code>verify:main</code>) estão em <code>docs/piloto-loop/niveis-de-verificacao.md</code>. *As extensões de <strong>CI</strong> (integração contínua no GitHub) com API real e <code>oasdiff</code> estão propostas para aprovação do Caio em <code>docs/piloto-loop/proposta-caio-ci.md</code> e <code>docs/piloto-loop/proposta-caio-web-agent-pr.md</code>.
+          <strong>Onde está documentado:</strong> os tempos reais medidos (11,6–14,0 s para <code>verify:tarefa</code>, 2 min 57 s / ~3 min para <code>verify:main</code> — incluindo ~93 s do Lighthouse CI — e 12 min 20 s fria / 50 s incremental para o comando ocasional <code>test:mutation</code>) estão em <code>docs/piloto-loop/niveis-de-verificacao.md</code>. *As extensões opcionais de <strong>CI</strong> com API real e <code>oasdiff</code> ficam salvas apenas como referência em <code>docs/piloto-loop/</code>.
         </div>
       </section>
 
@@ -1092,7 +1092,7 @@
               </tr>
               <tr>
                 <td><code>pnpm --filter web run verify:main</code></td>
-                <td>Verificação completa (~1 min 19 s via <code>scripts/front-loop/verify-main.mjs</code>): roda <code>lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code>, <code>test:e2e</code> e <code>test:e2e:holdout</code> (se existirem baselines).</td>
+                <td>Verificação completa (~3 min / 2 min 57 s via <code>scripts/front-loop/verify-main.mjs</code>): roda <code>lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code>, <code>test:e2e</code>, <code>lhci:autorun</code> (~93 s) e <code>test:e2e:holdout</code> (se existirem baselines).</td>
                 <td><span class="badge badge-purple">Antes de juntar</span><br>Antes de abrir PR ou integrar na branch principal.</td>
               </tr>
               <tr>
@@ -1136,6 +1136,16 @@
                 <td><span class="badge badge-warn">Visual / WSL2</span><br>Para gerar/validar visual canônico ou rodar E2E sem relaxar o sandbox.</td>
               </tr>
               <tr>
+                <td><code>pnpm --filter web run lhci:autorun</code></td>
+                <td>Executa o Lighthouse CI (<code>apps/web/lighthouserc.cjs</code>) sobre <code>next start</code> (3 corridas por rota em <code>/</code> e <code>/design-system</code>, ~93 s), medindo tamanho de JS em bytes, CLS, LCP e TBT; grava relatórios apenas em <code>apps/web/.lighthouseci/</code>.</td>
+                <td><span class="badge badge-purple">No verify:main</span><br>Roda automaticamente no <code>verify:main</code> ou sob demanda após <code>build</code>.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run test:mutation</code></td>
+                <td>Teste de mutação incremental com StrykerJS (<code>apps/web/stryker.config.mjs</code>) somente em <code>apps/web/lib/**/*.ts</code> (limiar <code>break: 75</code>, relatórios locais em <code>apps/web/reports/mutation/</code>): ~12 min 20 s na 1ª corrida e ~50 s em modo incremental.</td>
+                <td><span class="badge badge-warn">Ocasional</span><br>Fora de <code>verify:tarefa</code> e <code>verify:main</code>; rodar na revisão quinzenal ou ao alterar lógica pura em <code>lib/</code>.</td>
+              </tr>
+              <tr>
                 <td><code>pnpm --filter web dev</code><br><code>pnpm --filter web start</code></td>
                 <td><code>dev</code> abre o site em modo de desenvolvimento; <code>start</code> sobe o site compilado de produção (usado pelo Playwright).</td>
                 <td><span class="badge badge-ok">Dia a dia</span><br>Visualizar a loja localmente no navegador.</td>
@@ -1152,27 +1162,27 @@
           <h2>O que ainda falta</h2>
         </div>
         <p>
-          A base local de proteções, verificações rápidas/completas, stub com Prism, regras e funil de aprendizado já está montada. Estes cinco itens ainda estão pendentes ou dependem de uso real e alinhamento com o Caio:
+          A base local de proteções, verificações rápidas e completas (já com Lighthouse CI), teste de mutação ocasional (StrykerJS), stub com Prism, regras e funil de aprendizado está montada. Abaixo está o status das entregas recentes e dos três itens que ainda dependem de Docker, Linux real ou uso no Marco 1:
         </p>
 
         <div class="pending-grid">
           <article class="pending-card">
             <div class="pending-card-head">
               <h3>Lighthouse CI (T13)</h3>
-              <span class="badge badge-warn">Em andamento · Caio</span>
+              <span class="badge badge-ok">Feito · no verify:main</span>
             </div>
             <p>
-              Mede desempenho, tamanho do JavaScript (em bytes) e estabilidade visual da página em 5 rodadas seguidas. Depende de adicionar uma ferramenta nova no arquivo de dependências compartilhado com o Caio.
+              Configurado em <code>apps/web/lighthouserc.cjs</code> e integrado ao <code>verify:main</code> (<code>pnpm --filter web run lhci:autorun</code>): executa 3 corridas por rota em <code>/</code> e <code>/design-system</code> (~93 s; <code>verify:main</code> total em ~3 min), validando tamanho de JavaScript em bytes e CLS como bloqueantes, com relatórios apenas locais.
             </p>
           </article>
 
           <article class="pending-card">
             <div class="pending-card-head">
               <h3>Teste de mutação — StrykerJS (T14)</h3>
-              <span class="badge badge-info">Planejado · Caio</span>
+              <span class="badge badge-ok">Feito · comando ocasional</span>
             </div>
             <p>
-              Introduz pequenos defeitos propositais na lógica de <code>apps/web</code> para provar que os testes unitários realmente pegam bugs. Por ser mais pesado, será um <strong>comando separado de uso ocasional</strong> (não entra no <code>verify:tarefa</code>).
+              Configurado em <code>apps/web/stryker.config.mjs</code> como comando separado <code>pnpm --filter web run test:mutation</code> (fora de <code>verify:tarefa</code> e <code>verify:main</code>). Roda em modo incremental sobre <code>apps/web/lib/**/*.ts</code> com <code>break: 75</code> (score inicial 77,51%; ~12 min 20 s na 1ª corrida e ~50 s incremental), para uso na revisão quinzenal ou ao alterar lógica pura em <code>lib/</code>.
             </p>
           </article>
 
@@ -1208,7 +1218,7 @@
         </div>
 
         <div class="callout">
-          <strong>Propostas aguardando revisão conjunta com o Caio:</strong> ajustes compartilhados de CI, <code>CODEOWNERS</code>, instruções na raiz e alinhamento de Prism/cookies já estão redigidos em <code>docs/piloto-loop/proposta-caio-ci.md</code>, <code>docs/piloto-loop/proposta-caio-web-agent-pr.md</code>, <code>docs/piloto-loop/proposta-codeowners-rulesets.md</code>, <code>docs/piloto-loop/proposta-agents-raiz.md</code> e <code>docs/piloto-loop/alinhamento-prism-cookies.md</code> (base completa no plano em <code>docs/plano-self-improving-loop.md</code> e na Seção 6 de <code>docs/pesquisa/05-self-improving-loop-frontend.md</code>).
+          <strong>Documentos de referência:</strong> o self-improving loop é usado apenas no desenvolvimento do front-end (<code>apps/web</code>); as propostas e notas de governança/CI salvas em <code>docs/piloto-loop/</code> ficam mantidas somente como referência técnica (junto ao plano em <code>docs/plano-self-improving-loop.md</code> e à Seção 6 de <code>docs/pesquisa/05-self-improving-loop-frontend.md</code>).
         </div>
       </section>
     </main>

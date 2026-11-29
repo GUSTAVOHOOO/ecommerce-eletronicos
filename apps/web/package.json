@@ -17,7 +17,8 @@
     "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs",
     "verify:tarefa": "node ../../scripts/front-loop/cadencia1-check.mjs --related",
     "verify:main": "node ../../scripts/front-loop/verify-main.mjs",
-    "lhci:autorun": "lhci autorun"
+    "lhci:autorun": "lhci autorun",
+    "test:mutation": "stryker run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -39,6 +40,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
