@@ -9,13 +9,22 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
 import { ContaModule } from './modules/conta/conta.module.js';
+import { PedidosModule } from './modules/pedidos/pedidos.module.js';
 
 /**
  * Módulo raiz da API em execução normal (conecta ao PostgreSQL 18 via
  * `DATABASE_URL_API` com o papel `ecommerce_app` e `synchronize: false`).
  */
 @Module({
-  imports: [AppCoreModule, DatabaseModule, AuthModule, CatalogoModule, ContaModule, CarrinhoModule],
+  imports: [
+    AppCoreModule,
+    DatabaseModule,
+    AuthModule,
+    CatalogoModule,
+    ContaModule,
+    CarrinhoModule,
+    PedidosModule,
+  ],
   providers: [
     ThrottlerStorageService,
     { provide: 'LIMITE_GLOBAL', useClass: LimiteGlobalService },

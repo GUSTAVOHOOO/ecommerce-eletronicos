@@ -10,7 +10,7 @@ import { LimpezaCarrinhosJob } from '../src/modules/carrinho/limpeza-carrinhos.j
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 
-executar('Carrinho (PostgreSQL)', () => {
+executar('Carrinho e revisão de Pedido (PostgreSQL)', () => {
   let app: INestApplication;
   let banco: DataSource;
   let categoria: string;
@@ -260,6 +260,90 @@ executar('Carrinho (PostgreSQL)', () => {
       expect(await banco.query('SELECT id FROM carrinhos WHERE id = $1', [carrinho])).toEqual([]);
     } finally {
       await banco.query('UPDATE produtos SET ativo = true WHERE id = $1', [produtoDesativavel]);
+    }
+  });
+
+  it('revisa em uma fotografia consistente sem reservar Estoque ou consumir Cupom', async () => {
+    await banco.query('DELETE FROM carrinhos WHERE cliente_id = $1', [cliente]);
+    const auth = await login();
+    const endereco = await id(
+      `INSERT INTO enderecos_entrega (cliente_id, apelido, destinatario, cep, logradouro, numero, bairro, cidade, uf)
+       VALUES ($1, 'Casa', 'Cliente Teste', $2, 'Rua Teste', '123', 'Centro', 'Fortaleza', 'CE') RETURNING id`,
+      [cliente, cep],
+    );
+    const outroEndereco = await id(
+      `INSERT INTO enderecos_entrega (cliente_id, apelido, destinatario, cep, logradouro, numero, bairro, cidade, uf)
+       VALUES ($1, 'Outro', 'Outro Usuário', $2, 'Rua Teste', '124', 'Centro', 'Fortaleza', 'CE') RETURNING id`,
+      [admin, cep],
+    );
+    const entrada = { enderecoEntregaId: endereco, formaPagamento: 'PIX', cupomCodigo: cupom };
+    const revisar = () => http().post('/v1/pedidos/revisao').set('Authorization', auth);
+    try {
+      const carrinhoCriado = await http()
+        .post('/v1/carrinho/itens')
+        .set('Authorization', auth)
+        .send({ produtoId: produto, quantidade: 1 })
+        .expect(200);
+      const carrinhoId: string = carrinhoCriado.body.id;
+      const consultaUso = 'SELECT ultimo_uso_em FROM carrinhos WHERE id = $1';
+      const usoAntes = await banco.query(consultaUso, [carrinhoId]);
+      const naoVerificado = await revisar().send(entrada).expect(403);
+      expect(naoVerificado.body.codigo).toBe('EMAIL_NAO_VERIFICADO');
+      await banco.query('UPDATE usuarios SET email_verificado_em = now() WHERE id = $1', [cliente]);
+      await revisar()
+        .send({ ...entrada, totalCentavos: 1 })
+        .expect(400);
+      await revisar()
+        .send({ ...entrada, enderecoEntregaId: outroEndereco })
+        .expect(404);
+      await revisar()
+        .send({ ...entrada, parcelas: 2 })
+        .expect(422);
+      const primeira = await revisar().send(entrada).expect(200);
+      expect(primeira.body).toMatchObject({
+        formaPagamento: 'PIX',
+        parcelas: 1,
+        subtotalCentavos: 29900,
+        descontoCupomCentavos: 29900,
+        cupomCodigo: cupom,
+        freteGratis: false,
+        regiaoFreteDigito: '6',
+        pesoTotalGramas: 100,
+        enderecoEntrega: { cep, destinatario: 'Cliente Teste' },
+        itens: [{ produtoId: produto, quantidade: 1, descontoCupomCentavos: 29900, totalCentavos: 0 }],
+      });
+      expect(primeira.body.totalCentavos).toBe(primeira.body.freteCentavos);
+      expect(primeira.body.revisaoHash).toMatch(/^[0-9a-f]{64}$/);
+      const repetida = await revisar()
+        .send({ ...entrada, parcelas: 1 })
+        .expect(200);
+      expect(repetida.body.revisaoHash).toBe(primeira.body.revisaoHash);
+
+      await banco.query('UPDATE produtos SET estoque = 1 WHERE id = $1', [produto]);
+      const alterada = await revisar().send(entrada).expect(200);
+      expect(alterada.body.revisaoHash).not.toBe(primeira.body.revisaoHash);
+      expect(alterada.body.totalCentavos).toBe(primeira.body.totalCentavos);
+      expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([
+        { estoque: 1 },
+      ]);
+      expect(await banco.query('SELECT id FROM pedidos WHERE cliente_id = $1', [cliente])).toEqual([]);
+      expect(
+        await banco.query('SELECT id FROM movimentacoes_estoque WHERE produto_id = $1', [produto]),
+      ).toEqual([]);
+      expect(await banco.query('SELECT usos FROM cupons WHERE codigo = $1', [cupom])).toEqual([
+        { usos: 0 },
+      ]);
+      expect(await banco.query(consultaUso, [carrinhoId])).toEqual(usoAntes);
+      await banco.query('UPDATE produtos SET estoque = 0 WHERE id = $1', [produto]);
+      const indisponivel = await revisar().send(entrada).expect(409);
+      expect(indisponivel.body).toMatchObject({
+        codigo: 'ESTOQUE_INSUFICIENTE',
+        itensSemEstoque: [{ produtoId: produto, quantidadeSolicitada: 1, estoqueDisponivel: 0 }],
+      });
+    } finally {
+      await banco.query('UPDATE produtos SET estoque = 2 WHERE id = $1', [produto]);
+      await banco.query('UPDATE usuarios SET email_verificado_em = NULL WHERE id = $1', [cliente]);
+      await banco.query('DELETE FROM enderecos_entrega WHERE id IN ($1, $2)', [endereco, outroEndereco]);
     }
   });
 });

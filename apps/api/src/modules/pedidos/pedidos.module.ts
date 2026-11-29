@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
+import { RevisaoPedidoController } from './revisao-pedido.controller.js';
+import { RevisaoPedidoService } from './revisao-pedido.service.js';
 
 /**
  * Módulo de Pedidos (D-68 — checkout e criação no Marco 2; pós-venda e Avaliações no Marco 3).
  * Responsável por revisão (`revisaoHash`), criação atômica com Reserva de Estoque,
  * `Idempotency-Key`, Histórico do Pedido, cancelamento e Avaliações.
  */
-@Module({})
+@Module({
+  controllers: [RevisaoPedidoController],
+  providers: [RevisaoPedidoService],
+})
 export class PedidosModule {}
