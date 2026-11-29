@@ -87,13 +87,15 @@ O padrão é a exclusão física, e a lógica aparece só onde uma regra pede qu
 | `avaliacoes` | `oculta = true`, com motivo. Nunca `DELETE`. | RN-AVA-04, UC-ADM-10. |
 | `movimentacoes_estoque`, `historico_pedido`, `itens_pedido`, `auditoria` | Nem `UPDATE` nem `DELETE`: um gatilho recusa os dois. | RN-EST-02, RN-PED-02, RN-PED-09. |
 | `pedidos`, `pagamentos`, `estornos` | Nunca `DELETE`. Guardados por 5 anos. | RN-LEG-05. |
+| `usos_cupom` | Devolução registrada em `devolvido_em`. | RN-PRC-14, RN-PRC-15. |
+| `webhook_eventos_processados` | Só inserção, com gatilho que protege o registro contra alterações e exclusões. | ADR-0008, RN-PAG-06. |
 | `categorias` | `DELETE`, recusado pela chave estrangeira se houver Subcategoria ou Produto. | RN-CAT-03. |
 | `promocoes` | `DELETE` só da Promoção que ainda não começou. A vigente é encerrada mudando `fim_em`. | UC-ADM-04, extensões 2a e 2b. |
 | `enderecos_entrega` | `DELETE`. O Pedido guarda a própria cópia do endereço. | RN-FRT-06, RN-PED-02. |
 | `carrinhos`, `itens_carrinho`, `itens_lista_desejos` | `DELETE`. | RN-CAR-03, UC-CAR-01, UC-CAR-02. |
 | `idempotency_keys`, tokens, `tentativas_login` | `DELETE` por job de limpeza depois do prazo. | ADR-0007, ADR-0010. |
 
-O papel de banco usado pela API não recebe `DELETE` em `produtos`, `usuarios`, `cupons`, `avaliacoes`, `pedidos`, `pagamentos` e `estornos`. Assim, "nunca é apagado" vale também para um erro de código, e não só para a regra da tela.
+O papel de banco usado pela API tem `DELETE` revogado nas tabelas com exclusão lógica, retenção permanente do registro ou guarda legal.
 
 ### Chaves estrangeiras
 
@@ -1154,7 +1156,7 @@ As transições de Status (RN-PED-08) são feitas pela API com `UPDATE pedidos S
 | Restrição ou índice | Definição | Garante |
 |---|---|---|
 | `uq_itens_pedido_produto` | `UNIQUE (pedido_id, produto_id)` | Um item por Produto no Pedido, base de RN-PED-03 |
-| `ck_itens_pedido_preco` | `CHECK (preco_unitario_original_centavos > 0 AND ((promocao_id IS NULL AND preco_unitario_centavos = preco_unitario_original_centavos) OR (promocao_id IS NOT NULL AND preco_unitario_centavos < preco_unitario_original_centavos)))` | RN-PRC-01, RN-PRC-03 |
+| `ck_itens_pedido_preco` | `CHECK (preco_unitario_centavos > 0 AND ((promocao_id IS NULL AND preco_unitario_centavos = preco_unitario_original_centavos) OR (promocao_id IS NOT NULL AND preco_unitario_centavos < preco_unitario_original_centavos)))` | RN-PRC-01, RN-PRC-03 |
 | `ck_itens_pedido_total` | `CHECK (desconto_cupom_centavos >= 0 AND desconto_cupom_centavos <= preco_unitario_centavos * quantidade AND total_centavos = preco_unitario_centavos * quantidade - desconto_cupom_centavos)` | RN-PRC-09, RN-PRC-10 |
 | `ix_itens_pedido_produto` | `(produto_id)` | RN-AVA-01 (conferir se o Cliente tem Pedido Entregue com o Produto) |
 | `tg_itens_pedido_imutavel` | gatilho `impedir_alteracao()` | RN-PED-02 (o Pedido não muda se o Produto mudar) |
@@ -1185,7 +1187,7 @@ Cada mudança de Status, com data, autor e observação (RN-PED-09). É o que o 
 | `tg_historico_pedido_imutavel` | gatilho `impedir_alteracao()` | RN-PED-09 |
 
 ```sql
-ALTER TABLE historico_pedido ADD CONSTRAINT ck_historico_transicao CHECK (
+ALTER TABLE historico_pedido ADD CONSTRAINT ck_historico_transicao CHECK ((
      (status_anterior IS NULL AND status_novo = 'AGUARDANDO_PAGAMENTO' AND autor_papel = 'CLIENTE')
   OR (status_anterior = status_novo AND observacao IS NOT NULL AND autor_papel = 'ADMINISTRADOR')
   OR (status_anterior, status_novo, autor_papel) IN (
@@ -1201,7 +1203,7 @@ ALTER TABLE historico_pedido ADD CONSTRAINT ck_historico_transicao CHECK (
        ('EM_SEPARACAO',         'ENVIADO',      'OPERADOR_LOGISTICO'),
        ('ENVIADO',              'ENTREGUE',     'OPERADOR_LOGISTICO')
      )
-);
+) IS TRUE);
 ```
 
 A linha com `status_anterior = status_novo` registra a observação de uma Ocorrência liberada, que não muda o Status (RN-LOG-03, UC-ADM-09). Este `CHECK` garante que o Histórico só registra transições válidas. Ele não impede um `UPDATE` direto em `pedidos.status` sem Histórico, e é por isso que a API faz as duas escritas na mesma transação.
@@ -1305,7 +1307,7 @@ Registro permanente de cada mudança no Estoque (RN-EST-02, ADR-0005). Gravada n
 | `quantidade` | `integer` | não | | `ck_movimentacoes_sinal` | Quanto o Estoque mudou: positiva na entrada e na devolução, negativa na Reserva, e com qualquer sinal no ajuste. Nunca zero (RN-EST-02). |
 | `estoque_resultante` | `integer` | não | | `CHECK (estoque_resultante >= 0)` | Estoque do Produto logo depois desta Movimentação. Permite conferir o histórico sem somar a tabela inteira. |
 | `motivo` | `varchar(500)` | não | | `CHECK (char_length(btrim(motivo)) > 0)` | Motivo informado pelo Administrador (RN-EST-05) ou gerado pelo sistema ("Pedido 100123"). |
-| `pedido_id` | `uuid` | sim | | FK futura `pedidos(id)`, `ck_movimentacoes_pedido`, `ck_movimentacoes_pedido_temporario` | No Marco 1, a coluna ainda não tem FK e o `CHECK` temporário exige `pedido_id IS NULL`, impedindo referências antes da criação de Pedidos. Na migração que criar `pedidos` no Marco 2, substituir o `CHECK` temporário pela FK para `pedidos(id)`. |
+| `pedido_id` | `uuid` | sim | | FK `pedidos(id)`, `ck_movimentacoes_pedido` | `1764374403000-CarrinhosEPedidos.ts` substitui o `CHECK` temporário do Marco 1 pela FK para `pedidos(id)`. |
 | `autor_id` | `uuid` | sim | | FK `usuarios(id)`, `ck_movimentacoes_autor` | Quem fez: o Administrador na entrada e no ajuste, o Cliente na Reserva e no cancelamento dele. Nulo quando o autor é o Sistema (expiração, ADR-0009). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
 
@@ -1314,7 +1316,7 @@ Registro permanente de cada mudança no Estoque (RN-EST-02, ADR-0005). Gravada n
 | `ck_movimentacoes_tipo` | `CHECK (tipo IN ('ENTRADA', 'RESERVA', 'DEVOLUCAO', 'AJUSTE'))` | RN-EST-02 |
 | `ck_movimentacoes_sinal` | `CHECK (quantidade <> 0 AND ((tipo IN ('ENTRADA', 'DEVOLUCAO') AND quantidade > 0) OR (tipo = 'RESERVA' AND quantidade < 0) OR tipo = 'AJUSTE'))` | RN-EST-02 |
 | `ck_movimentacoes_pedido` | `CHECK ((tipo IN ('RESERVA', 'DEVOLUCAO')) = (pedido_id IS NOT NULL))` | RN-EST-03, RN-EST-04 |
-| `ck_movimentacoes_pedido_temporario` | `CHECK (pedido_id IS NULL)` no Marco 1; remover quando a migração do Marco 2 adicionar `fk_movimentacoes_pedido` | Impede referências a Pedidos antes de a tabela existir. A criação da FK e remoção do `CHECK` devem ocorrer na migração que cria `pedidos`. |
+| `fk_movimentacoes_pedido` | `FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE RESTRICT` | Reservas e devoluções apontam para um Pedido existente. |
 | `ck_movimentacoes_autor` | `CHECK (tipo NOT IN ('ENTRADA', 'AJUSTE') OR autor_id IS NOT NULL)` | RN-EST-05 (o ajuste manual tem autor; o papel Administrador é conferido pela API) |
 | `uq_movimentacoes_reserva` | `UNIQUE (pedido_id, produto_id) WHERE tipo = 'RESERVA'` | RN-EST-03 (uma Reserva por item do Pedido) |
 | `uq_movimentacoes_devolucao` | `UNIQUE (pedido_id, produto_id) WHERE tipo = 'DEVOLUCAO'` | RN-EST-04, UC-COM-06 4b (cancelar de novo não devolve o Estoque duas vezes) |
@@ -1425,7 +1427,7 @@ A resolução é um `UPDATE ocorrencias SET status = 'RESOLVIDA', ... WHERE id =
 | `texto` | `varchar(500)` | não | | | |
 | `pedido_id` | `uuid` | sim | | FK `pedidos(id)` | Assunto, para o link da Notificação (UC-COM-08, passo 5). |
 | `produto_id` | `uuid` | sim | | FK `produtos(id)` | |
-| `ocorrencia_id` | `uuid` | sim | | FK `ocorrencias(id)` | |
+| `ocorrencia_id` | `uuid` | sim | | `CHECK (ocorrencia_id IS NULL)` no Marco 2. FK `ocorrencias(id)` no Marco 3. | A migração de Logística substitui o `CHECK` temporário pela FK ao criar `ocorrencias`. |
 | `evento_id` | `uuid` | sim | | FK `outbox_eventos(id) ON DELETE SET NULL`, `uq_notificacoes_evento` | Evento do outbox que gerou a Notificação. |
 | `lida_em` | `timestamptz` | sim | | | Nulo enquanto não lida (RN-NOT-04). |
 | `criado_em` | `timestamptz` | não | `now()` | | |
