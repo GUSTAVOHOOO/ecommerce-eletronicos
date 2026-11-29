@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { verificarSessao } from '@/lib/dal';
 import { sair } from '@/lib/sair';
+import { PerfilForm } from './perfil-form';
 
 export default async function Conta() {
   const usuario = await verificarSessao({ retorno: '/conta' });
@@ -14,7 +15,7 @@ export default async function Conta() {
           <CardHeader>
             <h1 className="text-2xl font-semibold">Minha conta</h1>
           </CardHeader>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-6">
             <dl className="space-y-3">
               <div>
                 <dt className="text-sm text-muted-foreground">Nome</dt>
@@ -25,7 +26,13 @@ export default async function Conta() {
                 <dd className="[overflow-wrap:anywhere]">{usuario.email}</dd>
               </div>
             </dl>
-            <form action={sair}>
+            <section aria-labelledby="titulo-perfil" className="border-t border-border pt-5">
+              <h2 id="titulo-perfil" className="mb-4 text-lg font-semibold">
+                Dados cadastrais
+              </h2>
+              <PerfilForm nomeInicial={usuario.nome} telefoneInicial={usuario.telefone} />
+            </section>
+            <form action={sair} className="border-t border-border pt-5">
               <Button type="submit" variant="outline">
                 Sair
               </Button>
