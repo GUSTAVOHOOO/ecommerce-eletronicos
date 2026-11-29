@@ -25,6 +25,17 @@ export default async function Login({
             </p>
           )}
           <FormularioLogin retorno={retorno} />
+          <p className="text-sm">
+            <Link href="/recuperar-senha" className="text-primary-text underline">
+              Esqueci minha senha
+            </Link>
+          </p>
+          <p className="text-sm">
+            Ainda n?o tem conta?{' '}
+            <Link href="/cadastro" className="text-primary-text underline">
+              Criar conta
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </main>
