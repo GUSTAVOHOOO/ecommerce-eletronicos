@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { Package, ShoppingCart, Sparkles } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
+import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
 
 interface CabecalhoVitrineProps {
-  rotaAtiva?: 'inicio' | 'design-system' | 'conta';
+  rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'busca' | 'categoria';
+  categorias?: readonly CategoriaNavegacao[];
 }
 
-export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps) {
+export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [] }: CabecalhoVitrineProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
@@ -72,15 +74,23 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps
         </div>
       </div>
 
-      {/* Faixa secundária de Categorias prevista para o Marco 1 (baseada em docs/prototipos/home.html) */}
-      <div className="hidden border-t border-border bg-background/80 lg:block">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Categorias planejadas (Marco 1):</span>
-          <span>Informática</span>
-          <span>Celulares</span>
-          <span>Áudio</span>
-          <span>Armazenamento</span>
-          <span className="ml-auto font-semibold text-primary-text">
+      <div className="border-t border-border bg-background">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:gap-4">
+          <BarraBusca categorias={categorias} className="lg:max-w-md" />
+          {categorias.length > 0 && (
+            <nav aria-label="Categorias principais" className="flex items-center gap-2 overflow-x-auto lg:flex-1">
+              {categorias.map((categoria) => (
+                <Link
+                  key={categoria.slug}
+                  href={`/categorias/${encodeURIComponent(categoria.slug)}`}
+                  className="tap inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
+                >
+                  {categoria.nome}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <span className="hidden shrink-0 text-sm font-semibold text-primary-text xl:ml-auto xl:inline">
             Frete grátis acima de <span className="num">R$ 299,00</span>
           </span>
         </div>

@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({ push: vi.fn(), requisitarApi: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push }) }));
+vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitarApi }));
+vi.mock('@/components/AlternadorTema', () => ({ AlternadorTema: () => null }));
+
+import LayoutLoja from '@/app/(loja)/layout';
+import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
+
+const CATEGORIAS: CategoriaNavegacao[] = [
+  { id: '1', nome: 'Informática', slug: 'informatica', subcategorias: [{ id: '11', nome: 'Notebooks', slug: 'notebooks' }] },
+  { id: '2', nome: 'Áudio', slug: 'audio', subcategorias: [{ id: '21', nome: 'Fones de Ouvido', slug: 'fones-de-ouvido' }] },
+];
+
+describe('BarraBusca e LayoutLoja', () => {
+  beforeEach(() => {
+    mocks.push.mockReset();
+    mocks.requisitarApi.mockReset();
+  });
+
+  it('redireciona para /categorias/[slug] em nome exato normalizado via teclado', async () => {
+    const usuario = userEvent.setup();
+    render(<BarraBusca categorias={CATEGORIAS} />);
+    const campo = screen.getByRole('searchbox', { name: 'Buscar produtos' });
+
+    await usuario.tab();
+    expect(campo).toHaveFocus();
+    await usuario.type(campo, '  informatica  {Enter}');
+    expect(mocks.push).toHaveBeenLastCalledWith('/categorias/informatica');
+
+    await usuario.clear(campo);
+    await usuario.type(campo, 'AUDIO{Enter}');
+    expect(mocks.push).toHaveBeenLastCalledWith('/categorias/audio');
+
+    await usuario.clear(campo);
+    await usuario.type(campo, 'fones de ouvido{Enter}');
+    expect(mocks.push).toHaveBeenLastCalledWith('/categorias/fones-de-ouvido');
+  });
+
+  it('navega para /busca?q=... para termos livres e ignora busca vazia', async () => {
+    const usuario = userEvent.setup();
+    render(<BarraBusca categorias={CATEGORIAS} />);
+    const campo = screen.getByRole('searchbox', { name: 'Buscar produtos' });
+    const botao = screen.getByRole('button', { name: 'Buscar' });
+
+    await usuario.click(botao);
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    await usuario.type(campo, 'notebook gamer');
+    await usuario.tab();
+    expect(botao).toHaveFocus();
+    await usuario.keyboard('{Enter}');
+    expect(mocks.push).toHaveBeenCalledWith('/busca?q=notebook+gamer');
+  });
+
+  it('renderiza LayoutLoja com landmarks semânticos e categorias da API', async () => {
+    mocks.requisitarApi.mockResolvedValue({ dados: { itens: CATEGORIAS }, status: 200, correlationId: 'cid-1' });
+    render(await LayoutLoja({ children: <h1>Vitrine</h1> }));
+
+    expect(mocks.requisitarApi).toHaveBeenCalledWith({ metodo: 'get', caminho: '/categorias', next: { revalidate: 300, tags: ['categorias'] } });
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('search', { name: 'Buscar produtos' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Categorias principais' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo');
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Informática' })).toHaveAttribute('href', '/categorias/informatica');
+    expect(screen.getByRole('link', { name: 'Áudio' })).toHaveAttribute('href', '/categorias/audio');
+  });
+});
