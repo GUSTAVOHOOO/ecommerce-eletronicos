@@ -521,19 +521,24 @@ REVOKE UPDATE, DELETE ON TABLE
   movimentacoes_estoque,
   historico_pedido,
   itens_pedido,
+  webhook_eventos_processados,
   auditoria
 FROM ecommerce_app;
 
--- 2. Tabelas com exclusão lógica ou guarda legal de 5 anos: sem DELETE para a API
+-- 2. Tabelas com exclusão lógica, registro de devolução ou guarda legal: sem DELETE para a API
 REVOKE DELETE ON TABLE
   produtos,
   usuarios,
   cupons,
   avaliacoes,
   pedidos,
+  usos_cupom,
   pagamentos,
   estornos
 FROM ecommerce_app;
+
+-- 3. Chaves de idempotência são imutáveis, com DELETE para o job de expiração.
+REVOKE UPDATE ON TABLE idempotency_keys FROM ecommerce_app;
 ```
 
 ### 3.4 Consulta de inspeção de papéis, extensões e `GRANT`s (`D-70`, `RNF-SEG-21`, `RNF-CON-03`)
