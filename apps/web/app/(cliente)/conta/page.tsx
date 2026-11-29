@@ -1,3 +1,5 @@
+import Link from 'next/link';
+import { FormulariosConta } from './formularios';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
@@ -25,6 +27,17 @@ export default async function Conta() {
                 <dd className="[overflow-wrap:anywhere]">{usuario.email}</dd>
               </div>
             </dl>
+            <FormulariosConta
+              nome={usuario.nome}
+              telefone={usuario.telefone}
+              consentimentoMarketing={usuario.consentimentoMarketing}
+              papel={usuario.papel}
+            />
+            {usuario.papel === 'CLIENTE' && (
+              <Link href="/enderecos" className="inline-flex min-h-12 items-center underline">
+                Gerenciar Endereços de Entrega
+              </Link>
+            )}
             <form action={sair}>
               <Button type="submit" variant="outline">
                 Sair
