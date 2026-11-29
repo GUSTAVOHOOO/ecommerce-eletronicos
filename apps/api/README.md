@@ -108,6 +108,10 @@ O motor de totais em `src/modules/totais/calculo.ts` usa centavos em `bigint`. C
 
 `POST /v1/carrinho/uniao` exige uma sessão de Cliente e o token do Carrinho de Visitante. A união soma quantidades até o limite de Estoque e da loja, remove Produtos desativados e retorna os avisos de alteração. As operações de Carrinho usam o preço vigente e não reservam Estoque. A leitura simula Cupom e Frete pelos parâmetros opcionais `cupomCodigo` e `cep`.
 
+### Revisão de Pedido
+
+`POST /v1/pedidos/revisao` exige Cliente com e-mail verificado e Endereço de Entrega próprio. A API verifica Estoque e limites, calcula Cupom, Frete e parcelas e retorna os valores revisados com `revisaoHash`. O hash combina os dados da revisão com o Estoque consultado para detectar alterações durante a confirmação. A revisão só consulta dados.
+
 ## Marcos 3 e 4
 
 O Marco 3 inclui Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico. O Marco 4 inclui Painel do Administrador, LGPD e seed de carga de 10.000 Produtos.
