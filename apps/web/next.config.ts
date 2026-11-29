@@ -35,8 +35,11 @@ const cabecalhosSeguranca = [
 // [DEC-10] [PROD-02] Cache explícito por requisição e cabeçalhos de segurança HTTP globais.
 const nextConfig: NextConfig = {
   agentRules: false,
-  // As ações de autenticação recebem senhas como argumentos.
-  logging: { serverFunctions: false },
+  // As ações recebem senhas e os links enviados por e-mail contêm tokens.
+  logging: {
+    serverFunctions: false,
+    incomingRequests: { ignore: [/^\/(?:verificar-email|recuperar-senha)(?:[/?]|$)/] },
+  },
   turbopack: {
     rules: {
       '*.css': {
@@ -50,6 +53,10 @@ const nextConfig: NextConfig = {
       {
         source: '/:path*',
         headers: cabecalhosSeguranca,
+      },
+      {
+        source: '/:jornada(verificar-email|recuperar-senha)',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
       },
     ];
   },
