@@ -1,4 +1,5 @@
-﻿import { Body, Controller, Get, HttpCode, Inject, Patch, Put } from '@nestjs/common';
+import { tamanhoSenhaValido } from '../auth/senha-validacao.js';
+import { Body, Controller, Get, HttpCode, Inject, Patch, Put } from '@nestjs/common';
 import { z } from 'zod';
 import {
   Papeis,
@@ -25,8 +26,11 @@ const perfilSchema = z
   })
   .refine((v) => Object.keys(v).length > 0);
 const senhaSchema = z.strictObject({
-  senhaAtual: z.string().min(1).max(64).optional(),
-  novaSenha: z.string().min(8).max(64),
+  senhaAtual: z
+    .string()
+    .refine((senha) => tamanhoSenhaValido(senha, 1))
+    .optional(),
+  novaSenha: z.string().refine((senha) => tamanhoSenhaValido(senha, 8)),
 });
 
 @Controller('conta')

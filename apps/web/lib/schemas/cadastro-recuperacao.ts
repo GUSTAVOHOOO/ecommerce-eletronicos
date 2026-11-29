@@ -1,18 +1,11 @@
+import { senhaNormalizada } from '@/lib/senha';
 import { z } from 'zod';
 const email = z
   .string()
   .trim()
   .max(254, 'Informe um e-mail válido.')
   .pipe(z.email('Informe um e-mail válido.'));
-const senha = z
-  .string()
-  .transform((v) => v.normalize('NFC'))
-  .pipe(
-    z
-      .string()
-      .min(8, 'A senha deve ter entre 8 e 64 caracteres.')
-      .max(64, 'A senha deve ter entre 8 e 64 caracteres.'),
-  );
+const senha = senhaNormalizada(8, 'A senha deve ter entre 8 e 64 caracteres.');
 const digitos = (v: string) => v.replace(/[.()\s-]/g, '');
 function cpfValido(cpf: string) {
   if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false;
@@ -25,11 +18,7 @@ function cpfValido(cpf: string) {
 }
 export const cadastroSchema = z
   .object({
-    nome: z
-      .string()
-      .trim()
-      .min(2, 'Informe seu nome completo.')
-      .max(120, 'Use até 120 caracteres.'),
+    nome: z.string().trim().min(2, 'Informe seu nome completo.').max(120, 'Use até 120 caracteres.'),
     cpf: z.string().transform(digitos).refine(cpfValido, 'Informe um CPF válido.'),
     email,
     telefone: z
@@ -45,10 +34,7 @@ export const cadastroSchema = z
     message: 'As senhas não coincidem.',
   });
 export const emailSchema = z.object({ email });
-export const tokenSchema = z
-  .string()
-  .min(16, 'Este link é inválido.')
-  .max(256, 'Este link é inválido.');
+export const tokenSchema = z.string().min(16, 'Este link é inválido.').max(256, 'Este link é inválido.');
 export const redefinicaoSchema = z
   .object({ token: tokenSchema, novaSenha: senha, confirmacao: z.string() })
   .refine((v) => v.novaSenha === v.confirmacao.normalize('NFC'), {

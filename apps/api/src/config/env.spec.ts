@@ -1,18 +1,11 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import {
-  EnvInvalidoError,
-  parseEnvApi,
-  parseEnvSeed,
-  validarEnvApi,
-} from './env.js';
+import { EnvInvalidoError, parseEnvApi, parseEnvSeed, validarEnvApi } from './env.js';
 
 function criarEnvValido(sobrescritas: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     NODE_ENV: 'test',
-    DATABASE_URL_MIGRATIONS:
-      'postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce',
-    DATABASE_URL_API:
-      'postgresql://ecommerce_app:ecommerce_app_dev@localhost:5432/ecommerce',
+    DATABASE_URL_MIGRATIONS: 'postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce',
+    DATABASE_URL_API: 'postgresql://ecommerce_app:ecommerce_app_dev@localhost:5432/ecommerce',
     JWT_SECRET: 'segredo_jwt_de_teste_com_mais_de_32_caracteres_0123456789',
     WEBHOOK_HMAC_SECRET: 'segredo_webhook_de_teste_com_mais_de_32_caracteres_01234',
     BFF_PROXY_SHARED_SECRET: 'segredo_bff_proxy_de_teste_com_mais_de_32_caracteres_012',
@@ -61,8 +54,7 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
 
   it('falha quando DATABASE_URL_API e DATABASE_URL_MIGRATIONS usam o mesmo papel PostgreSQL (D-70)', () => {
     const mesmoPapel = criarEnvValido({
-      DATABASE_URL_API:
-        'postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce',
+      DATABASE_URL_API: 'postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce',
     });
 
     try {
@@ -76,9 +68,18 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
   });
 
   it('valida URL de senhas vazadas e exige HTTPS em producao', () => {
-    expect(parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'http://127.0.0.1:1234' })).SENHAS_VAZADAS_BASE_URL).toBe('http://127.0.0.1:1234');
-    expect(() => parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'ftp://example.com' }))).toThrow(/SENHAS_VAZADAS_BASE_URL/);
-    expect(() => parseEnvApi(criarEnvValido({ NODE_ENV: 'production', SENHAS_VAZADAS_BASE_URL: 'http://localhost:1234' }))).toThrow(/SENHAS_VAZADAS_BASE_URL/);
+    expect(
+      parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'http://127.0.0.1:1234' }))
+        .SENHAS_VAZADAS_BASE_URL,
+    ).toBe('http://127.0.0.1:1234');
+    expect(() => parseEnvApi(criarEnvValido({ SENHAS_VAZADAS_BASE_URL: 'ftp://example.com' }))).toThrow(
+      /SENHAS_VAZADAS_BASE_URL/,
+    );
+    expect(() =>
+      parseEnvApi(
+        criarEnvValido({ NODE_ENV: 'production', SENHAS_VAZADAS_BASE_URL: 'http://localhost:1234' }),
+      ),
+    ).toThrow(/SENHAS_VAZADAS_BASE_URL/);
   });
 
   it('falha quando segredo tem menos de 32 caracteres (RNF-SEG-09)', () => {
@@ -126,5 +127,22 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
     );
 
     expect(validoSeed.SEED_ADMIN_EMAIL).toBe('admin@loja-eletronicos.local');
+  });
+  it('valida senha de seed por pontos de c\u00f3digo ap\u00f3s NFC', () => {
+    for (const senha of ['\u{1F600}'.repeat(64), 'e\u0301'.repeat(64)]) {
+      const env = criarEnvValido({
+        SEED_ADMIN_EMAIL: 'admin@example.com',
+        SEED_ADMIN_TEMP_PASSWORD: senha,
+      });
+      expect(parseEnvSeed(env).SEED_ADMIN_TEMP_PASSWORD).toBe(senha);
+      expect(parseEnvApi(env).SEED_ADMIN_TEMP_PASSWORD).toBe(senha);
+    }
+    for (const senha of ['\u{1F600}'.repeat(65), 'e\u0301'.repeat(11)]) {
+      expect(() =>
+        parseEnvSeed(
+          criarEnvValido({ SEED_ADMIN_EMAIL: 'admin@example.com', SEED_ADMIN_TEMP_PASSWORD: senha }),
+        ),
+      ).toThrow(/SEED_ADMIN_TEMP_PASSWORD/);
+    }
   });
 });

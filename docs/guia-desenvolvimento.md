@@ -4,7 +4,7 @@ Documento operacional único da **Fase 2** ([`pre-implementacao.md`](pre-impleme
 
 Todos os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md).
 
-**Estado atual do Marco 1:** a fatia de Auth para cadastro, verificação/reenvio de e-mail e solicitação/confirmação de recuperação implementa as cinco rotas correspondentes do OpenAPI e envia mensagens pelo SMTP existente. As cinco rotas passaram no Prism com PostgreSQL 18 e serviços locais de teste para SMTP e senhas vazadas. A fatia de Catálogo/Frete implementa seis operações: buscar, detalhar e comparar Produtos, listar Avaliações públicas, servir imagens WebP e calcular Frete. Com essa entrega, ficam implementadas as 23 operações HTTP previstas para o Marco 1 e Catálogo/Frete conclui sua parte do escopo. O seed padrão carrega a loja para desenvolvimento. A API aplica o limite global de 300 requisições por minuto. Seguem pendentes a integração com BFF e Front-end e o gate do Marco.
+**Estado atual do Marco 1:** API, BFF e Web estão implementados. As 23 operações HTTP passaram pelo Prism, as jornadas Web passaram no navegador e o Compose isolado confirmou PostgreSQL 18 e Mailpit. A integração da stack na `main` fecha o Marco.
 
 > **Escopo deste documento:** os arquivos de infraestrutura, configuração de ambiente, SQL e CI especificados abaixo (`infra/postgres/init/01-papeis.sql`, `docker-compose.yml`, `.env.example`, `.github/CODEOWNERS`, `.github/workflows/ci.yml`) são mantidos como especificação canônica dentro deste guia; sua criação física no repositório ocorre no **Marco 0** (Fase 3).
 
