@@ -1,0 +1,125 @@
+{
+  "schema_version": "1.0.0",
+  "marco": "Marco 1",
+  "gerado_por": "initializer",
+  "criado_em": "2026-11-29",
+  "referencia_backlog": "docs/piloto-loop/baseline-marco1.md",
+  "escopo_permitido": [
+    "apps/web/"
+  ],
+  "session_limits": {
+    "max_in_progress": 1,
+    "max_rounds": 5,
+    "max_turns": 15,
+    "max_budget_usd": 3.0,
+    "max_stagnant_rounds": 2,
+    "max_loc_per_pr": 250
+  },
+  "features": [
+    {
+      "id": "MT-05",
+      "entrega": "M1-FE-03",
+      "lote": "Lote B",
+      "titulo": "Página /recuperar-senha (solicitação e redefinição)",
+      "status": "in_progress",
+      "passes": false,
+      "max_loc": 240,
+      "vinculos": [
+        "UC-CON-04",
+        "RN-CON-10",
+        "RN-CON-11",
+        "RN-CON-12",
+        "RN-CON-13",
+        "FORM-01",
+        "RNF-SEG-13",
+        "RNF-INT-04"
+      ],
+      "arquivos_alvo": [
+        "apps/web/app/(auth)/recuperar-senha/page.tsx",
+        "apps/web/app/(auth)/recuperar-senha/formulario.tsx",
+        "apps/web/app/(auth)/recuperar-senha/actions.ts",
+        "apps/web/__tests__/recuperar-senha.test.tsx"
+      ],
+      "criterios_aceite": [
+        "pnpm --filter web lint, typecheck, test e build passam.",
+        "Submissão de e-mail exibe mensagem neutra independentemente de existência do cadastro (RNF-SEG-13).",
+        "Redefinição valida política de senha (8–64 chars) e trata token inválido/expirado via lib/tratar-erro.ts.",
+        "Diff em apps/web/ <= 240 LOC."
+      ],
+      "sondas": [],
+      "comandos_verificacao": [
+        "pnpm --filter web run loop:c1",
+        "pnpm --filter web run test:run"
+      ],
+      "evidencia_ultima_volta": null,
+      "notas": "Exemplo ilustrativo do Lote B (Piloto) derivado de docs/piloto-loop/baseline-marco1.md; micro-tarefa ainda não implementada."
+    },
+    {
+      "id": "MT-12",
+      "entrega": "M1-FE-05",
+      "lote": "Lote B",
+      "titulo": "Home (/) integrada ao catálogo da API no grupo (loja)",
+      "status": "pending",
+      "passes": false,
+      "max_loc": 240,
+      "vinculos": [
+        "UC-CAT-01",
+        "RN-CAT-01",
+        "D-20",
+        "RNF-DES-01"
+      ],
+      "arquivos_alvo": [
+        "apps/web/app/(loja)/page.tsx",
+        "apps/web/__tests__/home-vitrine.test.tsx"
+      ],
+      "criterios_aceite": [
+        "pnpm --filter web lint, typecheck, test e build passam.",
+        "Todas as chamadas à API passam exclusivamente por lib/api.ts com política de cache explícita.",
+        "Links de categorias e cards apontam para /categorias/[slug] e /produtos/[slug].",
+        "Diff em apps/web/ <= 240 LOC."
+      ],
+      "sondas": [],
+      "comandos_verificacao": [
+        "pnpm --filter web run loop:c1",
+        "pnpm --filter web run test:run"
+      ],
+      "evidencia_ultima_volta": null,
+      "notas": "Exemplo ilustrativo do Lote B (Piloto) aguardando conclusão da micro-tarefa anterior."
+    },
+    {
+      "id": "MT-18",
+      "entrega": "M1-FE-06",
+      "lote": "Lote B",
+      "titulo": "Comparador /comparar (2 a 4 produtos da mesma Categoria via seleção no navegador)",
+      "status": "pending",
+      "passes": false,
+      "max_loc": 250,
+      "vinculos": [
+        "UC-CAT-03",
+        "RN-CAT-08",
+        "D-21",
+        "D-22",
+        "RNF-INT-09"
+      ],
+      "arquivos_alvo": [
+        "apps/web/lib/comparador-store.ts",
+        "apps/web/app/(loja)/comparar/page.tsx",
+        "apps/web/components/TabelaComparativa.tsx",
+        "apps/web/__tests__/comparador.test.tsx"
+      ],
+      "criterios_aceite": [
+        "pnpm --filter web lint, typecheck, test e build passam.",
+        "Tentar adicionar um 5º produto ou produto de categoria distinta exibe feedback claro sem corromper a seleção.",
+        "/comparar renderiza comparação lado a lado para 2–4 produtos e estado orientativo quando houver < 2 itens.",
+        "Diff em apps/web/ <= 250 LOC."
+      ],
+      "sondas": [],
+      "comandos_verificacao": [
+        "pnpm --filter web run loop:c1",
+        "pnpm --filter web run test:run"
+      ],
+      "evidencia_ultima_volta": null,
+      "notas": "Exemplo ilustrativo do Lote B (Piloto) aguardando fila da Cadência 1."
+    }
+  ]
+}

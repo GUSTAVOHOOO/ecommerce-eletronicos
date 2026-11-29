@@ -12,7 +12,9 @@
     "test:e2e": "playwright test",
     "test:e2e:holdout": "playwright test --project=holdout-mobile --project=holdout-tablet --project=holdout-desktop",
     "test:e2e:docker": "bash ../../scripts/front-loop/playwright-docker.sh",
-    "e2e:stub": "node e2e/mocks/stub-api.mjs --prism"
+    "e2e:stub": "node e2e/mocks/stub-api.mjs --prism",
+    "test:run": "vitest run",
+    "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
