@@ -2,7 +2,7 @@
 
 Trabalho de faculdade: loja virtual própria de uma empresa de eletrônicos, com área do Cliente, Painel do Administrador e área do Operador Logístico.
 
-A modelagem, a arquitetura e as três fases da pré-implementação estão concluídas. As 23 operações HTTP de Auth, Conta, Catálogo e Frete do Marco 1 passaram pelo Prism. O Web integra autenticação, gestão de Conta e Endereços de Entrega com consulta de CEP. As telas de Catálogo seguem em andamento.
+A modelagem, a arquitetura e as três fases da pré-implementação estão concluídas. As 23 operações HTTP de Auth, Conta, Catálogo e Frete do Marco 1 passaram pelo Prism. O Web integra autenticação, Conta, Endereços, vitrine com busca e filtros, detalhe de Produto e Comparador. O aceite integrado está registrado no plano de implementação.
 
 Consulte o [contrato OpenAPI](packages/contrato/openapi.yaml), o [plano de implementação](docs/plano-de-implementacao.md), o [guia de Front-end e BFF](docs/frontend.md), o [Design System](DESIGN.md) e o [glossário](GLOSSARY.md). As decisões e os protótipos estão em [`docs/`](docs/).
 
