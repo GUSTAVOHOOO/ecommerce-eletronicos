@@ -311,6 +311,8 @@ Cadastro, verificação, reenvio e recuperação também passaram no Playwright 
 
 Conta e Endereços passaram no Playwright com edição de perfil, troca de senha mantendo a sessão atual, revogação de outra sessão, ViaCEP, fallback manual após o timeout e promoção do Endereço padrão após exclusão. O axe passou em Conta, lista e formulário nos tamanhos e temas do gate.
 
+Home, Listagem, PDP e Comparador passaram no build de produção e no Playwright. A checagem cobriu filtros na URL, promoção, parcelas, Frete, Avaliações visíveis, limite e Categoria na comparação e bytes WebP preservados no BFF.
+
 ```bash
 pnpm --filter api db:migrate && pnpm --filter api db:seed
 pnpm --filter @loja/contrato proxy # Terminal 1 (porta 4010 -> API :3001/v1 com --errors)
@@ -321,7 +323,7 @@ API_BASE_URL=http://localhost:4010 pnpm --filter web dev # Terminal 2
 - [ ] Todos os **18 Casos de Teste** (`TC-CAT-01..06`, `TC-CON-01..12`) executados e aprovados.
 - [x] O primeiro login do Administrador do seed (`SEED_ADMIN_EMAIL`) confirmou pela API o bloqueio até a troca obrigatória de senha (`D-51`, `RNF-FLX-01`).
 - [x] Checagem parcial de `TC-SEG-01`. A listagem é restrita ao titular e tentativas de editar ou excluir Endereço de Entrega de outro Cliente recebem `404` (`RNF-SEG-01`).
-- [ ] Telas Home, Listagem, PDP, Comparador, Login, Cadastro, Conta e Endereços validadas em `360 px` e `1280 px` (Claro e Escuro) com zero violações axe WCAG 2.2 AA (`RNF-INT-01`, `RNF-INT-02`, `RNF-INT-03`).
+- [x] Telas Home, Listagem, PDP, Comparador, Login, Cadastro, Conta e Endereços validadas em `360 px` e `1280 px` nos temas Claro e Escuro com zero violações axe WCAG 2.2 AA (`RNF-INT-01`, `RNF-INT-02`, `RNF-INT-03`).
 
 ### 6.7 Riscos e Mitigação (Marco 1)
 
