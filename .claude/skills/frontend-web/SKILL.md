@@ -81,7 +81,7 @@ Envelope, códigos e status vêm da `backend-api` (`references/http-erros.md`); 
 
 ## Prove
 
-Teste o erro tanto quanto o sucesso, e relate o que foi realmente executado (lint, `npm run test:run`, `npm run build`, E2E, navegador).
+Teste o erro tanto quanto o sucesso, e relate o que foi realmente executado (`pnpm --filter web lint`, `pnpm --filter web typecheck`, `pnpm --filter web test` ou `pnpm --filter web run test:run`, `pnpm --filter web run loop:c1`, `pnpm --filter web build`, `pnpm --filter web run test:e2e`, navegador). Para invariantes de escopo, BFF, Vitest e Playwright do monorepo, siga `apps/web/AGENTS.md` e `.claude/rules/*.md`; para verificação guiada, use `/verify-web` (Cadência 1+2) e `/e2e-a11y-audit` (WCAG 2.2 AA + teclado).
 
 | Cenário | Esperado no front |
 |---|---|
