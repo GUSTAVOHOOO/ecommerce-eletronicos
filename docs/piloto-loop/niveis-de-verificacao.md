@@ -1,0 +1,39 @@
+# Níveis de Verificação (`apps/web` e CI)
+
+> **Decisão:** manter a verificação **leve e rápida durante as tarefas** (`< 1 min`) e reservar o conjunto **pesado/completo** para a proteção da `main` (merge local e PR/push na `main`).
+
+## Matriz de níveis
+
+| Nível / Comando | Quando usar | O que roda | Tempo medido (local) |
+|---|---|---|---|
+| **`verify:tarefa`** *(leve)*<br>`pnpm --filter web run verify:tarefa` | Durante o desenvolvimento e ao encerrar micro-tarefas/branches de trabalho | `tsc --noEmit --incremental` + `eslint` só nos arquivos alterados + `vitest related` só nos testes relacionados aos arquivos alterados (sem `build`, sem E2E). Cai automaticamente para toda a suíte unitária se alterar config/setup ou se não houver arquivo alterado detectável. | **11,63 s** *(1 arquivo em `lib/env.ts` → 1 arquivo de teste, 6 testes)*<br>**12,40 s** *(fallback sem arquivos alterados → 14 arquivos, 107 testes)*<br>**14,03 s** *(fallback por `package.json` alterado → 14 arquivos, 107 testes)* |
+| **`loop:c1`** *(Cadência 1 — compatibilidade)*<br>`pnpm --filter web run loop:c1` | Harness da Cadência 1 (comportamento original preservado; equivalente a `--full`) | Validação de `feature_list.json` + `tsc --noEmit --incremental` + `eslint` incremental + `vitest run` completo + sondas `*.agent.spec.ts`. | **14,73 s** *(14 arquivos de teste, 107 testes)* |
+| **`verify:main`** *(completo)*<br>`pnpm --filter web run verify:main` | Antes de abrir/integrar PR na `main` ou validar regressão ponta a ponta | `lint` (todo `apps/web`) + `typecheck` + `test` (todos os unitários) + `build` (`next build`) + `test:e2e` (`mobile` e `desktop`) + `test:e2e:holdout` *(somente se existirem baselines `.png` em `apps/web/e2e/__screenshots__/`; caso contrário, avisa e segue)*. Falha imediatamente se qualquer etapa falhar. | **1m 19,4s** *(sem baselines de holdout)* |
+| **CI — Push em branches ≠ `main`** *(proposta `verificacao-leve`)* | A cada `push` em branches de tarefa/feature | `pnpm install --frozen-lockfile` + `pnpm lint` + `pnpm typecheck` + `pnpm test` (unitários web + api). Sem PostgreSQL, `oasdiff`, `web build` nem Playwright. | ~1m10s – 1m50s *(estimado em `ubuntu-latest`, cache quente)* |
+| **CI — PR / push para `main`** *(proposta completa)* | Abertura/atualização de PR para `main` e `push` na `main` | `qualidade-e-contrato` (contrato + lint + typecheck + unitários + `api test:e2e` com PostgreSQL 18) + `oasdiff` (breaking changes OpenAPI) + `web-e2e` (`api`/`web build` + API real + `test:e2e` + `test:e2e:holdout`). | ~3m30s – 4m30s wall-clock *(estimado em paralelo, cache quente)* |
+
+## Detalhamento dos tempos medidos localmente (`29/11/2026`, Windows)
+
+### `verify:tarefa` (`apps/web/lib/env.ts` alterado na árvore de trabalho)
+- `typecheck` (`tsc --noEmit --incremental`): **3,01 s**
+- `eslint` (incremental em `apps/web/lib/env.ts`): **5,49 s**
+- `vitest related` (`apps/web/__tests__/env.test.ts`, 6 testes): **3,06 s**
+- **Total:** **11,63 s**
+
+### `verify:main` (árvore completa de `apps/web`)
+- `lint` (`eslint` em todo `apps/web`): **12,61 s**
+- `typecheck` (`tsc --noEmit`): **3,41 s**
+- `test` (`vitest run`, 14 arquivos / 107 testes): **11,20 s**
+- `build` (`next build` com Turbopack): **16,95 s**
+- `test:e2e` (`playwright test`, 30 testes em `mobile` e `desktop`): **35,17 s**
+- `test:e2e:holdout`: **SKIP (1 ms)** — aviso emitido por ausência de baselines `.png` em `apps/web/e2e/__screenshots__/`
+- **Total:** **1m 19,4s**
+
+## Regras de fallback e flags
+
+- **`scripts/front-loop/cadencia1-check.mjs`** suporta `--related` (usado por `verify:tarefa`) e `--full` (padrão do `loop:c1`).
+- No modo `--related`, o script cai automaticamente para todos os testes unitários (`vitest run`) e registra o motivo explícito na saída (`stderr` + `checks.vitest.note`) quando:
+  1. Algum arquivo de configuração/setup é alterado (`vitest.config.*`, `vitest.setup.*`, `tsconfig*.json`, `package.json`, `eslint.config.*`);
+  2. Não há nenhum arquivo alterado detectável em `apps/web/`;
+  3. Apenas arquivos removidos são detectados em `apps/web/`.
+- **Proposta de CI (não aplicada em `.github/`):** os detalhes, o YAML validado e o diff aplicável estão em [`docs/piloto-loop/proposta-caio-ci.md`](proposta-caio-ci.md).

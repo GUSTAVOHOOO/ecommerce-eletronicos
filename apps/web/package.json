@@ -14,7 +14,9 @@
     "test:e2e:docker": "bash ../../scripts/front-loop/playwright-docker.sh",
     "e2e:stub": "node e2e/mocks/stub-api.mjs --prism",
     "test:run": "vitest run",
-    "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs"
+    "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs",
+    "verify:tarefa": "node ../../scripts/front-loop/cadencia1-check.mjs --related",
+    "verify:main": "node ../../scripts/front-loop/verify-main.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

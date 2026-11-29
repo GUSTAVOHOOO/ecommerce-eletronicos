@@ -65,10 +65,33 @@ const ESLINT_IGNORED_PREFIXES = [
   'build/',
   'node_modules/',
   'playwright-report/',
+  'playwright-report-holdout/',
   'test-results/',
+  'test-results-holdout/',
 ];
 
-const ESLINT_IGNORED_FILES = new Set(['next-env.d.ts']);
+const ESLINT_IGNORED_FILES = new Set(['next-env.d.ts', 'tsconfig.tsbuildinfo']);
+
+function isIgnoredWebArtifact(relFromWeb) {
+  const norm = toPosix(relFromWeb).replace(/^\.\//, '');
+  if (!norm || norm.startsWith('..')) return true;
+  if (norm.endsWith('.tsbuildinfo')) return true;
+  for (const prefix of ESLINT_IGNORED_PREFIXES) {
+    if (norm.startsWith(prefix)) return true;
+  }
+  return false;
+}
+
+function isTestConfigOrSetupFile(relFromWeb) {
+  const norm = toPosix(relFromWeb).replace(/^\.\//, '');
+  const base = path.posix.basename(norm).toLowerCase();
+  if (norm.toLowerCase() === 'package.json') return true;
+  if (/^vitest\.config(\.[^.]+)?$/i.test(base)) return true;
+  if (/^vitest\.setup(\.[^.]+)?$/i.test(base)) return true;
+  if (/^tsconfig(\.[^.]+)?\.json$/i.test(base)) return true;
+  if (/^eslint\.config(\.[^.]+)?$/i.test(base)) return true;
+  return false;
+}
 
 function toPosix(value) {
   return String(value).replace(/\\/g, '/');
@@ -83,6 +106,7 @@ function printUsage() {
   const help = `Uso:
   node scripts/front-loop/cadencia1-check.mjs [opcoes]
   pnpm --filter web run loop:c1 [-- opcoes]
+  pnpm --filter web run verify:tarefa [-- opcoes]
 
 Opcoes:
   --feature-list <caminho>      Manifesto feature_list.json (padrao: feature_list.json se existir, senao feature_list.exemplo.json)
@@ -98,8 +122,10 @@ Opcoes:
   --stagnant-rounds <n>         Contador atual de voltas estagnadas consecutivas
   --max-stagnant-rounds <n>     Maximo de voltas estagnadas antes de parar (padrao: session_limits.max_stagnant_rounds ou 2)
   --state-file <caminho>        Arquivo JSON opcional para persistir historico/estagnacao entre voltas
-  --base-ref <git-ref>          Ref Git opcional para incluir diff no ESLint incremental
+  --base-ref <git-ref>          Ref Git opcional para incluir diff no ESLint incremental e no Vitest --related
   --eslint-all                  Executa ESLint em todo apps/web em vez de apenas arquivos alterados
+  --related                     Executa Vitest apenas nos testes relacionados aos arquivos alterados (padrao do verify:tarefa; cai para --full se mudar config/setup ou sem arquivos alterados)
+  --full                        Executa toda a suite unitaria do Vitest (padrao do loop:c1)
   --skip-probes                 Ignora sondas *.agent.spec.ts nesta execucao
   -h, --help                    Exibe esta ajuda
 `;
@@ -137,6 +163,7 @@ function parseArgs(argv) {
     stateFile: null,
     baseRef: null,
     eslintAll: false,
+    vitestMode: 'full',
     skipProbes: false,
     help: false,
   };
@@ -154,6 +181,12 @@ function parseArgs(argv) {
         break;
       case '--eslint-all':
         opts.eslintAll = true;
+        break;
+      case '--related':
+        opts.vitestMode = 'related';
+        break;
+      case '--full':
+        opts.vitestMode = 'full';
         break;
       case '--skip-probes':
         opts.skipProbes = true;
@@ -634,21 +667,42 @@ function isLintableWebFile(relFromWeb) {
   const norm = toPosix(relFromWeb).replace(/^\.\//, '');
   if (!norm || norm.startsWith('..')) return false;
   if (ESLINT_IGNORED_FILES.has(norm)) return false;
-  for (const prefix of ESLINT_IGNORED_PREFIXES) {
-    if (norm.startsWith(prefix)) return false;
-  }
+  if (isIgnoredWebArtifact(norm)) return false;
   const ext = path.posix.extname(norm).toLowerCase();
   if (!JS_TS_EXTENSIONS.has(ext)) return false;
   const abs = path.join(WEB_DIR, norm);
   return fs.existsSync(abs) && fs.statSync(abs).isFile();
 }
 
-function collectChangedWebFiles(baseRef) {
-  const changed = new Set();
+function collectChangedWebState(baseRef) {
+  const allChanged = new Set();
+  const existingChanged = new Set();
+  const deletedChanged = new Set();
+  const lintableChanged = new Set();
+  const configOrSetupChanged = new Set();
+
+  const recordWebPath = (rel, { isDeleted = false } = {}) => {
+    const norm = toPosix(rel).replace(/^\.\//, '');
+    if (!norm || isIgnoredWebArtifact(norm)) return;
+    allChanged.add(norm);
+    if (isTestConfigOrSetupFile(norm)) {
+      configOrSetupChanged.add(`apps/web/${norm}`);
+    }
+    const abs = path.join(WEB_DIR, norm);
+    const existsOnDisk = !isDeleted && fs.existsSync(abs) && fs.statSync(abs).isFile();
+    if (existsOnDisk) {
+      existingChanged.add(norm);
+      if (isLintableWebFile(norm)) {
+        lintableChanged.add(norm);
+      }
+    } else {
+      deletedChanged.add(norm);
+    }
+  };
 
   const statusProc = spawnSync(
     'git',
-    ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', 'apps/web'],
+    ['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', 'apps/web', 'package.json'],
     {
       cwd: REPO_ROOT,
       encoding: 'utf8',
@@ -656,7 +710,9 @@ function collectChangedWebFiles(baseRef) {
     },
   );
 
-  if (statusProc.status === 0 && typeof statusProc.stdout === 'string' && statusProc.stdout.length > 0) {
+  const gitOk = statusProc.status === 0;
+
+  if (gitOk && typeof statusProc.stdout === 'string' && statusProc.stdout.length > 0) {
     const tokens = statusProc.stdout.split('\0');
     for (let i = 0; i < tokens.length; i += 1) {
       const entry = tokens[i];
@@ -665,15 +721,22 @@ function collectChangedWebFiles(baseRef) {
       const filePath = entry.slice(3);
       if (xy.includes('R') || xy.includes('C')) {
         // No formato -z, o caminho novo vem primeiro e o antigo no proximo token
-        i += 1;
+        const oldPath = tokens[++i] || '';
+        const oldPosix = toPosix(oldPath);
+        if (oldPosix.startsWith('apps/web/')) {
+          const oldRel = oldPosix.slice('apps/web/'.length);
+          if (isTestConfigOrSetupFile(oldRel)) {
+            configOrSetupChanged.add(`apps/web/${oldRel}`);
+          }
+        }
       }
-      if (xy.includes('D') && !xy.includes('R')) {
-        continue;
-      }
+      const isDeleted = xy.includes('D') && !xy.includes('R');
       const posixPath = toPosix(filePath);
-      if (posixPath.startsWith('apps/web/')) {
+      if (posixPath === 'package.json') {
+        configOrSetupChanged.add('package.json');
+      } else if (posixPath.startsWith('apps/web/')) {
         const rel = posixPath.slice('apps/web/'.length);
-        if (isLintableWebFile(rel)) changed.add(rel);
+        recordWebPath(rel, { isDeleted });
       }
     }
   }
@@ -681,7 +744,7 @@ function collectChangedWebFiles(baseRef) {
   if (baseRef) {
     const diffProc = spawnSync(
       'git',
-      ['diff', '--name-only', '-z', '--diff-filter=ACMRTUXB', baseRef, '--', 'apps/web'],
+      ['diff', '--name-only', '-z', baseRef, '--', 'apps/web', 'package.json'],
       {
         cwd: REPO_ROOT,
         encoding: 'utf8',
@@ -690,19 +753,29 @@ function collectChangedWebFiles(baseRef) {
     );
     if (diffProc.status === 0 && typeof diffProc.stdout === 'string') {
       for (const filePath of diffProc.stdout.split('\0')) {
+        if (!filePath) continue;
         const posixPath = toPosix(filePath);
-        if (posixPath.startsWith('apps/web/')) {
+        if (posixPath === 'package.json') {
+          configOrSetupChanged.add('package.json');
+        } else if (posixPath.startsWith('apps/web/')) {
           const rel = posixPath.slice('apps/web/'.length);
-          if (isLintableWebFile(rel)) changed.add(rel);
+          recordWebPath(rel);
         }
       }
     }
   }
 
-  return [...changed].sort();
+  return {
+    gitOk,
+    allChanged: [...allChanged].sort(),
+    existingChanged: [...existingChanged].sort(),
+    deletedChanged: [...deletedChanged].sort(),
+    lintableChanged: [...lintableChanged].sort(),
+    configOrSetupChanged: [...configOrSetupChanged].sort(),
+  };
 }
 
-function runEslintIncremental({ eslintAll, baseRef }) {
+function runEslintIncremental({ eslintAll, baseRef, changedState }) {
   const started = Date.now();
   const eslintBin = resolveToolEntrypoint(['eslint', 'bin', 'eslint.js']);
   if (!eslintBin) {
@@ -717,7 +790,8 @@ function runEslintIncremental({ eslintAll, baseRef }) {
     };
   }
 
-  const targetFiles = eslintAll ? ['.'] : collectChangedWebFiles(baseRef);
+  const state = changedState ?? collectChangedWebState(baseRef);
+  const targetFiles = eslintAll ? ['.'] : state.lintableChanged;
 
   if (!eslintAll && targetFiles.length === 0) {
     return {
@@ -793,6 +867,7 @@ function parseVitestJsonReport(reportPath, exitCode, fallbackStderr) {
   let numPendingTests = 0;
   let numTotalTestSuites = 0;
   let numFailedTestSuites = 0;
+  const executedSuites = [];
   const diagnostics = [];
 
   if (fs.existsSync(reportPath)) {
@@ -806,8 +881,11 @@ function parseVitestJsonReport(reportPath, exitCode, fallbackStderr) {
       numFailedTestSuites = report.numFailedTestSuites ?? 0;
 
       for (const suite of report.testResults || []) {
+        const relSuite = toPosix(path.relative(WEB_DIR, suite.name || ''));
+        if (relSuite) {
+          executedSuites.push(`apps/web/${relSuite}`);
+        }
         if (suite.status === 'failed') {
-          const relSuite = toPosix(path.relative(WEB_DIR, suite.name || ''));
           const failedAssertions = (suite.assertionResults || []).filter((a) => a.status === 'failed');
           if (failedAssertions.length === 0 && diagnostics.length < MAX_DIAGNOSTICS) {
             diagnostics.push(`${relSuite}: ${(suite.message || 'falha na suite').split(/\r?\n/)[0]}`);
@@ -836,6 +914,7 @@ function parseVitestJsonReport(reportPath, exitCode, fallbackStderr) {
   return {
     total_suites: numTotalTestSuites,
     failed_suites: numFailedTestSuites,
+    executed_suites: executedSuites.sort(),
     total_tests: numTotalTests,
     passed_tests: numPassedTests,
     failed_tests: failedCount,
@@ -844,12 +923,18 @@ function parseVitestJsonReport(reportPath, exitCode, fallbackStderr) {
   };
 }
 
-function runVitestSuite() {
+function runVitestSuite({ vitestMode = 'full', changedState } = {}) {
   const started = Date.now();
   const vitestBin = resolveToolEntrypoint(['vitest', 'vitest.mjs']);
   if (!vitestBin) {
     return {
       status: 'failed',
+      mode: vitestMode,
+      requested_mode: vitestMode,
+      fallback_to_full: false,
+      fallback_reason: null,
+      related_files: [],
+      executed_suites: [],
       duration_ms: Date.now() - started,
       total_suites: 0,
       failed_suites: 1,
@@ -858,7 +943,47 @@ function runVitestSuite() {
       failed_tests: 1,
       pending_tests: 0,
       diagnostics: ['Binario Vitest nao encontrado. Rode "pnpm install --frozen-lockfile".'],
+      note: null,
     };
+  }
+
+  let effectiveMode = vitestMode === 'related' ? 'related' : 'full';
+  let fallbackToFull = false;
+  let fallbackReason = null;
+  let relatedFiles = [];
+  let note = null;
+
+  if (effectiveMode === 'related') {
+    const state = changedState ?? collectChangedWebState(null);
+    if (!state.gitOk) {
+      effectiveMode = 'full';
+      fallbackToFull = true;
+      fallbackReason = 'git_status_unavailable';
+      note =
+        'Fallback para todos os testes unitarios: nao foi possivel detectar arquivos alterados via git.';
+    } else if (state.configOrSetupChanged.length > 0) {
+      effectiveMode = 'full';
+      fallbackToFull = true;
+      fallbackReason = 'config_or_setup_changed';
+      note = `Fallback para todos os testes unitarios: arquivo de configuracao/setup alterado (${state.configOrSetupChanged.join(', ')}).`;
+    } else if (state.allChanged.length === 0) {
+      effectiveMode = 'full';
+      fallbackToFull = true;
+      fallbackReason = 'no_changed_files';
+      note =
+        'Fallback para todos os testes unitarios: nenhum arquivo alterado detectavel em apps/web.';
+    } else if (state.existingChanged.length === 0) {
+      effectiveMode = 'full';
+      fallbackToFull = true;
+      fallbackReason = 'only_deleted_files';
+      note = `Fallback para todos os testes unitarios: apenas arquivos removidos em apps/web (${state.deletedChanged.map((f) => `apps/web/${f}`).join(', ')}).`;
+    } else {
+      relatedFiles = state.existingChanged;
+    }
+
+    if (fallbackToFull && note) {
+      process.stderr.write(`[verify:tarefa] ${note}\n`);
+    }
   }
 
   const tmpReport = path.join(
@@ -866,29 +991,52 @@ function runVitestSuite() {
     `cadencia1-vitest-${process.pid}-${crypto.randomBytes(6).toString('hex')}.json`,
   );
 
+  const vitestArgs =
+    effectiveMode === 'related'
+      ? [
+          vitestBin,
+          'related',
+          ...relatedFiles,
+          '--run',
+          '--passWithNoTests',
+          '--reporter=json',
+          `--outputFile=${tmpReport}`,
+        ]
+      : [vitestBin, 'run', '--reporter=json', `--outputFile=${tmpReport}`];
+
   try {
-    const proc = spawnSync(
-      process.execPath,
-      [vitestBin, 'run', '--reporter=json', `--outputFile=${tmpReport}`],
-      {
-        cwd: WEB_DIR,
-        encoding: 'utf8',
-        windowsHide: true,
-        maxBuffer: 16 * 1024 * 1024,
-        env: {
-          ...process.env,
-          VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true',
-        },
+    const proc = spawnSync(process.execPath, vitestArgs, {
+      cwd: WEB_DIR,
+      encoding: 'utf8',
+      windowsHide: true,
+      maxBuffer: 16 * 1024 * 1024,
+      env: {
+        ...process.env,
+        VITE_CONFIG_NATIVE_IGNORE_WARNING: 'true',
       },
-    );
+    });
 
     const exitCode = proc.status ?? 1;
     const parsed = parseVitestJsonReport(tmpReport, exitCode, proc.stderr || proc.stdout);
 
+    if (effectiveMode === 'related') {
+      if (parsed.total_tests === 0 && exitCode === 0) {
+        note = `Nenhum teste unitario relacionado aos ${relatedFiles.length} arquivo(s) alterado(s) em apps/web.`;
+      } else {
+        note = `Executados apenas testes relacionados a ${relatedFiles.length} arquivo(s) alterado(s) em apps/web (${parsed.executed_suites.length} arquivo(s) de teste, ${parsed.total_tests} teste(s)).`;
+      }
+    }
+
     return {
       status: exitCode === 0 && parsed.failed_tests === 0 ? 'passed' : 'failed',
+      mode: effectiveMode,
+      requested_mode: vitestMode,
+      fallback_to_full: fallbackToFull,
+      fallback_reason: fallbackReason,
+      related_files: relatedFiles.map((f) => `apps/web/${f}`),
       duration_ms: Date.now() - started,
       ...parsed,
+      note,
     };
   } finally {
     try {
@@ -1300,12 +1448,17 @@ function main() {
     );
   }
 
+  const changedState = collectChangedWebState(opts.baseRef);
   const typecheck = runTypecheck();
   const eslint = runEslintIncremental({
     eslintAll: opts.eslintAll,
     baseRef: opts.baseRef,
+    changedState,
   });
-  const vitest = runVitestSuite();
+  const vitest = runVitestSuite({
+    vitestMode: opts.vitestMode,
+    changedState,
+  });
   const agentProbes = runAgentProbes({
     activeFeature: featureValidation.active_feature,
     skipProbes: opts.skipProbes,

@@ -1,8 +1,8 @@
-# Proposta de Extensão do CI: `oasdiff` contra `main` e Job `web-e2e` Real (T15a)
+# Proposta de Extensão do CI: Dois Níveis (`verificacao-leve` vs. Completo na `main`), `oasdiff` e Job `web-e2e` Real (T15a + N1)
 
 > **Status:** Proposta para revisão e aprovação de Caio Macedo (`@maiocacedo`) — **`PRECISA DO CAIO`**.
-> **Escopo desta entrega:** documento de proposta, `.github/workflows/ci.yml` proposto completo e diff unificado aplicável; **nenhum arquivo em `.github/**`, `apps/api/**`, `packages/contrato/**` ou `apps/web/**` foi editado** e **nenhum PR foi aberto**.
-> **Base técnica:** [`docs/plano-self-improving-loop.md`](../plano-self-improving-loop.md) (T15a), [`docs/pesquisa/05-self-improving-loop-frontend.md`](../pesquisa/05-self-improving-loop-frontend.md) (§6.1, §6.3, §6.4 e §6.6), [`docs/piloto-loop/proposta-codeowners-rulesets.md`](proposta-codeowners-rulesets.md) (T06), [`docs/piloto-loop/alinhamento-prism-cookies.md`](alinhamento-prism-cookies.md) (T09b), [`scripts/front-loop/playwright-docker.sh`](../../scripts/front-loop/playwright-docker.sh) (T04), suíte a11y WCAG 2.2 AA (`apps/web/e2e/teclado-reflow.spec.ts`, T10) e *holdouts* (`apps/web/e2e/holdout/visual-design-system.spec.ts`, T12).
+> **Escopo desta entrega:** documento de proposta, `.github/workflows/ci.yml` proposto completo e diff unificado aplicável; **nenhum arquivo em `.github/**`, `apps/api/**`, `packages/contrato/**` ou `apps/web/**` foi editado nesta proposta** e **nenhum PR foi aberto**.
+> **Base técnica:** [`docs/plano-self-improving-loop.md`](../plano-self-improving-loop.md) (T15a), [`docs/piloto-loop/niveis-de-verificacao.md`](niveis-de-verificacao.md) (N1 — decisão de dois níveis: leve nas tarefas/branches, completo na `main`), [`docs/pesquisa/05-self-improving-loop-frontend.md`](../pesquisa/05-self-improving-loop-frontend.md) (§6.1, §6.3, §6.4 e §6.6), [`docs/piloto-loop/proposta-codeowners-rulesets.md`](proposta-codeowners-rulesets.md) (T06), [`docs/piloto-loop/alinhamento-prism-cookies.md`](alinhamento-prism-cookies.md) (T09b), [`scripts/front-loop/playwright-docker.sh`](../../scripts/front-loop/playwright-docker.sh) (T04), suíte a11y WCAG 2.2 AA (`apps/web/e2e/teclado-reflow.spec.ts`, T10) e *holdouts* (`apps/web/e2e/holdout/visual-design-system.spec.ts`, T12).
 
 ---
 
@@ -28,7 +28,8 @@ Esse job já é sólido e **permanece 100% preservado** nesta proposta.
 | **2** | **Sem `pnpm --filter web build` nem `test:e2e` real** | Erros de build de produção do Next.js 16 (Server/Client boundary, `server-only`, env vars), regressões de a11y WCAG 2.2 AA (`T10`) e quebras de integração BFF → `apps/api` passam sem detecção no CI. | Novo job **`web-e2e`** em `ubuntu-latest` subindo PostgreSQL 18 + `apps/api` real + `pnpm --filter web build` + `pnpm --filter web test:e2e`. |
 | **3** | **Sem execução nem proteção dos *holdouts* (`T12`)** | Sem restaurar `apps/web/e2e/holdout/` e `apps/web/e2e/__screenshots__/` da branch base antes de rodar `test:e2e:holdout`, um PR (ou agente) poderia enfraquecer oráculos ou trocar snapshots para forçar sinal verde. | Passo dedicado no job `web-e2e` restaura `apps/web/e2e/holdout/` e `apps/web/e2e/__screenshots__/` a partir de `origin/${github.base_ref}` em PRs antes de rodar `test:e2e:holdout`. |
 | **4** | **Sem artefatos Playwright em falha** | Hoje `apps/web/playwright.config.ts` usa `reporter: [['list']]` (sem gerar `playwright-report/`). Em falha no CI, não há relatório HTML, *traces* (`retain-on-failure`), anexos `axe-incomplete-*.json` nem log da API para triagem. | Execução com `--reporter=list,html` (`PLAYWRIGHT_HTML_OPEN=never`), diretórios separados para `test:e2e` e `test:e2e:holdout` e `actions/upload-artifact@v4` em falha (`retention-days: 14`). |
-| **5** | **Sem `permissions`, `concurrency` nem `timeout-minutes`** | Token padrão herda permissões amplas do repositório, múltiplos commits rápidos no mesmo PR empilham runners redundantes e um processo travado pode consumir até 6h de cota. | `permissions: contents: read` global, `concurrency` cancelando runs obsoletos apenas em PRs (nunca na `main`) e `timeout-minutes` em cada job (`20`, `5`, `25`). |
+| **5** | **Sem `permissions`, `concurrency` nem `timeout-minutes`** | Token padrão herda permissões amplas do repositório, múltiplos commits rápidos no mesmo PR empilham runners redundantes e um processo travado pode consumir até 6h de cota. | `permissions: contents: read` global, `concurrency` cancelando runs obsoletos fora da `main` (nunca na `main`) e `timeout-minutes` em cada job (`10`, `20`, `5`, `25`). |
+| **6** | **Sem separação entre verificação leve (branches de tarefa) e completa (`main`)** | Rodar PostgreSQL 18 + `oasdiff` + Playwright E2E/holdouts em todo push intermediário pesa o feedback e consome minutos de CI desnecessariamente; por outro lado, não rodar nada em pushes de branch atrasa a detecção de erros simples de lint/tipo/unitários. | **Dois níveis no CI (N1):** `push` em branches fora da `main` executa apenas o job leve **`verificacao-leve`** (`pnpm lint`, `pnpm typecheck`, `pnpm test`); `pull_request` para `main` (e `push` na `main`) executa o conjunto completo (**`qualidade-e-contrato`** + **`oasdiff`** + **`web-e2e`**). |
 
 ### 1.3 Base já disponível no repositório reutilizada por esta proposta
 
@@ -44,17 +45,30 @@ Esse job já é sólido e **permanece 100% preservado** nesta proposta.
 
 ## 2. Justificativa detalhada de cada job proposto
 
-### 2.1 Escopo global do workflow (`permissions` e `concurrency`)
+### 2.1 Escopo global do workflow (`on`, `permissions` e `concurrency`)
 
+- **Gatilhos em dois níveis (`on:`):**
+  - `pull_request` com `branches: [main]` → dispara o **nível completo** (`qualidade-e-contrato` + `oasdiff` + `web-e2e`), mantendo exatamente os 3 *Required status checks* da `main` alinhados à T06.
+  - `push` com `branches: ['**']` → se `github.ref == 'refs/heads/main'`, dispara o **nível completo**; em qualquer outra branch (`github.ref != 'refs/heads/main'`), dispara **somente** o nível leve (`verificacao-leve`).
 - **`permissions: contents: read`:** princípio do menor privilégio. Nenhum job de validação do `ci.yml` escreve no repositório ou em PRs; o `oasdiff` gera anotações diretamente via *workflow commands* (`::error::`) sem precisar de `pull-requests: write`.
-- **`concurrency` (`cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`):** em PRs iterativos (especialmente durante o piloto do loop), novos pushes cancelam runs obsoletos do mesmo PR e poupam minutos de CI; na `main`, nunca cancela runs em andamento para preservar histórico completo de regressão.
+- **`concurrency` (`group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}`, `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}`):** em PRs e branches de tarefa iterativas, novos pushes cancelam runs obsoletos do mesmo evento/branch e poupam minutos de CI; na `main`, nunca cancela runs em andamento para preservar histórico completo de regressão.
 
-### 2.2 Job `qualidade-e-contrato` *(existente — preservado)*
+### 2.2 Job `verificacao-leve` *(novo — nível leve em `push` para branches fora da `main`)*
 
-- **O que muda:** apenas adição de `timeout-minutes: 20` (e herança de `permissions: contents: read`). Todos os 12 passos existentes (instalação congelada, auditoria `high+`, Redocly, `openapi-typescript` sem diff, lint, typecheck, PostgreSQL 18 + migrações, Vitest + Jest, `test:rate-limit` e `api test:e2e`) permanecem **inalterados**.
+- **Condição:** `if: github.event_name == 'push' && github.ref != 'refs/heads/main'`.
+- **Função:** dar feedback rápido em branches de tarefa sem subir PostgreSQL 18, container Docker do `oasdiff`, `web build` nem Chromium/Playwright.
+- **O que executa (`timeout-minutes: 10`):** `pnpm install --frozen-lockfile` (que já gera tipos de `@loja/contrato` via `postinstall`), `pnpm lint`, `pnpm typecheck` e `pnpm test` (testes unitários Vitest no front + Jest no back).
+- **Não bloqueia `main`:** não entra como *Required status check* da `main`, pois em PRs para `main` o nível completo já cobre e supera esses checks.
+
+### 2.3 Job `qualidade-e-contrato` *(existente — preservado, nível completo)*
+
+- **Condição:** `if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'`.
+- **O que muda:** apenas adição da guarda `if:` de nível completo e `timeout-minutes: 20` (além da herança de `permissions: contents: read`). Todos os 12 passos existentes (instalação congelada, auditoria `high+`, Redocly, `openapi-typescript` sem diff, lint, typecheck, PostgreSQL 18 + migrações, Vitest + Jest, `test:rate-limit` e `api test:e2e`) permanecem **inalterados**.
 - **Motivo:** preservar integralmente a rede de segurança atual da `apps/api` e evitar qualquer risco de regressão nos checks já validados pelo Caio.
 
-### 2.3 Job `oasdiff` *(novo — proteção contratual OpenAPI 3.1 + anti-SSRF)*
+### 2.4 Job `oasdiff` *(novo — nível completo, proteção contratual OpenAPI 3.1 + anti-SSRF)*
+
+- **Condição:** `if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'`.
 
 - **Função:** detectar automaticamente *breaking changes* em `packages/contrato/openapi.yaml` comparando o PR contra `origin/${{ github.base_ref }}` (tipicamente `main`) e, em `push` para `main`, contra `github.event.before`.
 - **Bloqueio duplo contra `$ref` externos (SSRF):**
@@ -68,7 +82,9 @@ Esse job já é sólido e **permanece 100% preservado** nesta proposta.
   - `oasdiff/oasdiff-action/breaking@v0` executa em **container Docker**, que monta `$GITHUB_WORKSPACE` (e não `/tmp` do host) e pode sofrer erro de `git safe.directory` com referências git diretas. Extrair o arquivo base para `.oasdiff-base-openapi.yaml` (e removê-lo em `if: always()`) evita ambos os problemas e funciona uniformemente em `pull_request` e `push`.
   - Todas as expressões `${{ github.* }}` são repassadas via `env:` (nunca interpoladas inline em `run:`), prevenindo *script injection*.
 
-### 2.4 Job `web-e2e` *(novo — integração real BFF + API + PostgreSQL 18 + holdouts)*
+### 2.5 Job `web-e2e` *(novo — nível completo, integração real BFF + API + PostgreSQL 18 + holdouts)*
+
+- **Condição:** `if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'`.
 
 - **Função:** validar o build de produção real de `apps/web` conversando com `apps/api` compilada e conectada ao PostgreSQL 18 real (migrado e populado com `db:seed`), executando primeiro a suíte padrão/a11y (`T10`) e depois os *holdouts* imutáveis (`T12`).
 - **Restauração de oráculos de `main` (anti-adulteração):**
@@ -99,18 +115,44 @@ name: CI
 
 on:
   pull_request:
-  push:
     branches: [main]
+  push:
+    branches: ['**']
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  verificacao-leve:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependências (lockfile congelado)
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint e Typecheck
+        run: |
+          pnpm lint
+          pnpm typecheck
+
+      - name: Testes unitários (web + api)
+        run: pnpm test
+
   qualidade-e-contrato:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -196,6 +238,7 @@ jobs:
         run: pnpm --filter api --if-present test:e2e
 
   oasdiff:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -288,6 +331,7 @@ jobs:
         run: rm -f .oasdiff-base-openapi.yaml
 
   web-e2e:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -487,30 +531,61 @@ O patch abaixo foi gerado diretamente contra `.github/workflows/ci.yml` atual e 
 diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 --- a/.github/workflows/ci.yml
 +++ b/.github/workflows/ci.yml
-@@ -5,9 +5,17 @@ on:
-   push:
-     branches: [main]
+@@ -2,12 +2,46 @@ name: CI
  
+ on:
+   pull_request:
+-  push:
+     branches: [main]
++  push:
++    branches: ['**']
++
 +permissions:
 +  contents: read
 +
 +concurrency:
-+  group: ci-${{ github.workflow }}-${{ github.ref }}
++  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
 +  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-+
+ 
  jobs:
++  verificacao-leve:
++    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
++    runs-on: ubuntu-latest
++    timeout-minutes: 10
++    steps:
++      - uses: actions/checkout@v7
++
++      - uses: pnpm/action-setup@v6
++      - uses: actions/setup-node@v7
++        with:
++          node-version: 24
++          cache: pnpm
++
++      - name: Instalar dependências (lockfile congelado)
++        run: pnpm install --frozen-lockfile
++
++      - name: Lint e Typecheck
++        run: |
++          pnpm lint
++          pnpm typecheck
++
++      - name: Testes unitários (web + api)
++        run: pnpm test
++
    qualidade-e-contrato:
++    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
      runs-on: ubuntu-latest
 +    timeout-minutes: 20
      services:
        postgres:
          image: postgres:18-alpine
-@@ -89,3 +97,284 @@ jobs:
+@@ -89,3 +123,286 @@ jobs:
            STORAGE_DIR: /tmp/loja-ci-storage
            VIACEP_BASE_URL: http://localhost:19999/ws
          run: pnpm --filter api --if-present test:e2e
 +
 +  oasdiff:
++    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
 +    runs-on: ubuntu-latest
 +    timeout-minutes: 5
 +    steps:
@@ -603,6 +678,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 +        run: rm -f .oasdiff-base-openapi.yaml
 +
 +  web-e2e:
++    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
 +    runs-on: ubuntu-latest
 +    timeout-minutes: 25
 +    services:
@@ -798,13 +874,15 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 
 ### 5.1 Estimativa por job em `ubuntu-latest` (GitHub-hosted, 2–4 vCPU)
 
-| Job | Cache frio (1ª execução / troca de `pnpm-lock.yaml`) | Cache quente (execução típica de PR) | Principais parcelas de tempo |
-|---|---|---|---|
-| `qualidade-e-contrato` *(já existente)* | ~3m30s – 4m30s | ~2m15s – 3m15s | `pnpm install` (~25–45s), lint/typecheck (~30s), Vitest+Jest (~35s), `api test:e2e` + Postgres 18 (~45–75s) |
-| `oasdiff` *(novo)* | ~40s – 60s | ~30s – 45s | Pull da imagem Docker `oasdiff-action` (~20–30s), `git fetch`/`show` (~5s), diff de 8.7k linhas (~5–10s) |
-| `web-e2e` *(novo)* | ~5m00s – 6m30s | ~3m30s – 4m30s | `pnpm install` (~25–45s), `playwright install-deps` (~25–35s) + Chromium (~35–60s só em cache frio), Postgres + `db:migrate` + `db:seed` (~25s), `api build` + `web build` (~45–65s), `test:e2e` 16 testes (~35–50s), `test:e2e:holdout` 6 testes (~20–30s) |
-| **Total — Wall-clock (paralelo)** | **~5m00s – 6m30s** | **~3m30s – 4m30s** | Os 3 jobs rodam em paralelo; o tempo percebido no PR é o maior job (`web-e2e`). |
-| **Total — Minutos faturados de runner** | **~9m10s – 12m00s** | **~6m15s – 8m30s** | Soma dos 3 runners `ubuntu-latest` (multiplicador `1x` em Linux). |
+| Job | Nível / Quando roda | Cache frio (1ª execução / troca de `pnpm-lock.yaml`) | Cache quente (execução típica) | Principais parcelas de tempo |
+|---|---|---|---|---|
+| `verificacao-leve` *(novo — N1)* | **Leve** (`push` em branches ≠ `main`) | ~1m45s – 2m30s | ~1m10s – 1m50s | `pnpm install` (~25–45s), `pnpm lint` + `pnpm typecheck` (~25–35s), `pnpm test` unitários (~20–30s). Sem Postgres, sem Docker `oasdiff`, sem build/Playwright. |
+| `qualidade-e-contrato` *(já existente)* | **Completo** (`pull_request` → `main` ou `push` em `main`) | ~3m30s – 4m30s | ~2m15s – 3m15s | `pnpm install` (~25–45s), lint/typecheck (~30s), Vitest+Jest (~35s), `api test:e2e` + Postgres 18 (~45–75s) |
+| `oasdiff` *(novo)* | **Completo** (`pull_request` → `main` ou `push` em `main`) | ~40s – 60s | ~30s – 45s | Pull da imagem Docker `oasdiff-action` (~20–30s), `git fetch`/`show` (~5s), diff de 8.7k linhas (~5–10s) |
+| `web-e2e` *(novo)* | **Completo** (`pull_request` → `main` ou `push` em `main`) | ~5m00s – 6m30s | ~3m30s – 4m30s | `pnpm install` (~25–45s), `playwright install-deps` (~25–35s) + Chromium (~35–60s só em cache frio), Postgres + `db:migrate` + `db:seed` (~25s), `api build` + `web build` (~45–65s), `test:e2e` 16 testes (~35–50s), `test:e2e:holdout` 6 testes (~20–30s) |
+| **Total — Push em branch de tarefa** | **Leve** (1 job) | **~1m45s – 2m30s** | **~1m10s – 1m50s** | Apenas `verificacao-leve` (~1,5 min faturado vs. ~7,5 min no completo — economia de ~80% em pushes intermediários). |
+| **Total — PR / push para `main` (wall-clock)** | **Completo** (3 jobs em paralelo) | **~5m00s – 6m30s** | **~3m30s – 4m30s** | Os 3 jobs rodam em paralelo; o tempo percebido no PR é o maior job (`web-e2e`). |
+| **Total — PR / push para `main` (faturado)** | **Completo** (soma dos 3 runners) | **~9m10s – 12m00s** | **~6m15s – 8m30s** | Soma dos 3 runners `ubuntu-latest` (multiplicador `1x` em Linux). |
 
 ### 5.2 Impacto na cota mensal do GitHub Actions
 
@@ -833,7 +911,7 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 
 ### 6.2 Validações locais executadas nesta entrega
 
-- **Sintaxe YAML (parsers locais do repositório, sem instalação global):** validado o YAML completo extraído da Seção 3 com `js-yaml@4.3.2` (`DEFAULT_SCHEMA`) e `yaml@1.10.3` — **PASS** (`0` erros; jobs `qualidade-e-contrato` [12 steps], `oasdiff` [5 steps], `web-e2e` [14 steps]).
+- **Sintaxe YAML (parsers locais do repositório, sem instalação global):** validado o YAML completo extraído da Seção 3 com `js-yaml@4.3.2` (`DEFAULT_SCHEMA`) e `yaml@1.10.3` — **PASS** (`0` erros; jobs `verificacao-leve` [6 steps], `qualidade-e-contrato` [12 steps], `oasdiff` [5 steps], `web-e2e` [14 steps]).
 - **Aplicabilidade do diff unificado:** validado o diff extraído da Seção 4 contra `.github/workflows/ci.yml` atual via `git apply --check --verbose` — **PASS** (exit code `0`).
 - **Descoberta das suítes Playwright (com repasse de flags pelo `pnpm@10.19.0`):**
   - `pnpm --filter web test:e2e -- --list` — **PASS** (16 testes em `fumaca.spec.ts` e `teclado-reflow.spec.ts`, ignorando `holdout/`).
@@ -846,17 +924,20 @@ diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
 
 > Fala Caio! Tudo certo?
 >
-> Fechei a proposta da **T15a** em `docs/piloto-loop/proposta-caio-ci.md` para estendermos o `.github/workflows/ci.yml` sem mexer em nada da tua rede atual (não editei `.github/workflows/ci.yml` nem abri PR ainda).
+> Fechei a proposta da **T15a + N1** em `docs/piloto-loop/proposta-caio-ci.md` para estendermos o `.github/workflows/ci.yml` com dois níveis de verificação sem mexer em nada da tua rede atual (não editei `.github/workflows/ci.yml` nem abri PR ainda).
 >
 > **O que muda no CI (mantendo `qualidade-e-contrato` 100% intacto):**
-> 1. **Novo job `oasdiff` (~30–45s):** compara `packages/contrato/openapi.yaml` contra `main` via `oasdiff/oasdiff-action/breaking@v0`, barra *breaking changes* sem *major bump* em `info.version` e bloqueia `$ref` externos (anti-SSRF).
-> 2. **Novo job `web-e2e` (~3m30–4m30s com cache):** sobe PostgreSQL 18 + `db:migrate` + `db:seed` + `apps/api` real (`NODE_ENV=test` isolado só na API, `APP_BASE_URL=http://127.0.0.1:3000` conforme T09b), gera `web build`, restaura os oráculos imutáveis (`apps/web/e2e/holdout/` e `__screenshots__/`) da `main` em PRs, roda `test:e2e` (a11y/teclado/reflow) + `test:e2e:holdout` e sobe `playwright-report/` + `/tmp/api-ci.log` como artefato se falhar.
-> 3. **Higiene global:** `permissions: contents: read`, `concurrency` cancelando runs obsoletos em PRs (nunca na `main`) e `timeout-minutes` nos 3 jobs.
+> 1. **Nível leve em `push` de branches de tarefa — novo job `verificacao-leve` (~1m10–1m50s):** roda só `pnpm lint`, `pnpm typecheck` e `pnpm test` (unitários web + api), sem Postgres, `oasdiff` nem Playwright — dá feedback rápido sem pesar o trabalho diário.
+> 2. **Nível completo em `pull_request` para `main` (e `push` na `main`) — 3 checks obrigatórios:**
+>    - **`qualidade-e-contrato`** *(preservado)*: mesma rede atual da API + contrato + Postgres 18.
+>    - **`oasdiff` (~30–45s):** compara `packages/contrato/openapi.yaml` contra `main` via `oasdiff/oasdiff-action/breaking@v0`, barra *breaking changes* sem *major bump* em `info.version` e bloqueia `$ref` externos (anti-SSRF).
+>    - **`web-e2e` (~3m30–4m30s com cache):** sobe PostgreSQL 18 + `db:migrate` + `db:seed` + `apps/api` real (`NODE_ENV=test` isolado só na API, `APP_BASE_URL=http://127.0.0.1:3000` conforme T09b), gera `web build`, restaura os oráculos imutáveis (`apps/web/e2e/holdout/` e `__screenshots__/`) da `main` em PRs, roda `test:e2e` (a11y/teclado/reflow) + `test:e2e:holdout` e sobe `playwright-report/` + `/tmp/api-ci.log` como artefato se falhar.
+> 3. **Higiene global:** `permissions: contents: read`, `concurrency` cancelando runs obsoletos fora da `main` (nunca na `main`) e `timeout-minutes` nos 4 jobs.
 >
-> **Custo estimado:** ~3m30–4m30s de wall-clock (os 3 jobs rodam em paralelo) e ~6–8 min faturados/run em `ubuntu-latest` com cache quente (~265 runs/mês na cota Free privada, ou ilimitado se o repo for público).
+> **Custo estimado:** ~1m30s em pushes de branch (`verificacao-leve`); em PRs para `main`, ~3m30–4m30s de wall-clock (os 3 jobs rodam em paralelo) e ~6–8 min faturados/run em `ubuntu-latest` com cache quente (~265 runs completos/mês na cota Free privada, ou ilimitado se o repo for público).
 >
 > **Preciso só do teu ok em 3 pontos antes de abrir o PR dedicado:**
-> 1. Topa essa estrutura dos 3 jobs (`qualidade-e-contrato`, `oasdiff`, `web-e2e`) com o diff validado no doc?
+> 1. Topa essa divisão em dois níveis (`verificacao-leve` em push de outras branches; `qualidade-e-contrato`, `oasdiff` e `web-e2e` em PR/push para `main`) com o diff validado no doc?
 > 2. Prefere `web-e2e` em **paralelo** (menor tempo de PR) ou com `needs: [qualidade-e-contrato]` (economiza minutos quando lint/unit falham)?
 > 3. Quer manter tags `@v4`/`@v0` como no `ci.yml` atual ou prefere já pinar por commit SHA no PR?
 >
