@@ -6,7 +6,8 @@ import * as argon2 from 'argon2';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import type { ApiEnv } from '../../config/env.js';
 
-function senhaInvalida(detail: string): ProblemaException {
+// O contrato usa SENHA_VAZADA para recusas da política de senha no status 422.
+function problemaPoliticaSenha(detail: string): ProblemaException {
   return new ProblemaException({ status: 422, codigo: 'SENHA_VAZADA', title: 'Senha inválida', detail });
 }
 
@@ -19,7 +20,7 @@ export class SenhaService {
     const tamanho = [...normalizada].length;
     const minimo = papel === 'CLIENTE' ? 8 : 12;
     if (tamanho < minimo || tamanho > 64) {
-      throw senhaInvalida(`A senha deve ter entre ${minimo} e 64 caracteres.`);
+      throw problemaPoliticaSenha(`A senha deve ter entre ${minimo} e 64 caracteres.`);
     }
 
     const digest = createHash('sha1').update(normalizada, 'utf8').digest('hex').toUpperCase();
@@ -48,7 +49,7 @@ export class SenhaService {
       // Não propagar erros de transporte: podem conter URL ou prefixo do digest.
       throw new Error('Falha ao verificar senha.');
     }
-    if (vazada) throw senhaInvalida('A senha não atende à política de segurança.');
+    if (vazada) throw problemaPoliticaSenha('Esta senha consta em uma lista de vazamentos. Escolha outra.');
     return argon2.hash(normalizada, {
       type: argon2.argon2id,
       memoryCost: 19456,
