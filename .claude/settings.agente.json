@@ -1,8 +1,29 @@
 {
+  "allowManagedPermissionRulesOnly": true,
   "permissions": {
     "blockWritesOutsideWorkingDirectories": true,
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Read",
+      "Glob",
+      "Grep",
+      "Edit(/apps/web/**)",
+      "Write(/apps/web/**)"
+    ],
     "deny": [
       "Read(./.env*)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.config/gh/**)",
+      "Read(~/.docker/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.git-credentials)",
+      "Read(//mnt/c/Windows/System32/WindowsPowerShell/**)",
+      "Read(//mnt/c/Program Files/PowerShell/**)",
+      "Read(//mnt/c/Windows/System32/cmd.exe)",
       "Edit(/apps/api/**)",
       "Edit(/packages/contrato/**)",
       "Edit(/infra/**)",
@@ -10,8 +31,67 @@
       "Edit(/.claude/**)",
       "Edit(/.hyperresearch/**)",
       "Edit(/apps/web/e2e/holdout/**)",
-      "Edit(/apps/web/e2e/__screenshots__/**)"
+      "Edit(/apps/web/e2e/__screenshots__/**)",
+      "Bash(/mnt/*/Windows/System32/WindowsPowerShell/*)",
+      "Bash(/mnt/*/Program Files/PowerShell/*)",
+      "Bash(/mnt/*/Windows/System32/cmd.exe*)",
+      "Bash(*powershell.exe*)",
+      "Bash(*pwsh.exe*)",
+      "Bash(*cmd.exe*)",
+      "Bash(git push*)",
+      "Bash(git config*)"
     ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": false,
+    "failIfUnavailable": true,
+    "enableWeakerNestedSandbox": false,
+    "filesystem": {
+      "denyRead": [
+        "~/.ssh",
+        "~/.aws",
+        "~/.gnupg",
+        "~/.config/gh",
+        "~/.docker",
+        "~/.kube",
+        "~/.netrc",
+        "~/.npmrc",
+        "~/.git-credentials",
+        "./.env",
+        "./.env.local",
+        "./.env.development",
+        "./.env.production",
+        "./.env.test",
+        "/mnt/c/Windows/System32/WindowsPowerShell",
+        "/mnt/c/Program Files/PowerShell",
+        "/mnt/c/Windows/System32/cmd.exe"
+      ],
+      "denyWrite": [
+        "./apps/api",
+        "./packages/contrato",
+        "./infra",
+        "./.github",
+        "./.claude",
+        "./.hyperresearch",
+        "./apps/web/e2e/holdout",
+        "./apps/web/e2e/__screenshots__",
+        "./docs",
+        "./scripts",
+        "./AGENTS.md",
+        "./CLAUDE.md",
+        "./pnpm-lock.yaml",
+        "/mnt/c/Windows",
+        "/mnt/c/Program Files",
+        "/mnt/c/Program Files (x86)"
+      ]
+    },
+    "network": {
+      "strictAllowlist": true,
+      "allowedDomains": [],
+      "allowLocalBinding": true
+    }
   },
   "hooks": {
     "PreToolUse": [

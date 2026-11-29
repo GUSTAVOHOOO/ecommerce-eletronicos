@@ -7,9 +7,20 @@ Esta pasta contém os hooks *fail-closed* (Node ESM, sem dependências externas,
 | Perfil | Arquivo | Quando usar | Escopo de escrita | Hooks ativos |
 |---|---|---|---|---|
 | **Interativo** (padrão) | `.claude/settings.json` | Dev e orquestrador no dia a dia | Permite `apps/web/`, `docs/`, `.claude/`, `scripts/`, `.github/` e pasta de memória do Claude; bloqueia `Read(./.env*)` e edição em `apps/api/**`, `packages/contrato/**`, `infra/**`, `apps/web/e2e/holdout/**` e `apps/web/e2e/__screenshots__/**` | `PreToolUse` (`WebSearch\|WebFetch` → `.hyperresearch/hook.js` portável; `Bash\|PowerShell\|Edit\|Write\|MultiEdit\|NotebookEdit` → `guard-flags.mjs`) |
-| **Autônomo (loop)** | `.claude/settings.agente.json` | Sessões autônomas via `claude --settings .claude/settings.agente.json` | `blockWritesOutsideWorkingDirectories: true`, `permissions.deny` completo (incluindo `.github/**`, `.claude/**`, `.hyperresearch/**`) e escrita permitida **somente** em `apps/web/` (fora `holdout/` e `__screenshots__/`) | `PreToolUse` (`guard-frontend-scope.mjs`, `onFailure: "block"`) e `ConfigChange` (`block-config-tampering.mjs`, `onFailure: "block"`) |
+| **Autônomo (loop)** | `.claude/settings.agente.json` | Sessões autônomas **somente em Linux/WSL2** via `scripts/front-loop/run-autonomous-wsl.sh` (`claude --settings .claude/settings.agente.json`) | `blockWritesOutsideWorkingDirectories: true`, `allowManagedPermissionRulesOnly: true`, sandbox OS-level *admin-required* (`allowUnsandboxedCommands: false`, `failIfUnavailable: true`, `denyRead` em credenciais e `/mnt/c/.../powershell.exe`, `denyWrite` fora de `apps/web/`, `network.strictAllowlist: true`) e `permissions.deny` completo | `PreToolUse` (`guard-frontend-scope.mjs`, `onFailure: "block"`) e `ConfigChange` (`block-config-tampering.mjs`, `onFailure: "block"`) |
 
 > **Regra de saída dos hooks:** `0` = permitido; `2` = bloqueado (mensagem em `stderr` entregue ao modelo). Entrada vazia, JSON malformado ou exceção interna sempre falham fechados (`exit 2`).
+
+## Pré-requisitos do modo autônomo (instalação manual pelo dev)
+
+O wrapper `scripts/front-loop/run-autonomous-wsl.sh` **nunca** instala pacotes nem altera WSL/Docker; ele apenas detecta o ambiente e falha fechado se faltar algum requisito:
+
+- **Linux nativo ou WSL2** com distro Linux de desenvolvimento (ex.: Ubuntu 24.04; `docker-desktop` sozinho não serve e **Windows nativo é bloqueado**).
+- **Pacotes do sandbox Linux** (para Claude Code): `bubblewrap` (`bwrap`) e `socat` (`sudo apt-get install -y bubblewrap socat`), com *user namespaces* habilitados (`bwrap --ro-bind / / true`).
+- **Node.js 22+** e **pnpm** nativos do Linux/WSL2 + CLI do agente (`claude >= 2.1.314` e/ou `codex`).
+- **Docker** (com integração WSL2 no Windows) para executar Playwright fora do `bubblewrap` na Cadência 2/3.
+
+Guia completo, matriz de comandos (`claude -p` e `codex exec`) e isolamento do Playwright: [`docs/frontend-loop-sandbox.md`](../../docs/frontend-loop-sandbox.md).
 
 ## Como testar
 
