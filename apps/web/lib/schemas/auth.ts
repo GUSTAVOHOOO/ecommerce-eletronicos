@@ -25,6 +25,26 @@ export const trocaSenhaSchema = z
     message: 'As senhas não coincidem.',
   });
 
+export function cpfValido(valor: string): boolean {
+  const d = valor.replace(/\D/g, '');
+  if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+  return [9, 10].every((pos) => {
+    let soma = 0;
+    for (let i = 0; i < pos; i++) soma += Number(d[i]) * (pos + 1 - i);
+    return ((soma * 10) % 11) % 10 === Number(d[pos]);
+  });
+}
+
+const msgSenha = 'A senha deve ter entre 8 e 64 caracteres.';
+export const cadastroSchema = z.object({
+  nome: z.string().trim().min(2, 'Informe seu nome completo.').max(120, 'Máximo de 120 caracteres.'),
+  cpf: z.string().transform((v) => v.replace(/\D/g, '')).refine(cpfValido, 'Informe um CPF válido.'),
+  email: z.string().trim().max(254, 'Informe um e-mail válido.').pipe(z.email('Informe um e-mail válido.')),
+  telefone: z.string().transform((v) => v.replace(/\D/g, '')).refine((v) => /^\d{10,11}$/.test(v), 'Informe um telefone com DDD (10 ou 11 dígitos).'),
+  senha: z.string().transform((v) => v.normalize('NFC')).pipe(z.string().min(8, msgSenha).max(64, msgSenha)),
+  consentimentoMarketing: z.boolean().default(false),
+});
+
 export function destinoAutenticado(valor?: string | null): string {
   const destino = retornoSeguro(valor, '/conta');
   let caminho = (destino.split(/[?#]/, 1)[0] ?? '').replace(/\/+$/, '') || '/';
@@ -38,7 +58,7 @@ export function destinoAutenticado(valor?: string | null): string {
     }
   }
   caminho = caminho.replace(/\/+$/, '') || '/';
-  return ['/login', '/sessao-expirada', '/trocar-senha-obrigatoria'].includes(caminho)
+  return ['/login', '/cadastro', '/sessao-expirada', '/trocar-senha-obrigatoria'].includes(caminho)
     ? '/conta'
     : destino;
 }
