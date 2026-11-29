@@ -15,7 +15,7 @@ deixou de ser necessário. A ideia do slide (personalizar a escala num lugar só
 ### CSS-11: Componentes de UI vêm do shadcn/ui (Base UI) em components/ui
 **Fonte:** [DECISÃO] stack (STACK-02) + [DOCS] https://ui.shadcn.com/docs/cli
 **Regra:** Botão, input, label, select, card, table, badge, alert etc. são adicionados com
-`npx shadcn@latest add <nome>` e importados de `@/components/ui/<nome>`. Só altere esses arquivos
+`pnpm --filter web exec shadcn add <nome>` e importados de `@/components/ui/<nome>`. Só altere esses arquivos
 se for necessário e registre o motivo. Não instale outra biblioteca de componentes.
 **✅ Certo:** `import { Button } from '@/components/ui/button'`
 **❌ Errado:** `npm i @mui/material`; copiar à mão um botão de outro projeto.

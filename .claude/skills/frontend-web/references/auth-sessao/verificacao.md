@@ -19,7 +19,7 @@ export const config = { matcher: ['/painel/:path*'] } // ilustração: as rotas 
 ```
 **❌ Errado:** `middleware.ts` com `export function middleware`; proxy que faz `fetch` na API a cada request; proxy como única proteção; ler papel de um cookie legível e confiar nele.
 **Como verificar:** `rg --files -g "middleware.ts" -g "proxy.ts" --max-depth 2` acha só `proxy.ts`; `rg -n "export (default )?function proxy" proxy.ts`.
-**Nota de versão:** até o Next 15 o arquivo era `middleware.ts`. No Next 16 é `proxy.ts`, roda em Node.js, e o codemod oficial é `npx @next/codemod@canary middleware-to-proxy .`.
+**Nota de versão:** até o Next 15 o arquivo era `middleware.ts`. No Next 16 é `proxy.ts`, roda em Node.js, e a migração de projetos antigos pode ser feita com o codemod oficial `middleware-to-proxy` do pacote `@next/codemod` (neste repositório já usamos `proxy.ts`).
 
 ### AUTH-04: verificarSessao() no DAL consulta a API e roda em toda página privada
 **Fonte:** [DOCS] `.../02-guides/authentication.md` ("Creating a Data Access Layer (DAL)", `verifySession` com `cache`) + [SLIDE] ROTAS p. 20 (`if (!usuario) redirect('/login')`); APIS p. 5 e p. 21 ("401 Não autenticado — mande ao login") + [DECISÃO] papel e escopo vêm da API

@@ -14,7 +14,7 @@ const cabecalhos = [
 const nextConfig = { async headers() { return [{ source: '/:path*', headers: cabecalhos }] } } // [PROD-02]
 ```
 **❌ Errado:** nenhum cabeçalho; `X-Frame-Options: ALLOWALL`; HSTS em site servido por HTTP.
-**Como verificar:** `npm run build && npm run start`, depois `curl -sI http://localhost:3000/ | rg -i "x-content-type|referrer-policy|x-frame"` mostra os três.
+**Como verificar:** `pnpm --filter web build && pnpm --filter web start`, depois `curl -sI http://localhost:3000/ | rg -i "x-content-type|referrer-policy|x-frame"` mostra os três.
 
 ### PROD-03: CSP com nonce, primeiro em modo relatório
 **Fonte:** [DECISÃO] aprovada + [DOCS] `.../02-guides/content-security-policy.md` (nonce gerado no Proxy; exige renderização dinâmica)

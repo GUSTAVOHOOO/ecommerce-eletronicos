@@ -20,7 +20,7 @@ export async function register() {
 }
 ```
 **❌ Errado:** `process.env.API_URL!` espalhado; valor padrão para segredo ou URL de produção; descobrir a falta da variável só quando o usuário clica.
-**Como verificar:** apague `API_URL` do ambiente e rode `npm run start`: o processo deve encerrar com a mensagem do Zod; `rg -n "process\.env" app components lib` acha só `lib/env.ts`.
+**Como verificar:** apague `API_URL` do ambiente e rode `pnpm --filter web start`: o processo deve encerrar com a mensagem do Zod; `rg -n "process\.env" app components lib` acha só `lib/env.ts`.
 
 ### PROD-05: Monitoramento de erros: onRequestError e global-error; Sentry é opcional
 **Fonte:** [DECISÃO] aprovada (Sentry como opção) + [DOCS] `.../03-api-reference/03-file-conventions/instrumentation.md` (`onRequestError`) e `error.md` (`global-error`)
