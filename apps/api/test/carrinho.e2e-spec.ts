@@ -10,7 +10,7 @@ import { LimpezaCarrinhosJob } from '../src/modules/carrinho/limpeza-carrinhos.j
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 
-executar('Carrinho e revisão de Pedido (PostgreSQL)', () => {
+executar('Carrinho e Pedidos (PostgreSQL)', () => {
   let app: INestApplication;
   let banco: DataSource;
   let categoria: string;
@@ -344,6 +344,81 @@ executar('Carrinho e revisão de Pedido (PostgreSQL)', () => {
       await banco.query('UPDATE produtos SET estoque = 2 WHERE id = $1', [produto]);
       await banco.query('UPDATE usuarios SET email_verificado_em = NULL WHERE id = $1', [cliente]);
       await banco.query('DELETE FROM enderecos_entrega WHERE id IN ($1, $2)', [endereco, outroEndereco]);
+    }
+  });
+
+  it('consulta Pedido e comprovante pelo titular a partir dos dados copiados', async () => {
+    const auth = await login();
+    const outroEmail = `outro-cliente-${sufixo}@example.com`;
+    const [credencial] = (await banco.query('SELECT senha_hash FROM usuarios WHERE id = $1', [
+      cliente,
+    ])) as Array<{ senha_hash: string }>;
+    const outroCliente = await id(
+      "INSERT INTO usuarios (papel, nome, email, senha_hash, cpf, telefone) VALUES ('CLIENTE', 'Outro', $1, $2, $3, '11999999999') RETURNING id",
+      [outroEmail, credencial!.senha_hash, String(randomInt(10000000000, 100000000000))],
+    );
+    let pedido: string | undefined;
+    try {
+      pedido = await id(
+        `INSERT INTO pedidos (
+          cliente_id, forma_pagamento, subtotal_centavos, desconto_cupom_centavos, cupom_codigo,
+          frete_centavos, total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
+          entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
+          entrega_cidade, entrega_uf, prazo_pagamento_em
+        ) VALUES (
+          $1, 'PIX', 10000, 500, 'EXEMPLO', 1500, 11000, 100, '6', 2,
+          'Nome no Pedido', $2, 'Rua copiada', '123', 'Centro', 'Fortaleza', 'CE', now() + interval '30 minutes'
+        ) RETURNING id`,
+        [cliente, cep],
+      );
+      const rota = `/v1/pedidos/${pedido}`;
+      const pagamento = await id(
+        `INSERT INTO pagamentos (pedido_id, forma, valor_centavos, pix_copia_e_cola, expira_em)
+         VALUES ($1, 'PIX', 11000, 'pix-simulado', now() + interval '30 minutes') RETURNING id`,
+        [pedido],
+      );
+      const outroAuth = await login(outroEmail);
+      await http().get(rota).expect(401);
+      const erroOutro = await http().get(rota).set('Authorization', outroAuth).expect(404);
+      const erroAusente = await http()
+        .get(`/v1/pedidos/${randomUUID()}`)
+        .set('Authorization', outroAuth)
+        .expect(404);
+      expect(erroOutro.body.codigo).toBe(erroAusente.body.codigo);
+      await http().get(`${rota}/comprovante`).set('Authorization', outroAuth).expect(404);
+      const detalhe = await http().get(rota).set('Authorization', auth).expect(200);
+      expect(detalhe.body).toMatchObject({
+        id: pedido,
+        status: 'AGUARDANDO_PAGAMENTO',
+        subtotalCentavos: 10000,
+        descontoCupomCentavos: 500,
+        freteCentavos: 1500,
+        totalCentavos: 11000,
+        enderecoEntrega: { cep, logradouro: 'Rua copiada' },
+        pagamentos: [{ id: pagamento, forma: 'PIX', status: 'PENDENTE', valorCentavos: 11000 }],
+        estornos: [],
+        historico: [],
+        itens: [],
+      });
+      const comprovante = await http().get(`${rota}/comprovante`).set('Authorization', auth).expect(200);
+      expect(comprovante.body).toMatchObject({
+        pedidoId: pedido,
+        numero: detalhe.body.numero,
+        totalCentavos: 11000,
+        enderecoEntrega: { cep, logradouro: 'Rua copiada' },
+        loja: { cnpj: expect.any(String), razaoSocial: expect.any(String) },
+        avisoGarantiaLegal: expect.any(String),
+        avisoDireitoArrependimento: expect.any(String),
+      });
+      expect(comprovante.body).not.toHaveProperty('pagamentos');
+    } finally {
+      if (pedido) {
+        await banco.query('DELETE FROM pagamentos WHERE pedido_id = $1', [pedido]);
+        await banco.query('DELETE FROM pedidos WHERE id = $1', [pedido]);
+      }
+      await banco.query('DELETE FROM tokens_renovacao WHERE usuario_id = $1', [outroCliente]);
+      await banco.query('DELETE FROM tentativas_login WHERE email = $1', [outroEmail]);
+      await banco.query('DELETE FROM usuarios WHERE id = $1', [outroCliente]);
     }
   });
 });
