@@ -161,7 +161,7 @@ NEXT_PUBLIC_APP_NAME="Loja de Eletrônicos"
 | `APP_BASE_URL` | **Sim** | `http://localhost:3000` | Origem canônica do BFF para checagem de `Origin` em mutações (`RNF-SEG-12`) e seleção de cookie local no Safari (`docs/frontend.md` §5.1). |
 | `COOKIE_SECRET` | **Sim** | `64 caracteres hex (≥ 256 bits)` | Assina estado efêmero de servidor do BFF (ex.: vínculo `revisaoHash` + `Idempotency-Key`, `D-16`). Nunca exposta ao cliente (`RNF-SEG-23`). |
 | `BFF_PROXY_SHARED_SECRET` | **Sim** | `64 caracteres hex (≥ 256 bits)` | Autentica `X-Forwarded-For` encaminhado pelo BFF à API (`RNF-SEG-14`). Deve coincidir com `apps/api`. |
-| `BFF_TRUST_INGRESS_CLIENT_IP` | Não (padrão `false`) | `false` | Habilita o encaminhamento do IP somente quando o proxy de entrada sobrescreve `X-Ingress-Client-IP` e o acesso externo ao Next usa esse proxy. |
+| `BFF_TRUST_INGRESS_CLIENT_IP` | Não (padrão `false`) | `false` | Habilita o limite do BFF e o encaminhamento do IP quando o proxy de entrada sobrescreve `X-Ingress-Client-IP` e o acesso externo ao Next passa por ele. |
 | `SSE_MOCK_ENABLED` | Não (padrão `false`) | `false` (`true` só com Prism) | Ativa o emissor SSE falso em desenvolvimento (`ADR-0006`, `RNF-COM-04`). Recusado na subida se `true` em `production`. |
 | `NEXT_PUBLIC_APP_NAME` | Não (padrão `"Loja de Eletrônicos"`) | `"Loja de Eletrônicos"` | Variável pública não sensível usada em títulos/metadados (`RNF-SEG-23`). |
 
