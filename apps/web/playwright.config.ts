@@ -1,12 +1,84 @@
 import fs from 'node:fs';
-import { defineConfig, devices } from '@playwright/test';
+import path from 'node:path';
+import { chromium, defineConfig, devices } from '@playwright/test';
 
-const CHROMIUM_LOCAL_FALLBACK =
-  'C:\\Users\\Windows 11\\AppData\\Local\\ms-playwright\\chromium-1254\\chrome-win64\\chrome.exe';
+function candidatosBinarioChromium(diretorioVersao: string): string[] {
+  if (process.platform === 'win32') {
+    return [
+      path.join(diretorioVersao, 'chrome-win64', 'chrome.exe'),
+      path.join(diretorioVersao, 'chrome-win', 'chrome.exe'),
+    ];
+  }
+  if (process.platform === 'darwin') {
+    return [
+      path.join(
+        diretorioVersao,
+        'chrome-mac-arm64',
+        'Google Chrome for Testing.app',
+        'Contents',
+        'MacOS',
+        'Google Chrome for Testing',
+      ),
+      path.join(
+        diretorioVersao,
+        'chrome-mac-x64',
+        'Google Chrome for Testing.app',
+        'Contents',
+        'MacOS',
+        'Google Chrome for Testing',
+      ),
+      path.join(diretorioVersao, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'),
+    ];
+  }
+  return [
+    path.join(diretorioVersao, 'chrome-linux64', 'chrome'),
+    path.join(diretorioVersao, 'chrome-linux', 'chrome'),
+  ];
+}
 
-const executablePath = fs.existsSync(CHROMIUM_LOCAL_FALLBACK)
-  ? CHROMIUM_LOCAL_FALLBACK
-  : undefined;
+function resolverExecutavelChromium(): string | undefined {
+  const viaAmbiente =
+    process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?.trim() ||
+    process.env.PLAYWRIGHT_EXECUTABLE_PATH?.trim();
+  if (viaAmbiente) {
+    return viaAmbiente;
+  }
+
+  let caminhoPadrao: string;
+  try {
+    caminhoPadrao = chromium.executablePath();
+  } catch {
+    return undefined;
+  }
+
+  if (fs.existsSync(caminhoPadrao)) {
+    return undefined;
+  }
+
+  // Fallback para ambientes locais sem a revisão exata do Chromium esperada pelo pacote.
+  const diretorioCache = path.resolve(caminhoPadrao, '..', '..', '..');
+  try {
+    const pastasChromium = fs
+      .readdirSync(diretorioCache, { withFileTypes: true })
+      .filter((entrada) => entrada.isDirectory() && /^chromium-\d+$/.test(entrada.name))
+      .sort((a, b) => Number(b.name.slice(9)) - Number(a.name.slice(9)));
+
+    for (const pasta of pastasChromium) {
+      const diretorioVersao = path.join(diretorioCache, pasta.name);
+      for (const candidato of candidatosBinarioChromium(diretorioVersao)) {
+        if (fs.existsSync(candidato)) {
+          return candidato;
+        }
+      }
+    }
+  } catch {
+    return undefined;
+  }
+
+  return undefined;
+}
+
+const executablePath = resolverExecutavelChromium();
 
 const PORTA = Number(process.env.PLAYWRIGHT_PORT ?? '3000');
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORTA}`;
@@ -19,13 +91,25 @@ export default defineConfig({
   reporter: [['list']],
   use: {
     baseURL: BASE_URL,
-    trace: 'on-first-retry',
+    trace: 'retain-on-failure',
     launchOptions: executablePath ? { executablePath } : undefined,
   },
   projects: [
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      name: 'mobile',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
+    },
+    {
+      name: 'desktop',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+      },
     },
   ],
   webServer: {
