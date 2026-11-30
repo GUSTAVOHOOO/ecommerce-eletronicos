@@ -1,15 +1,17 @@
 import { cache, Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { PackageOpen } from 'lucide-react';
 import { z } from 'zod';
 import type { components } from '@loja/contrato';
 import { CardProduto } from '@/components/CardProduto';
+import { ChipsFiltrosAtivos } from '@/components/ChipsFiltrosAtivos';
 import { FiltrosCatalogo } from '@/components/FiltrosCatalogo';
 import { PaginacaoExplicita } from '@/components/PaginacaoExplicita';
 import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
+import { calcularUltimaPaginaValida, construirChipsFiltros, montarUrlCatalogo } from '@/lib/catalogo-url';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type CategoriaPublica = components['schemas']['CategoriaPublicaSaida'];
@@ -71,19 +73,25 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
   const ordRes = ORDENACAO_SCHEMA.safeParse(primeiro(bruto.ordenacao)); // [ROTA-11]
   const ordenacao = ordRes.success ? ordRes.data : 'RELEVANCIA', page = inteiro(primeiro(bruto.page), 1), size = inteiro(primeiro(bruto.size), 12, 50);
 
+  const precoMinCentavos = numero(precoMin, 0, undefined, 100), precoMaxCentavos = numero(precoMax, 0, undefined, 100), notaMinima = numero(notaMin, 1, 5);
   let busca: BuscaProdutos = { itens: [], page, size, total: 0, sugestoes: [] };
   try {
     busca = (await requisitarApi({
       metodo: 'get',
       caminho: '/produtos',
-      consulta: { categoriaId: resolvida.atual.id, marca, precoMinCentavos: numero(precoMin, 0, undefined, 100), precoMaxCentavos: numero(precoMax, 0, undefined, 100), notaMinima: numero(notaMin, 1, 5), emEstoque: emEstoque ? true : undefined, ordenacao, page, size },
+      consulta: { categoriaId: resolvida.atual.id, marca, precoMinCentavos, precoMaxCentavos, notaMinima, emEstoque: emEstoque ? true : undefined, ordenacao, page, size },
       next: { revalidate: 60, tags: ['catalogo'] },
     })).dados;
   } catch (erro) { tratarErroDeLeitura(erro, rotaAtual); }
 
   const caminhoBase = `/categorias/${encodeURIComponent(resolvida.atual.slug)}`;
-  const marcas = [...new Set(busca.itens.map((p) => p.marca).filter(Boolean))], temFiltros = Boolean(marca || precoMin || precoMax || notaMin || emEstoque);
-  const paramsUrl = { marca, precoMin, precoMax, notaMin, emEstoque: emEstoque ? '1' : undefined, ordenacao: ordenacao !== 'RELEVANCIA' ? ordenacao : undefined, size: size !== 12 ? String(size) : undefined };
+  const paramsUrl = { marca, precoMin: precoMinCentavos !== undefined ? precoMin : undefined, precoMax: precoMaxCentavos !== undefined ? precoMax : undefined, notaMin: notaMinima !== undefined ? notaMin : undefined, emEstoque: emEstoque ? '1' : undefined, ordenacao: ordenacao !== 'RELEVANCIA' ? ordenacao : undefined, size: size !== 12 ? String(size) : undefined };
+  const ultimaPagina = calcularUltimaPaginaValida(page, busca.total, busca.size || size);
+  if (ultimaPagina !== null) redirect(montarUrlCatalogo(caminhoBase, paramsUrl, ultimaPagina)); // [UC-CAT-01 5a]
+
+  const marcas = [...new Set(busca.itens.map((p) => p.marca).filter(Boolean))];
+  const chips = construirChipsFiltros({ caminhoBase, parametros: paramsUrl, ocultarCategoria: true });
+  const temFiltros = chips.length > 0;
 
   return (
     <div className="space-y-6">
@@ -97,12 +105,13 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
       </nav>
       <header className="rounded-xl bg-card p-5 shadow-hairline">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{resolvida.atual.nome}</h1>
-        <p className="num mt-1 text-sm text-muted-foreground">Exibindo {busca.itens.length} de {busca.total} {busca.total === 1 ? 'produto encontrado' : 'produtos encontrados'}</p>
+        <p aria-live="polite" aria-atomic="true" className="num mt-1 text-sm text-muted-foreground">Exibindo {busca.itens.length} de {busca.total} {busca.total === 1 ? 'produto encontrado' : 'produtos encontrados'}</p>
         {resolvida.subcategorias.length > 0 && (
           <nav aria-label="Subcategorias" className="mt-3 flex flex-wrap gap-2">
             {resolvida.subcategorias.map((sub) => <Link key={sub.id} href={`/categorias/${encodeURIComponent(sub.slug)}`} className="tap inline-flex items-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">{sub.nome}</Link>)}
           </nav>
         )}
+        {busca.itens.length > 0 && <ChipsFiltrosAtivos chips={chips} hrefLimparTodos={caminhoBase} className="mt-3" />}
       </header>
       <div className="grid gap-6 lg:grid-cols-12">
         <aside aria-label="Filtros do catálogo" className="lg:col-span-3"><Suspense fallback={null}><FiltrosCatalogo categorias={categorias} caminhoBase={caminhoBase} ocultarCategoria marcasSugeridas={marcas} /></Suspense></aside>
@@ -115,6 +124,7 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
               <PackageOpen aria-hidden="true" className="size-6 text-muted-foreground" strokeWidth={1.75} />
               <h2 className="mt-3 text-lg font-semibold text-foreground">Nenhum produto encontrado em {resolvida.atual.nome}</h2>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">{temFiltros ? 'Ajuste ou limpe os filtros aplicados para voltar a ver produtos disponíveis nesta categoria.' : 'Ainda não há produtos ativos disponíveis nesta categoria no momento.'}</p>
+              <ChipsFiltrosAtivos chips={chips} className="mt-4 justify-center" />
               <div className="mt-4 flex flex-wrap justify-center gap-2">
                 {temFiltros && <Link href={caminhoBase} className="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Limpar filtros da categoria</Link>}
                 <Link href="/busca" className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Explorar catálogo</Link>

@@ -1,13 +1,16 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { PackageOpen } from 'lucide-react';
 import { z } from 'zod';
 import type { components } from '@loja/contrato';
 import { CardProduto } from '@/components/CardProduto';
+import { ChipsFiltrosAtivos } from '@/components/ChipsFiltrosAtivos';
 import { FiltrosCatalogo } from '@/components/FiltrosCatalogo';
 import { PaginacaoExplicita } from '@/components/PaginacaoExplicita';
 import { requisitarApi } from '@/lib/api';
+import { calcularUltimaPaginaValida, construirChipsFiltros, montarUrlCatalogo } from '@/lib/catalogo-url';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type CategoriaPublica = components['schemas']['CategoriaPublicaSaida'];
@@ -44,13 +47,27 @@ export default async function PaginaBusca({ searchParams }: { searchParams: Prom
     }
   } catch (erro) { tratarErroDeLeitura(erro, '/busca'); }
 
-  const marcas = [...new Set(busca.itens.map((p) => p.marca).filter(Boolean))], temFiltros = Boolean(q || cat || marca || precoMin || precoMax || notaMin || emEstoque);
-  const paramsUrl = { q, categoria: cat, marca, precoMin, precoMax, notaMin, emEstoque: emEstoque ? '1' : undefined, ordenacao: ordenacao !== 'RELEVANCIA' ? ordenacao : undefined };
+  const paramsUrl = {
+    q, categoria: cat, marca,
+    precoMin: base.precoMinCentavos !== undefined ? precoMin : undefined,
+    precoMax: base.precoMaxCentavos !== undefined ? precoMax : undefined,
+    notaMin: base.notaMinima !== undefined ? notaMin : undefined,
+    emEstoque: emEstoque ? '1' : undefined,
+    ordenacao: ordenacao !== 'RELEVANCIA' ? ordenacao : undefined,
+    size: size !== 12 ? String(size) : undefined,
+  };
+  const ultimaPagina = calcularUltimaPaginaValida(page, busca.total, busca.size || size);
+  if (ultimaPagina !== null) redirect(montarUrlCatalogo('/busca', paramsUrl, ultimaPagina)); // [UC-CAT-01 5a]
+
+  const marcas = [...new Set(busca.itens.map((p) => p.marca).filter(Boolean))];
+  const chips = construirChipsFiltros({ caminhoBase: '/busca', parametros: paramsUrl, categorias });
+  const temFiltros = chips.length > 0;
   return (
     <div className="space-y-6">
       <header className="rounded-xl bg-card p-5 shadow-hairline">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">{q ? `Resultados para "${q}"` : 'Catálogo de Produtos'}</h1>
-        <p className="num mt-1 text-sm text-muted-foreground">Exibindo {busca.itens.length} de {busca.total} {busca.total === 1 ? 'produto encontrado' : 'produtos encontrados'}</p>
+        <p aria-live="polite" aria-atomic="true" className="num mt-1 text-sm text-muted-foreground">Exibindo {busca.itens.length} de {busca.total} {busca.total === 1 ? 'produto encontrado' : 'produtos encontrados'}</p>
+        {busca.itens.length > 0 && <ChipsFiltrosAtivos chips={chips} hrefLimparTodos="/busca" className="mt-3" />}
       </header>
       <div className="grid gap-6 lg:grid-cols-12">
         <aside aria-label="Filtros do catálogo" className="lg:col-span-3"><Suspense fallback={null}><FiltrosCatalogo categorias={categorias} marcasSugeridas={marcas} /></Suspense></aside>
@@ -63,8 +80,17 @@ export default async function PaginaBusca({ searchParams }: { searchParams: Prom
               <PackageOpen aria-hidden="true" className="size-6 text-muted-foreground" strokeWidth={1.75} />
               <h2 className="mt-3 text-lg font-semibold text-foreground">{q ? `Nenhum produto encontrado para "${q}"` : 'Nenhum produto encontrado'}</h2>
               <p className="mt-1 max-w-md text-sm text-muted-foreground">Ajuste os filtros aplicados ou pesquise outro termo para voltar a ver produtos disponíveis.</p>
+              <ChipsFiltrosAtivos chips={chips} className="mt-4 justify-center" />
               {busca.sugestoes.length > 0 && <div className="mt-4 flex flex-wrap justify-center gap-2">{busca.sugestoes.map((t) => <Link key={t} href={`/busca?${new URLSearchParams({ q: t }).toString()}`} className="tap inline-flex items-center rounded-lg bg-primary-soft px-4 text-sm font-semibold text-primary-text">{t}</Link>)}</div>}
               {temFiltros && <Link href="/busca" className="tap mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Limpar filtros e ver catálogo</Link>}
+              {categorias.length > 0 && (
+                <div className="mt-5 w-full border-t border-border pt-4">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Categorias principais</p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-2">
+                    {categorias.map((c) => <Link key={c.id} href={`/categorias/${encodeURIComponent(c.slug)}`} className="tap inline-flex items-center rounded-lg border border-border-strong px-4 text-sm font-medium text-foreground hover:bg-muted">{c.nome}</Link>)}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>
