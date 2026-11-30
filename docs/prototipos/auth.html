@@ -1,0 +1,1764 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Acesso e Conta — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE (consistente com home.html e checkout.html, sem distrações) -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex min-w-0 shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+        <span aria-hidden="true" class="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <span class="hidden items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-xs font-semibold text-success md:inline-flex">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+        <span>Acesso seguro</span>
+      </span>
+
+      <nav aria-label="Atalhos da vitrine" class="ml-auto flex items-center gap-2">
+        <a href="home.html" class="tap hidden items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:inline-flex sm:text-sm">Voltar à loja</a>
+
+        <a href="carrinho.html" aria-label="Carrinho com 2 Produtos preservados" class="tap inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="hidden sm:inline">Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+
+        <!-- Mobile: botão único de ciclo Claro -> Escuro -> Sistema -->
+        <button type="button" data-theme-cycle class="tap inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:hidden">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only min-[430px]:not-sr-only">Claro</span>
+        </button>
+
+        <!-- Desktop: alternador segmentado -->
+        <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 md:flex">
+          <button type="button" data-theme-set="light" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+          <button type="button" data-theme-set="dark" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+          <button type="button" data-theme-set="system" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main id="conteudo" class="mx-auto max-w-6xl px-3 py-5 sm:px-4 sm:py-7">
+    <!-- Região acessível para anúncios de troca de tela, validação e reenvio -->
+    <div id="live-auth" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- BARRA DE NAVEGAÇÃO ENTRE TELAS E ESTADOS DO PROTÓTIPO -->
+    <section aria-label="Controles do protótipo de autenticação" class="mb-6 rounded-xl bg-card p-3.5 shadow-hairline sm:p-4">
+      <div class="flex flex-col gap-3">
+        <!-- Linha 1: Abas / Âncoras das telas de (auth) -->
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Telas de autenticação · <span class="code normal-case">(auth)</span></p>
+            <p id="rota-ativa-badge" class="code rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-foreground">/login</p>
+          </div>
+          <div role="tablist" aria-label="Telas do fluxo de autenticação" class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+            <button type="button" role="tab" id="tab-login" aria-controls="painel-login" aria-selected="true" data-auth-tab="login" class="tap inline-flex items-center justify-center rounded-lg border border-primary bg-primary-soft px-3 text-center text-xs font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy sm:text-sm">Entrar</button>
+            <button type="button" role="tab" id="tab-cadastro" aria-controls="painel-cadastro" aria-selected="false" tabindex="-1" data-auth-tab="cadastro" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-center text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:text-sm">Criar conta</button>
+            <button type="button" role="tab" id="tab-verificar-email" aria-controls="painel-verificar-email" aria-selected="false" tabindex="-1" data-auth-tab="verificar-email" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-center text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:text-sm">Verificar e-mail</button>
+            <button type="button" role="tab" id="tab-recuperar-senha" aria-controls="painel-recuperar-senha" aria-selected="false" tabindex="-1" data-auth-tab="recuperar-senha" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-center text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:text-sm">Recuperar senha</button>
+            <button type="button" role="tab" id="tab-redefinir-senha" aria-controls="painel-redefinir-senha" aria-selected="false" tabindex="-1" data-auth-tab="redefinir-senha" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-center text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:text-sm">Redefinir (token)</button>
+            <button type="button" role="tab" id="tab-trocar-senha-obrigatoria" aria-controls="painel-trocar-senha-obrigatoria" aria-selected="false" tabindex="-1" data-auth-tab="trocar-senha-obrigatoria" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-center text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted sm:text-sm">Troca obrigatória</button>
+          </div>
+        </div>
+
+        <!-- Linha 2: Simulador de estados da tela ativa -->
+        <div class="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+          <span class="mr-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Estados:</span>
+          <button type="button" data-auth-state="padrao" aria-pressed="true" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Padrão</button>
+          <button type="button" data-auth-state="carregando" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Enviando</button>
+          <button type="button" data-auth-state="erro-campo" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Erro de campo</button>
+          <button type="button" data-auth-state="erro-geral" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Erro geral</button>
+          <button type="button" data-auth-state="sucesso" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Sucesso</button>
+
+          <!-- Gatilhos extras específicos da tela ativa -->
+          <div id="extras-login" class="flex flex-wrap items-center gap-2">
+            <button type="button" data-extra="login-redefinida" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-success aria-pressed:bg-success-soft aria-pressed:text-success">?redefinida=1</button>
+            <button type="button" data-extra="login-expirou" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-warning-strong aria-pressed:bg-warning-soft aria-pressed:text-warning">?expirou=1</button>
+            <button type="button" data-extra="login-bloqueado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-destructive aria-pressed:bg-destructive-soft aria-pressed:text-destructive">Bloqueio 15 min</button>
+          </div>
+          <div id="extras-cadastro" hidden class="flex flex-wrap items-center gap-2">
+            <button type="button" data-extra="cadastro-vazada" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-destructive aria-pressed:bg-destructive-soft aria-pressed:text-destructive">Senha vazada</button>
+          </div>
+          <div id="extras-verificar-email" hidden class="flex flex-wrap items-center gap-2">
+            <button type="button" data-extra="verif-pendente" aria-pressed="true" class="tap rounded-lg border border-warning-strong bg-warning-soft px-3 text-xs font-semibold text-warning hover:bg-muted aria-pressed:border-warning-strong aria-pressed:bg-warning-soft aria-pressed:text-warning">?pendente=1</button>
+            <button type="button" data-extra="verif-cooldown" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-text">Cooldown 60 s</button>
+            <button type="button" data-extra="verif-sem-sessao" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-destructive aria-pressed:bg-destructive-soft aria-pressed:text-destructive">Reenvio sem login</button>
+          </div>
+          <div id="extras-recuperar-senha" hidden class="flex flex-wrap items-center gap-2">
+            <button type="button" data-ir-tab="redefinir-senha" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-primary-text hover:bg-primary-soft">Abrir com ?token=…</button>
+          </div>
+          <div id="extras-redefinir-senha" hidden class="flex flex-wrap items-center gap-2">
+            <button type="button" data-extra="redef-token-expirado" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-destructive aria-pressed:bg-destructive-soft aria-pressed:text-destructive">Token expirado</button>
+          </div>
+          <div id="extras-trocar-senha-obrigatoria" hidden class="flex flex-wrap items-center gap-2">
+            <button type="button" data-extra="troca-vazada" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted aria-pressed:border-destructive aria-pressed:bg-destructive-soft aria-pressed:text-destructive">Senha vazada</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GRADE PRINCIPAL: FORMULÁRIO EM FOCO (7 col) + PAINEL CONTEXTUAL INDUSTRIAL (5 col) -->
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+
+      <!-- COLUNA DO FORMULÁRIO ATIVO -->
+      <div class="min-w-0 lg:col-span-7">
+
+        <!-- =================================================================
+             1. /login — UC-CON-03, UC-CAR-01, RN-CON-10, RN-CON-13
+        ================================================================== -->
+        <section id="painel-login" role="tabpanel" aria-labelledby="tab-login" class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/login</span>
+            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">UC-CON-03 · Acesso</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Entrar</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Acesse sua conta de Cliente, Operador Logístico ou Administrador para continuar.</p>
+          </div>
+
+          <!-- Banner contextual: ?redefinida=1 -->
+          <div id="login-banner-redefinida" hidden role="status" class="mt-4 flex items-start gap-2.5 rounded-lg border border-success bg-success-soft p-3 text-sm text-success">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+            <p class="font-medium">Senha redefinida com sucesso. Entre com sua nova senha.</p>
+          </div>
+
+          <!-- Banner contextual: ?expirou=1 -->
+          <div id="login-banner-expirou" hidden role="status" class="mt-4 flex items-start gap-2.5 rounded-lg border border-warning-strong bg-warning-soft p-3 text-sm text-warning">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-warning-strong" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <p class="font-medium">Sua sessão expirou. Entre novamente para continuar.</p>
+          </div>
+
+          <!-- Banner de sucesso simulado (união de carrinho / redirecionamento) -->
+          <div id="login-banner-sucesso" hidden role="status" class="mt-4 space-y-3 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+            <div class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p class="font-semibold">Sessão iniciada com sucesso.</p>
+                <p class="mt-0.5">Seu Carrinho de Visitante (2 Produtos) foi unido à sua conta sem alterações de preço.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="checkout.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Continuar no Checkout</a>
+              <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-xs font-medium text-foreground hover:bg-muted">Ir para Meus Pedidos</a>
+            </div>
+          </div>
+
+          <!-- Banner de erro geral genérico (RN-CON-13 / LOGIN_BLOQUEADO) -->
+          <div id="login-erro-geral" hidden role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+            <div>
+              <p id="login-erro-geral-texto" class="font-medium">E-mail ou senha incorretos.</p>
+              <p id="login-erro-geral-sub" class="mt-0.5 text-xs">Confira os dados informados ou solicite a recuperação de senha abaixo.</p>
+            </div>
+          </div>
+
+          <form id="form-login" novalidate class="mt-5 space-y-4">
+            <div class="space-y-1.5">
+              <label for="login-email" class="block text-sm font-medium text-foreground">E-mail</label>
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                autocomplete="username"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="voce@exemplo.com.br"
+                aria-invalid="false"
+                class="tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground transition-colors duration-[120ms] ease-snappy"
+              >
+              <p id="login-email-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="login-senha" class="block text-sm font-medium text-foreground">Senha</label>
+              </div>
+              <div class="relative">
+                <input
+                  id="login-senha"
+                  name="senha"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Digite sua senha"
+                  aria-invalid="false"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground transition-colors duration-[120ms] ease-snappy"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="login-senha"
+                  aria-pressed="false"
+                  aria-label="Mostrar senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <p id="login-senha-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <button id="btn-login-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+              <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span data-label>Entrar</span>
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-col items-center gap-2 border-t border-border pt-4 text-sm">
+            <a href="#recuperar-senha" data-ir-tab="recuperar-senha" class="tap inline-flex items-center justify-center rounded-lg px-3 font-medium text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Esqueci minha senha</a>
+            <div class="flex flex-wrap items-center justify-center gap-1 text-muted-foreground">
+              <span>Ainda não tem conta?</span>
+              <a href="#cadastro" data-ir-tab="cadastro" class="tap inline-flex items-center justify-center rounded-lg px-2.5 font-semibold text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Criar conta</a>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             2. /cadastro — UC-CON-01, RN-CON-02..04, RN-CON-13, RN-LEG-06
+        ================================================================== -->
+        <section id="painel-cadastro" role="tabpanel" aria-labelledby="tab-cadastro" hidden class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/cadastro</span>
+            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">UC-CON-01 · Novo Cliente</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Criar conta</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Preencha seus dados para cadastrar sua conta de Cliente. Seu Carrinho será preservado.</p>
+          </div>
+
+          <!-- Sucesso do cadastro -->
+          <div id="cadastro-banner-sucesso" hidden role="status" class="mt-4 space-y-3 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+            <div class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p class="font-semibold">Conta criada e sessão iniciada.</p>
+                <p class="mt-0.5">Enviamos o link de verificação para o seu e-mail. Confirme o endereço para liberar a criação de Pedidos (RN-CON-04).</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-ir-tab="verificar-email" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Confirmar e-mail agora</button>
+              <a href="carrinho.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-xs font-medium text-foreground hover:bg-muted">Ver meu Carrinho</a>
+            </div>
+          </div>
+
+          <!-- Erro geral anti-enumeração (RN-CON-13, UC-CON-01 5a) -->
+          <div id="cadastro-erro-geral" hidden role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+            <div class="space-y-1">
+              <p class="font-medium">Não foi possível concluir o cadastro com os dados informados.</p>
+              <p class="text-xs">Se você já possui conta na loja, use a recuperação de acesso.</p>
+              <a href="#recuperar-senha" data-ir-tab="recuperar-senha" class="tap inline-flex items-center rounded-md px-2 text-xs font-semibold text-destructive underline underline-offset-4 hover:bg-card/50">Recuperar acesso</a>
+            </div>
+          </div>
+
+          <form id="form-cadastro" novalidate class="mt-5 space-y-4">
+            <div class="space-y-1.5">
+              <label for="cad-nome" class="block text-sm font-medium text-foreground">Nome completo</label>
+              <input
+                id="cad-nome"
+                name="nome"
+                type="text"
+                autocomplete="name"
+                placeholder="Ex.: Mariana Alves Ferreira"
+                aria-invalid="false"
+                class="tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+              >
+              <p id="cad-nome-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div class="space-y-1.5">
+                <label for="cad-cpf" class="block text-sm font-medium text-foreground">CPF</label>
+                <input
+                  id="cad-cpf"
+                  name="cpf"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  maxlength="14"
+                  placeholder="000.000.000-00"
+                  aria-invalid="false"
+                  aria-describedby="cad-cpf-ajuda"
+                  class="code tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <p id="cad-cpf-ajuda" class="text-xs text-muted-foreground">Usado para emissão fiscal do Pedido.</p>
+                <p id="cad-cpf-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cad-telefone" class="block text-sm font-medium text-foreground">Telefone com DDD</label>
+                <input
+                  id="cad-telefone"
+                  name="telefone"
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel-national"
+                  maxlength="15"
+                  placeholder="(11) 99999-9999"
+                  aria-invalid="false"
+                  aria-describedby="cad-telefone-ajuda"
+                  class="num tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <p id="cad-telefone-ajuda" class="text-xs text-muted-foreground">10 ou 11 dígitos com DDD.</p>
+                <p id="cad-telefone-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="cad-email" class="block text-sm font-medium text-foreground">E-mail</label>
+              <input
+                id="cad-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="voce@exemplo.com.br"
+                aria-invalid="false"
+                class="tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+              >
+              <p id="cad-email-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="cad-senha" class="block text-sm font-medium text-foreground">Senha</label>
+                <span id="cad-senha-contagem" class="num text-xs font-medium text-muted-foreground">0 / 8 mínimo (máx. 64)</span>
+              </div>
+              <div class="relative">
+                <input
+                  id="cad-senha"
+                  name="senha"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Crie uma senha de 8 a 64 caracteres"
+                  aria-invalid="false"
+                  aria-describedby="cad-senha-ajuda"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="cad-senha"
+                  aria-pressed="false"
+                  aria-label="Mostrar senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <!-- Medidor discreto de comprimento mínimo -->
+              <div aria-hidden="true" class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div id="cad-senha-barra" class="h-full w-0 rounded-full bg-primary transition-[width,background-color] duration-[120ms] ease-snappy"></div>
+              </div>
+              <p id="cad-senha-ajuda" class="text-xs text-muted-foreground">Use de 8 a 64 caracteres (frases e espaços são aceitos). Senhas vazadas são recusadas (RN-CON-03).</p>
+              <p id="cad-senha-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <!-- Consentimento de marketing — OBRIGATORIAMENTE DESMARCADO POR PADRÃO (RN-LEG-06) -->
+            <div class="rounded-lg border border-border bg-background p-3">
+              <label for="cad-marketing" class="tap flex cursor-pointer items-start gap-3 text-sm text-foreground">
+                <input
+                  id="cad-marketing"
+                  name="consentimentoMarketing"
+                  type="checkbox"
+                  class="mt-0.5 size-5 shrink-0 rounded-sm border border-input accent-primary"
+                >
+                <span class="leading-snug">
+                  <span class="font-medium">Aceito receber novidades e comunicações de marketing por e-mail (opcional).</span>
+                  <span class="mt-0.5 block text-xs text-muted-foreground">Desmarcado por padrão (LGPD art. 8º). Você pode alterar ou revogar em Minha conta a qualquer momento.</span>
+                </span>
+              </label>
+            </div>
+
+            <!-- Transparência sobre Termos de Uso e Política de Privacidade (sem consentimento acoplado indevido) -->
+            <p class="text-xs leading-relaxed text-muted-foreground">
+              Ao criar sua conta, você declara ciência dos
+              <a href="#termos-de-uso" data-open-dialog="dlg-termos" class="font-semibold text-primary-text underline underline-offset-2">Termos de Uso</a>
+              e da
+              <a href="#politica-privacidade" data-open-dialog="dlg-privacidade" class="font-semibold text-primary-text underline underline-offset-2">Política de Privacidade (LGPD)</a>,
+              que tratam seus dados para execução de Pedidos e obrigações fiscais.
+            </p>
+
+            <button id="btn-cadastro-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+              <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span data-label>Criar conta</span>
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-1 border-t border-border pt-4 text-sm text-muted-foreground">
+            <span>Já tem conta?</span>
+            <a href="#login" data-ir-tab="login" class="tap inline-flex items-center justify-center rounded-lg px-2.5 font-semibold text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Entrar</a>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             3. /verificar-email — UC-CON-02, RN-CON-04, RN-CON-11
+        ================================================================== -->
+        <section id="painel-verificar-email" role="tabpanel" aria-labelledby="tab-verificar-email" hidden class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/verificar-email</span>
+            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">UC-CON-02 · Verificação</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Verificar e-mail</h1>
+            <p id="verif-descricao" class="mt-1 text-sm text-muted-foreground">Informe o código recebido por e-mail ou solicite um novo envio.</p>
+          </div>
+
+          <!-- Estado pendente (?pendente=1) -->
+          <div id="verif-banner-pendente" role="status" class="mt-4 flex items-start gap-2.5 rounded-lg border border-warning-strong bg-warning-soft p-3 text-sm text-warning">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-warning-strong" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <div>
+              <p class="font-semibold">Confirme seu e-mail para liberar a criação de pedidos.</p>
+              <p class="mt-0.5 text-xs">Verifique a caixa de entrada e a pasta de spam do endereço <span class="code font-semibold">mariana.alves@exemplo.com.br</span>.</p>
+            </div>
+          </div>
+
+          <!-- Estado confirmado / sucesso -->
+          <div id="verif-estado-confirmado" hidden class="mt-5 space-y-4">
+            <div role="status" class="flex items-start gap-2.5 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p id="verif-sucesso-texto" class="font-semibold">E-mail verificado com sucesso.</p>
+                <p class="mt-0.5">Sua conta está liberada para finalizar Pedidos. Seu Carrinho continua pronto para o Checkout.</p>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <a href="checkout.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Voltar ao Checkout</a>
+              <a href="pedidos.html" class="tap inline-flex flex-1 items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Ir para minha conta</a>
+              <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground hover:bg-muted">Voltar à loja</a>
+            </div>
+          </div>
+
+          <!-- Formulário de confirmação + bloco de reenvio com cooldown 60 s -->
+          <div id="verif-area-formulario" class="mt-5 space-y-6">
+            <form id="form-verificar" novalidate class="space-y-4">
+              <div id="verif-erro-geral" hidden role="alert" class="flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+                <div>
+                  <p id="verif-erro-geral-texto" class="font-medium">Este link expirou ou já foi utilizado.</p>
+                  <p class="mt-0.5 text-xs">Solicite um novo e-mail de verificação abaixo.</p>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="verif-token" class="block text-sm font-medium text-foreground">Código de verificação</label>
+                <input
+                  id="verif-token"
+                  name="token"
+                  type="text"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Cole o código ou token recebido por e-mail"
+                  aria-invalid="false"
+                  aria-describedby="verif-token-ajuda"
+                  class="code tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <p id="verif-token-ajuda" class="text-xs text-muted-foreground">Link ou código de uso único com validade de 24 horas (RN-CON-11).</p>
+                <p id="verif-token-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+              </div>
+
+              <button id="btn-verif-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+                <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+                <span data-label>Confirmar e-mail</span>
+              </button>
+            </form>
+
+            <!-- Bloco de reenvio com cooldown de 60 segundos -->
+            <div class="space-y-3 border-t border-border pt-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="text-sm font-medium text-foreground">Não recebeu o e-mail ou o link expirou?</p>
+                <span class="num rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Limite: 1 envio a cada 60 s</span>
+              </div>
+
+              <div id="verif-erro-reenvio" hidden role="alert" class="rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+                <p id="verif-erro-reenvio-texto" class="font-medium">Entre na sua conta para solicitar um novo e-mail de verificação.</p>
+                <a id="verif-link-login" href="#login" data-ir-tab="login" class="tap mt-1 inline-flex items-center rounded-md px-2 text-xs font-semibold text-destructive underline underline-offset-4 hover:bg-card/50">Entrar na conta</a>
+              </div>
+
+              <div id="verif-aviso-reenvio" hidden role="status" class="rounded-lg border border-success bg-success-soft p-3 text-sm text-success">
+                <p class="font-medium">Enviamos um novo link de verificação para o seu e-mail. O link anterior foi invalidado.</p>
+              </div>
+
+              <button id="btn-reenviar-verif" type="button" class="num tap inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>
+                <span id="btn-reenviar-label">Reenviar e-mail de verificação</span>
+              </button>
+
+              <!-- Texto de contagem fora de aria-live para não inundar leitores de tela (DESIGN.md §6.5) -->
+              <p id="verif-cooldown-texto" hidden class="num text-xs text-muted-foreground">Aguarde <span id="verif-cooldown-segundos" class="font-semibold text-foreground">60</span> segundos para solicitar um novo envio.</p>
+            </div>
+          </div>
+
+          <div class="mt-5 flex justify-center border-t border-border pt-4 text-sm">
+            <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg px-3 font-medium text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Voltar para minha conta</a>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             4A. /recuperar-senha (solicitação) — UC-CON-04, RN-CON-12, RN-CON-13
+        ================================================================== -->
+        <section id="painel-recuperar-senha" role="tabpanel" aria-labelledby="tab-recuperar-senha" hidden class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/recuperar-senha</span>
+            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">UC-CON-04 · Etapa 1 de 2</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Recuperar senha</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Informe seu e-mail para receber o link temporário de redefinição de senha.</p>
+          </div>
+
+          <!-- Resposta neutra anti-enumeração (RN-CON-13, OWASP Forgot Password Cheat Sheet) -->
+          <div id="recup-banner-sucesso" hidden role="status" class="mt-4 space-y-3 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+            <div class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p class="font-semibold">Se houver uma conta ativa para este e-mail, enviaremos as instruções de recuperação.</p>
+                <p class="mt-1 text-xs">O link vale por 30 minutos e pode ser usado apenas uma vez. Por segurança, exibimos a mesma resposta mesmo que o e-mail não esteja cadastrado (RN-CON-13).</p>
+              </div>
+            </div>
+            <div>
+              <button type="button" data-ir-tab="redefinir-senha" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-semibold text-foreground hover:bg-muted">Simular abertura do link recebido (?token=…)</button>
+            </div>
+          </div>
+
+          <!-- Erro geral -->
+          <div id="recup-erro-geral" hidden role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+            <p class="font-medium">Não foi possível concluir a operação. Tente novamente em instantes.</p>
+          </div>
+
+          <form id="form-recuperar" novalidate class="mt-5 space-y-4">
+            <div class="space-y-1.5">
+              <label for="recup-email" class="block text-sm font-medium text-foreground">E-mail</label>
+              <input
+                id="recup-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="voce@exemplo.com.br"
+                aria-invalid="false"
+                aria-describedby="recup-email-ajuda"
+                class="tap w-full rounded-lg border border-input bg-card px-3.5 text-base text-foreground placeholder:text-muted-foreground"
+              >
+              <p id="recup-email-ajuda" class="text-xs text-muted-foreground">Até 3 solicitações a cada 15 minutos por e-mail (RN-CON-12).</p>
+              <p id="recup-email-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <button id="btn-recup-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+              <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span data-label>Enviar link de recuperação</span>
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-1 border-t border-border pt-4 text-sm text-muted-foreground">
+            <span>Lembrou sua senha?</span>
+            <a href="#login" data-ir-tab="login" class="tap inline-flex items-center justify-center rounded-lg px-2.5 font-semibold text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Voltar para o login</a>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             4B. /recuperar-senha?token=... (redefinição) — UC-CON-04, RN-CON-09
+        ================================================================== -->
+        <section id="painel-redefinir-senha" role="tabpanel" aria-labelledby="tab-redefinir-senha" hidden class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/recuperar-senha?token=…</span>
+            <span class="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-semibold text-primary-text">UC-CON-04 · Etapa 2 de 2</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Redefinir senha</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Crie uma nova senha para voltar a acessar sua conta. Todas as sessões anteriores serão encerradas (RN-CON-09).</p>
+          </div>
+
+          <!-- Metadado discreto do token recebido -->
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
+            <span>Token de uso único validado na URL: <span class="code font-semibold text-foreground">rst_••••••••4f8c</span></span>
+            <span class="rounded-full bg-muted px-2 py-0.5 font-medium text-foreground">Validade: 30 min</span>
+          </div>
+
+          <!-- Erro geral / Token expirado ou usado -->
+          <div id="redef-erro-geral" hidden role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+            <div class="space-y-1">
+              <p id="redef-erro-geral-texto" class="font-medium">Este link expirou ou já foi utilizado.</p>
+              <a href="#recuperar-senha" data-ir-tab="recuperar-senha" class="tap inline-flex items-center rounded-md px-2 text-xs font-semibold text-destructive underline underline-offset-4 hover:bg-card/50">Solicitar novo link</a>
+            </div>
+          </div>
+
+          <!-- Sucesso da redefinição (antes ou simulando redirecionamento para /login?redefinida=1) -->
+          <div id="redef-banner-sucesso" hidden role="status" class="mt-4 space-y-3 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+            <div class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p class="font-semibold">Senha redefinida e todas as sessões anteriores encerradas.</p>
+                <p class="mt-0.5">No fluxo real, você é levado automaticamente para <span class="code">/login?redefinida=1</span>.</p>
+              </div>
+            </div>
+            <button type="button" data-ir-login-redefinida class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Ir para Entrar (?redefinida=1)</button>
+          </div>
+
+          <form id="form-redefinir" novalidate class="mt-5 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="redef-nova" class="block text-sm font-medium text-foreground">Nova senha</label>
+                <span id="redef-nova-contagem" class="num text-xs font-medium text-muted-foreground">0 / 8 mínimo (máx. 64)</span>
+              </div>
+              <div class="relative">
+                <input
+                  id="redef-nova"
+                  name="novaSenha"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Digite sua nova senha"
+                  aria-invalid="false"
+                  aria-describedby="redef-nova-ajuda"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="redef-nova"
+                  aria-pressed="false"
+                  aria-label="Mostrar nova senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <div aria-hidden="true" class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div id="redef-nova-barra" class="h-full w-0 rounded-full bg-primary transition-[width,background-color] duration-[120ms] ease-snappy"></div>
+              </div>
+              <p id="redef-nova-ajuda" class="text-xs text-muted-foreground">Use de 8 a 64 caracteres (12 a 64 para contas internas). Senhas vazadas são recusadas.</p>
+              <p id="redef-nova-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="redef-conf" class="block text-sm font-medium text-foreground">Confirmar nova senha</label>
+              <div class="relative">
+                <input
+                  id="redef-conf"
+                  name="confirmacao"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repita a nova senha"
+                  aria-invalid="false"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="redef-conf"
+                  aria-pressed="false"
+                  aria-label="Mostrar confirmação da nova senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <p id="redef-conf-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <button id="btn-redef-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+              <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span data-label>Redefinir senha</span>
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-wrap items-center justify-center gap-1 border-t border-border pt-4 text-sm text-muted-foreground">
+            <span>Lembrou sua senha?</span>
+            <a href="#login" data-ir-tab="login" class="tap inline-flex items-center justify-center rounded-lg px-2.5 font-semibold text-primary-text underline underline-offset-4 transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft">Voltar para o login</a>
+          </div>
+        </section>
+
+        <!-- =================================================================
+             5. /trocar-senha-obrigatoria — RN-CON-03 (12-64), RN-CON-05, D-51
+        ================================================================== -->
+        <section id="painel-trocar-senha-obrigatoria" role="tabpanel" aria-labelledby="tab-trocar-senha-obrigatoria" hidden class="rounded-xl bg-card p-5 shadow-hairline sm:p-8">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="code rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">/trocar-senha-obrigatoria</span>
+            <span class="rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-semibold text-warning">Conta interna · RN-CON-05</span>
+          </div>
+
+          <div class="mt-4">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Troque sua senha</h1>
+            <p class="mt-1 text-sm text-muted-foreground">Para continuar, crie uma nova senha para sua conta interna.</p>
+          </div>
+
+          <!-- Aviso obrigatório de primeiro acesso -->
+          <div role="status" class="mt-4 flex items-start gap-2.5 rounded-lg border border-warning-strong bg-warning-soft p-3 text-sm text-warning">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-warning-strong" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <div>
+              <p class="font-semibold">Primeiro acesso com senha temporária</p>
+              <p class="mt-0.5 text-xs">O acesso ao Painel do Administrador e à Fila do Operador Logístico permanece bloqueado até você salvar uma senha definitiva de 12 a 64 caracteres (D-51).</p>
+            </div>
+          </div>
+
+          <!-- Sucesso da troca obrigatória -->
+          <div id="troca-banner-sucesso" hidden role="status" class="mt-4 space-y-3 rounded-lg border border-success bg-success-soft p-4 text-sm text-success">
+            <div class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.5 2.5 4.5-5"/></svg>
+              <div>
+                <p class="font-semibold">Nova senha salva com sucesso.</p>
+                <p class="mt-0.5">Sua conta interna foi liberada e outras sessões foram encerradas.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a href="admin.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Abrir Painel do Administrador</a>
+              <a href="operador.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-xs font-medium text-foreground hover:bg-muted">Abrir Fila Logística</a>
+            </div>
+          </div>
+
+          <!-- Erro geral -->
+          <div id="troca-erro-geral" hidden role="alert" class="mt-4 flex items-start gap-2.5 rounded-lg border border-destructive bg-destructive-soft p-3 text-sm text-destructive">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5m0 3.5h.01"/></svg>
+            <p class="font-medium">Não foi possível atualizar sua senha agora. Tente novamente.</p>
+          </div>
+
+          <form id="form-troca" novalidate class="mt-5 space-y-4">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="troca-nova" class="block text-sm font-medium text-foreground">Nova senha</label>
+                <span id="troca-nova-contagem" class="num text-xs font-medium text-muted-foreground">0 / 12 mínimo (máx. 64)</span>
+              </div>
+              <div class="relative">
+                <input
+                  id="troca-nova"
+                  name="novaSenha"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Crie uma senha de 12 a 64 caracteres"
+                  aria-invalid="false"
+                  aria-describedby="troca-nova-ajuda"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="troca-nova"
+                  aria-pressed="false"
+                  aria-label="Mostrar nova senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <div aria-hidden="true" class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div id="troca-nova-barra" class="h-full w-0 rounded-full bg-primary transition-[width,background-color] duration-[120ms] ease-snappy"></div>
+              </div>
+              <p id="troca-nova-ajuda" class="text-xs text-muted-foreground">Use de 12 a 64 caracteres. Não há regra artificial de composição; senhas vazadas são recusadas (RN-CON-03).</p>
+              <p id="troca-nova-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="troca-conf" class="block text-sm font-medium text-foreground">Confirmar nova senha</label>
+              <div class="relative">
+                <input
+                  id="troca-conf"
+                  name="confirmacao"
+                  type="password"
+                  autocomplete="new-password"
+                  placeholder="Repita a nova senha"
+                  aria-invalid="false"
+                  class="tap w-full rounded-lg border border-input bg-card pl-3.5 pr-14 text-base text-foreground placeholder:text-muted-foreground"
+                >
+                <button
+                  type="button"
+                  data-toggle-senha="troca-conf"
+                  aria-pressed="false"
+                  aria-label="Mostrar confirmação da nova senha"
+                  class="tap absolute right-0 top-0 inline-flex items-center justify-center rounded-r-lg px-3 text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:text-foreground"
+                >
+                  <svg data-icone-mostrar aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg data-icone-ocultar hidden aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.3"/><path d="M6.6 6.6A17.7 17.7 0 0 0 2 12s3.5 7 10 7c1.6 0 3.1-.4 4.4-1"/></svg>
+                </button>
+              </div>
+              <p id="troca-conf-erro" hidden role="alert" class="text-sm font-medium text-destructive"></p>
+            </div>
+
+            <button id="btn-troca-submit" type="submit" class="tap inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70">
+              <svg data-spinner hidden aria-hidden="true" viewBox="0 0 24 24" class="size-4 animate-spin" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.3" stroke-width="3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>
+              <span data-label>Salvar nova senha</span>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- COLUNA LATERAL CONTEXTUAL (Hardware Lab Companion) -->
+      <aside aria-label="Informações de contexto e segurança" class="min-w-0 space-y-4 lg:col-span-5">
+
+        <!-- Card contextual 1A: Preservação do Carrinho (Login / Cadastro / Verificação) -->
+        <article id="card-ctx-carrinho" class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-text">
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+              </span>
+              <h2 class="text-base font-semibold text-foreground">Seu Carrinho está preservado</h2>
+            </div>
+            <span class="num shrink-0 whitespace-nowrap rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">2 itens</span>
+          </div>
+          <p class="mt-2 text-sm text-muted-foreground">Ao entrar ou criar conta, unimos os Produtos do seu Carrinho de Visitante automaticamente e levamos você de volta ao Checkout (RN-CAR-04).</p>
+
+          <ul class="mt-4 divide-y divide-border rounded-lg border border-border bg-background text-sm">
+            <li class="flex items-center justify-between gap-3 px-3 py-2.5">
+              <div class="min-w-0">
+                <p class="truncate font-medium text-foreground">Notebook ProBook X16 Core Ultra 7</p>
+                <p class="num text-xs text-muted-foreground">1 unidade · Em Estoque</p>
+              </div>
+              <p class="num shrink-0 font-semibold text-foreground">R$ 4.699,00</p>
+            </li>
+            <li class="flex items-center justify-between gap-3 px-3 py-2.5">
+              <div class="min-w-0">
+                <p class="truncate font-medium text-foreground">Mouse Sem Fio Ergonômico 8000 DPI</p>
+                <p class="num text-xs text-muted-foreground">1 unidade · Em Estoque</p>
+              </div>
+              <p class="num shrink-0 font-semibold text-foreground">R$ 229,00</p>
+            </li>
+          </ul>
+
+          <div class="mt-3 flex items-baseline justify-between gap-2 text-sm">
+            <span class="text-muted-foreground">Subtotal preservado</span>
+            <span class="num text-base font-bold text-foreground">R$ 4.928,00</span>
+          </div>
+        </article>
+
+        <!-- Card contextual 1B: Recuperação de senha (Recuperar / Redefinir) -->
+        <article id="card-ctx-recuperacao" hidden class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex items-center gap-2">
+            <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary-soft text-primary-text">
+              <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <h2 class="text-base font-semibold text-foreground">Como protegemos sua recuperação</h2>
+          </div>
+          <dl class="mt-3 space-y-3 text-sm">
+            <div class="rounded-lg border border-border bg-background p-3">
+              <dt class="font-semibold text-foreground">Link temporário de uso único (RN-CON-12)</dt>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Cada link expira em 30 minutos e perde a validade imediatamente após a troca, junto com quaisquer links anteriores em aberto.</dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background p-3">
+              <dt class="font-semibold text-foreground">Encerramento de todas as sessões (RN-CON-09)</dt>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Ao redefinir a senha, encerramos todas as sessões ativas em outros dispositivos e solicitamos um novo login manual.</dd>
+            </div>
+            <div class="rounded-lg border border-border bg-background p-3">
+              <dt class="font-semibold text-foreground">Proteção contra vazamento de URL</dt>
+              <dd class="mt-0.5 text-xs text-muted-foreground">Esta página aplica <span class="code">Referrer-Policy: no-referrer</span> para impedir que o token seja enviado a sites externos.</dd>
+            </div>
+          </dl>
+        </article>
+
+        <!-- Card contextual 1C: Conta interna (Troca obrigatória) -->
+        <article id="card-ctx-interna" hidden class="rounded-xl bg-card p-5 shadow-hairline">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-warning-soft text-warning-strong">
+                <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <h2 class="text-base font-semibold text-foreground">Sessão de conta interna</h2>
+            </div>
+            <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">Operador Logístico</span>
+          </div>
+
+          <div class="mt-3 rounded-lg border border-border bg-background p-3 text-sm">
+            <p class="font-semibold text-foreground">Lucas Ribeiro</p>
+            <p class="code mt-0.5 text-xs text-muted-foreground">lucas.ribeiro@volteletronicos.exemplo</p>
+            <p class="mt-2 text-xs text-muted-foreground">Estado da conta: <span class="font-semibold text-warning">Troca de senha pendente</span></p>
+          </div>
+
+          <ul class="mt-3 space-y-2 text-xs text-muted-foreground">
+            <li class="flex items-start gap-2">
+              <span aria-hidden="true" class="mt-1 size-1.5 shrink-0 rounded-full bg-primary"></span>
+              <span>Mínimo obrigatório de <strong class="font-semibold text-foreground">12 caracteres</strong> para Administrador e Operador Logístico (RN-CON-03).</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span aria-hidden="true" class="mt-1 size-1.5 shrink-0 rounded-full bg-primary"></span>
+              <span>Rotas <span class="code">/admin/*</span> e <span class="code">/operacao/*</span> ficam bloqueadas até concluir esta etapa (D-51).</span>
+            </li>
+          </ul>
+        </article>
+
+        <!-- Card contextual 2: Especificações de segurança e privacidade -->
+        <article class="rounded-xl bg-card p-5 shadow-hairline">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-muted-foreground">Padrões de segurança e privacidade</h2>
+          <ul class="mt-3 space-y-3 text-sm">
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-success" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+              <div>
+                <p class="font-medium text-foreground">Respostas que protegem sua conta</p>
+                <p class="text-xs text-muted-foreground">Mensagens de login, cadastro e recuperação nunca revelam se um e-mail ou CPF já está cadastrado (RN-CON-13).</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-primary-text" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <div>
+                <p class="font-medium text-foreground">Sessão protegida no servidor (BFF)</p>
+                <p class="text-xs text-muted-foreground">Cookies <span class="code">__Host-</span> com <span class="code">HttpOnly</span> e <span class="code">Secure</span>; senhas protegidas com Argon2id e suporte completo a gerenciadores.</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="mt-0.5 size-4 shrink-0 text-muted-foreground" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>
+              <div>
+                <p class="font-medium text-foreground">Proteção contra força bruta</p>
+                <p class="text-xs text-muted-foreground">Após 5 tentativas incorretas em 15 minutos, novas tentativas para o e-mail ficam bloqueadas por 15 minutos (RN-CON-10).</p>
+              </div>
+            </li>
+          </ul>
+        </article>
+      </aside>
+    </div>
+  </main>
+
+  <!-- DIALOGS LEGAIS (Termos de Uso e Política de Privacidade LGPD) -->
+  <dialog id="dlg-termos" aria-labelledby="titulo-dlg-termos" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-dlg-termos" class="text-lg font-semibold">Termos de Uso</h2>
+      <button type="button" data-close-dialog="dlg-termos" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+    <div class="mt-4 space-y-3 text-sm text-muted-foreground">
+      <p>A conta de Cliente permite gerenciar Endereços de Entrega, acompanhar o Histórico do Pedido, consultar Código de Rastreio e avaliar Produtos entregues.</p>
+      <p>A criação de Pedidos exige e-mail verificado (RN-CON-04). Todos os Produtos contam com garantia legal de 90 dias (CDC art. 26, II) e direito de arrependimento em até 7 dias corridos após o recebimento (CDC art. 49).</p>
+      <p>Pedidos pagos podem ser cancelados antes do envio com Estorno automático integral.</p>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-privacidade" aria-labelledby="titulo-dlg-privacidade" class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-border-strong bg-card p-5 text-foreground shadow-popover backdrop:bg-black/60">
+    <div class="flex items-center justify-between gap-2 border-b border-border pb-3">
+      <h2 id="titulo-dlg-privacidade" class="text-lg font-semibold">Política de Privacidade (LGPD)</h2>
+      <button type="button" data-close-dialog="dlg-privacidade" class="tap rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+    </div>
+    <div class="mt-4 space-y-3 text-sm text-muted-foreground">
+      <p>Nome, CPF, e-mail e telefone são tratados com base na execução de contrato e obrigação legal fiscal (LGPD art. 7º, II e V) para processamento de Pedidos e entregas.</p>
+      <p>Comunicações de marketing dependem de consentimento específico e opcional, sempre desmarcado por padrão (RN-LEG-06), com revogação imediata em Minha conta.</p>
+      <p>Você pode solicitar a exportação dos seus dados ou a exclusão da conta a qualquer momento, respeitada a retenção legal de registros fiscais de Pedidos por 5 anos.</p>
+    </div>
+  </dialog>
+
+  <!-- RODAPÉ INSTITUCIONAL E LEGAL (espelho de home.html) -->
+  <footer id="contato" class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-sm md:grid-cols-2 lg:grid-cols-4">
+      <div class="min-w-0">
+        <p class="font-semibold text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda.</p>
+        <p class="mt-2 text-muted-foreground">CNPJ <span class="code">12.345.678/0001-99</span> (fictício)</p>
+        <p class="mt-1 text-muted-foreground">Av. Engenharia de Sistemas, 1420, Bloco B — São Paulo/SP, CEP <span class="code">04538-132</span></p>
+      </div>
+
+      <div class="min-w-0">
+        <h2 class="font-semibold text-foreground">Contato estático</h2>
+        <p class="mt-2 text-muted-foreground">E-mail: <span class="code break-all">atendimento@volteletronicos.exemplo</span></p>
+        <p class="mt-1 text-muted-foreground">Telefone: <span class="num">(11) 4002-8922</span></p>
+        <p class="mt-1 text-muted-foreground">Segunda a sexta, das 8h às 18h (horário de Brasília).</p>
+      </div>
+
+      <div class="min-w-0">
+        <h2 class="font-semibold text-foreground">Direitos e políticas legais</h2>
+        <ul class="mt-2 space-y-1.5 text-muted-foreground">
+          <li>Garantia legal de 90 dias (CDC art. 26, II) + garantia contratual por Produto.</li>
+          <li>Arrependimento em até 7 dias corridos após o recebimento (CDC art. 49).</li>
+          <li>Cancelamento com Estorno automático antes do envio do Pedido.</li>
+          <li>LGPD: exportação de dados e exclusão com retenção fiscal de Pedidos por 5 anos.</li>
+        </ul>
+      </div>
+
+      <div class="min-w-0">
+        <h2 class="font-semibold text-foreground">Navegação do protótipo</h2>
+        <div class="mt-2 flex flex-col gap-1">
+          <a href="home.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Vitrine e Busca</a>
+          <a href="carrinho.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Carrinho e Cupom</a>
+          <a href="checkout.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Checkout</a>
+          <a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Meus Pedidos</a>
+          <a href="index.html" class="tap inline-flex items-center rounded-lg px-2 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
+      Volt Eletrônicos · Protótipo navegável estático de autenticação (dados fictícios em BRL e fuso America/Sao_Paulo)
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var TELAS = [
+        "login",
+        "cadastro",
+        "verificar-email",
+        "recuperar-senha",
+        "redefinir-senha",
+        "trocar-senha-obrigatoria"
+      ];
+      var ROTAS = {
+        "login": "/login",
+        "cadastro": "/cadastro",
+        "verificar-email": "/verificar-email",
+        "recuperar-senha": "/recuperar-senha",
+        "redefinir-senha": "/recuperar-senha?token=rst_••••••••4f8c",
+        "trocar-senha-obrigatoria": "/trocar-senha-obrigatoria"
+      };
+      var TITULOS = {
+        "login": "Entrar — Volt Eletrônicos",
+        "cadastro": "Criar conta — Volt Eletrônicos",
+        "verificar-email": "Verificar e-mail — Volt Eletrônicos",
+        "recuperar-senha": "Recuperar senha — Volt Eletrônicos",
+        "redefinir-senha": "Redefinir senha — Volt Eletrônicos",
+        "trocar-senha-obrigatoria": "Troque sua senha — Volt Eletrônicos"
+      };
+
+      var telaAtual = "login";
+      var estadoAtual = "padrao";
+      var cooldownInterval = null;
+      var cooldownRestante = 0;
+
+      var live = document.getElementById("live-auth");
+      var badgeRota = document.getElementById("rota-ativa-badge");
+
+      function anunciar(texto) {
+        if (!live) return;
+        live.textContent = "";
+        window.setTimeout(function () { live.textContent = texto; }, 20);
+      }
+
+      function el(id) { return document.getElementById(id); }
+
+      function mostrar(node, visivel) {
+        if (!node) return;
+        if (visivel) node.removeAttribute("hidden");
+        else node.setAttribute("hidden", "");
+      }
+
+      function marcarCampoErro(inputId, erroId, mensagem, ajudaId) {
+        var input = el(inputId);
+        var erroEl = el(erroId);
+        if (!input || !erroEl) return;
+        var temErro = Boolean(mensagem);
+        input.setAttribute("aria-invalid", temErro ? "true" : "false");
+        input.classList.toggle("border-destructive", temErro);
+        input.classList.toggle("border-input", !temErro);
+        erroEl.textContent = mensagem || "";
+        mostrar(erroEl, temErro);
+        var desc = [];
+        if (ajudaId && el(ajudaId)) desc.push(ajudaId);
+        if (temErro) desc.push(erroId);
+        if (desc.length) input.setAttribute("aria-describedby", desc.join(" "));
+        else input.removeAttribute("aria-describedby");
+      }
+
+      function setBotaoCarregando(btnId, carregando, textoPadrao, textoCarregando) {
+        var btn = el(btnId);
+        if (!btn) return;
+        btn.disabled = carregando;
+        btn.setAttribute("aria-busy", carregando ? "true" : "false");
+        var sp = btn.querySelector("[data-spinner]");
+        var lb = btn.querySelector("[data-label]");
+        mostrar(sp, carregando);
+        if (lb) lb.textContent = carregando ? textoCarregando : textoPadrao;
+      }
+
+      function limparErrosTela(tela) {
+        if (tela === "login") {
+          marcarCampoErro("login-email", "login-email-erro", "");
+          marcarCampoErro("login-senha", "login-senha-erro", "");
+          mostrar(el("login-erro-geral"), false);
+          mostrar(el("login-banner-redefinida"), false);
+          mostrar(el("login-banner-expirou"), false);
+          mostrar(el("login-banner-sucesso"), false);
+          setBotaoCarregando("btn-login-submit", false, "Entrar", "Entrando...");
+        } else if (tela === "cadastro") {
+          marcarCampoErro("cad-nome", "cad-nome-erro", "");
+          marcarCampoErro("cad-cpf", "cad-cpf-erro", "", "cad-cpf-ajuda");
+          marcarCampoErro("cad-telefone", "cad-telefone-erro", "", "cad-telefone-ajuda");
+          marcarCampoErro("cad-email", "cad-email-erro", "");
+          marcarCampoErro("cad-senha", "cad-senha-erro", "", "cad-senha-ajuda");
+          mostrar(el("cadastro-erro-geral"), false);
+          mostrar(el("cadastro-banner-sucesso"), false);
+          setBotaoCarregando("btn-cadastro-submit", false, "Criar conta", "Criando conta...");
+        } else if (tela === "verificar-email") {
+          marcarCampoErro("verif-token", "verif-token-erro", "", "verif-token-ajuda");
+          mostrar(el("verif-erro-geral"), false);
+          mostrar(el("verif-estado-confirmado"), false);
+          mostrar(el("verif-area-formulario"), true);
+          mostrar(el("verif-erro-reenvio"), false);
+          mostrar(el("verif-aviso-reenvio"), false);
+          setBotaoCarregando("btn-verif-submit", false, "Confirmar e-mail", "Confirmando...");
+          pararCooldown();
+        } else if (tela === "recuperar-senha") {
+          marcarCampoErro("recup-email", "recup-email-erro", "", "recup-email-ajuda");
+          mostrar(el("recup-erro-geral"), false);
+          mostrar(el("recup-banner-sucesso"), false);
+          setBotaoCarregando("btn-recup-submit", false, "Enviar link de recuperação", "Enviando...");
+        } else if (tela === "redefinir-senha") {
+          marcarCampoErro("redef-nova", "redef-nova-erro", "", "redef-nova-ajuda");
+          marcarCampoErro("redef-conf", "redef-conf-erro", "");
+          mostrar(el("redef-erro-geral"), false);
+          mostrar(el("redef-banner-sucesso"), false);
+          setBotaoCarregando("btn-redef-submit", false, "Redefinir senha", "Redefinindo...");
+        } else if (tela === "trocar-senha-obrigatoria") {
+          marcarCampoErro("troca-nova", "troca-nova-erro", "", "troca-nova-ajuda");
+          marcarCampoErro("troca-conf", "troca-conf-erro", "");
+          mostrar(el("troca-erro-geral"), false);
+          mostrar(el("troca-banner-sucesso"), false);
+          setBotaoCarregando("btn-troca-submit", false, "Salvar nova senha", "Salvando...");
+        }
+      }
+
+      function atualizarBotoesExtras() {
+        var botoes = document.querySelectorAll("[data-extra]");
+        for (var i = 0; i < botoes.length; i++) {
+          var key = botoes[i].getAttribute("data-extra");
+          var ativo = false;
+          if (key === "verif-pendente") {
+            ativo = !el("verif-banner-pendente").hasAttribute("hidden");
+          }
+          botoes[i].setAttribute("aria-pressed", String(ativo));
+        }
+      }
+
+      function atualizarBotoesEstado(estado) {
+        estadoAtual = estado;
+        var btns = document.querySelectorAll("[data-auth-state]");
+        for (var i = 0; i < btns.length; i++) {
+          var ativo = btns[i].getAttribute("data-auth-state") === estado;
+          btns[i].setAttribute("aria-pressed", String(ativo));
+          btns[i].classList.toggle("bg-primary", ativo);
+          btns[i].classList.toggle("text-primary-foreground", ativo);
+          btns[i].classList.toggle("font-semibold", ativo);
+          btns[i].classList.toggle("hover:bg-primary-hover", ativo);
+          btns[i].classList.toggle("border", !ativo);
+          btns[i].classList.toggle("border-border-strong", !ativo);
+          btns[i].classList.toggle("bg-card", !ativo);
+          btns[i].classList.toggle("text-foreground", !ativo);
+          btns[i].classList.toggle("font-medium", !ativo);
+          btns[i].classList.toggle("hover:bg-muted", !ativo);
+        }
+      }
+
+      function aplicarContextoLateral(tela) {
+        var mostraCarrinho = tela === "login" || tela === "cadastro" || tela === "verificar-email";
+        var mostraRecup = tela === "recuperar-senha" || tela === "redefinir-senha";
+        var mostraInterna = tela === "trocar-senha-obrigatoria";
+        mostrar(el("card-ctx-carrinho"), mostraCarrinho);
+        mostrar(el("card-ctx-recuperacao"), mostraRecup);
+        mostrar(el("card-ctx-interna"), mostraInterna);
+      }
+
+      function ativarTela(tela, atualizarHash) {
+        if (TELAS.indexOf(tela) === -1) tela = "login";
+        telaAtual = tela;
+
+        for (var i = 0; i < TELAS.length; i++) {
+          var t = TELAS[i];
+          var ativo = t === tela;
+          var tab = el("tab-" + t);
+          var painel = el("painel-" + t);
+          var extras = el("extras-" + t);
+
+          if (tab) {
+            tab.setAttribute("aria-selected", String(ativo));
+            tab.setAttribute("tabindex", ativo ? "0" : "-1");
+            tab.classList.toggle("border-primary", ativo);
+            tab.classList.toggle("bg-primary-soft", ativo);
+            tab.classList.toggle("text-primary-text", ativo);
+            tab.classList.toggle("font-semibold", ativo);
+            tab.classList.toggle("border-border-strong", !ativo);
+            tab.classList.toggle("bg-card", !ativo);
+            tab.classList.toggle("text-foreground", !ativo);
+            tab.classList.toggle("font-medium", !ativo);
+          }
+          mostrar(painel, ativo);
+          mostrar(extras, ativo);
+        }
+
+        if (badgeRota) badgeRota.textContent = ROTAS[tela];
+        document.title = TITULOS[tela];
+        aplicarContextoLateral(tela);
+        aplicarEstado("padrao");
+
+        if (tela === "verificar-email") {
+          mostrar(el("verif-banner-pendente"), true);
+          atualizarBotoesExtras();
+        }
+
+        if (atualizarHash && window.location.hash !== "#" + tela) {
+          try { window.history.replaceState(null, "", "#" + tela); } catch (e) { window.location.hash = tela; }
+        }
+        anunciar("Tela exibida: " + TITULOS[tela]);
+      }
+
+      function aplicarEstado(estado) {
+        limparErrosTela(telaAtual);
+        atualizarBotoesEstado(estado);
+        var extrasBtns = document.querySelectorAll("[data-extra]");
+        for (var i = 0; i < extrasBtns.length; i++) {
+          extrasBtns[i].setAttribute("aria-pressed", "false");
+        }
+
+        if (telaAtual === "verificar-email" && estado !== "sucesso") {
+          mostrar(el("verif-banner-pendente"), true);
+          var btnPend = document.querySelector('[data-extra="verif-pendente"]');
+          if (btnPend) btnPend.setAttribute("aria-pressed", "true");
+        }
+
+        if (estado === "padrao") return;
+
+        if (estado === "carregando") {
+          if (telaAtual === "login") setBotaoCarregando("btn-login-submit", true, "Entrar", "Entrando...");
+          else if (telaAtual === "cadastro") setBotaoCarregando("btn-cadastro-submit", true, "Criar conta", "Criando conta...");
+          else if (telaAtual === "verificar-email") setBotaoCarregando("btn-verif-submit", true, "Confirmar e-mail", "Confirmando...");
+          else if (telaAtual === "recuperar-senha") setBotaoCarregando("btn-recup-submit", true, "Enviar link de recuperação", "Enviando...");
+          else if (telaAtual === "redefinir-senha") setBotaoCarregando("btn-redef-submit", true, "Redefinir senha", "Redefinindo...");
+          else if (telaAtual === "trocar-senha-obrigatoria") setBotaoCarregando("btn-troca-submit", true, "Salvar nova senha", "Salvando...");
+          anunciar("Estado de envio ativado.");
+          return;
+        }
+
+        if (estado === "erro-campo") {
+          if (telaAtual === "login") {
+            el("login-email").value = "mariana.alves@";
+            marcarCampoErro("login-email", "login-email-erro", "Informe um e-mail válido.");
+            marcarCampoErro("login-senha", "login-senha-erro", "Informe sua senha.");
+          } else if (telaAtual === "cadastro") {
+            el("cad-nome").value = "M";
+            el("cad-cpf").value = "123.456.789-00";
+            el("cad-telefone").value = "(11) 9999";
+            el("cad-email").value = "mariana@invalido";
+            el("cad-senha").value = "12345";
+            atualizarMedidorSenha("cad-senha", "cad-senha-barra", "cad-senha-contagem", 8);
+            marcarCampoErro("cad-nome", "cad-nome-erro", "Informe seu nome completo.");
+            marcarCampoErro("cad-cpf", "cad-cpf-erro", "Informe um CPF válido.", "cad-cpf-ajuda");
+            marcarCampoErro("cad-telefone", "cad-telefone-erro", "Informe um telefone com DDD (10 ou 11 dígitos).", "cad-telefone-ajuda");
+            marcarCampoErro("cad-email", "cad-email-erro", "Informe um e-mail válido.");
+            marcarCampoErro("cad-senha", "cad-senha-erro", "A senha deve ter entre 8 e 64 caracteres.", "cad-senha-ajuda");
+          } else if (telaAtual === "verificar-email") {
+            el("verif-token").value = "abc123";
+            marcarCampoErro("verif-token", "verif-token-erro", "Informe um código de verificação válido.", "verif-token-ajuda");
+          } else if (telaAtual === "recuperar-senha") {
+            el("recup-email").value = "sem-dominio@";
+            marcarCampoErro("recup-email", "recup-email-erro", "Informe um e-mail válido.", "recup-email-ajuda");
+          } else if (telaAtual === "redefinir-senha") {
+            el("redef-nova").value = "curta";
+            el("redef-conf").value = "diferente";
+            atualizarMedidorSenha("redef-nova", "redef-nova-barra", "redef-nova-contagem", 8);
+            marcarCampoErro("redef-nova", "redef-nova-erro", "A senha deve ter entre 8 e 64 caracteres.", "redef-nova-ajuda");
+            marcarCampoErro("redef-conf", "redef-conf-erro", "As senhas não coincidem.");
+          } else if (telaAtual === "trocar-senha-obrigatoria") {
+            el("troca-nova").value = "senha10car";
+            el("troca-conf").value = "outrasenha";
+            atualizarMedidorSenha("troca-nova", "troca-nova-barra", "troca-nova-contagem", 12);
+            marcarCampoErro("troca-nova", "troca-nova-erro", "A nova senha deve ter entre 12 e 64 caracteres.", "troca-nova-ajuda");
+            marcarCampoErro("troca-conf", "troca-conf-erro", "As senhas não coincidem.");
+          }
+          anunciar("Erros de campo exibidos para revisão.");
+          return;
+        }
+
+        if (estado === "erro-geral") {
+          if (telaAtual === "login") {
+            el("login-email").value = "mariana.alves@exemplo.com.br";
+            el("login-erro-geral-texto").textContent = "E-mail ou senha incorretos.";
+            el("login-erro-geral-sub").textContent = "Confira os dados informados ou solicite a recuperação de senha abaixo.";
+            mostrar(el("login-erro-geral"), true);
+          } else if (telaAtual === "cadastro") {
+            mostrar(el("cadastro-erro-geral"), true);
+          } else if (telaAtual === "verificar-email") {
+            el("verif-erro-geral-texto").textContent = "Este link expirou ou já foi utilizado.";
+            mostrar(el("verif-erro-geral"), true);
+          } else if (telaAtual === "recuperar-senha") {
+            mostrar(el("recup-erro-geral"), true);
+          } else if (telaAtual === "redefinir-senha") {
+            el("redef-erro-geral-texto").textContent = "Este link expirou ou já foi utilizado.";
+            mostrar(el("redef-erro-geral"), true);
+          } else if (telaAtual === "trocar-senha-obrigatoria") {
+            mostrar(el("troca-erro-geral"), true);
+          }
+          anunciar("Erro geral exibido.");
+          return;
+        }
+
+        if (estado === "sucesso") {
+          if (telaAtual === "login") {
+            mostrar(el("login-banner-sucesso"), true);
+          } else if (telaAtual === "cadastro") {
+            mostrar(el("cadastro-banner-sucesso"), true);
+          } else if (telaAtual === "verificar-email") {
+            mostrar(el("verif-banner-pendente"), false);
+            mostrar(el("verif-area-formulario"), false);
+            el("verif-sucesso-texto").textContent = "E-mail verificado com sucesso.";
+            mostrar(el("verif-estado-confirmado"), true);
+          } else if (telaAtual === "recuperar-senha") {
+            mostrar(el("recup-banner-sucesso"), true);
+          } else if (telaAtual === "redefinir-senha") {
+            mostrar(el("redef-banner-sucesso"), true);
+          } else if (telaAtual === "trocar-senha-obrigatoria") {
+            mostrar(el("troca-banner-sucesso"), true);
+          }
+          anunciar("Estado de sucesso exibido.");
+        }
+      }
+
+      /* Cooldown real de 60 segundos para reenvio de verificação (RN-CON-11) */
+      function pararCooldown() {
+        if (cooldownInterval) {
+          window.clearInterval(cooldownInterval);
+          cooldownInterval = null;
+        }
+        cooldownRestante = 0;
+        var btn = el("btn-reenviar-verif");
+        var lb = el("btn-reenviar-label");
+        if (btn) btn.disabled = false;
+        if (lb) lb.textContent = "Reenviar e-mail de verificação";
+        mostrar(el("verif-cooldown-texto"), false);
+      }
+
+      function iniciarCooldown(segundos) {
+        pararCooldown();
+        cooldownRestante = segundos;
+        var btn = el("btn-reenviar-verif");
+        var lb = el("btn-reenviar-label");
+        var txt = el("verif-cooldown-texto");
+        var numEl = el("verif-cooldown-segundos");
+
+        function renderTick() {
+          if (btn) btn.disabled = cooldownRestante > 0;
+          if (lb) {
+            lb.textContent = cooldownRestante > 0
+              ? "Reenviar e-mail em " + cooldownRestante + " s"
+              : "Reenviar e-mail de verificação";
+          }
+          if (numEl) numEl.textContent = String(cooldownRestante);
+          mostrar(txt, cooldownRestante > 0);
+        }
+
+        renderTick();
+        mostrar(el("verif-aviso-reenvio"), true);
+        mostrar(el("verif-erro-reenvio"), false);
+        anunciar("Enviamos um novo link de verificação para o seu e-mail. Aguarde " + segundos + " segundos para solicitar outro envio.");
+
+        cooldownInterval = window.setInterval(function () {
+          cooldownRestante -= 1;
+          if (cooldownRestante <= 0) {
+            pararCooldown();
+            anunciar("Você já pode solicitar um novo e-mail de verificação.");
+          } else {
+            renderTick();
+          }
+        }, 1000);
+      }
+
+      /* Validadores espelhando apps/web/lib/schemas/auth.ts */
+      function emailValido(v) {
+        var s = (v || "").trim();
+        return s.length > 0 && s.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s);
+      }
+
+      function cpfValido(v) {
+        var d = (v || "").replace(/\D/g, "");
+        if (!/^\d{11}$/.test(d) || /^(\d)\1{10}$/.test(d)) return false;
+        var posicoes = [9, 10];
+        for (var p = 0; p < posicoes.length; p++) {
+          var pos = posicoes[p];
+          var soma = 0;
+          for (var i = 0; i < pos; i++) soma += Number(d[i]) * (pos + 1 - i);
+          if (((soma * 10) % 11) % 10 !== Number(d[pos])) return false;
+        }
+        return true;
+      }
+
+      function mascaraCpf(v) {
+        var d = (v || "").replace(/\D/g, "").slice(0, 11);
+        return d
+          .replace(/^(\d{3})(\d)/, "$1.$2")
+          .replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3")
+          .replace(/\.(\d{3})(\d)/, ".$1-$2");
+      }
+
+      function mascaraTelefone(v) {
+        var d = (v || "").replace(/\D/g, "").slice(0, 11);
+        if (d.length <= 2) return d;
+        if (d.length <= 6) return "(" + d.slice(0, 2) + ") " + d.slice(2);
+        if (d.length <= 10) return "(" + d.slice(0, 2) + ") " + d.slice(2, 6) + "-" + d.slice(6);
+        return "(" + d.slice(0, 2) + ") " + d.slice(2, 7) + "-" + d.slice(7);
+      }
+
+      function atualizarMedidorSenha(inputId, barraId, contagemId, minimo) {
+        var inp = el(inputId);
+        var barra = el(barraId);
+        var cont = el(contagemId);
+        if (!inp || !barra || !cont) return;
+        var len = inp.value.length;
+        var pct = Math.min(100, Math.round((len / minimo) * 100));
+        barra.style.width = pct + "%";
+        var ok = len >= minimo && len <= 64;
+        var excesso = len > 64;
+        barra.classList.toggle("bg-success", ok);
+        barra.classList.toggle("bg-destructive", excesso);
+        barra.classList.toggle("bg-primary", !ok && !excesso);
+        cont.textContent = len + " / " + minimo + " mínimo (máx. 64)";
+      }
+
+      /* Eventos de abas e atalhos internos */
+      document.addEventListener("click", function (ev) {
+        var tab = ev.target.closest && ev.target.closest("[data-auth-tab]");
+        if (tab) {
+          ativarTela(tab.getAttribute("data-auth-tab"), true);
+          return;
+        }
+
+        var irTab = ev.target.closest && ev.target.closest("[data-ir-tab]");
+        if (irTab) {
+          ev.preventDefault();
+          ativarTela(irTab.getAttribute("data-ir-tab"), true);
+          return;
+        }
+
+        var irLoginRedef = ev.target.closest && ev.target.closest("[data-ir-login-redefinida]");
+        if (irLoginRedef) {
+          ativarTela("login", true);
+          mostrar(el("login-banner-redefinida"), true);
+          var btnRed = document.querySelector('[data-extra="login-redefinida"]');
+          if (btnRed) btnRed.setAttribute("aria-pressed", "true");
+          anunciar("Redirecionado para login com aviso de senha redefinida.");
+          return;
+        }
+
+        var st = ev.target.closest && ev.target.closest("[data-auth-state]");
+        if (st) {
+          aplicarEstado(st.getAttribute("data-auth-state"));
+          return;
+        }
+
+        var extra = ev.target.closest && ev.target.closest("[data-extra]");
+        if (extra) {
+          var tipo = extra.getAttribute("data-extra");
+          var pressionado = extra.getAttribute("aria-pressed") === "true";
+          var proximo = !pressionado;
+          extra.setAttribute("aria-pressed", String(proximo));
+
+          if (tipo === "login-redefinida") {
+            mostrar(el("login-banner-redefinida"), proximo);
+            if (proximo) {
+              mostrar(el("login-banner-expirou"), false);
+              var bExp = document.querySelector('[data-extra="login-expirou"]');
+              if (bExp) bExp.setAttribute("aria-pressed", "false");
+            }
+          } else if (tipo === "login-expirou") {
+            mostrar(el("login-banner-expirou"), proximo);
+            if (proximo) {
+              mostrar(el("login-banner-redefinida"), false);
+              var bRed = document.querySelector('[data-extra="login-redefinida"]');
+              if (bRed) bRed.setAttribute("aria-pressed", "false");
+            }
+          } else if (tipo === "login-bloqueado") {
+            if (proximo) {
+              el("login-erro-geral-texto").textContent = "Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.";
+              el("login-erro-geral-sub").textContent = "Proteção automática contra tentativas repetidas (RN-CON-10).";
+              mostrar(el("login-erro-geral"), true);
+            } else {
+              mostrar(el("login-erro-geral"), false);
+            }
+          } else if (tipo === "cadastro-vazada") {
+            marcarCampoErro(
+              "cad-senha",
+              "cad-senha-erro",
+              proximo ? "Esta senha apareceu em vazamentos conhecidos. Escolha outra combinação." : "",
+              "cad-senha-ajuda"
+            );
+          } else if (tipo === "verif-pendente") {
+            mostrar(el("verif-banner-pendente"), proximo);
+          } else if (tipo === "verif-cooldown") {
+            if (proximo) iniciarCooldown(60);
+            else {
+              pararCooldown();
+              mostrar(el("verif-aviso-reenvio"), false);
+            }
+          } else if (tipo === "verif-sem-sessao") {
+            mostrar(el("verif-erro-reenvio"), proximo);
+          } else if (tipo === "redef-token-expirado") {
+            el("redef-erro-geral-texto").textContent = "Este link expirou ou já foi utilizado.";
+            mostrar(el("redef-erro-geral"), proximo);
+          } else if (tipo === "troca-vazada") {
+            marcarCampoErro(
+              "troca-nova",
+              "troca-nova-erro",
+              proximo ? "Esta senha apareceu em vazamentos conhecidos. Escolha outra combinação." : "",
+              "troca-nova-ajuda"
+            );
+          }
+          return;
+        }
+
+        /* Alternar Mostrar / Ocultar senha */
+        var toggleSenha = ev.target.closest && ev.target.closest("[data-toggle-senha]");
+        if (toggleSenha) {
+          var targetId = toggleSenha.getAttribute("data-toggle-senha");
+          var campo = el(targetId);
+          if (!campo) return;
+          var revelada = campo.type === "password";
+          campo.type = revelada ? "text" : "password";
+          toggleSenha.setAttribute("aria-pressed", String(revelada));
+          toggleSenha.setAttribute("aria-label", revelada ? "Ocultar senha" : "Mostrar senha");
+          mostrar(toggleSenha.querySelector("[data-icone-mostrar]"), !revelada);
+          mostrar(toggleSenha.querySelector("[data-icone-ocultar]"), revelada);
+          return;
+        }
+
+        /* Dialogs legais */
+        var openDlg = ev.target.closest && ev.target.closest("[data-open-dialog]");
+        if (openDlg) {
+          ev.preventDefault();
+          var dlg = el(openDlg.getAttribute("data-open-dialog"));
+          if (dlg && dlg.showModal) dlg.showModal();
+          return;
+        }
+        var closeDlg = ev.target.closest && ev.target.closest("[data-close-dialog]");
+        if (closeDlg) {
+          var dlgClose = el(closeDlg.getAttribute("data-close-dialog"));
+          if (dlgClose && dlgClose.close) dlgClose.close();
+        }
+      });
+
+      /* Navegação por teclado nas abas (ArrowLeft / ArrowRight / Home / End) */
+      var tablist = document.querySelector('[role="tablist"]');
+      if (tablist) {
+        tablist.addEventListener("keydown", function (ev) {
+          var atualIdx = TELAS.indexOf(telaAtual);
+          if (atualIdx === -1) return;
+          var novoIdx = null;
+          if (ev.key === "ArrowRight") novoIdx = (atualIdx + 1) % TELAS.length;
+          else if (ev.key === "ArrowLeft") novoIdx = (atualIdx - 1 + TELAS.length) % TELAS.length;
+          else if (ev.key === "Home") novoIdx = 0;
+          else if (ev.key === "End") novoIdx = TELAS.length - 1;
+          if (novoIdx !== null) {
+            ev.preventDefault();
+            ativarTela(TELAS[novoIdx], true);
+            var tabAlvo = el("tab-" + TELAS[novoIdx]);
+            if (tabAlvo) tabAlvo.focus();
+          }
+        });
+      }
+
+      /* Máscaras e medidores de senha */
+      var cadCpf = el("cad-cpf");
+      if (cadCpf) {
+        cadCpf.addEventListener("input", function () { cadCpf.value = mascaraCpf(cadCpf.value); });
+        cadCpf.addEventListener("blur", function () {
+          if (!cadCpf.value.trim()) return;
+          marcarCampoErro("cad-cpf", "cad-cpf-erro", cpfValido(cadCpf.value) ? "" : "Informe um CPF válido.", "cad-cpf-ajuda");
+        });
+      }
+
+      var cadTel = el("cad-telefone");
+      if (cadTel) {
+        cadTel.addEventListener("input", function () { cadTel.value = mascaraTelefone(cadTel.value); });
+        cadTel.addEventListener("blur", function () {
+          if (!cadTel.value.trim()) return;
+          var d = cadTel.value.replace(/\D/g, "");
+          marcarCampoErro("cad-telefone", "cad-telefone-erro", /^\d{10,11}$/.test(d) ? "" : "Informe um telefone com DDD (10 ou 11 dígitos).", "cad-telefone-ajuda");
+        });
+      }
+
+      var cadSenha = el("cad-senha");
+      if (cadSenha) {
+        cadSenha.addEventListener("input", function () { atualizarMedidorSenha("cad-senha", "cad-senha-barra", "cad-senha-contagem", 8); });
+      }
+      var redefNova = el("redef-nova");
+      if (redefNova) {
+        redefNova.addEventListener("input", function () { atualizarMedidorSenha("redef-nova", "redef-nova-barra", "redef-nova-contagem", 8); });
+      }
+      var trocaNova = el("troca-nova");
+      if (trocaNova) {
+        trocaNova.addEventListener("input", function () { atualizarMedidorSenha("troca-nova", "troca-nova-barra", "troca-nova-contagem", 12); });
+      }
+
+      /* Submissão interativa: Login */
+      var formLogin = el("form-login");
+      if (formLogin) {
+        formLogin.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("login-erro-geral"), false);
+          mostrar(el("login-banner-sucesso"), false);
+          var email = el("login-email").value;
+          var senha = el("login-senha").value;
+          var errEmail = emailValido(email) ? "" : "Informe um e-mail válido.";
+          var errSenha = !senha ? "Informe sua senha." : (senha.length > 64 ? "A senha deve ter no máximo 64 caracteres." : "");
+          marcarCampoErro("login-email", "login-email-erro", errEmail);
+          marcarCampoErro("login-senha", "login-senha-erro", errSenha);
+          if (errEmail) { el("login-email").focus(); return; }
+          if (errSenha) { el("login-senha").focus(); return; }
+          setBotaoCarregando("btn-login-submit", true, "Entrar", "Entrando...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-login-submit", false, "Entrar", "Entrando...");
+            mostrar(el("login-banner-sucesso"), true);
+            anunciar("Sessão iniciada com sucesso.");
+          }, 500);
+        });
+      }
+
+      /* Submissão interativa: Cadastro */
+      var formCadastro = el("form-cadastro");
+      if (formCadastro) {
+        formCadastro.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("cadastro-erro-geral"), false);
+          mostrar(el("cadastro-banner-sucesso"), false);
+          var nome = el("cad-nome").value.trim();
+          var cpf = el("cad-cpf").value;
+          var tel = el("cad-telefone").value.replace(/\D/g, "");
+          var email = el("cad-email").value;
+          var senha = el("cad-senha").value;
+
+          var eNome = nome.length < 2 ? "Informe seu nome completo." : (nome.length > 120 ? "Máximo de 120 caracteres." : "");
+          var eCpf = cpfValido(cpf) ? "" : "Informe um CPF válido.";
+          var eTel = /^\d{10,11}$/.test(tel) ? "" : "Informe um telefone com DDD (10 ou 11 dígitos).";
+          var eEmail = emailValido(email) ? "" : "Informe um e-mail válido.";
+          var eSenha = (senha.length < 8 || senha.length > 64) ? "A senha deve ter entre 8 e 64 caracteres." : "";
+
+          marcarCampoErro("cad-nome", "cad-nome-erro", eNome);
+          marcarCampoErro("cad-cpf", "cad-cpf-erro", eCpf, "cad-cpf-ajuda");
+          marcarCampoErro("cad-telefone", "cad-telefone-erro", eTel, "cad-telefone-ajuda");
+          marcarCampoErro("cad-email", "cad-email-erro", eEmail);
+          marcarCampoErro("cad-senha", "cad-senha-erro", eSenha, "cad-senha-ajuda");
+
+          var primeiro = eNome ? "cad-nome" : eCpf ? "cad-cpf" : eTel ? "cad-telefone" : eEmail ? "cad-email" : eSenha ? "cad-senha" : null;
+          if (primeiro) { el(primeiro).focus(); return; }
+
+          setBotaoCarregando("btn-cadastro-submit", true, "Criar conta", "Criando conta...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-cadastro-submit", false, "Criar conta", "Criando conta...");
+            mostrar(el("cadastro-banner-sucesso"), true);
+            anunciar("Conta criada com sucesso. Verifique seu e-mail para liberar pedidos.");
+          }, 500);
+        });
+      }
+
+      /* Submissão interativa: Verificar e-mail + Reenvio */
+      var formVerificar = el("form-verificar");
+      if (formVerificar) {
+        formVerificar.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("verif-erro-geral"), false);
+          var token = el("verif-token").value.trim();
+          var eTok = (token.length < 16 || token.length > 256) ? "Informe um código de verificação válido." : "";
+          marcarCampoErro("verif-token", "verif-token-erro", eTok, "verif-token-ajuda");
+          if (eTok) { el("verif-token").focus(); return; }
+
+          setBotaoCarregando("btn-verif-submit", true, "Confirmar e-mail", "Confirmando...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-verif-submit", false, "Confirmar e-mail", "Confirmando...");
+            mostrar(el("verif-banner-pendente"), false);
+            mostrar(el("verif-area-formulario"), false);
+            mostrar(el("verif-estado-confirmado"), true);
+            anunciar("E-mail verificado com sucesso.");
+          }, 450);
+        });
+      }
+
+      var btnReenviar = el("btn-reenviar-verif");
+      if (btnReenviar) {
+        btnReenviar.addEventListener("click", function () {
+          if (cooldownRestante > 0) return;
+          iniciarCooldown(60);
+        });
+      }
+
+      /* Submissão interativa: Recuperar senha */
+      var formRecup = el("form-recuperar");
+      if (formRecup) {
+        formRecup.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("recup-erro-geral"), false);
+          mostrar(el("recup-banner-sucesso"), false);
+          var email = el("recup-email").value;
+          var eEmail = emailValido(email) ? "" : "Informe um e-mail válido.";
+          marcarCampoErro("recup-email", "recup-email-erro", eEmail, "recup-email-ajuda");
+          if (eEmail) { el("recup-email").focus(); return; }
+
+          setBotaoCarregando("btn-recup-submit", true, "Enviar link de recuperação", "Enviando...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-recup-submit", false, "Enviar link de recuperação", "Enviando...");
+            mostrar(el("recup-banner-sucesso"), true);
+            anunciar("Se houver uma conta ativa para este e-mail, enviaremos as instruções de recuperação.");
+          }, 450);
+        });
+      }
+
+      /* Submissão interativa: Redefinir senha com token */
+      var formRedef = el("form-redefinir");
+      if (formRedef) {
+        formRedef.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("redef-erro-geral"), false);
+          mostrar(el("redef-banner-sucesso"), false);
+          var nova = el("redef-nova").value;
+          var conf = el("redef-conf").value;
+          var eNova = (nova.length < 8 || nova.length > 64) ? "A senha deve ter entre 8 e 64 caracteres." : "";
+          var eConf = !conf ? "Confirme a nova senha." : (nova !== conf ? "As senhas não coincidem." : "");
+          marcarCampoErro("redef-nova", "redef-nova-erro", eNova, "redef-nova-ajuda");
+          marcarCampoErro("redef-conf", "redef-conf-erro", eConf);
+          if (eNova) { el("redef-nova").focus(); return; }
+          if (eConf) { el("redef-conf").focus(); return; }
+
+          setBotaoCarregando("btn-redef-submit", true, "Redefinir senha", "Redefinindo...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-redef-submit", false, "Redefinir senha", "Redefinindo...");
+            mostrar(el("redef-banner-sucesso"), true);
+            anunciar("Senha redefinida com sucesso.");
+          }, 450);
+        });
+      }
+
+      /* Submissão interativa: Troca obrigatória (12-64) */
+      var formTroca = el("form-troca");
+      if (formTroca) {
+        formTroca.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          mostrar(el("troca-erro-geral"), false);
+          mostrar(el("troca-banner-sucesso"), false);
+          var nova = el("troca-nova").value;
+          var conf = el("troca-conf").value;
+          var eNova = (nova.length < 12 || nova.length > 64) ? "A nova senha deve ter entre 12 e 64 caracteres." : "";
+          var eConf = !conf ? "Confirme a nova senha." : (nova !== conf ? "As senhas não coincidem." : "");
+          marcarCampoErro("troca-nova", "troca-nova-erro", eNova, "troca-nova-ajuda");
+          marcarCampoErro("troca-conf", "troca-conf-erro", eConf);
+          if (eNova) { el("troca-nova").focus(); return; }
+          if (eConf) { el("troca-conf").focus(); return; }
+
+          setBotaoCarregando("btn-troca-submit", true, "Salvar nova senha", "Salvando...");
+          window.setTimeout(function () {
+            setBotaoCarregando("btn-troca-submit", false, "Salvar nova senha", "Salvando...");
+            mostrar(el("troca-banner-sucesso"), true);
+            anunciar("Nova senha salva com sucesso.");
+          }, 450);
+        });
+      }
+
+      /* Sincronização com hash da URL (#login, #cadastro, etc.) */
+      function lerHash() {
+        var h = (window.location.hash || "").replace(/^#/, "");
+        if (TELAS.indexOf(h) !== -1) ativarTela(h, false);
+        else ativarTela("login", false);
+      }
+      window.addEventListener("hashchange", lerHash);
+      lerHash();
+    })();
+  </script>
+</body>
+</html>
