@@ -17,7 +17,8 @@ import {
   criarEstadoInicialMarco1,
 } from './fixtures-marco1.mjs';
 import { aplicarCenarioCarrinho, obterEstadoEstoque, tratarRotaCarrinho } from './stub-carrinho.mjs';
-const MODULOS_CENARIO = [aplicarCenarioCarrinho], MODULOS_ROTAS = [tratarRotaCarrinho];
+import { aplicarCenarioPedidos, tratarRotaPedidos } from './stub-pedidos.mjs';
+const MODULOS_CENARIO = [aplicarCenarioCarrinho, aplicarCenarioPedidos], MODULOS_ROTAS = [tratarRotaCarrinho, tratarRotaPedidos];
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
