@@ -40,7 +40,7 @@ async function autenticarClienteA(page: Page): Promise<void> {
 
   await expect(page).toHaveURL(/\/conta$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
-  await expect(page.getByText('Ana Oliveira')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
 }
 
 test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', () => {
@@ -193,7 +193,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     await botaoTentarDeNovo.click();
 
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
-    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
   });
 
   test('indisponibilidade (503 e queda de conexão) renderiza error.tsx e prepara teste seguinte de isolamento', async ({
@@ -235,6 +235,6 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
   }) => {
     await autenticarClienteA(page);
     await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
-    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
   });
 });
