@@ -3,6 +3,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ShieldCheck, ShoppingCart, Star } from 'lucide-react';
+import { z } from 'zod';
+import { AvaliacoesProduto, type AvaliacaoPublicaItem } from '@/components/AvaliacoesProduto';
+import { CalculadoraFreteCep } from '@/components/CalculadoraFreteCep';
+import { EspecificacoesProduto } from '@/components/EspecificacoesProduto';
 import { GaleriaProduto } from '@/components/GaleriaProduto';
 import { TabelaParcelas } from '@/components/TabelaParcelas';
 import { Badge } from '@/components/ui/badge';
@@ -11,8 +15,11 @@ import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
 const SLUG_VALIDO = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const UUID_VALIDO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PAGINA_AVALIACOES_SCHEMA = z.coerce.number().int().min(1).catch(1);
+const TAMANHO_AVALIACOES = 5;
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const DATA_BR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 const carregarProduto = cache(async (slug: string) =>
@@ -25,11 +32,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   catch (erro) { return { title: ehApiError(erro) && erro.status === 404 ? 'Produto indisponível' : 'Produto' }; }
 }
 
-export default async function PaginaProduto({ params }: Props) {
-  const { slug } = await params; // [ROTA-10]
+export default async function PaginaProduto({ params, searchParams }: Props) {
+  const [{ slug }, bruto] = await Promise.all([params, searchParams ?? Promise.resolve<Record<string, string | string[] | undefined>>({})]); // [ROTA-10]
   if (!SLUG_VALIDO.test(slug) || slug.length > 220) notFound(); // [ROTA-11] [ROTA-12]
+  const rawPag = bruto.paginaAvaliacoes;
+  const paginaAvaliacoes = PAGINA_AVALIACOES_SCHEMA.parse(Array.isArray(rawPag) ? rawPag[0] : rawPag); // [PROD-06]
   let produto;
   try { produto = await carregarProduto(slug); } catch (erro) { tratarErroDeLeitura(erro, `/produtos/${slug}`); }
+  let avaliacoes: { itens: AvaliacaoPublicaItem[]; page: number; size: number; total: number } = { itens: [], page: paginaAvaliacoes, size: TAMANHO_AVALIACOES, total: 0 };
+  if (UUID_VALIDO.test(produto.id)) {
+    try { avaliacoes = (await requisitarApi({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: produto.id }, consulta: { page: paginaAvaliacoes, size: TAMANHO_AVALIACOES }, next: { revalidate: 60, tags: ['produtos', `produto:${slug}`] } })).dados; } catch { /* mantém PDP resiliente se avaliações falharem */ }
+  }
   const disponivel = produto.emEstoque && produto.estoqueDisponivel > 0;
   const esgotado = produto.estoqueDisponivel === 0;
   const emPromocao = produto.promocaoVigente !== null && produto.precoOriginalCentavos > produto.precoAtualCentavos;
@@ -55,10 +68,13 @@ export default async function PaginaProduto({ params }: Props) {
             <TabelaParcelas precoAtualCentavos={produto.precoAtualCentavos} opcoes={produto.opcoesParcelamento} />
           </div>
           <div className="mt-5 space-y-3">{disponivel ? <><p className="num text-xs text-muted-foreground">Máximo de {maxQtd} {maxQtd === 1 ? 'unidade' : 'unidades'} por Pedido.</p><Button type="button" className="w-full"><ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.75} /><span>Adicionar ao Carrinho</span></Button></> : <div role="status" className="rounded-xl border border-border-strong bg-background p-4"><p className="text-sm font-semibold text-foreground">{esgotado ? 'Produto esgotado no momento.' : 'Produto indisponível para venda no momento.'}</p><Button type="button" className="mt-3 w-full" disabled>{esgotado ? 'Esgotado' : 'Produto indisponível'}</Button><Link href="/busca" className="tap mt-2 inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver produtos em Estoque</Link></div>}</div>
+          <CalculadoraFreteCep produtoId={produto.id} pesoGramas={produto.pesoGramas} />
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><ShieldCheck aria-hidden="true" className="size-4 text-success" strokeWidth={1.75} /><span>Garantia legal: <strong className="text-foreground">{produto.garantiaLegalDias} dias</strong> (CDC art. 26, II)</span>{produto.garantiaContratualMeses !== null && <span>· Garantia contratual: <strong className="text-foreground">{produto.garantiaContratualMeses} {produto.garantiaContratualMeses === 1 ? 'mês' : 'meses'}</strong> (fabricante)</span>}</div>
         </section>
       </div>
       <section aria-labelledby="titulo-descricao" className="rounded-xl bg-card p-5 shadow-hairline"><h2 id="titulo-descricao" className="text-lg font-semibold text-foreground">Descrição do Produto</h2><p className="mt-2 text-sm text-muted-foreground">{produto.descricao}</p></section>
+      <EspecificacoesProduto produtoNome={produto.nome} especificacoes={produto.especificacoes} />
+      <AvaliacoesProduto slug={produto.slug} notaMedia={produto.notaMedia} totalAvaliacoes={produto.totalAvaliacoes} avaliacoes={avaliacoes.itens} paginaAtual={avaliacoes.page} itensPorPagina={avaliacoes.size} totalPaginado={avaliacoes.total} />
     </div>
   );
 }
