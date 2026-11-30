@@ -108,11 +108,13 @@ O motor de totais em `src/modules/totais/calculo.ts` usa centavos em `bigint`. C
 
 `POST /v1/carrinho/uniao` exige uma sessão de Cliente e o token do Carrinho de Visitante. A união soma quantidades até o limite de Estoque e da loja, remove Produtos desativados e retorna os avisos de alteração. As operações de Carrinho usam o preço vigente e não reservam Estoque. A leitura simula Cupom e Frete pelos parâmetros opcionais `cupomCodigo` e `cep`.
 
-### Revisão de Pedido
+### Pedidos
 
 `POST /v1/pedidos/revisao` exige Cliente com e-mail verificado e Endereço de Entrega próprio. A API verifica Estoque e limites, calcula Cupom, Frete e parcelas e retorna os valores revisados com `revisaoHash`. O hash combina os dados da revisão com o Estoque consultado para detectar alterações durante a confirmação. A revisão só consulta dados.
 
 `GET /v1/pedidos/{pedidoId}` e `GET /v1/pedidos/{pedidoId}/comprovante` exigem a sessão do titular. Os dois endpoints usam os itens, valores e Endereço de Entrega copiados na criação do Pedido. O comprovante inclui o nome cadastrado do Cliente e a identificação fictícia da loja usada no protótipo.
+
+`POST /v1/pedidos` exige `Idempotency-Key` UUID v4 e o `revisaoHash` devolvido na revisão. A confirmação recalcula os valores, reserva Estoque, registra o Cupom e o Histórico e esvazia os itens do Carrinho em uma transação. A mesma chave e os mesmos dados retornam o resultado gravado por até 24 horas. Se os dados da revisão mudarem, a API devolve os novos totais e pede nova confirmação.
 
 ## Marcos 3 e 4
 

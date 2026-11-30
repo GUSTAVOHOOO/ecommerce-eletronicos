@@ -1534,7 +1534,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                oneOf:
+                anyOf:
                   - $ref: '#/components/schemas/ProblemaValoresAlterados'
                   - $ref: '#/components/schemas/ProblemaEstoqueInsuficiente'
                   - $ref: '#/components/schemas/ProblemaLimitePedidosPendentes'
