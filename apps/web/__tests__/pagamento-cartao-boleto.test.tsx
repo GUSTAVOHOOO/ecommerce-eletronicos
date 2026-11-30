@@ -1,0 +1,62 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
+vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', APP_BASE_URL: 'https://loja.exemplo.test', COOKIE_SECRET: 'segredo-cookie-teste-com-32-caracteres-minimo-012345', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined), set: (n: string, v: string, o?: { maxAge?: number }) => { if (!v || o?.maxAge === 0) mocks.jar.delete(n); else mocks.jar.set(n, v); } }), headers: async () => new Headers() }));
+vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+import { criarPagamentoPedido } from '@/app/(loja)/checkout/[pedidoId]/pagamento/actions';
+import { StatusPagamento } from '@/components/pagamento/StatusPagamento';
+import type { PagamentoSaida } from '@/lib/pedidos';
+const PED_ID = '123e4567-e89b-42d3-a456-426614174000', PAG_ID = '223e4567-e89b-42d3-a456-426614174001', AGORA = '2026-11-30T10:00:00.000Z', LINHA_BOLETO = '34191.09008 61207.954736 12345.678901 1 00420000018990';
+const cliente = { id: PED_ID, papel: 'CLIENTE', nome: 'Ana', email: 'ana@exemplo.com', cpf: null, telefone: null, emailVerificado: true, consentimentoMarketing: false, trocaSenhaObrigatoria: false, criadoEm: AGORA };
+const pag = (extra: Partial<PagamentoSaida> = {}): PagamentoSaida => ({ id: PAG_ID, pedidoId: PED_ID, forma: 'CARTAO_CREDITO', status: 'RECUSADO', valorCentavos: 30000, parcelas: 3, cartaoBandeira: 'VISA', cartaoUltimos4: '0002', pixCopiaECola: null, boletoLinhaDigitavel: null, expiraEm: null, motivoRecusa: 'Saldo insuficiente', aprovadoEm: null, criadoEm: AGORA, ...extra });
+const resJson = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
+const chavePost = (i: number) => (mocks.fetch.mock.calls.filter(([u]) => String(u).endsWith('/pagamentos'))[i]?.[1]?.headers as Headers | undefined)?.get('Idempotency-Key');
+beforeEach(() => { vi.clearAllMocks(); mocks.jar.clear(); mocks.jar.set('__Host-acesso', 'jwt-cliente'); vi.stubGlobal('fetch', mocks.fetch); vi.stubEnv('NODE_ENV', 'production'); vi.stubEnv('APP_BASE_URL', 'https://loja.exemplo.test'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+describe('Pagamento cartão (recusa/retentativa) e boleto (M2-18)', () => {
+  it('mostra motivo na recusa, preserva nome/parcelas, limpa número/CVV, renova chave e aprova para Pago', async () => {
+    const user = userEvent.setup(), spies = (['log', 'info', 'warn', 'error'] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => {})); let n = 0;
+    mocks.fetch.mockImplementation(async (u: string) => u.endsWith('/conta') ? resJson(cliente) : ++n === 1 ? resJson(pag(), 201) : resJson(pag({ status: 'APROVADO', cartaoUltimos4: '4242', motivoRecusa: null, aprovadoEm: AGORA }), 201));
+    render(<StatusPagamento pedidoId={PED_ID} numeroPedido={42} statusInicial="AGUARDANDO_PAGAMENTO" formaPagamento="CARTAO_CREDITO" totalCentavos={30000} pagamentoAtual={null} agoraServidor={AGORA} />);
+    await user.click(screen.getByLabelText(/Número do cartão/i)); await user.paste('4000000000000002');
+    await user.click(screen.getByLabelText(/Nome impresso no cartão/i)); await user.paste('ANA BEATRIZ');
+    await user.click(screen.getByLabelText(/Validade/i)); await user.paste('1230'); await user.click(screen.getByLabelText(/CVV/i)); await user.paste('123');
+    await user.selectOptions(screen.getByLabelText(/Parcelamento/i), '3'); await user.click(screen.getByRole('button', { name: /Pagar com cartão/i }));
+    expect(await screen.findByText(/Saldo insuficiente/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Nome impresso no cartão/i)).toHaveValue('ANA BEATRIZ'); expect(screen.getByLabelText(/Parcelamento/i)).toHaveValue('3');
+    expect(screen.getByLabelText(/Número do cartão/i)).toHaveValue(''); expect(screen.getByLabelText(/CVV/i)).toHaveValue('');
+    await user.click(screen.getByLabelText(/Número do cartão/i)); await user.paste('4242424242424242');
+    await user.click(screen.getByLabelText(/CVV/i)); await user.paste('456'); await user.click(screen.getByRole('button', { name: /Tentar com outro cartão/i }));
+    expect(await screen.findByText(/Tudo certo! Seu Pedido está Pago/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver comprovante/i })).toHaveAttribute('href', `/pedidos/${PED_ID}/comprovante`);
+    expect(chavePost(0)).toBeTruthy(); expect(chavePost(1)).toBeTruthy(); expect(chavePost(1)).not.toBe(chavePost(0));
+    expect(Array.from(mocks.jar.values()).join(' ')).not.toMatch(/4000000000000002|4242424242424242|123|456/);
+    for (const s of spies) { expect(JSON.stringify(s.mock.calls)).not.toMatch(/4000000000000002|4242424242424242|123|456/); s.mockRestore(); }
+  }, 15_000);
+  it('reutiliza Idempotency-Key pós-504 e troca cartão recusado para PIX sem renovar prazo', async () => {
+    const user = userEvent.setup(); let n = 0;
+    mocks.fetch.mockImplementation(async (u: string) => u.endsWith('/conta') ? resJson(cliente) : ++n === 1 ? resJson({ status: 504, codigo: 'ERRO_INTERNO', title: 'Timeout', detail: 'Timeout' }, 504) : n === 2 ? resJson(pag({ status: 'APROVADO', cartaoUltimos4: '0069', motivoRecusa: null, aprovadoEm: AGORA }), 201) : resJson(pag({ forma: 'PIX', status: 'PENDENTE', parcelas: 1, cartaoBandeira: null, cartaoUltimos4: null, motivoRecusa: null, pixCopiaECola: '000201PIXTESTE', expiraEm: '2026-11-30T10:15:00.000Z' }), 201));
+    const dados = { formaPagamento: 'CARTAO_CREDITO' as const, parcelas: 1, cartao: { numero: '4000000000000069', nomeTitular: 'ANA', validade: '12/30', cvv: '123' } };
+    expect((await criarPagamentoPedido(PED_ID, dados)).ok).toBe(false); expect((await criarPagamentoPedido(PED_ID, dados)).ok).toBe(true); expect(chavePost(0)).toBe(chavePost(1));
+    render(<StatusPagamento pedidoId={PED_ID} numeroPedido={42} statusInicial="AGUARDANDO_PAGAMENTO" formaPagamento="CARTAO_CREDITO" totalCentavos={30000} pagamentoAtual={pag()} agoraServidor={AGORA} />);
+    await user.click(screen.getByRole('button', { name: /Trocar para PIX/i }));
+    expect(await screen.findByLabelText(/Pix Copia e Cola/i)).toHaveValue('000201PIXTESTE'); expect(screen.getByText('15:00')).toBeInTheDocument();
+    expect(chavePost(2)).toBeTruthy(); expect(chavePost(2)).not.toBe(chavePost(1));
+  });
+  it('exibe boleto copiável com vencimento em 3 dias e trata 409 FORMA_PAGAMENTO_NAO_PERMITIDA', async () => {
+    const user = userEvent.setup(), writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    mocks.fetch.mockImplementation(async (u: string) => u.endsWith('/conta') ? resJson(cliente) : resJson({ status: 409, codigo: 'FORMA_PAGAMENTO_NAO_PERMITIDA', title: 'Forma não permitida', detail: 'Não é permitido trocar de ou para boleto.' }, 409));
+    render(<StatusPagamento pedidoId={PED_ID} numeroPedido={42} statusInicial="AGUARDANDO_PAGAMENTO" formaPagamento="BOLETO" totalCentavos={18990} pagamentoAtual={pag({ forma: 'BOLETO', status: 'PENDENTE', parcelas: 1, cartaoBandeira: null, cartaoUltimos4: null, motivoRecusa: null, boletoLinhaDigitavel: LINHA_BOLETO, expiraEm: '2026-12-03T15:00:00.000Z' })} agoraServidor={AGORA} />);
+    expect(screen.getByLabelText(/Linha digitável/i)).toHaveValue(LINHA_BOLETO); expect(screen.getByText(/Vencimento: 03\/12\/2026/)).toBeInTheDocument();
+    expect(screen.getByText(/3 dias corridos/i)).toBeInTheDocument(); expect(screen.getByText(/não é possível trocar boleto para PIX ou cartão/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Copiar linha digitável/i }));
+    expect(writeText).toHaveBeenCalledWith(LINHA_BOLETO); expect(screen.getByRole('status')).toHaveTextContent('Linha digitável copiada');
+    expect(await criarPagamentoPedido(PED_ID, { formaPagamento: 'BOLETO' })).toEqual({ ok: false, erro: 'Não é possível alterar a forma de pagamento deste pedido.', codigo: 'FORMA_PAGAMENTO_NAO_PERMITIDA' });
+    render(<StatusPagamento pedidoId={PED_ID} numeroPedido={42} statusInicial="AGUARDANDO_PAGAMENTO" formaPagamento="CARTAO_CREDITO" totalCentavos={30000} pagamentoAtual={pag()} agoraServidor={AGORA} />);
+    await user.click(screen.getByRole('button', { name: /Trocar para PIX/i }));
+    await waitFor(() => expect(screen.getByText('Não é possível alterar a forma de pagamento deste pedido.')).toHaveAttribute('role', 'alert'));
+  });
+});

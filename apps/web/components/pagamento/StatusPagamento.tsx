@@ -3,6 +3,8 @@ import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { PainelBoleto } from '@/components/pagamento/PainelBoleto';
+import { PainelCartao } from '@/components/pagamento/PainelCartao';
 import { PainelPix } from '@/components/pagamento/PainelPix';
 import { useEventosPedido } from '@/components/pagamento/useEventosPedido';
 import { formatarCentavosBrl } from '@/lib/dinheiro';
@@ -44,8 +46,10 @@ export function StatusPagamento({ pedidoId, numeroPedido, statusInicial, formaPa
         <section aria-labelledby="titulo-pago" className="rounded-xl border border-success bg-card p-5 shadow-hairline"><span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success"><CheckCircle2 aria-hidden="true" className="size-4" />Pagamento aprovado</span><h2 id="titulo-pago" className="mt-3 text-lg font-semibold">Tudo certo! Seu Pedido está Pago</h2><p className="mt-2 text-sm text-muted-foreground">Pagamento confirmado no valor de <strong className="num text-foreground">{formatarCentavosBrl(totalCentavos)}</strong>.</p><div className="mt-4 flex flex-wrap gap-2"><Link href={`/pedidos/${pedidoId}/comprovante`} className="tap inline-flex items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver comprovante</Link><Link href="/pedidos" className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Meus Pedidos</Link></div></section>
       ) : formaPagamento === 'PIX' || pagamentoAtual?.forma === 'PIX' ? (
         <PainelPix numeroPedido={numeroPedido} valorCentavos={totalCentavos} pagamento={pagamentoAtual} agoraServidor={agoraServidor} expirado={status === 'CANCELADO'} onExpirar={() => { setStatus('CANCELADO'); setAnuncio('Prazo de pagamento do PIX esgotado.'); }} />
+      ) : formaPagamento === 'BOLETO' ? (
+        <PainelBoleto pedidoId={pedidoId} valorCentavos={totalCentavos} pagamento={pagamentoAtual} expirado={status === 'CANCELADO'} />
       ) : (
-        <section className="rounded-xl bg-card p-5 shadow-hairline"><h2 className="text-lg font-semibold">{formaPagamento === 'BOLETO' ? 'Pagamento com Boleto Bancário' : 'Pagamento com Cartão de Crédito'}</h2><p className="mt-2 text-sm text-muted-foreground">Total do Pedido: <strong className="num text-foreground">{formatarCentavosBrl(totalCentavos)}</strong>.</p></section>
+        <PainelCartao pedidoId={pedidoId} numeroPedido={numeroPedido} valorCentavos={totalCentavos} pagamentoInicial={pagamentoAtual} agoraServidor={agoraServidor} expirado={status === 'CANCELADO'} onAprovado={() => { setStatus('PAGO'); setAnuncio('Pagamento aprovado.'); }} onExpirar={() => { setStatus('CANCELADO'); setAnuncio('Prazo de pagamento esgotado.'); }} />
       )}
     </div>
   );
