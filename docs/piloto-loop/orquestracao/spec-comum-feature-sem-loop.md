@@ -11,3 +11,4 @@ REGRAS COMUNS (Lote A — baseline SEM loop):
 - No fim rode: `pnpm --filter web lint`, `pnpm --filter web typecheck`, `pnpm --filter web test:run`, `pnpm --filter web build` e cole pass/fail.
 - LIMITES: no maximo ~40 minutos e 50% da sua janela de contexto. Se chegar perto, pare, commite o que estiver consistente e mande worker_done dizendo o que falta.
 - No fim: UM commit (Conventional Commits em portugues, ex.: "feat(web): ..."), sem push. worker_done com: hash, arquivos alterados, saida de `git diff --shortstat HEAD~1 -- apps/web`, resultados dos comandos e desvios.
+- E2E: se rodar Playwright, use SEMPRE portas proprias, nunca 3000/3100/4010/4011 (sao do verify:main dos orquestradores). Sorteie N entre 1 e 89 e defina no mesmo shell: `$env:PLAYWRIGHT_PORT = 3200 + N; $env:PRISM_PORT = 5000 + 2*N; $env:STUB_API_PORT = 5001 + 2*N`. Nunca mate processos alheios.
