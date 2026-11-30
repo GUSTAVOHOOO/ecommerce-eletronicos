@@ -71,3 +71,4 @@ export const redefinirSenhaSchema = z.object({
   novaSenha: z.string().transform((v) => v.normalize('NFC')).pipe(z.string().min(8, msgSenha).max(64, msgSenha)),
   confirmacao: z.string().min(1, 'Confirme a nova senha.'),
 }).refine((d) => d.novaSenha === d.confirmacao, { path: ['confirmacao'], message: 'As senhas não coincidem.' });
+export const verificarEmailSchema = z.object({ token: z.string().trim().min(16, 'Informe um código de verificação válido.').max(256, 'Informe um código de verificação válido.') });
