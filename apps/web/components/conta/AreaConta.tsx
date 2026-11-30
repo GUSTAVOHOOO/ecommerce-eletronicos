@@ -40,7 +40,7 @@ function iniciaisDoNome(nome: string): string {
   return (ultima ? `${primeira.charAt(0)}${ultima.charAt(0)}` : primeira.slice(0, 2)).toUpperCase();
 }
 
-function mascararCpf(cpf?: string | null): string | null {
+export function mascararCpf(cpf?: string | null): string | null {
   const digitos = cpf?.replace(/\D/g, '') ?? '';
   return digitos.length === 11 ? `•••.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-••` : null;
 }

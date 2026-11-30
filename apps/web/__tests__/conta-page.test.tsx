@@ -11,7 +11,7 @@ describe('página /conta', () => {
     vi.clearAllMocks();
   });
 
-  it('consulta a sessão e apresenta moldura de cliente verificado com menu da conta', async () => {
+  it('consulta a sessão e apresenta moldura, Meus dados e Segurança com identificação protegida', async () => {
     mocks.verificar.mockResolvedValue({
       nome: 'Ana Oliveira',
       email: 'ana@example.com',
@@ -22,7 +22,7 @@ describe('página /conta', () => {
     render(await Conta());
     expect(mocks.verificar).toHaveBeenCalledWith({ retorno: '/conta' });
     expect(screen.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeInTheDocument();
-    expect(screen.getByText('ana@example.com')).toBeInTheDocument();
+    expect(screen.getAllByText('ana@example.com').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('E-mail verificado')).toBeInTheDocument();
     expect(screen.getByText('Conta Cliente')).toBeInTheDocument();
     expect(screen.getByText('CPF •••.456.789-••')).toBeInTheDocument();
@@ -37,7 +37,20 @@ describe('página /conta', () => {
     expect(within(menu).getByRole('link', { name: /^Endereços$/i })).toHaveAttribute('href', '/enderecos');
     expect(within(menu).queryByRole('link', { name: /Pedidos|Desejos|Privacidade/i })).not.toBeInTheDocument();
 
-    expect(screen.getByText('Use de 8 a 64 caracteres.')).toBeInTheDocument();
+    const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
+    expect(secaoDados).toHaveAttribute('id', 'meus-dados');
+    expect(within(secaoDados).getByRole('heading', { level: 3, name: 'Identificação protegida' })).toBeInTheDocument();
+    expect(within(secaoDados).getByText('Somente leitura')).toBeInTheDocument();
+    expect(within(secaoDados).getByText('ana@example.com')).toBeInTheDocument();
+    expect(within(secaoDados).getByText('•••.456.789-••')).toBeInTheDocument();
+
+    const secaoSeguranca = screen.getByRole('region', { name: 'Segurança' });
+    expect(secaoSeguranca).toHaveAttribute('id', 'seguranca');
+    expect(within(secaoSeguranca).getByText('Use de 8 a 64 caracteres.')).toBeInTheDocument();
+    expect(within(secaoSeguranca).getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', '/recuperar-senha');
+    expect(within(secaoSeguranca).getByRole('heading', { level: 3, name: 'Sessão neste navegador' })).toBeInTheDocument();
+    expect(within(secaoSeguranca).getByRole('button', { name: 'Sair da conta' })).toBeInTheDocument();
+
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
   });
 
@@ -58,7 +71,7 @@ describe('página /conta', () => {
     );
   });
 
-  it('adapta política de senha para conta interna (12 a 64) e omite link de endereços', async () => {
+  it('adapta política de senha para conta interna (12 a 64), omite endereços e oculta CPF ausente', async () => {
     mocks.verificar.mockResolvedValue({
       nome: 'Admin',
       email: 'admin@example.com',
@@ -69,5 +82,9 @@ describe('página /conta', () => {
     expect(screen.getByText('Conta Administrador')).toBeInTheDocument();
     expect(screen.getByText('Use de 12 a 64 caracteres.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Endereços/i })).not.toBeInTheDocument();
+
+    const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
+    expect(within(secaoDados).getByText('admin@example.com')).toBeInTheDocument();
+    expect(within(secaoDados).queryByText('CPF cadastrado')).not.toBeInTheDocument();
   });
 });

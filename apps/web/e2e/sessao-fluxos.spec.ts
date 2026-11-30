@@ -119,7 +119,7 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
 
   test('sair() encerra a sessão, limpa cookies e bloqueia novo acesso privado', async ({ page, context }) => {
     await autenticarClienteA(page);
-    await page.getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(URL_RAIZ);
 
     const { acesso, renovacao } = await cookiesSessao(context);
