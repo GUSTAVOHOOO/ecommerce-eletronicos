@@ -103,13 +103,18 @@ describe('formulários de autenticação', () => {
     expect(screen.getByRole('group', { name: 'Tema' })).toBeInTheDocument();
   });
 
-  it('exibe erro de confirma??o de senha', async () => {
+  it('exibe erro de confirmação de senha, contador 12-64 e alternador de visibilidade', async () => {
     const user = userEvent.setup();
     render(<FormularioTroca />);
-    await user.type(screen.getByLabelText('Nova senha'), 'senha-segura-123');
+    expect(screen.getByText('0 / 12 mínimo (máx. 64)')).toBeInTheDocument();
+    const campoNova = screen.getByLabelText('Nova senha');
+    await user.type(campoNova, 'senha-segura-123');
+    expect(screen.getByText('16 / 12 mínimo (máx. 64)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar nova senha' }));
+    expect(campoNova).toHaveAttribute('type', 'text');
     await user.type(screen.getByLabelText('Confirmar nova senha'), 'outra-senha-123');
     await user.click(screen.getByRole('button', { name: 'Salvar nova senha' }));
-    expect(await screen.findByText('As senhas não coincidem.')).toBeInTheDocument();
+    expect(await screen.findByText('As senhas não coincidem.')).toHaveAttribute('role', 'alert');
     expect(screen.getByLabelText('Confirmar nova senha')).toHaveFocus();
   });
 });

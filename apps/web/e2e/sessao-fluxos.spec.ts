@@ -204,4 +204,51 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await executarAuditoriaA11y(page, testInfo, 'login-escuro');
     await verificarSemOverflowHorizontal(page);
   });
+
+  test('/verificar-email e /recuperar-senha (solicitação e redefinição) atendem WCAG 2.2 AA em Claro/Escuro e 360px', async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name === 'mobile') {
+      await page.setViewportSize({ width: 360, height: 800 });
+    }
+
+    await page.goto('/verificar-email?pendente=1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Verificar e-mail' })).toBeVisible();
+    await expect(page.getByText('Confirme seu e-mail para liberar a criação de pedidos.')).toBeVisible();
+    await executarAuditoriaA11y(page, testInfo, 'verificar-email-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'verificar-email-escuro');
+    await verificarSemOverflowHorizontal(page);
+
+    await definirTema(page, 'light');
+    await page.goto('/recuperar-senha');
+    await expect(page.getByRole('heading', { level: 1, name: 'Recuperar senha' })).toBeVisible();
+    await page.getByLabel('E-mail').fill('nao-existe@exemplo.com.br');
+    await page.getByRole('button', { name: 'Enviar link de recuperação' }).click();
+    await expect(page.getByRole('status')).toContainText(
+      'Se houver uma conta ativa para este e-mail, enviaremos as instruções de recuperação.',
+    );
+    await executarAuditoriaA11y(page, testInfo, 'recuperar-senha-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+
+    await page.goto('/recuperar-senha?token=tr_01950000000070008000000000000001_0001');
+    await expect(page.getByRole('heading', { level: 1, name: 'Redefinir senha' })).toBeVisible();
+    const novaSenha = page.getByLabel('Nova senha', { exact: true });
+    await novaSenha.fill('SenhaForte2026!');
+    await expect(page.getByText('15 / 8 mínimo (máx. 64)')).toBeVisible();
+    await page.getByRole('button', { name: 'Mostrar nova senha' }).click();
+    await expect(novaSenha).toHaveAttribute('type', 'text');
+    await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+    await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-escuro');
+    await verificarSemOverflowHorizontal(page);
+  });
 });
