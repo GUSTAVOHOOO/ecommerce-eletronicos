@@ -18,9 +18,7 @@ export function BarraFreteGratis({ subtotalComDescontoCentavos, faltaParaFreteGr
         <p className={cn('flex items-center gap-2 text-sm font-semibold', gratis ? 'text-success' : 'text-primary-text')}><Icone aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} /><span>{texto}</span></p>
         <span className="num text-xs font-medium text-muted-foreground">Meta: {formatarCentavosBrl(LIMITE_FRETE_GRATIS_CENTAVOS)}</span>
       </div>
-      <div role="progressbar" aria-label="Progresso para Frete grátis" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={texto} className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
-        <progress aria-hidden="true" tabIndex={-1} value={pct} max={100} className={cn('block h-full w-full appearance-none bg-transparent [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full', gratis ? '[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success' : '[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary')} />
-      </div>
+      <progress aria-label="Progresso para Frete grátis" aria-valuetext={texto} value={pct} max={100} className={cn('mt-2.5 block h-2.5 w-full appearance-none overflow-hidden rounded-full bg-muted [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full', gratis ? '[&::-webkit-progress-value]:bg-success [&::-moz-progress-bar]:bg-success' : '[&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary')} />
     </section>
   );
 }

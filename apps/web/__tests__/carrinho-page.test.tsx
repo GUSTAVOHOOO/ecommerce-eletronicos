@@ -43,13 +43,13 @@ describe('Página /carrinho (M2-05)', () => {
 
   it('calcula barra de progresso de frete grátis abaixo, no limite exato e acima de R$ 299,00', () => {
     const { rerender } = render(<BarraFreteGratis subtotalComDescontoCentavos={20000} />);
-    expect(screen.getByRole('progressbar', { name: 'Progresso para Frete grátis' })).toHaveAttribute('aria-valuenow', '66');
+    expect(screen.getByRole('progressbar', { name: 'Progresso para Frete grátis' })).toHaveAttribute('value', '66');
     expect(screen.getByText(/Faltam R\$\s*99,01 para liberar Frete grátis/)).toBeInTheDocument();
     rerender(<BarraFreteGratis subtotalComDescontoCentavos={29900} />);
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '99');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '99');
     expect(screen.getByText(/Faltam R\$\s*0,01 para liberar Frete grátis/)).toBeInTheDocument();
     rerender(<BarraFreteGratis subtotalComDescontoCentavos={29901} />);
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
+    expect(screen.getByRole('progressbar')).toHaveAttribute('value', '100');
     expect(screen.getByText(/Você ganhou Frete grátis neste Pedido/)).toBeInTheDocument();
   });
 
