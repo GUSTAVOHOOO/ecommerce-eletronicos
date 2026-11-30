@@ -1,0 +1,18 @@
+MT-04,r2,ctx_8fb7960c36f7,c73c6b8,PASS,214,3voltas
+MT-04,r1,ctx_511ce1ef4ea4,9171899,PASS,216,3voltas
+MT-04,r3,ctx_195bc266ebed,c495697,PASS-flaky(e2e falhou 1x, passou 42/42 na repeticao),213,?
+MT-07,r1,ctx_6086242450f0,59c1e93,PASS-flaky(e2e falhou 1x, 42/42 na repeticao),200,?
+MT-07,r2,ctx_9cbd401869c8,ab6b737,PASS-flaky(EPERM lock do stub em sessao-fluxos.spec),219,?
+MT-07,r3,ctx_16700e21b646,baec5a4,PASS,?,?
+MT-09,r1,ctx_b38aea648bff,3a665fd,PASS-flaky(unit enderecos-lista 1x sob carga; e2e so falhas da fumaca dark preexistente),246,2voltas
+MT-09,r2,ctx_421be60249ae,c21dc7b,PASS-flaky(endereco-cep falhou 1x, 160/160 em 2 repeticoes),244,3voltas
+MT-09,r3,ctx_dea6797ae3ac,1013553,FAIL(endereco-cep falha sempre na suite completa, passa isolado: teste dependente de tempo),249,3voltas
+MT-13,r2,ctx_8f2e4a55903d,9ecea4d,PASS-flaky(endereco-cep da MT-09 falhou 1x sob carga),250,3voltas
+MT-13,r1,ctx_d1752fde21d3,72d4512,PASS,?,?
+MT-13,r3,ctx_f83a980073f7,7a5fa98,PASS,246,?
+MT-14,r1,ctx_d0b07ca7e2a0,9871a04,PASS,202,3voltas
+MT-14,r2,ctx_9eafcb460fb7,d10bd36,PASS(antes da F3 falhou 2x so nos testes instaveis de endereco),208,1volta
+MT-14,r3,ctx_220848740fce,87656c2,PASS,215,3voltas
+MT-17,r2,ctx_505eca934543,eeb28d4,PASS,244,2voltas
+MT-17,r1,ctx_a00ca1a084ac,178d258,PASS,224,?
+MT-17,r3b,ctx_87532c7331df,b0cc2b7,PASS(r3 original travou em dialogo do Antigravity e foi reiniciada),238,?
