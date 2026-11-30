@@ -28,7 +28,7 @@ Execute sempre com `pnpm --filter web ...` a partir da raiz do monorepo (nunca `
 - `pnpm --filter web run test:e2e:holdout` — projetos `holdout-mobile`, `holdout-tablet` e `holdout-desktop` (somente leitura; não modifique testes nem snapshots de holdout).
 - `pnpm --filter web run test:e2e:docker` — roda `scripts/front-loop/playwright-docker.sh` em container Linux canônico (`mcr.microsoft.com/playwright`).
 
-## Arquitetura, BFF e invariantes (`STACK-01..06`, `DEC-10`)
+## Arquitetura, BFF e invariantes (`STACK-01..03, 05..06`, `DEC-10`)
 
 - **Layout sem `src/` (`STACK-01`):** rotas, componentes, utilitários e testes ficam diretamente em `app/`, `components/`, `lib/`, `__tests__/` e `e2e/` sob `apps/web/`, com alias `@/*` apontando para `./*`.
 - **UI e formulários (`STACK-02`, `STACK-03`, `STACK-05`):** use `shadcn/ui` sobre `@base-ui/react` (`components/ui/`) e React Hook Form + `@hookform/resolvers` + Zod 4 (`lib/schemas/`). Rotas, pastas e identificadores de domínio usam português sem acentos; UI, moeda (`BRL`, centavos inteiros) e datas (`America/Sao_Paulo`) seguem `pt-BR`.
@@ -55,6 +55,6 @@ Ao revisar diffs em `apps/web/`, rejeite ou sinalize como bloqueante qualquer oc
 
 1. **Vazamento de escopo:** alterações fora de `apps/web/` ou modificações em `apps/web/e2e/holdout/**`, `apps/web/e2e/__screenshots__/**` ou `.env*`.
 2. **Violações de BFF/segurança:** `fetch()` fora de `lib/api.ts`, módulo de servidor sem `import 'server-only'`, chamada sem `PoliticaCacheFetch` (ou divergente de `docs/frontend-cache.md`), import de `apps/api`/`@loja/api` ou token/credencial em código client-side, props ou logs.
-3. **Desvio de stack (`STACK-01..06`, `DEC-10`):** criação de diretório `src/`, introdução de flags `experimental.*`/`cacheComponents`/`reactCompiler` em `next.config.ts`, `middleware.ts` no lugar de `proxy.ts`, ou pacote novo fora da stack sem decisão formal.
+3. **Desvio de stack (`STACK-01..03, 05..06`, `DEC-10`):** criação de diretório `src/`, introdução de flags `experimental.*`/`cacheComponents`/`reactCompiler` em `next.config.ts`, `middleware.ts` no lugar de `proxy.ts`, ou pacote novo fora da stack sem decisão formal.
 4. **Erosão de oráculos:** supressões `@ts-ignore`/`@ts-nocheck`, `eslint-disable` sem regra e justificativa ` -- `, modificadores `.skip`/`.only`/`.fixme` em testes, ou comandos com `--update-snapshots`/`--no-verify`.
 5. **Regressão de qualidade e a11y:** ausência de cobertura unitária (`pnpm --filter web test`) ou E2E/WCAG 2.2 AA (`pnpm --filter web run test:e2e`) para novos fluxos, ou PR excedendo 250 LOC sem justificativa de fatiamento.

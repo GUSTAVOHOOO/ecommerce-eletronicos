@@ -166,11 +166,11 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
 
 12. **`MT-12` (`M1-FE-05` · Lote B — Piloto):** **Home (`/`) integrada ao catálogo da API no grupo `(loja)`**
     - **Vínculos:** `UC-CAT-01`, `RN-CAT-01`, `D-20`, `RNF-DES-01`, `docs/prototipos/home.html`.
-    - **Escopo (≤ 240 LOC):** migrar/integrar a Home (`/`) sob `(loja)` consumindo o catálogo via `lib/api.ts` com `PoliticaCacheFetch` explícita, exibindo categorias em destaque e grade de produtos usando `CardProduto`, com fallback amigável em catálogo vazio.
+    - **Escopo (≤ 240 LOC):** migrar/integrar a Home (`/`) sob `(loja)` consumindo o catálogo via `lib/api.ts` com `PoliticaCacheFetch` explícita ([`docs/frontend-cache.md`](../frontend-cache.md)), exibindo categorias em destaque e grade de produtos usando `CardProduto`, com fallback amigável em catálogo vazio.
     - **Caminhos previstos:** `apps/web/app/(loja)/page.tsx` (e remoção/adaptação de `apps/web/app/page.tsx` se necessário no App Router), `apps/web/__tests__/home-vitrine.test.tsx`.
     - **Critérios objetivos de aceite:**
       1. `pnpm --filter web lint`, `typecheck`, `test` e `build` passam.
-      2. Todas as chamadas à API passam exclusivamente por `lib/api.ts` com política de cache explícita.
+      2. Todas as chamadas à API passam exclusivamente por `lib/api.ts` com política de cache explícita ([`docs/frontend-cache.md`](../frontend-cache.md)).
       3. Links de categorias e cards apontam para `/categorias/[slug]` e `/produtos/[slug]`.
       4. Diff em `apps/web/` ≤ 240 LOC.
 

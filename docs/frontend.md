@@ -411,7 +411,7 @@ Todo formulário transacional (cadastro, entrada, Endereço de Entrega, checkout
 2. **Cliente (`useForm` + `zodResolver` + `Controller`):**
    - `defaultValues` explícito para todos os campos (`FORM-04`), preservando entradas do Usuário em caso de erro de validação ou recusa de cartão (nunca apagar dados já preenchidos, [`01-ux-telas.md`](pesquisa/01-ux-telas.md)).
    - `zodResolver(schema)` importado de `@hookform/resolvers/zod` (exige `@hookform/resolvers ^3.10+` com Zod 4).
-   - Inputs HTML nativos usam `register`; componentes controlados do `shadcn/ui` sobre Base UI (`Select`, `Checkbox`, `RadioGroup`, `Switch`) usam `Controller` (`FORM-07`).
+   - Inputs HTML nativos usam `register`; componentes controlados do `shadcn/ui` sobre Base UI (`Select`, `Checkbox`, `RadioGroup`, `Switch`) usam `Controller` (`FORM-16`).
    - Cada campo tem `<label htmlFor>`, `aria-invalid={Boolean(error)}`, `aria-describedby` apontando para o erro renderizado com `role="alert"` (`FORM-09`, `FORM-10`, `FORM-22`), além de `inputmode="numeric"` para CEP/CPF/cartão/CVV e `autocomplete` semântico (`postal-code`, `street-address`, `cc-number`, `cc-exp`, `name`).
    - Formulário de cartão aplica validação Luhn local no schema Zod antes de enviar à Server Action (`TC-PAG-02`, `RNF-INT-12`). Os campos do cartão **nunca** vão para logs nem estado persistente (`RN-PAG-09`, `RNF-SEG-15`).
 3. **Prevenção de duplo envio (`FORM-08`):** o botão de envio permanece habilitado antes do clique (exibindo erros inline se incompleto) e é desabilitado **apenas durante o envio** via `pending` de `useActionState` (ou `formState.isSubmitting`), exibindo estado de carregamento acessível.
@@ -439,7 +439,7 @@ Server Actions impõem limite padrão de `1 MB` no corpo (`experimental.serverAc
 - **Passo 2 — Autenticação e autorização:** valida sessão ativa e papel `ADMINISTRADOR` via DAL (`verificarSessao()`/`exigirPapel('ADMINISTRADOR')`), retornando `401` ou `403` antes de ler o corpo.
 - **Passo 3 — Validação prévia com Zod 4 (`z.file()`):** no componente cliente (feedback instantâneo) e no servidor quando aplicável, valida `z.file().min(1).max(5_242_880).mime(['image/jpeg', 'image/png', 'image/webp'])`. A verificação definitiva de *magic bytes* e a recodificação para WebP sem EXIF ocorrem na API NestJS (`sharp`, `RNF-SEG-20`).
 - **Passo 4 — Encaminhamento streaming `multipart/form-data`:** encaminha o `FormData` (ou stream preservando `Content-Type` com boundary) para `POST ${env.API_BASE_URL}/v1/admin/produtos/${id}/imagens` com `Authorization: Bearer <jwt>` e `X-Correlation-Id`.
-- **Passo 5 — Revalidação:** em `201`, chama `revalidateTag('produto:' + id, 'max')` e `revalidateTag('catalogo', 'max')` e retorna o `ImagemProdutoSaida` ao componente de galeria, que executa `router.refresh()`.
+- **Passo 5 — Revalidação:** em `201`, chama `revalidateTag('catalogo', 'max')` e `revalidatePath('/admin/produtos/' + id)` (conforme [`docs/frontend-cache.md`](frontend-cache.md) e §8.4 op. #60 — a tag `catalogo` invalida vitrines e detalhes de produto, cuja tag específica usa `produto:<slug>`, não `id`) e retorna o `ImagemProdutoSaida` ao componente de galeria, que executa `router.refresh()`.
 
 ---
 

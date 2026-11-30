@@ -17,10 +17,7 @@ const [menuAberto, setMenuAberto] = useState(false)
 const [ocorrencias, setOcorrencias] = useState([])
 useEffect(() => { fetch(...).then(...) }, [])
 ```
-**Como verificar:** `rg -n "useState" app components` e revisar cada um contra as três exceções acima.
-O enunciado pede "estado local" explicitamente: o projeto precisa de pelo menos um `useState`
-legítimo (ex.: abrir/fechar o menu no celular, botão "mostrar senha" no login). Se não houver,
-há uma pendência no requisito de estado local do enunciado (REQ-06).
+**Como verificar:** `rg -n "useState" app components` e revisar cada um contra as três exceções acima (usos legítimos incluem abrir/fechar o menu no celular ou botão "mostrar senha").
 
 ### COMP-10: Nunca mutar o estado diretamente
 **Fonte:** [SLIDE] PROPS p. 7 ("Imutabilidade: Nunca mutar diretamente. Use spread operator para objetos/arrays")

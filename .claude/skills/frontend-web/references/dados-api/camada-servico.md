@@ -51,7 +51,7 @@ url.searchParams.set('pagina', String(pagina)); url.searchParams.set('limite', '
 
 ### API-14: Escrita: método HTTP certo, JSON, revalidar depois
 **Fonte:** [SLIDE] APIS p. 5 (métodos: POST cria, PATCH atualiza parte, DELETE remove; "201 Criado"), p. 16 (`method: 'POST'`, `Content-Type: application/json`, `JSON.stringify`; "Formulário → Action → API → revalidatePath()"); FORMS p. 20 (`revalidatePath('/usuarios')`) + [DECISÃO] verbos conforme a `backend-api`
-**Regra:** Funções de escrita ficam em `lib/<recurso>.ts` e são chamadas só por Server Actions, sempre pelo cliente (API-17). Criar = `POST`, alterar parte = `PATCH`, remover = `DELETE`; o cliente já manda `Content-Type: application/json`. `204` não tem corpo: o cliente não chama `res.json()`. Depois de gravar, a action chama `revalidatePath` (ou `revalidateTag`) da listagem afetada e então `redirect` (ROTA-20). Botão desabilitado durante o envio (FORM-08) evita o duplo clique.
+**Regra:** Funções de escrita ficam em `lib/<recurso>.ts` e são chamadas só por Server Actions, sempre pelo cliente (API-17). Criar = `POST`, alterar parte = `PATCH`, remover = `DELETE`; o cliente já manda `Content-Type: application/json`. `204` não tem corpo: o cliente não chama `res.json()`. Depois de gravar, a action invalida as tags/rotas afetadas conforme [`docs/frontend-cache.md`](../../../../../docs/frontend-cache.md) (`updateTag` em Server Action para leitura imediata das próprias escritas, `revalidateTag(tag, 'max')` ou `revalidatePath`) e então `redirect` (ROTA-20). Botão desabilitado durante o envio (FORM-08) evita o duplo clique.
 **✅ Certo:**
 ```ts
 export async function salvarOcorrencia(dados: NovaOcorrenciaData) {
@@ -59,5 +59,5 @@ export async function salvarOcorrencia(dados: NovaOcorrenciaData) {
 }
 ```
 **❌ Errado:** esquecer `revalidatePath` e a lista mostrar dado velho; `GET` que altera dado; `PUT` para mudar um campo só (use `PATCH`).
-**Como verificar:** `rg -n "method: '(POST|PUT|PATCH|DELETE)'" app components` vazio (só `lib/api.ts`); `rg -n "revalidatePath|revalidateTag" app` aparece em toda action de escrita.
-**Nota de versão:** no Next 16, `revalidateTag` exige segundo argumento (`revalidateTag('ocorrencias', 'max')`); `revalidatePath` não mudou.
+**Como verificar:** `rg -n "method: '(POST|PUT|PATCH|DELETE)'" app components` vazio (só `lib/api.ts`); `rg -n "revalidatePath|revalidateTag|updateTag" app` aparece em toda action de escrita.
+**Nota de versão:** no Next 16, `revalidateTag` exige segundo argumento (`revalidateTag('catalogo', 'max')`), `updateTag` (exclusivo de Server Action) garante leitura imediata das próprias escritas (*read-your-own-writes*) e `revalidatePath` não mudou; consulte as tags e mutações exatas em [`docs/frontend-cache.md`](../../../../../docs/frontend-cache.md).

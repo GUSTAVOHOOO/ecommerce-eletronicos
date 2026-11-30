@@ -84,7 +84,6 @@ IDs encontrados em busca sobre `docs/` e `.claude/skills/frontend-web/references
 
 | ID citado | Onde aparece (`arquivo:linha`) | Contexto |
 |---|---|---|
-| `REQ-06` | `.claude/skills/frontend-web/references/componentes/estado-listas-jsx.md:23` | Herança de enunciado acadêmico anterior da skill; não existe definição no projeto. |
 | `UC-CLI-05` | `docs/pesquisa/04-operacao-requisitos.md:199` | Rascunho ilustrativo na pesquisa de base anterior à numeração oficial (na especificação final: `UC-COM-01`). |
 | `TC-EST-CONC-01` | `docs/pesquisa/04-operacao-requisitos.md:199` | Rascunho ilustrativo na pesquisa de base anterior à numeração oficial (na especificação final: `TC-PED-05` / `TC-PED-11`). |
 | `RN-001` | `docs/pesquisa/04-operacao-requisitos.md:180` | Ilustração genérica de formato de ID de regra de negócio (o projeto adota `RN-<ÁREA>-<NN>`). |

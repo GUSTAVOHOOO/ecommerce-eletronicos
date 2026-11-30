@@ -301,7 +301,7 @@ O plano segue o piloto de 4 semanas da Seção `6.7` alinhado às três cadênci
 > **Meta da fase (Seção 6.5 e 6.7):** organizar memória enxuta, escopada e auditável sem inflar contexto (evitando overhead > 15% e envenenamento persistente). **Rollback:** `git revert` imediato na 1ª regressão ou se overhead de tokens/tempo exceder 15%.
 
 #### T16 — Memória Camada 1: `apps/web/AGENTS.md` e atualização controlada da raiz — `PRECISA DO CAIO`
-- **Objetivo:** Criar `apps/web/AGENTS.md` (≤ 150 linhas e ≤ 12 KB, sem árvores de pastas deriváveis, listando comandos `pnpm --filter web ...`, invariantes BFF/`STACK-01..06`/`DEC-10`, escopo restrito a `apps/web/` e seção `## Code Review Rules` para o Codex) e propor ao Caio uma seção curta do monorepo no `AGENTS.md` raiz (preservando o bloco `hyperresearch` sem poluir `apps/api`) mais importação `@AGENTS.md` em `CLAUDE.md` (< 200 linhas, sem *symlink* no Windows).
+- **Objetivo:** Criar `apps/web/AGENTS.md` (≤ 150 linhas e ≤ 12 KB, sem árvores de pastas deriváveis, listando comandos `pnpm --filter web ...`, invariantes BFF/`STACK-01..03, 05..06`/`DEC-10`, escopo restrito a `apps/web/` e seção `## Code Review Rules` para o Codex) e propor ao Caio uma seção curta do monorepo no `AGENTS.md` raiz (preservando o bloco `hyperresearch` sem poluir `apps/api`) mais importação `@AGENTS.md` em `CLAUDE.md` (< 200 linhas, sem *symlink* no Windows).
 - **Pode editar:** `apps/web/AGENTS.md`, `AGENTS.md` *(via PR com Caio)*, `CLAUDE.md` *(via PR com Caio)*.
 - **NÃO pode tocar:** `apps/api/**`, `packages/contrato/**`, blocos internos do `hyperresearch` sem confirmação.
 - **Dificuldade:** `Hydrogen`
