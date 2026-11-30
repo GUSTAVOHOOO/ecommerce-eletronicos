@@ -2,3 +2,6 @@ semana,tarefa_id,modo,branch_prefixo,lead_time_min,aprovado_primeira,retrabalho_
 S0,MT-03,sem_loop,feat/,18,1,0,NA,235,0.00,3,0.0
 S0,MT-06,sem_loop,feat/,18,1,0,NA,205,0.00,3,0.0
 S0,MT-10,sem_loop,feat/,24,1,0,NA,217,0.00,3,0.0
+S0,MT-08,sem_loop,feat/,16,1,0,NA,238,0.00,3,0.0
+S0,MT-11,sem_loop,feat/,16,1,0,NA,227,0.00,3,0.0
+S0,MT-15,sem_loop,feat/,16,1,0,NA,178,0.00,3,0.0
