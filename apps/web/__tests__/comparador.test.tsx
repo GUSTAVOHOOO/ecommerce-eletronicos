@@ -6,7 +6,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitarApi }));
 import PaginaComparar from '@/app/(loja)/comparar/page';
 import { CardProduto, type CardProdutoProps } from '@/components/CardProduto';
-import { BarraComparacao } from '@/components/TabelaComparativa';
+import { BarraComparacaoSlot } from '@/components/BarraComparacaoSlot';
 import { ApiError } from '@/lib/api-error';
 import { CHAVE_COMPARADOR_STORAGE, resetarComparador } from '@/lib/comparador-store';
 
@@ -18,9 +18,10 @@ describe('Comparador de Produtos (MT-18)', () => {
   beforeEach(() => { resetarComparador(); mocks.replace.mockReset(); mocks.requisitarApi.mockReset(); });
   it('persiste 2 a 4 itens e bloqueia categoria distinta e 5º produto sem corromper seleção', async () => {
     const u = userEvent.setup();
-    render(<div>{[card('p1', 'NB 1'), card('p2', 'NB 2'), card('p3', 'NB 3'), card('p4', 'NB 4'), card('p5', 'NB 5'), card('m1', 'Monitor 4K', 'cat-mon')].map((p) => <CardProduto key={p.id} produto={p} />)}<BarraComparacao /></div>);
+    render(<div>{[card('p1', 'NB 1'), card('p2', 'NB 2'), card('p3', 'NB 3'), card('p4', 'NB 4'), card('p5', 'NB 5'), card('m1', 'Monitor 4K', 'cat-mon')].map((p) => <CardProduto key={p.id} produto={p} />)}<BarraComparacaoSlot /></div>);
+    expect(screen.queryByRole('complementary', { name: /Barra de comparação/i })).not.toBeInTheDocument();
     const botoes = screen.getAllByRole('button', { name: 'Comparar' });
-    await u.click(botoes[0]!); expect(screen.getByRole('button', { name: 'Comparar (1)' })).toBeDisabled();
+    await u.click(botoes[0]!); expect(await screen.findByRole('button', { name: 'Comparar (1)' })).toBeDisabled();
     await u.click(botoes[5]!); expect(screen.getByRole('alert')).toHaveTextContent(/mesma Categoria/i); expect(salvos()).toHaveLength(1);
     for (const idx of [1, 2, 3]) await u.click(botoes[idx]!);
     expect(screen.getByRole('link', { name: 'Comparar (4)' })).toHaveAttribute('href', '/comparar?ids=p1,p2,p3,p4');
