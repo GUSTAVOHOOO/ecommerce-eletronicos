@@ -3,12 +3,14 @@ import Link from 'next/link';
 import { Package, ShoppingCart } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
+import { BadgeCarrinho, ContadorCarrinho } from '@/components/ContadorCarrinho';
 import { obterUsuarioOpcional } from '@/lib/dal';
 
 interface CabecalhoVitrineProps {
-  rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'enderecos' | 'busca' | 'categoria';
+  rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'enderecos' | 'busca' | 'categoria' | 'carrinho';
   categorias?: readonly CategoriaNavegacao[];
   clienteLogado?: boolean;
+  quantidadeCarrinho?: number;
 }
 
 function LinkEnderecos({ ativo }: { ativo: boolean }) {
@@ -17,7 +19,7 @@ function LinkEnderecos({ ativo }: { ativo: boolean }) {
       href="/enderecos"
       prefetch={false}
       aria-current={ativo ? 'page' : undefined}
-      className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
+      className="tap hidden items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted sm:inline-flex"
     >
       Endereços
     </Link>
@@ -35,7 +37,11 @@ export async function LinkEnderecosCliente({ ativo = false }: { ativo?: boolean 
   return ehCliente ? <LinkEnderecos ativo={ativo} /> : null;
 }
 
-export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado }: CabecalhoVitrineProps) {
+export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado, quantidadeCarrinho }: CabecalhoVitrineProps) {
+  const badgeCarrinho = quantidadeCarrinho !== undefined ? <BadgeCarrinho quantidade={quantidadeCarrinho} />
+    : rotaAtiva === 'design-system' ? <BadgeCarrinho quantidade={0} />
+    : <Suspense fallback={<BadgeCarrinho quantidade={0} />}><ContadorCarrinho /></Suspense>;
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
@@ -55,26 +61,29 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], client
 
         <nav
           aria-label="Navegação principal"
-          className="ml-auto hidden shrink-0 items-center gap-1 md:flex"
+          className="ml-auto flex shrink-0 items-center gap-1"
         >
           <Link
             href="/"
             aria-current={rotaAtiva === 'inicio' ? 'page' : undefined}
-            className="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted aria-[current=page]:bg-muted"
+            className="tap hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted aria-[current=page]:bg-muted md:inline-flex"
           >
             <Package aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>Vitrine</span>
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground">
-            <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            <span>Carrinho</span>
-            <span className="num rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
-              0
-            </span>
-          </span>
+          <Link
+            href="/carrinho"
+            prefetch={false}
+            aria-current={rotaAtiva === 'carrinho' ? 'page' : undefined}
+            className="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted aria-[current=page]:bg-muted md:px-3"
+          >
+            <ShoppingCart aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+            <span className="sr-only md:not-sr-only">Carrinho</span>{' '}
+            {badgeCarrinho}
+          </Link>
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-2">
+        <div className="flex shrink-0 items-center gap-2 md:ml-2">
           {clienteLogado === true ? (
             <LinkEnderecos ativo={rotaAtiva === 'enderecos'} />
           ) : clienteLogado === undefined && rotaAtiva !== 'design-system' ? (

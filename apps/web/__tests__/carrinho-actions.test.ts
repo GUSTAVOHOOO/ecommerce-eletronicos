@@ -34,8 +34,9 @@ describe('Server Actions do Carrinho (M2-06)', () => {
     expect(mocks.fetch.mock.calls[1]![1].headers.get('x-carrinho-id')).toBe('car-novo-1');
     expect((await removerItemCarrinho(ID_1)).ok).toBe(true);
     expect(mocks.fetch.mock.calls[2]![1].method).toBe('DELETE');
-    expect(mocks.revalidatePath).toHaveBeenCalledTimes(3);
+    expect(mocks.revalidatePath).toHaveBeenCalledTimes(6);
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/carrinho');
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/', 'layout');
   });
   it('cliente autenticado envia Bearer sem X-Carrinho-Id e não grava cookie de visitante', async () => {
     mocks.jar.set('__Host-acesso', 'jwt-cli'); mocks.jar.set('__Host-carrinho', 'tok-antigo');

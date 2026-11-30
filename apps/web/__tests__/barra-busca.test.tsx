@@ -100,11 +100,11 @@ describe('BarraBusca e LayoutLoja', () => {
   });
 
   it('CabecalhoVitrine omite /design-system e exibe /enderecos apenas para Cliente logado', async () => {
-    const { rerender } = render(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={false} />);
+    const { rerender } = render(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={false} quantidadeCarrinho={0} />);
     expect(screen.queryByRole('link', { name: /design system|tokens/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Endereços' })).not.toBeInTheDocument();
 
-    rerender(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={true} />);
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={true} quantidadeCarrinho={0} />);
     expect(screen.getByRole('link', { name: 'Endereços' })).toHaveAttribute('href', '/enderecos');
 
     mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'CLIENTE' });

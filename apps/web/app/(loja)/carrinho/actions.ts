@@ -41,6 +41,7 @@ async function mutar(acao: string, op: (ctx: { tokenAcesso?: string; carrinhoId?
     } catch (e) { registrarErroInesperado(acao, e); return mapearErro(e); }
   }
   revalidatePath('/carrinho');
+  revalidatePath('/', 'layout');
   return { ok: true, carrinho };
 }
 
