@@ -29,3 +29,18 @@ Atualizado em: `2026-11-29` (complementa `apps/web/AGENTS.md` sem repeti-lo).
    - **Regra:** repasse `cabecalhosEntrada` em leituras/mutações autenticadas para propagar `X-Correlation-Id` (e `X-Ingress-Client-IP` apenas se `BFF_TRUST_INGRESS_CLIENT_IP=true`), preservando o limite de `1 MiB`, timeout de `15 s` e rejeição de `//` ou `..` em `montarCaminho()`.
    - **Modo de falha:** omitir `cabecalhosEntrada` ou relaxar `montarCaminho()` quebra os testes em `apps/web/__tests__/api.test.ts` e `dal.test.ts`.
    - **Comando:** `pnpm --filter web run loop:c1`
+
+5. **Componentes globais no layout e orçamento de JS (`app/(loja)/layout.tsx`)**
+   - **Regra:** componentes globais montados em `app/(loja)/layout.tsx` (barras, drawers) ficam em arquivo próprio, separados da página de destino, carregados sob demanda (`React.lazy` + `Suspense` quando só aparecem após estado do cliente); ao mexer em `layout.tsx` ou na Home (`app/(loja)/page.tsx`), rode `pnpm --filter web build` e `pnpm --filter web run lhci:autorun` antes do commit (`2026-11-29`).
+
+6. **Fronteira `'use client'` em componentes de catálogo (`components/`)**
+   - **Regra:** em cards e componentes de catálogo usados por Server Components, aplique `'use client'` apenas nas folhas interativas para não puxar ícones e formatação para o JS do cliente (`2026-11-29`).
+
+7. **Acesso indexado sob `noUncheckedIndexedAccess` (`apps/web/tsconfig.json`)**
+   - **Regra:** com `noUncheckedIndexedAccess` ligado, todo acesso por índice em arrays/mapas precisa de *narrowing* (*guard clause* ou checagem do retorno de `.at()`) antes do uso (`2026-11-29`).
+
+8. **JSX fora de `try/catch` em Server Components (`app/**/page.tsx`)**
+   - **Regra:** em Server Components, dentro do `try/catch` apenas atribua dados ou estado; monte o JSX fora (ESLint `react-hooks/error-boundaries` no Next 16 rejeita JSX dentro de `try/catch`, `2026-11-29`).
+
+9. **Exportações em arquivos `'use server'` (`actions.ts`)**
+   - **Regra:** arquivos com `'use server'` exportam somente funções `async` e tipos (`export type`), nunca constantes ou objetos em *runtime* (`2026-11-29`).

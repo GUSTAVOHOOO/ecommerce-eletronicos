@@ -41,11 +41,13 @@ const WEB_DIR = path.join(REPO_ROOT, 'apps', 'web');
 const DEFAULT_SCHEMA_PATH = path.join(__dirname, 'feature_list.schema.json');
 const DEFAULT_FEATURE_LIST_PATH = path.join(__dirname, 'feature_list.json');
 const EXAMPLE_FEATURE_LIST_PATH = path.join(__dirname, 'feature_list.exemplo.json');
+const WEB_FEATURE_LIST_PATH = path.join(WEB_DIR, 'feature_list.json');
 
 const HARD_MAX_ROUNDS = 5;
 const HARD_MAX_TURNS = 15;
 const HARD_MAX_BUDGET_USD = 3.0;
 const DEFAULT_MAX_STAGNANT_ROUNDS = 2;
+const DEFAULT_MAX_LOC = 250;
 const MAX_DIAGNOSTICS = 25;
 
 const JS_TS_EXTENSIONS = new Set([
@@ -122,7 +124,8 @@ Opcoes:
   --stagnant-rounds <n>         Contador atual de voltas estagnadas consecutivas
   --max-stagnant-rounds <n>     Maximo de voltas estagnadas antes de parar (padrao: session_limits.max_stagnant_rounds ou 2)
   --state-file <caminho>        Arquivo JSON opcional para persistir historico/estagnacao entre voltas
-  --base-ref <git-ref>          Ref Git opcional para incluir diff no ESLint incremental e no Vitest --related
+  --base-ref <git-ref>          Ref Git opcional para incluir diff no ESLint incremental, Vitest --related e calculo de LOC
+  --max-loc <n>                 Teto de LOC da tarefa em apps/web (padrao: max_loc da feature in_progress em apps/web/feature_list.json, senao 250)
   --eslint-all                  Executa ESLint em todo apps/web em vez de apenas arquivos alterados
   --related                     Executa Vitest apenas nos testes relacionados aos arquivos alterados (padrao do verify:tarefa; cai para --full se mudar config/setup ou sem arquivos alterados)
   --full                        Executa toda a suite unitaria do Vitest (padrao do loop:c1)
@@ -162,6 +165,7 @@ function parseArgs(argv) {
     maxStagnantRounds: null,
     stateFile: null,
     baseRef: null,
+    maxLoc: null,
     eslintAll: false,
     vitestMode: 'full',
     skipProbes: false,
@@ -263,6 +267,10 @@ function parseArgs(argv) {
       case '--base-ref':
         if (i + 1 >= argv.length) throw new Error('Opcao --base-ref exige uma referencia Git.');
         opts.baseRef = argv[++i];
+        break;
+      case '--max-loc':
+        if (i + 1 >= argv.length) throw new Error('Opcao --max-loc exige um inteiro.');
+        opts.maxLoc = parseNumberArg('--max-loc', argv[++i], { integer: true, min: 1 });
         break;
       default:
         throw new Error(`Argumento desconhecido: "${arg}". Use --help para ver as opcoes.`);
@@ -1233,8 +1241,230 @@ function saveLoopState(stateFilePath, stateData) {
   fs.writeFileSync(stateFilePath, `${JSON.stringify(stateData, null, 2)}\n`, 'utf8');
 }
 
-function emitResult(payload, exitCode) {
+function resolveMaxLoc(opts) {
+  if (typeof opts.maxLoc === 'number') {
+    return {
+      maxLoc: opts.maxLoc,
+      source: 'flag:--max-loc',
+      featureId: null,
+    };
+  }
+
+  if (fs.existsSync(WEB_FEATURE_LIST_PATH)) {
+    const loaded = loadJsonFile(WEB_FEATURE_LIST_PATH, 'apps/web/feature_list.json');
+    if (loaded.ok && Array.isArray(loaded.data?.features)) {
+      const active = loaded.data.features.find((f) => f && f.status === 'in_progress');
+      if (active && typeof active.max_loc === 'number' && Number.isInteger(active.max_loc) && active.max_loc > 0) {
+        return {
+          maxLoc: active.max_loc,
+          source: 'apps/web/feature_list.json',
+          featureId: typeof active.id === 'string' ? active.id : null,
+        };
+      }
+    }
+  }
+
+  return {
+    maxLoc: DEFAULT_MAX_LOC,
+    source: 'default',
+    featureId: null,
+  };
+}
+
+function resolveLocBaseCommit(explicitBaseRef) {
+  const candidates = [];
+  if (explicitBaseRef) {
+    candidates.push(explicitBaseRef);
+  }
+  candidates.push('integracao/marcos', 'origin/main');
+
+  for (const ref of candidates) {
+    const mergeBaseProc = spawnSync('git', ['merge-base', 'HEAD', ref], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (mergeBaseProc.status === 0) {
+      const commit = (mergeBaseProc.stdout || '').trim();
+      if (commit) {
+        return { ok: true, baseRef: ref, baseCommit: commit };
+      }
+    }
+  }
+
+  // Fallback defensivo se nem integracao/marcos nem origin/main existirem
+  for (const fallbackRef of ['main', 'HEAD']) {
+    const revProc = spawnSync('git', ['rev-parse', '--verify', fallbackRef], {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (revProc.status === 0) {
+      const commit = (revProc.stdout || '').trim();
+      if (commit) {
+        return { ok: true, baseRef: fallbackRef, baseCommit: commit };
+      }
+    }
+  }
+
+  return { ok: false, baseRef: null, baseCommit: null };
+}
+
+function countBufferLines(buf) {
+  if (!buf || buf.length === 0) return 0;
+  // Ignora arquivos binarios (byte NUL nos primeiros 8 KiB)
+  const probeLen = Math.min(buf.length, 8192);
+  for (let i = 0; i < probeLen; i += 1) {
+    if (buf[i] === 0) return 0;
+  }
+  let lines = 0;
+  for (let i = 0; i < buf.length; i += 1) {
+    if (buf[i] === 0x0a) lines += 1;
+  }
+  if (buf[buf.length - 1] !== 0x0a) {
+    lines += 1;
+  }
+  return lines;
+}
+
+function measureTaskLoc({ baseRef, maxLocInfo }) {
+  const base = resolveLocBaseCommit(baseRef);
+  const maxLoc = maxLocInfo.maxLoc;
+
+  let trackedAdditions = 0;
+  let deletions = 0;
+  let untrackedLines = 0;
+  let untrackedFilesCount = 0;
+  const seenInDiff = new Set();
+  let gitOk = base.ok;
+
+  if (base.ok && base.baseCommit) {
+    // Compara o merge-base diretamente com a arvore de trabalho (inclui commits da branch + staged + unstaged)
+    const diffProc = spawnSync(
+      'git',
+      ['diff', '--numstat', '-z', base.baseCommit, '--', 'apps/web'],
+      {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+        windowsHide: true,
+        maxBuffer: 16 * 1024 * 1024,
+      },
+    );
+
+    if (diffProc.status === 0 && typeof diffProc.stdout === 'string') {
+      const tokens = diffProc.stdout.split('\0');
+      for (let i = 0; i < tokens.length; i += 1) {
+        const entry = tokens[i];
+        if (!entry) continue;
+        const match = /^(\d+|-)\t(\d+|-)\t(.*)$/.exec(entry);
+        if (!match) continue;
+        const addRaw = match[1];
+        const delRaw = match[2];
+        let filePath = match[3];
+        if (filePath === '') {
+          // Rename/copy em --numstat -z: <add>\t<del>\t\0<old>\0<new>\0
+          i += 1; // ignora oldPath
+          filePath = tokens[++i] ?? '';
+        }
+        const posixPath = toPosix(filePath);
+        if (!posixPath.startsWith('apps/web/')) continue;
+        const rel = posixPath.slice('apps/web/'.length);
+        if (isIgnoredWebArtifact(rel)) continue;
+        seenInDiff.add(posixPath);
+        if (addRaw === '-' || delRaw === '-') continue;
+        trackedAdditions += Number(addRaw);
+        deletions += Number(delRaw);
+      }
+    } else {
+      gitOk = false;
+    }
+  }
+
+  // Conta linhas de arquivos novos nao rastreados em apps/web (respeitando .gitignore)
+  const untrackedProc = spawnSync(
+    'git',
+    ['ls-files', '--others', '--exclude-standard', '-z', '--', 'apps/web'],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      windowsHide: true,
+      maxBuffer: 16 * 1024 * 1024,
+    },
+  );
+
+  if (untrackedProc.status === 0 && typeof untrackedProc.stdout === 'string') {
+    for (const filePath of untrackedProc.stdout.split('\0')) {
+      if (!filePath) continue;
+      const posixPath = toPosix(filePath);
+      if (!posixPath.startsWith('apps/web/')) continue;
+      if (seenInDiff.has(posixPath)) continue;
+      const rel = posixPath.slice('apps/web/'.length);
+      if (isIgnoredWebArtifact(rel)) continue;
+      const abs = path.join(REPO_ROOT, filePath);
+      try {
+        if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) continue;
+        const buf = fs.readFileSync(abs);
+        untrackedLines += countBufferLines(buf);
+        untrackedFilesCount += 1;
+      } catch {
+        // ignora arquivo temporario removido durante a leitura
+      }
+    }
+  } else {
+    gitOk = false;
+  }
+
+  const additions = trackedAdditions + untrackedLines;
+  const total = additions + deletions;
+  const exceeded = total > maxLoc;
+
+  return {
+    git_ok: gitOk,
+    base_ref: base.baseRef,
+    base_commit: base.baseCommit,
+    total,
+    additions,
+    tracked_additions: trackedAdditions,
+    untracked_lines: untrackedLines,
+    untracked_files: untrackedFilesCount,
+    deletions,
+    max_loc: maxLoc,
+    max_loc_source: maxLocInfo.source,
+    max_loc_feature_id: maxLocInfo.featureId,
+    exceeded,
+    warning: exceeded
+      ? `LOC da tarefa (${total}) acima do teto (${maxLoc}); ${deletions} linha(s) sao apenas remocoes.`
+      : null,
+  };
+}
+
+function writeLocSummary(loc) {
+  if (!loc) return;
+  const untrackedDetail =
+    loc.untracked_lines > 0 ? `, sendo ${loc.untracked_lines} em nao rastreados` : '';
+  process.stderr.write(
+    `LOC da tarefa: ${loc.total} / teto ${loc.max_loc} (+${loc.additions} adicoes${untrackedDetail}, -${loc.deletions} remocoes; so remocoes: ${loc.deletions})\n`,
+  );
+  if (loc.exceeded) {
+    const excesso = loc.total - loc.max_loc;
+    process.stderr.write(
+      [
+        '========================================================================',
+        `AVISO: LOC da tarefa acima do teto (${loc.total} / teto ${loc.max_loc}; +${excesso} acima do teto)!`,
+        `       Composicao: +${loc.additions} adicoes (${loc.untracked_lines} nao rastreados) e -${loc.deletions} remocoes (so remocoes: ${loc.deletions}).`,
+        '       O comando nao falha por LOC; se o excesso nao vier de remocoes de codigo legado, reduza o escopo antes do commit.',
+        '========================================================================',
+        '',
+      ].join('\n'),
+    );
+  }
+}
+
+function emitResult(payload, exitCode, { locReport = null } = {}) {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+  if (locReport) {
+    writeLocSummary(locReport);
+  }
   process.exit(exitCode);
 }
 
@@ -1540,6 +1770,12 @@ function main() {
     });
   }
 
+  const maxLocInfo = resolveMaxLoc(opts);
+  const locReport = measureTaskLoc({
+    baseRef: opts.baseRef,
+    maxLocInfo,
+  });
+
   emitResult(
     {
       schema_version: '1.0.0',
@@ -1562,6 +1798,7 @@ function main() {
           stagnant_rounds: stagnantRounds,
         },
       },
+      loc: locReport,
       feature_list: publicFeatureSummary,
       checks: {
         typecheck,
@@ -1572,6 +1809,7 @@ function main() {
       executed_at: executedAt,
     },
     exitCode,
+    { locReport },
   );
 }
 

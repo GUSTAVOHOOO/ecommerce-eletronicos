@@ -27,3 +27,12 @@ Atualizado em: `2026-11-29` (complementa `apps/web/AGENTS.md` sem repeti-lo).
    - **Regra:** verifique explicitamente que `COOKIE_SECRET`, `BFF_PROXY_SHARED_SECRET` e tokens Bearer não vazam em logs ou mensagens de erro (`apps/web/__tests__/env.test.ts`, `api.test.ts`). **Não desativar nem isolar testes** nos arquivos `*.test.{ts,tsx}`.
    - **Modo de falha:** regressão silenciosa com vazamento de credencial ou bloqueio imediato pelo hook `.claude/hooks/guard-flags.mjs` (`exit 2`).
    - **Comando:** `pnpm --filter web test`
+
+5. **Consultas RTL quando texto/preço/parcela repete na tela**
+   - **Regra:** quando preço, parcela ou texto aparece mais de uma vez na tela (ex.: resumo e tabela), use regex ancorada (`/^...$/`) ou `within()` em vez de `getByText` solto (`2026-11-29`).
+
+6. **Testes de dicionário contratual (`ERROS_API` em `lib/erros-api.ts`)**
+   - **Regra:** testes de `ERROS_API` chamam a função pública (`resultadoDeErro()`) com o status HTTP do contrato para cada chave, inclusive `5xx` mapeados (ex.: `503`), não apenas contagem de chaves (`2026-11-29`).
+
+7. **Wrappers aplicados no import do módulo (`react.cache` em `lib/dal.ts`)**
+   - **Regra:** para *wrappers* executados no import do módulo, use contador explícito em `vi.hoisted()` ou `vi.resetModules()` + `import()` dinâmico — `vi.fn()` em `vi.hoisted()` perde chamadas do import após limpeza de mocks (`2026-11-29`).

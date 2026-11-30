@@ -4,7 +4,7 @@
  *
  * Executa em sequencia (falha imediatamente se qualquer etapa falhar):
  *   1. lint (ESLint em todo apps/web)
- *   2. typecheck (tsc --noEmit)
+ *   2. limpeza de apps/web/.next/types (preservando o restante de .next) + typecheck (tsc --noEmit)
  *   3. test (todos os testes unitarios Vitest)
  *   4. build (next build de producao)
  *   5. test:e2e (Playwright mobile e desktop)
@@ -25,7 +25,21 @@ const __dirname = path.dirname(__filename);
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const WEB_DIR = path.join(REPO_ROOT, 'apps', 'web');
+const NEXT_TYPES_DIR = path.join(WEB_DIR, '.next', 'types');
 const SCREENSHOTS_DIR = path.join(WEB_DIR, 'e2e', '__screenshots__');
+
+function cleanNextTypes() {
+  if (fs.existsSync(NEXT_TYPES_DIR)) {
+    fs.rmSync(NEXT_TYPES_DIR, { recursive: true, force: true });
+    process.stdout.write(
+      '\n[verify:main] Limpeza pre-typecheck: apps/web/.next/types removido (restante de .next preservado).\n',
+    );
+  } else {
+    process.stdout.write(
+      '\n[verify:main] Limpeza pre-typecheck: apps/web/.next/types ausente (nada a remover).\n',
+    );
+  }
+}
 
 function formatDuration(ms) {
   if (ms < 1000) return `${ms}ms`;
@@ -102,6 +116,9 @@ function main() {
   process.stdout.write('=== Iniciando verify:main (verificacao completa de apps/web) ===\n');
 
   for (const step of steps) {
+    if (step.script === 'typecheck') {
+      cleanNextTypes();
+    }
     process.stdout.write(`\n[verify:main] Executando: pnpm --filter web run ${step.script}\n`);
     const started = Date.now();
     const proc = runPnpmWebScript(step.script);
