@@ -86,6 +86,10 @@ test.describe('TC-CAR-03: Carrinho sem botão "Atualizar", avisos D-25 e acessib
     await adicionarPelaPdp(page, 'mouse-optico-sem-fio-precision');
 
     await page.goto('/carrinho');
+    const resumo = page.getByRole('complementary', { name: 'Resumo do Pedido' });
+    const grupoTeclado = page.getByRole('group', {
+      name: 'Quantidade de Teclado Mecânico ABNT2 Switch Tátil',
+    });
     const campoTeclado = page.getByRole('spinbutton', {
       name: 'Alterar quantidade de Teclado Mecânico ABNT2 Switch Tátil',
     });
@@ -94,8 +98,12 @@ test.describe('TC-CAR-03: Carrinho sem botão "Atualizar", avisos D-25 e acessib
     });
     await aumentarTeclado.click();
     await expect(campoTeclado).toHaveValue('2');
+    await expect(grupoTeclado).toContainText('Quantidade: 2');
+    await expect(resumo.locator('div', { hasText: 'Subtotal dos Produtos' })).toContainText(/R\$\s*1\.199,00/);
     await aumentarTeclado.click();
     await expect(campoTeclado).toHaveValue('3');
+    await expect(grupoTeclado).toContainText('Quantidade: 3');
+    await expect(resumo.locator('div', { hasText: 'Subtotal dos Produtos' })).toContainText(/R\$\s*1\.549,00/);
 
     await configurarCenarioD25(request, {
       tipo: 'PRECO_ALTERADO',
@@ -131,15 +139,15 @@ test.describe('TC-CAR-03: Carrinho sem botão "Atualizar", avisos D-25 e acessib
 
     await page.getByRole('button', { name: 'Diminuir quantidade de Teclado Mecânico ABNT2 Switch Tátil' }).click();
     await expect(campoTeclado).toHaveValue('2');
+    await expect(grupoTeclado).toContainText('Quantidade: 2');
+    await expect(avisos).not.toContainText('Estoque reduzido');
     await page.getByRole('button', { name: 'Remover Mouse Óptico Sem Fio Precision' }).click();
     await expect(
       lista.getByRole('heading', { level: 2, name: 'Mouse Óptico Sem Fio Precision' }),
     ).toHaveCount(0);
 
-    await expect(avisos).not.toContainText('Estoque reduzido');
     await expect(avisos).not.toContainText('Produto desativado');
 
-    const resumo = page.getByRole('complementary', { name: 'Resumo do Pedido' });
     await expect(resumo.locator('div', { hasText: 'Subtotal dos Produtos' })).toContainText(/R\$\s*950,00/);
     await expect(resumo.locator('div', { hasText: 'Total estimado' })).toContainText(/R\$\s*950,00/);
     await expect(page.getByRole('button', { name: /atualizar/i })).toHaveCount(0);
