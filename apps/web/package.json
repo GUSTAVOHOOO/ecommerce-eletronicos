@@ -17,7 +17,7 @@
     "loop:c1": "node ../../scripts/front-loop/cadencia1-check.mjs",
     "verify:tarefa": "node ../../scripts/front-loop/cadencia1-check.mjs --related",
     "verify:main": "node ../../scripts/front-loop/verify-main.mjs",
-    "lhci:autorun": "lhci autorun",
+    "lhci:autorun": "node ../../scripts/front-loop/rodar-lhci-stub.mjs",
     "test:mutation": "stryker run",
     "front:stub": "node ../../scripts/front-loop/subir-front-stub.mjs",
     "check:ids": "node ../../scripts/front-loop/checar-ids.mjs"

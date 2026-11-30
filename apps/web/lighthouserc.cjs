@@ -7,9 +7,10 @@ const path = require('node:path');
 const PORTA = Number(process.env.LHCI_PORT ?? '3100');
 const BASE_URL = `http://127.0.0.1:${PORTA}`;
 
-// As rotas auditadas no Marco 0 ('/' e '/design-system') são Server Components estáticos
-// que não chamam a API NestJS; estes fallbacks apenas satisfazem instrumentation.ts (validarEnvWeb)
-// caso apps/web/.env não exista (ex.: CI limpo).
+// A Home ('/') consome GET /categorias e GET /produtos via BFF; o script `lhci:autorun`
+// (`scripts/front-loop/rodar-lhci-stub.mjs`) garante o stub+Prism ativo em 127.0.0.1:4010
+// para auditar a Home real (com cards de produtos, e nao `error.tsx`). Estes fallbacks
+// apenas satisfazem instrumentation.ts (validarEnvWeb) caso apps/web/.env nao exista (ex.: CI limpo).
 const ENV_FALLBACK_LHCI = {
   API_BASE_URL: 'http://127.0.0.1:4010',
   APP_BASE_URL: BASE_URL,
