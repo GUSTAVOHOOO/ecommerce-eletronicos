@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
@@ -26,6 +26,7 @@ const criar = (n: number, padrao = false): EnderecoEntrega => ({
 describe('rota /enderecos (listagem, padrão e remoção)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.requisitar.mockReset();
     mocks.exigirPapel.mockResolvedValue({ id: 'u1', papel: 'CLIENTE', nome: 'Ana', email: 'ana@example.com' });
     mocks.ler.mockReturnValue('token-servidor');
   });
@@ -57,15 +58,21 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     const itens = screen.getAllByRole('listitem');
     expect(within(itens[1]!).getByText('Endereço padrão')).toBeInTheDocument();
     mocks.requisitar.mockRejectedValueOnce(new ApiError({ codigo: 'RECURSO_NAO_ENCONTRADO', status: 404, title: 'Erro', detail: 'stack interna', correlationId: 'cid' }));
-    await user.click(within(itens[1]!).getByRole('button', { name: 'Excluir' }));
-    await user.click(within(itens[1]!).getByRole('button', { name: 'Confirmar exclusão' }));
+    const botaoExcluir = within(itens[1]!).getByRole('button', { name: 'Excluir' });
+    await waitFor(() => expect(botaoExcluir).toBeEnabled());
+    await user.click(botaoExcluir);
+    const botaoConfirmar = await within(itens[1]!).findByRole('button', { name: 'Confirmar exclusão' });
+    await waitFor(() => expect(botaoConfirmar).toBeEnabled());
+    await user.click(botaoConfirmar);
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('Este registro não está mais disponível.');
     expect(alerta.textContent).not.toContain('stack interna');
     mocks.requisitar.mockResolvedValueOnce({ dados: undefined, status: 204, correlationId: 'cid' });
-    await user.click(within(itens[1]!).getByRole('button', { name: 'Confirmar exclusão' }));
+    const botaoConfirmarNovamente = await within(itens[1]!).findByRole('button', { name: 'Confirmar exclusão' });
+    await waitFor(() => expect(botaoConfirmarNovamente).toBeEnabled());
+    await user.click(botaoConfirmarNovamente);
     expect(await screen.findByRole('status')).toHaveTextContent('Endereço excluído com sucesso.');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(screen.getByText('Endereço padrão')).toBeInTheDocument();
   });
 });

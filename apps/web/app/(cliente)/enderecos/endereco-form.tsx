@@ -1,5 +1,5 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@/components/ui/button';
@@ -17,7 +17,7 @@ export function EnderecoForm({ enderecoInicial, aoSalvar, aoCancelar }: {
 }) {
   const [manual, setManual] = useState(Boolean(enderecoInicial));
   const [avisoCep, setAvisoCep] = useState<string>(), [statusCep, setStatusCep] = useState<string>();
-  const [buscando, iniciarBusca] = useTransition(), [salvando, iniciarSalvar] = useTransition();
+  const [buscando, setBuscando] = useState(false), [salvando, setSalvando] = useState(false);
   const ini = enderecoInicial;
   const { register, handleSubmit, getValues, setValue, setError, clearErrors, formState: { errors } } = useForm<EnderecoEntradaForm, unknown, EnderecoSaidaForm>({
     resolver: zodResolver(enderecoSchema), mode: 'onBlur',
@@ -34,27 +34,35 @@ export function EnderecoForm({ enderecoInicial, aoSalvar, aoCancelar }: {
       </div>
     );
   };
-  function buscarCep() {
+  async function buscarCep() {
+    if (buscando || salvando) return;
     clearErrors('cep'); setAvisoCep(undefined); setStatusCep(undefined);
     const cepValido = cepSchema.safeParse(getValues('cep'));
     if (!cepValido.success) return setError('cep', { message: cepValido.error.issues[0]?.message ?? 'Informe um CEP válido com 8 dígitos.' }, { shouldFocus: true });
-    iniciarBusca(async () => {
+    setBuscando(true);
+    try {
       const res = await consultarCep(cepValido.data);
       if (res.ok) {
         for (const k of ['logradouro', 'bairro', 'cidade', 'uf'] as const) setValue(k, res.dados[k], { shouldValidate: true });
         setManual(true); setStatusCep('Endereço preenchido a partir do CEP.'); return;
       }
       if (res.manual) { setManual(true); setAvisoCep(res.erro); } else setError('cep', { type: 'server', message: res.erro }, { shouldFocus: true });
-    });
+    } finally {
+      setBuscando(false);
+    }
   }
-  function enviar(dados: EnderecoSaidaForm) {
+  async function enviar(dados: EnderecoSaidaForm) {
+    if (salvando || buscando) return;
     clearErrors('root');
-    iniciarSalvar(async () => {
+    setSalvando(true);
+    try {
       const res = await salvarEndereco(dados, enderecoInicial?.id);
       if (res.ok) return aoSalvar(res.endereco, res.mensagem);
       if (res.erro) setError('root', { type: 'server', message: res.erro });
       for (const c of CAMPOS) { const m = res.errors?.[c]?.[0]; if (m) setError(c, { type: 'server', message: m }, { shouldFocus: true }); }
-    });
+    } finally {
+      setSalvando(false);
+    }
   }
   return (
     <Card>
@@ -65,7 +73,7 @@ export function EnderecoForm({ enderecoInicial, aoSalvar, aoCancelar }: {
           {avisoCep && <p role="alert" className="rounded-lg bg-warning-soft p-3 text-sm text-warning">{avisoCep}</p>}
           {statusCep && <p role="status" aria-live="polite" className="rounded-lg bg-success-soft p-3 text-sm text-success">{statusCep}</p>}
           <div className="grid gap-4 sm:grid-cols-2">{campo('apelido', 'Apelido', { placeholder: 'Ex.: Casa, Trabalho', disabled: salvando })}{campo('destinatario', 'Destinatário', { autoComplete: 'name', disabled: salvando })}</div>
-          <div className="flex flex-wrap items-end gap-2"><div className="min-w-44 flex-1">{campo('cep', 'CEP', { inputMode: 'numeric', autoComplete: 'postal-code', placeholder: '00000-000', className: 'code', disabled: salvando || buscando })}</div><Button type="button" variant="outline" disabled={buscando || salvando} onClick={buscarCep}>{buscando ? 'Buscando...' : 'Buscar CEP'}</Button></div>
+          <div className="flex flex-wrap items-end gap-2"><div className="min-w-44 flex-1">{campo('cep', 'CEP', { inputMode: 'numeric', autoComplete: 'postal-code', placeholder: '00000-000', className: 'code', disabled: salvando || buscando })}</div><Button type="button" variant="outline" disabled={buscando || salvando} onClick={() => { void buscarCep(); }}>{buscando ? 'Buscando...' : 'Buscar CEP'}</Button></div>
           {campo('logradouro', 'Logradouro', { autoComplete: 'street-address', disabled: bloqueado })}
           <div className="grid gap-4 sm:grid-cols-2">{campo('numero', 'Número', { disabled: salvando })}{campo('complemento', 'Complemento (opcional)', { disabled: salvando })}</div>
           <div className="grid gap-4 sm:grid-cols-3">
