@@ -2,7 +2,7 @@
 
 Trabalho de faculdade: loja virtual própria de uma empresa de eletrônicos, com área do Cliente, Painel do Administrador e área do Operador Logístico.
 
-A modelagem, a arquitetura e as três fases da pré-implementação estão concluídas. As 23 operações HTTP de Auth, Conta, Catálogo e Frete do Marco 1 passaram pelo Prism. O BFF integra login, renovação, logout, troca obrigatória de senha e leitura de Conta. Cadastro, verificação de e-mail, recuperação de senha, edição da Conta, Endereços de Entrega e telas de Catálogo seguem em andamento.
+A modelagem, a arquitetura e as três fases da pré-implementação estão concluídas. O Marco 1 entrega as 23 operações HTTP de Auth, Conta, Catálogo e Frete, com consulta pública de CEP, controle de acesso por papel, limite global de requisições e seed padrão para desenvolvimento. No front-end, o BFF e as telas do Marco 1 (login e sessão, cadastro, verificação de e-mail, recuperação de senha, Conta, Endereços de Entrega e Catálogo) estão implementados contra o Prism e o stub; a integração com a API real e o gate do Marco seguem em andamento.
 
 Consulte o [contrato OpenAPI](packages/contrato/openapi.yaml), o [plano de implementação](docs/plano-de-implementacao.md), o [guia de Front-end e BFF](docs/frontend.md), o [Design System](DESIGN.md) e o [glossário](GLOSSARY.md). As decisões e os protótipos estão em [`docs/`](docs/).
 
