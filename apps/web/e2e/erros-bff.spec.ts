@@ -39,7 +39,7 @@ async function autenticarClienteA(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Entrar' }).click();
 
   await expect(page).toHaveURL(/\/conta$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
   await expect(page.getByText('Ana Oliveira')).toBeVisible();
 }
 
@@ -192,7 +192,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     await expect(botaoTentarDeNovo).toBeVisible();
     await botaoTentarDeNovo.click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
     await expect(page.getByText('Ana Oliveira')).toBeVisible();
   });
 
@@ -234,7 +234,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     page,
   }) => {
     await autenticarClienteA(page);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
     await expect(page.getByText('Ana Oliveira')).toBeVisible();
   });
 });

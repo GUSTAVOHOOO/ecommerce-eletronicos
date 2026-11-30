@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn() }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn(), usePathname: () => '/enderecos' }));
 vi.mock('@/lib/dal', () => ({ exigirPapel: mocks.exigirPapel }));
 vi.mock('@/lib/cookie', () => ({
   lerCookie: mocks.ler, lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
@@ -41,6 +41,9 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     render(await EnderecosPage());
     expect(mocks.exigirPapel).toHaveBeenCalledWith('CLIENTE', { retorno: '/enderecos' });
     expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/conta/enderecos', cache: 'no-store' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Endereços de Entrega' })).toBeInTheDocument();
+    const linkEnderecos = within(screen.getByRole('navigation', { name: 'Menu da conta' })).getByRole('link', { name: /Endereços.*5\/5/i });
+    expect(linkEnderecos).toHaveAttribute('aria-current', 'page');
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
     expect(screen.queryByText('Endereço 6')).not.toBeInTheDocument();
     expect(screen.getByText('Endereço padrão')).toBeInTheDocument();

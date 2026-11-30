@@ -118,7 +118,7 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     expect((await cookiesSessao(context)).acesso).toBeUndefined();
     await page.goto('/conta');
     await expect(page).toHaveURL(/\/conta$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
     await expect(page.getByText('Ana Oliveira')).toBeVisible();
 
     const depois = await cookiesSessao(context);
@@ -176,7 +176,7 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await page.getByLabel('Confirmar nova senha', { exact: true }).fill('AdminNovaSenha2026!');
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     await expect(page).toHaveURL(/\/conta$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Administrador Inicial' })).toBeVisible();
     await expect(page.getByText('Administrador Inicial')).toBeVisible();
 
     await page.goto('/trocar-senha-obrigatoria');
