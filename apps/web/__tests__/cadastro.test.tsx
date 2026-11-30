@@ -112,7 +112,9 @@ describe('página /cadastro', () => {
     expect(screen.getByRole('link', { name: 'Recuperar acesso' })).toHaveAttribute('href', '/recuperar-senha');
 
     mocks.requisitar.mockRejectedValueOnce(new ApiError({ status: 422, codigo: 'SENHA_VAZADA', title: 'Unprocessable', detail: 'Senha encontrada em vazamentos.', correlationId: 'c5' }));
-    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    const botao = await screen.findByRole('button', { name: 'Criar conta' });
+    expect(botao).toBeEnabled();
+    await user.click(botao);
     expect(await screen.findByText('Senha encontrada em vazamentos.')).toHaveAttribute('role', 'alert');
   });
 });
