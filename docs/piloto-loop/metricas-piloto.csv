@@ -5,3 +5,6 @@ S0,MT-10,sem_loop,feat/,24,1,0,NA,217,0.00,3,0.0
 S0,MT-08,sem_loop,feat/,16,1,0,NA,238,0.00,3,0.0
 S0,MT-11,sem_loop,feat/,16,1,0,NA,227,0.00,3,0.0
 S0,MT-15,sem_loop,feat/,16,1,0,NA,178,0.00,3,0.0
+S1,MT-05,com_loop,feat/,22,1,0,NA,237,0.00,3,0.0
+S1,MT-01,com_loop,feat/,22,1,0,NA,194,0.00,3,0.0
+S1,MT-12,com_loop,feat/,22,1,0,NA,429,0.00,4,0.0
