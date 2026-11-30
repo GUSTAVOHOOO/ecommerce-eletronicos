@@ -18,12 +18,19 @@ useEffect(() => { fetch('/api/setores').then((r) => r.json()).then(setSetores) }
 **Como verificar:** `rg -n "useEffect" app components` deve retornar vazio ou só usos sem busca de dados.
 
 ### API-06: Cache explícito em todo fetch
-**Fonte:** [SLIDE] APIS p. 12 (tabela de opções; "Nota de versão: no Next.js 14 o fetch guardava as respostas por padrão; a partir do 15, não guarda. Deixe a opção sempre explícita"), p. 23 + [DECISÃO] valores
-**Regra:** Todo `fetch` declara `cache` ou `next.revalidate`. O cliente (API-17) usa `cache: 'no-store'` por padrão: com `Authorization`, a resposta depende de quem está logado e nunca deve ser compartilhada. Dado público, igual para todos e que pode ficar velho por um tempo conhecido (ex.: lista de categorias) usa `next: { revalidate: N, tags: [...] }`, e a escrita que o muda chama `revalidateTag`/`revalidatePath` (API-14). O valor de `N` é o prazo que o produto aceita; não existe valor "padrão".
-**✅ Certo:** `await fetch(url, { next: { revalidate: 300, tags: ['categorias'] } }) // [API-06]`
-**❌ Errado:** `await fetch(url)` sem opção; cache de rota autenticada.
-**Como verificar:** `rg -n -A3 "fetch\(" lib | rg "cache:|revalidate"` confere cada chamada.
-**Nota de versão:** o Next 16 tem o modelo opcional "Cache Components" (`cacheComponents: true`, `'use cache'`). O projeto não o liga (DEC-10); vale a tabela do slide.
+**Fonte:** [SLIDE] APIS p. 12 (tabela de opções; "Nota de versão: no Next.js 14 o fetch guardava as respostas por padrão; a partir do 15, não guarda. Deixe a opção sempre explícita"), p. 23 + [DECISÃO] valores em `docs/frontend-cache.md`
+**Regra:** Todo `fetch` em `lib/api.ts` declara `PoliticaCacheFetch` explícita (`cache` ou `next.revalidate` com literal numérico). A fonte única da verdade para `tags`, TTLs (`revalidate`) e invalidações (`updateTag`/`revalidateTag`/`revalidatePath`) por operação é [`docs/frontend-cache.md`](../../../../../docs/frontend-cache.md) — nunca invente nomes de tags ou TTLs a partir de um único exemplo. Dado autenticado ou dinâmico (conta, carrinho, checkout, pedidos, pagamentos, notificações, admin, operação) usa sempre `cache: 'no-store'`; dado público cacheável usa a tag e o `revalidate` exatos da tabela de `docs/frontend-cache.md` (ex.: `categorias` com `300`, `catalogo` com `60` em Home/Categoria e `30` em `/busca`, `produto:<slug>` com `60`, `avaliacoes:<produtoId>` com `60`, CEP com `86400`).
+**✅ Certo:**
+```ts
+// [API-06] Valores exatos de docs/frontend-cache.md (nunca invente 'produtos' nem mude o TTL)
+next: { revalidate: 300, tags: ['categorias'] }
+next: { revalidate: 30, tags: ['catalogo'] } // /busca
+next: { revalidate: 60, tags: ['avaliacoes:' + produtoId] } // avaliações na PDP
+cache: 'no-store' // dados autenticados, carrinho, pedidos, comparação, frete
+```
+**❌ Errado:** `await fetch(url)` sem opção; cache de rota autenticada; inventar `tags: ['produtos']`, usar `revalidate: 60` em `/busca` ou omitir `revalidate: 86400` em `/cep/{cep}`.
+**Como verificar:** `rg -n -A3 "fetch\(" lib | rg "cache:|revalidate"` confere cada chamada e confronte tags/TTLs com `docs/frontend-cache.md`.
+**Nota de versão:** o Next 16 tem o modelo opcional "Cache Components" (`cacheComponents: true`, `'use cache'`). O projeto não o liga (DEC-10); vale a tabela de `docs/frontend-cache.md`.
 
 ### API-07: Promise.all para buscas independentes
 **Fonte:** [SLIDE] APIS p. 13 ("Requisições em paralelo com Promise.all"; "Só se forem independentes"), p. 23

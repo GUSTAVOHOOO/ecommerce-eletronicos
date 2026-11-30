@@ -35,7 +35,7 @@ Qualquer biblioteca fora da lista base de `STACK-06` exige decisão formal prév
 - **Axios (`DEC-01`):** toda chamada HTTP usa `fetch` nativo em `lib/api.ts` para integrar com cache e revalidação do Next.js.
 - **TanStack Query e SWR (`DEC-02`, `API-15`):** não há busca de dados via `useEffect` + `fetch` no navegador; leituras acontecem em Server Components.
 - **Zustand, Redux e `createContext` para estado global (`DEC-07`):** o dado global é a sessão autenticada, lida no servidor por `verificarSessao()` e repassada por props. A seleção efêmera de comparação de Produtos (até 4 itens, `D-21`) usa URL (`?ids=...`) ou `sessionStorage` apenas para IDs públicos de Produto, nunca credenciais.
-- **`cacheComponents`, `partialPrefetching`, `reactCompiler` e flags `experimental.*` (`DEC-10`):** o cache é explícito por chamada `fetch` (ver seção 10.1). Isso inclui manter `experimental.testProxy` desativado em `next.config.ts`: a injeção determinística de falhas HTTP no BFF (`401`, `403`, `404`, `429`, `500` e indisponibilidade) usa o stub *stateful* (`apps/web/e2e/mocks/stub-api.mjs` com `POST /__cenario` e `POST /__reset` em `test.beforeEach`) atrás de `prism proxy --errors`, preservando a validação do contrato OpenAPI 3.1 sem flags experimentais do Next.js.
+- **`cacheComponents`, `partialPrefetching`, `reactCompiler` e flags `experimental.*` (`DEC-10`):** o cache é explícito por chamada `fetch` (ver seção 10.1 e [`docs/frontend-cache.md`](frontend-cache.md)). Isso inclui manter `experimental.testProxy` desativado em `next.config.ts`: a injeção determinística de falhas HTTP no BFF (`401`, `403`, `404`, `429`, `500` e indisponibilidade) usa o stub *stateful* (`apps/web/e2e/mocks/stub-api.mjs` com `POST /__cenario` e `POST /__reset` em `test.beforeEach`) atrás de `prism proxy --errors`, preservando a validação do contrato OpenAPI 3.1 sem flags experimentais do Next.js.
 - **Bibliotecas alternativas de formulário/UI/auth (`STACK-02`, `STACK-03`, `STACK-06`):** proibido instalar `yup`, `formik`, `valibot`, `@radix-ui/*`, `jose`, `next-auth` ou chamar `middleware.ts` em vez de `proxy.ts`.
 - **Token no navegador (`AUTH-02`, `AUTH-12`):** proibido `localStorage`/`sessionStorage`/`document.cookie` para sessão, bem como retornar token em props, Server Actions ou logs.
 
@@ -667,20 +667,8 @@ Toda resposta `4xx` ou `5xx` da API vem em `Content-Type: application/problem+js
 
 ### 10.1 Política de cache explícito por domínio (`API-06`, `DEC-10`)
 
-> **Atenção ao template do Next 16.4 (`DEC-10`):** ao criar `apps/web` com `create-next-app`, **apague imediatamente** `cacheComponents: true` e `partialPrefetching: true` de `next.config.ts`. Com `cacheComponents` ligado, as opções `cache` e `next: { revalidate, tags }` do `fetch` deixam de valer.
-
-Nenhuma chamada `fetch` em `lib/api.ts` pode omitir opção explícita de cache. Valores de `revalidate` devem ser literais numéricos (ex.: `60`, nunca `60 * 1`).
-
-| Domínio | Opção de `fetch` | `tags` | Invalidação |
-|---|---|---|---|
-| **Árvore de Categorias públicas** (`GET /v1/categorias`) | `next: { revalidate: 300, tags: ['categorias'] }` | `categorias` | `updateTag('categorias')` nas mutações de `UC-ADM-01` |
-| **Vitrines Home e Listagem de Categoria** (`GET /v1/produtos`) | `next: { revalidate: 60, tags: ['catalogo'] }` | `catalogo` | `updateTag('catalogo')` nas mutações de Produto, Estoque e Promoção; `revalidateTag('catalogo', 'max')` em upload e criação de Pedido |
-| **Busca com termo livre** (`GET /v1/produtos?busca=...`) | `next: { revalidate: 30, tags: ['catalogo'] }` | `catalogo` | Mesma invalidação de `catalogo` |
-| **Detalhe do Produto** (`GET /v1/produtos/{slug}`) | `next: { revalidate: 60, tags: ['catalogo', 'produto:<slug>'] }` | `catalogo`, `produto:<slug>` | `updateTag('produto:<slug>')` em edição/desativação |
-| **Avaliações públicas do Produto** | `next: { revalidate: 60, tags: ['avaliacoes:<produtoId>'] }` | `avaliacoes:<produtoId>` | `updateTag('avaliacoes:<produtoId>')` ao criar, editar, ocultar ou reexibir Avaliação |
-| **Consulta de CEP** (`GET /v1/cep/{cep}`) | `next: { revalidate: 86400 }` | — | Expiração natural de 24 h |
-| **Imagens WebP** (`/imagens/[arquivo]`) | `cache: 'force-cache'` + `immutable` (nome UUID imutável, `D-22`) | — | Nunca sobrescrito (cada upload gera novo UUID) |
-| **Qualquer dado autenticado, Carrinho, Estoque em checkout, Pedidos, Pagamentos, Notificações, Painel do Administrador e Operação Logística** | `cache: 'no-store'` | — | Sempre fresco por requisição (`API-06`) |
+Toda chamada `fetch` em `lib/api.ts` exige `PoliticaCacheFetch` explícita (`cache: 'no-store'`, `cache: 'force-cache'` ou `next: { revalidate, tags }` com literal numérico), com `cacheComponents`, `partialPrefetching` e `reactCompiler` desativados em `next.config.ts`.
+A tabela normativa completa de `tags`, TTLs (`revalidate`) e invalidações por mutação (`updateTag`/`revalidateTag`/`revalidatePath`) — incluindo consultas do catálogo e previsões do Marco 2 — fica em [`docs/frontend-cache.md`](frontend-cache.md).
 
 ### 10.2 Segurança HTTP (`PROD-02`) e CSP com nonce (`PROD-03`)
 
