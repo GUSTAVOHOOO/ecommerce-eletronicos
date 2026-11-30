@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { LIMITE_ENDERECOS, type EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
+import type { EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
 import { FluxoCheckout } from '@/components/checkout/EstadoCheckout';
 import { EtapaIdentificacao } from '@/components/checkout/EtapaIdentificacao';
 import { ResumoPedido } from '@/components/checkout/ResumoPedido';
@@ -11,6 +11,7 @@ import { requisitarApi } from '@/lib/api';
 import { obterCarrinho } from '@/lib/carrinho';
 import { lerCookie } from '@/lib/cookie';
 import { exigirPapel } from '@/lib/dal';
+import { LIMITE_ENDERECOS } from '@/lib/schemas/endereco';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 const listaSchema = z.object({ itens: z.array(z.object({ id: z.uuid(), apelido: z.string(), destinatario: z.string(), cep: z.string(), logradouro: z.string(), numero: z.string(), complemento: z.string().nullable(), bairro: z.string(), cidade: z.string(), uf: z.string(), padrao: z.boolean() })) });

@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -2604,6 +2605,67 @@ function iniciarPrismProxy({ upstreamUrl, prismHost, prismPort }) {
   });
 }
 
+function obterPortaLivre(host) {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.once('error', reject);
+    srv.listen(0, host, () => {
+      const addr = srv.address();
+      const porta = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((erro) => (erro ? reject(erro) : resolve(porta)));
+    });
+  });
+}
+
+function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stubPort }) {
+  return http.createServer((req, res) => {
+    const metodo = (req.method ?? 'GET').toUpperCase();
+    const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+    const ehSse = metodo === 'GET' && (pathname === '/notificacoes/stream' || pathname === '/v1/notificacoes/stream');
+    const hostAlvo = ehSse ? stubHost : prismHost;
+    const portAlvo = ehSse ? stubPort : obterPortaPrism();
+    if (!portAlvo) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 503, title: 'Service Unavailable', detail: 'Prism ainda inicializando.' }));
+      return;
+    }
+    const headers = { ...req.headers, host: `${hostAlvo}:${portAlvo}` };
+    const upReq = http.request(
+      { hostname: hostAlvo, port: portAlvo, method: req.method, path: req.url, headers },
+      (upRes) => {
+        res.writeHead(upRes.statusCode ?? 502, upRes.headers);
+        if (ehSse) res.flushHeaders?.();
+        upRes.on('error', () => {
+          if (!res.writableEnded) res.destroy();
+        });
+        upRes.pipe(res);
+      },
+    );
+    upReq.on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 502, title: 'Bad Gateway', detail: 'Upstream indisponível.' }));
+      } else if (!res.writableEnded) {
+        res.destroy();
+      }
+    });
+    if (ehSse) {
+      const abortar = () => {
+        if (!upReq.destroyed) upReq.destroy();
+      };
+      req.on('close', abortar);
+      res.on('close', abortar);
+      upReq.end();
+      return;
+    }
+    res.on('close', () => {
+      if (!res.writableEnded && !upReq.destroyed) upReq.destroy();
+    });
+    req.pipe(upReq);
+  });
+}
+
 const ehExecucaoDireta =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
@@ -2620,23 +2682,55 @@ if (ehExecucaoDireta) {
   console.log(`[stub-api] Marco 1 stateful ativo em ${upstreamUrl} (reset: POST ${upstreamUrl}/__reset)`);
 
   let processoPrism = null;
+  let proxyFrontal = null;
+  let encerrando = false;
+  const fecharServidores = () => {
+    const fecharProxy = proxyFrontal
+      ? new Promise((resolve) => {
+          proxyFrontal.close(() => resolve());
+          proxyFrontal.closeAllConnections?.();
+        })
+      : Promise.resolve();
+    instancia.servidor.closeAllConnections?.();
+    return Promise.allSettled([fecharProxy, instancia.encerrar()]);
+  };
+
   if (comPrism) {
+    let portaPrismInterna = 0;
+    proxyFrontal = criarProxyPrismComBypassSse({
+      prismHost,
+      obterPortaPrism: () => portaPrismInterna,
+      stubHost,
+      stubPort,
+    });
+    await new Promise((resolve, reject) => {
+      proxyFrontal.once('error', reject);
+      proxyFrontal.listen(prismPort, prismHost, () => {
+        proxyFrontal.off('error', reject);
+        resolve();
+      });
+    });
+    portaPrismInterna = await obterPortaLivre(prismHost);
     console.log(
-      `[stub-api] Iniciando Prism proxy (--errors) em http://${prismHost}:${prismPort} -> ${upstreamUrl}`,
+      `[stub-api] Proxy público http://${prismHost}:${prismPort} (REST -> Prism --errors :${portaPrismInterna}, SSE -> ${upstreamUrl})`,
     );
-    processoPrism = iniciarPrismProxy({ upstreamUrl, prismHost, prismPort });
+    processoPrism = iniciarPrismProxy({ upstreamUrl, prismHost, prismPort: portaPrismInterna });
     processoPrism.on('exit', (codigo) => {
-      void instancia.encerrar().finally(() => {
+      if (encerrando) return;
+      encerrando = true;
+      void fecharServidores().finally(() => {
         process.exit(codigo ?? 0);
       });
     });
   }
 
   const encerrarTudo = () => {
+    if (encerrando) return;
+    encerrando = true;
     if (processoPrism && !processoPrism.killed) {
       processoPrism.kill('SIGTERM');
     }
-    void instancia.encerrar().finally(() => {
+    void fecharServidores().finally(() => {
       process.exit(0);
     });
   };

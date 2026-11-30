@@ -1,8 +1,9 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
-import { LIMITE_ENDERECOS, type EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
+import type { EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
 import { simularFreteCheckout, type RevisaoPedidoSaida } from '@/app/(loja)/checkout/actions';
 import type { CalculoFreteSaida, CarrinhoSaida } from '@/lib/schemas/carrinho';
+import { LIMITE_ENDERECOS } from '@/lib/schemas/endereco';
 import { EtapaEndereco } from './EtapaEndereco';
 import { EtapaPagamento } from './EtapaPagamento';
 import { EtapaRevisao } from './EtapaRevisao';

@@ -145,11 +145,13 @@ export function manipularPagamentos({ metodo, caminho, headers = {}, corpo = nul
   const pag = reg.pedido.pagamentos.find((p) => p.id === pagamentoId);
   return pag ? { status: 200, corpo: pag } : erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pagamento não encontrado', 'Tentativa de pagamento inexistente.');
 }
-/** @param {{ req: { headers?: Record<string, string>, on: (ev: string, fn: () => void) => void }, res: { writableEnded?: boolean, writeHead: (status: number, headers: Record<string, string>) => void, write: (chunk: string) => void, end: (chunk?: string) => void, on?: (ev: string, fn: () => void) => void }, estado: ReturnType<typeof import('./fixtures-marco1.mjs').criarEstadoInicialMarco1>, correlationId?: string, agoraMs?: number, heartbeatMs?: number }} params */
+/** @param {{ req: { headers?: Record<string, string>, on: (ev: string, fn: () => void) => void }, res: { writableEnded?: boolean, writeHead: (status: number, headers: Record<string, string>) => void, flushHeaders?: () => void, write: (chunk: string) => void, end: (chunk?: string) => void, on?: (ev: string, fn: () => void) => void }, estado: ReturnType<typeof import('./fixtures-marco1.mjs').criarEstadoInicialMarco1>, correlationId?: string, agoraMs?: number, heartbeatMs?: number }} params */
 export function abrirStreamSse({ req, res, estado, correlationId = '00000000-0000-4000-8000-000000000000', agoraMs = Date.now(), heartbeatMs = 15_000 }) {
   garantirEstadoPagamentos(estado); const auth = autenticar(req.headers, estado, agoraMs, false); if (auth.falha) return auth.falha;
   if ([...estado.sseClientes].filter((c) => c.usuarioId === auth.usuario.id).length >= MAX_SSE) return erro(429, 'LIMITE_CONEXOES_SSE', 'Limite de conexões SSE', 'Máximo de 5 conexões SSE simultâneas.');
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no', 'X-Correlation-Id': correlationId });
+  res.flushHeaders?.();
+  res.write(': ok\n\n');
   const lastRaw = header(req.headers, 'last-event-id')?.trim();
   if (lastRaw && /^[0-9]+$/.test(lastRaw)) { const lastId = Number(lastRaw); for (const item of estado.eventosSse) { if (item.destinatarios.has(auth.usuario.id) && agoraMs - item.criadoEmMs <= TTL_MS && item.evento.sequencia > lastId) res.write(formatarSse(item.evento)); } }
   const timer = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, heartbeatMs); timer.unref?.();

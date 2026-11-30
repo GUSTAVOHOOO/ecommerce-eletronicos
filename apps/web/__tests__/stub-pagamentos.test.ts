@@ -20,9 +20,9 @@ const criarPedido = (estado: Estado, headers: Record<string, string>, formaPagam
 };
 const criarMockSse = (headers: Record<string, string>) => {
   const req = Object.assign(new EventEmitter(), { headers }), res = new EventEmitter(), chunks: string[] = [];
-  let status = 0, respHeaders: Record<string, string> = {};
-  const stream = Object.assign(res, { writableEnded: false, writeHead: (s: number, h: Record<string, string>) => { status = s; respHeaders = h; }, write: (c: string) => { chunks.push(c); }, end: () => { stream.writableEnded = true; res.emit('close'); } });
-  return { req, res: stream, chunks, getStatus: () => status, getHeaders: () => respHeaders };
+  let status = 0, respHeaders: Record<string, string> = {}, flushed = false;
+  const stream = Object.assign(res, { writableEnded: false, writeHead: (s: number, h: Record<string, string>) => { status = s; respHeaders = h; }, flushHeaders: () => { flushed = true; }, write: (c: string) => { chunks.push(c); }, end: () => { stream.writableEnded = true; res.emit('close'); } });
+  return { req, res: stream, chunks, getStatus: () => status, getHeaders: () => respHeaders, foiFlushed: () => flushed };
 };
 
 describe('stub-pagamentos', () => {
@@ -63,14 +63,15 @@ describe('stub-pagamentos', () => {
       pagar({ metodo: 'POST', caminho: `/pedidos/${p1.id}/pagamentos`, headers: { ...a, 'Idempotency-Key': K3 }, corpo: { forma: 'PIX' }, estado, agoraMs: BASE_MS });
       pagar({ metodo: 'POST', caminho: `/pedidos/${p2.id}/pagamentos`, headers: { ...a, 'Idempotency-Key': K4 }, corpo: { forma: 'PIX' }, estado, agoraMs: BASE_MS });
       const live = criarMockSse(a); abrirStreamSse({ req: live.req, res: live.res, estado, agoraMs: BASE_MS });
+      expect([live.foiFlushed(), live.chunks]).toEqual([true, [': ok\n\n']]);
       const wh1 = pagar<{ statusPagamento: string; statusPedido: string }>({ metodo: 'POST', caminho: '/__webhook', corpo: { pedidoId: p1.id, tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
       expect([live.getStatus(), live.getHeaders()['Content-Type'], wh1?.status, wh1?.corpo.statusPagamento, wh1?.corpo.statusPedido, p1.status]).toEqual([200, 'text/event-stream; charset=utf-8', 200, 'APROVADO', 'PAGO', 'PAGO']);
       vi.advanceTimersByTime(15_000);
-      expect([live.chunks[0]?.startsWith('id: 1\nevent: PEDIDO_STATUS_ALTERADO\n'), live.chunks.at(-1)]).toEqual([true, ': ping\n\n']);
+      expect([live.chunks[1]?.startsWith('id: 1\nevent: PEDIDO_STATUS_ALTERADO\n'), live.chunks.at(-1)]).toEqual([true, ': ping\n\n']);
       live.req.emit('close'); expect(live.res.writableEnded).toBe(true);
       pagar({ metodo: 'POST', caminho: '/__webhook', corpo: { pedidoId: p2.id, tipo: 'PAGAMENTO_EXPIRADO' }, estado, agoraMs: BASE_MS });
       const recon = criarMockSse({ ...a, 'Last-Event-ID': '1' }); abrirStreamSse({ req: recon.req, res: recon.res, estado, agoraMs: BASE_MS });
-      expect([p2.status, recon.chunks.length, recon.chunks[0]?.startsWith('id: 2\nevent: PEDIDO_STATUS_ALTERADO\n'), (JSON.parse(recon.chunks[0]?.split('data: ')[1] ?? '{}') as S['EventoSseSaida']).statusNovo]).toEqual(['CANCELADO', 1, true, 'CANCELADO']);
+      expect([p2.status, recon.foiFlushed(), recon.chunks.length, recon.chunks[0], recon.chunks[1]?.startsWith('id: 2\nevent: PEDIDO_STATUS_ALTERADO\n'), (JSON.parse(recon.chunks[1]?.split('data: ')[1] ?? '{}') as S['EventoSseSaida']).statusNovo]).toEqual(['CANCELADO', true, 2, ': ok\n\n', true, 'CANCELADO']);
       recon.req.emit('close');
     } finally { vi.useRealTimers(); }
   });
