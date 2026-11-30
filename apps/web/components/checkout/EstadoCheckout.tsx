@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { LIMITE_ENDERECOS, type EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
-import { simularFreteCheckout } from '@/app/(loja)/checkout/actions';
+import { simularFreteCheckout, type RevisaoPedidoSaida } from '@/app/(loja)/checkout/actions';
 import type { CalculoFreteSaida, CarrinhoSaida } from '@/lib/schemas/carrinho';
 import { EtapaEndereco } from './EtapaEndereco';
 import { EtapaPagamento } from './EtapaPagamento';
@@ -14,10 +14,10 @@ export interface DadosCartaoMemoria { numero: string; nome: string; validade: st
 export interface ContextoCheckout {
   etapa: EtapaFluxoCheckout; enderecos: EnderecoEntrega[]; enderecoEntregaId: string | null; enderecoSelecionado: EnderecoEntrega | null;
   freteCentavos: number | null; freteSimulado: CalculoFreteSaida | null; calculandoFrete: boolean; erroFrete: string | null;
-  formaPagamento: FormaPagamentoCheckout; parcelas: number; cartao: DadosCartaoMemoria | null; cupomCodigo: string | null; carrinho: CarrinhoSaida;
+  formaPagamento: FormaPagamentoCheckout; parcelas: number; cartao: DadosCartaoMemoria | null; cupomCodigo: string | null; carrinho: CarrinhoSaida; revisao: RevisaoPedidoSaida | null;
   irParaEtapa: (proxima: EtapaFluxoCheckout) => void; selecionarEndereco: (id: string | null) => void; adicionarEndereco: (e: EnderecoEntrega) => void;
   recalcularFrete: () => void; definirPagamento: (d: { formaPagamento: FormaPagamentoCheckout; parcelas?: number; cartao?: DadosCartaoMemoria | null }) => void;
-  definirCupom: (c: string | null) => void; atualizarCarrinho: (c: CarrinhoSaida) => void;
+  definirCupom: (c: string | null) => void; atualizarCarrinho: (c: CarrinhoSaida) => void; definirRevisao: (r: RevisaoPedidoSaida | null) => void;
 }
 const CheckoutCtx = createContext<ContextoCheckout | null>(null);
 
@@ -31,6 +31,7 @@ export function EstadoCheckoutProvider({ enderecosIniciais, carrinhoInicial, eta
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamentoCheckout>('PIX'), [parcelas, setParcelas] = useState(1);
   const [cartao, setCartao] = useState<DadosCartaoMemoria | null>(null); // RNF-SEG-15: só em memória
   const [cupomCodigo, setCupomCodigo] = useState<string | null>(carrinhoInicial.cupomAplicado);
+  const [revisao, setRevisao] = useState<RevisaoPedidoSaida | null>(null);
   const [calculandoFrete, setCalculandoFrete] = useState(false), [erroFrete, setErroFrete] = useState<string | null>(null);
   const reqRef = useRef(0);
   const enderecoSelecionado = useMemo(() => enderecos.find((e) => e.id === enderecoEntregaId) ?? null, [enderecos, enderecoEntregaId]);
@@ -55,7 +56,7 @@ export function EstadoCheckoutProvider({ enderecosIniciais, carrinhoInicial, eta
   }, [consultarFrete, cupomCodigo]);
   const recalcularFrete = useCallback(() => { if (enderecoSelecionado) consultarFrete(enderecoSelecionado.cep, cupomCodigo); }, [enderecoSelecionado, consultarFrete, cupomCodigo]);
   const definirPagamento = useCallback((d: { formaPagamento: FormaPagamentoCheckout; parcelas?: number; cartao?: DadosCartaoMemoria | null }) => { setFormaPagamento(d.formaPagamento); setParcelas(d.formaPagamento === 'CARTAO_CREDITO' ? (d.parcelas ?? 1) : 1); setCartao(d.formaPagamento === 'CARTAO_CREDITO' ? (d.cartao ?? null) : null); }, []);
-  const valor = useMemo<ContextoCheckout>(() => ({ etapa, enderecos, enderecoEntregaId, enderecoSelecionado, freteCentavos: carrinhoExibido.freteSimulado?.valorCentavos ?? null, freteSimulado: carrinhoExibido.freteSimulado, calculandoFrete, erroFrete, formaPagamento, parcelas, cartao, cupomCodigo, carrinho: carrinhoExibido, irParaEtapa, selecionarEndereco, adicionarEndereco, recalcularFrete, definirPagamento, definirCupom: setCupomCodigo, atualizarCarrinho: setCarrinho }), [etapa, enderecos, enderecoEntregaId, enderecoSelecionado, carrinhoExibido, calculandoFrete, erroFrete, formaPagamento, parcelas, cartao, cupomCodigo, irParaEtapa, selecionarEndereco, adicionarEndereco, recalcularFrete, definirPagamento]);
+  const valor = useMemo<ContextoCheckout>(() => ({ etapa, enderecos, enderecoEntregaId, enderecoSelecionado, freteCentavos: carrinhoExibido.freteSimulado?.valorCentavos ?? null, freteSimulado: carrinhoExibido.freteSimulado, calculandoFrete, erroFrete, formaPagamento, parcelas, cartao, cupomCodigo, carrinho: carrinhoExibido, revisao, irParaEtapa, selecionarEndereco, adicionarEndereco, recalcularFrete, definirPagamento, definirCupom: setCupomCodigo, atualizarCarrinho: setCarrinho, definirRevisao: setRevisao }), [etapa, enderecos, enderecoEntregaId, enderecoSelecionado, carrinhoExibido, revisao, calculandoFrete, erroFrete, formaPagamento, parcelas, cartao, cupomCodigo, irParaEtapa, selecionarEndereco, adicionarEndereco, recalcularFrete, definirPagamento]);
   return <CheckoutCtx.Provider value={valor}>{children}</CheckoutCtx.Provider>;
 }
 export function useCheckout(): ContextoCheckout { const ctx = useContext(CheckoutCtx); if (!ctx) throw new Error('useCheckout deve ser usado dentro de EstadoCheckoutProvider.'); return ctx; }
