@@ -23,6 +23,7 @@ Execute sempre com `pnpm --filter web ...` a partir da raiz do monorepo (nunca `
 - `pnpm --filter web test` — Vitest + Testing Library em `__tests__/**/*.test.{ts,tsx}` (alias equivalente: `pnpm --filter web run test:run`).
 - `pnpm --filter web run loop:c1` — harness da Cadência 1 (`scripts/front-loop/cadencia1-check.mjs`): valida `feature_list`, roda `tsc --noEmit --incremental`, ESLint incremental nos arquivos alterados de `apps/web/`, Vitest e sondas `*.agent.spec.ts`. Suporta `-- --validate-only`, `-- --eslint-all` e `-- --skip-probes`.
 - `pnpm --filter web run e2e:stub` — sobe stub determinístico *stateful* do Marco 1 (`127.0.0.1:4011`) atrás de `prism proxy --errors` (`127.0.0.1:4010`).
+- `pnpm --filter web run front:stub` — sobe stub + Prism (`4011`/`4010`, reutilizando se já ativo), compila `.next` só se faltar (`--build` força) e inicia o front em `http://127.0.0.1:3000` (`--porta N` altera a porta).
 - `pnpm --filter web run test:e2e` — suíte Playwright (`mobile` e `desktop`, excluindo `holdout/**`) contra `pnpm start` em produção na porta `3000`.
 - `pnpm --filter web run test:e2e:holdout` — projetos `holdout-mobile`, `holdout-tablet` e `holdout-desktop` (somente leitura; não modifique testes nem snapshots de holdout).
 - `pnpm --filter web run test:e2e:docker` — roda `scripts/front-loop/playwright-docker.sh` em container Linux canônico (`mcr.microsoft.com/playwright`).

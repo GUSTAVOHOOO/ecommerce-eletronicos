@@ -18,7 +18,8 @@
     "verify:tarefa": "node ../../scripts/front-loop/cadencia1-check.mjs --related",
     "verify:main": "node ../../scripts/front-loop/verify-main.mjs",
     "lhci:autorun": "lhci autorun",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "front:stub": "node ../../scripts/front-loop/subir-front-stub.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

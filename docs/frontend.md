@@ -772,4 +772,46 @@ pnpm --filter @loja/contrato exec prism proxy openapi.yaml http://localhost:3001
 3. O GitHub Actions (`D-29`) valida o OpenAPI e roda `tsc` em `apps/web` e `apps/api`, apontando imediatamente qualquer impacto nos dois lados.
 4. O PR em `packages/contrato` **só entra com aprovação dos dois devs** (`ADR-0004`). Após o merge, ambos atualizam a branch e seguem em paralelo com contrato 100% sincronizado.
 
+---
+
+## 12. Como rodar o front
+
+Execute os comandos abaixo a partir da raiz do monorepo (`pnpm --filter web ...`).
+
+### 12.1 Com a API real (`apps/api`, mantida pelo Caio)
+
+1. Garanta que o back-end (`apps/api` em `http://localhost:3001/v1`, PostgreSQL 18 e Mailpit) esteja rodando conforme [`docs/guia-desenvolvimento.md`](guia-desenvolvimento.md).
+2. Configure `apps/web/.env` a partir de `apps/web/.env.example` (mantendo `API_BASE_URL=http://localhost:3001/v1` e `APP_BASE_URL=http://localhost:3000`).
+3. Suba o servidor de desenvolvimento:
+
+```bash
+pnpm --filter web dev
+```
+
+O front fica disponível em `http://localhost:3000` com recarregamento automático.
+
+### 12.2 Com stub local (sem precisar da API real)
+
+Para navegar pelas páginas do front sem ligar `apps/api` nem PostgreSQL, use o comando único:
+
+```bash
+pnpm --filter web run front:stub
+```
+
+- Sobe o stub *stateful* do Marco 1 (`127.0.0.1:4011`) atrás de `prism proxy --errors` (`127.0.0.1:4010`) — ou reaproveita o stub caso `:4010/categorias` já esteja respondendo `200`.
+- Executa `pnpm build` apenas quando `apps/web/.next/BUILD_ID` ainda não existe (use `pnpm --filter web run front:stub -- --build` para forçar novo build e `-- --porta 3200` para escolher outra porta).
+- Inicia `next start` em `http://127.0.0.1:3000` (ou na porta escolhida), imprime as URLs principais e encerra os processos iniciados ao pressionar `Ctrl+C`.
+- **Login de teste do stub (`cliente.a`):** `cliente.a@loja-eletronicos.local` / `ClienteADev2026!` (Ana Oliveira).
+- **Aviso:** os dados do stub são fictícios, ficam apenas em memória e **somem ao desligar**.
+
+### 12.3 Testes e verificação do loop
+
+```bash
+# Verificação rápida durante uma tarefa (~12–15 s: tipos, lint incremental e testes unitários relacionados)
+pnpm --filter web run verify:tarefa
+
+# Verificação completa antes de integrar (~3 min: lint, typecheck, unitários, build, E2E com stub+Prism, Lighthouse CI e holdouts)
+pnpm --filter web run verify:main
+```
+
 Siga imediatamente para [`pre-implementacao.md`](pre-implementacao.md) para executar as próximas fases da sequência (Fase 2: bootstrap do monorepo e vertical slice; Fase 3: entrega iterativa por módulos e aceite), logo após a conclusão desta Fase 1.

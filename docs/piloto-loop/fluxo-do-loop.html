@@ -1128,6 +1128,11 @@
                 <td><span class="badge badge-ok">Automático no E2E</span><br>Sobe sozinho via <code>apps/web/playwright.config.ts</code> ou manual para depurar.</td>
               </tr>
               <tr>
+                <td><code>pnpm --filter web run front:stub</code></td>
+                <td>Comando único (<code>scripts/front-loop/subir-front-stub.mjs</code>) que sobe ou reutiliza o stub+Prism (<code>4011</code>/<code>4010</code>), compila <code>.next</code> só se faltar (<code>--build</code> força) e inicia o front em produção (<code>--porta N</code>, padrão <code>3000</code>) imprimindo URLs e login de teste.</td>
+                <td><span class="badge badge-ok">Dia a dia</span><br>Navegar e inspecionar o site localmente sem precisar subir a API real.</td>
+              </tr>
+              <tr>
                 <td><code>pnpm --filter web run test:e2e</code></td>
                 <td>Testes de navegador Playwright em celular (<code>375×812</code>) e desktop (<code>1280×800</code>): fluxos, acessibilidade (<code>apps/web/e2e/helpers/a11y.ts</code>), teclado e erros HTTP. Não roda holdouts.</td>
                 <td><span class="badge badge-purple">Cadência 2</span><br>Após mexer em páginas, layouts, tema ou fluxos BFF.</td>
