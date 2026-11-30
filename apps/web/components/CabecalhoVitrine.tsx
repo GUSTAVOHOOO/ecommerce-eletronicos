@@ -1,27 +1,56 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { Package, ShoppingCart, Sparkles } from 'lucide-react';
+import { Package, ShoppingCart } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
+import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
+import { obterUsuarioOpcional } from '@/lib/dal';
 
 interface CabecalhoVitrineProps {
-  rotaAtiva?: 'inicio' | 'design-system';
+  rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'enderecos' | 'busca' | 'categoria';
+  categorias?: readonly CategoriaNavegacao[];
+  clienteLogado?: boolean;
 }
 
-export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps) {
+function LinkEnderecos({ ativo }: { ativo: boolean }) {
+  return (
+    <Link
+      href="/enderecos"
+      prefetch={false}
+      aria-current={ativo ? 'page' : undefined}
+      className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
+    >
+      Endereços
+    </Link>
+  );
+}
+
+export async function LinkEnderecosCliente({ ativo = false }: { ativo?: boolean }) {
+  let ehCliente = false;
+  try {
+    const usuario = await obterUsuarioOpcional({ permitirTrocaSenhaObrigatoria: true });
+    ehCliente = usuario?.papel === 'CLIENTE';
+  } catch {
+    ehCliente = false;
+  }
+  return ehCliente ? <LinkEnderecos ativo={ativo} /> : null;
+}
+
+export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado }: CabecalhoVitrineProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
         <Link
           href="/"
           aria-current={rotaAtiva === 'inicio' ? 'page' : undefined}
-          className="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
+          className="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
         >
           <span
             aria-hidden="true"
-            className="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
+            className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground"
           >
             V
           </span>
-          <span className="text-sm sm:text-base">Volt Eletrônicos</span>
+          <span className="truncate text-sm sm:text-base">Volt Eletrônicos</span>
         </Link>
 
         <nav
@@ -36,14 +65,6 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps
             <Package aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>Vitrine</span>
           </Link>
-          <Link
-            href="/design-system"
-            aria-current={rotaAtiva === 'design-system' ? 'page' : undefined}
-            className="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted aria-[current=page]:bg-muted"
-          >
-            <Sparkles aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            <span>Design System</span>
-          </Link>
           <span className="inline-flex items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-muted-foreground">
             <ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>Carrinho</span>
@@ -53,26 +74,43 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio' }: CabecalhoVitrineProps
           </span>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2 md:ml-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-2">
+          {clienteLogado === true ? (
+            <LinkEnderecos ativo={rotaAtiva === 'enderecos'} />
+          ) : clienteLogado === undefined && rotaAtiva !== 'design-system' ? (
+            <Suspense fallback={null}>
+              <LinkEnderecosCliente ativo={rotaAtiva === 'enderecos'} />
+            </Suspense>
+          ) : null}
           <Link
-            href={rotaAtiva === 'design-system' ? '/' : '/design-system'}
-            className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:hidden"
+            href="/conta"
+            prefetch={false}
+            aria-current={rotaAtiva === 'conta' ? 'page' : undefined}
+            className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
           >
-            {rotaAtiva === 'design-system' ? 'Vitrine' : 'Tokens'}
+            Conta
           </Link>
           <AlternadorTema />
         </div>
       </div>
 
-      {/* Faixa secundária de Categorias prevista para o Marco 1 (baseada em docs/prototipos/home.html) */}
-      <div className="hidden border-t border-border bg-background/80 lg:block">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-4 py-2 text-sm text-muted-foreground">
-          <span className="font-medium text-foreground">Categorias planejadas (Marco 1):</span>
-          <span>Informática</span>
-          <span>Celulares</span>
-          <span>Áudio</span>
-          <span>Armazenamento</span>
-          <span className="ml-auto font-semibold text-primary-text">
+      <div className="border-t border-border bg-background">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-3 py-2 sm:px-4 lg:flex-row lg:items-center lg:gap-4">
+          <BarraBusca categorias={categorias} className="lg:max-w-md" />
+          {categorias.length > 0 && (
+            <nav aria-label="Categorias principais" className="flex items-center gap-2 overflow-x-auto lg:flex-1">
+              {categorias.map((categoria) => (
+                <Link
+                  key={categoria.slug}
+                  href={`/categorias/${encodeURIComponent(categoria.slug)}`}
+                  className="tap inline-flex shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
+                >
+                  {categoria.nome}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <span className="hidden shrink-0 text-sm font-semibold text-primary-text xl:ml-auto xl:inline">
             Frete grátis acima de <span className="num">R$ 299,00</span>
           </span>
         </div>

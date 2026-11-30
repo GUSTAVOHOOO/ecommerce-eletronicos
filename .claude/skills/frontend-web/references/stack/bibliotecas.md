@@ -2,12 +2,12 @@
 
 ### STACK-02: shadcn/ui sobre Base UI
 **Fonte:** [DECISÃO] usar shadcn/ui com Base UI (link do professor: base-ui.com) + [DOCS] https://ui.shadcn.com/docs/cli (`-b, --base <base>`: `base`, `radix`, `aria`)
-**Regra:** Inicializar com `npx shadcn@latest init --base base`. Isso cria `components.json`, `lib/utils.ts` (função `cn`) e o tema em `app/globals.css`. Componentes entram com `npx shadcn@latest add button input label ...` e ficam em `components/ui/` (arquivos em kebab-case, gerados pelo CLI).
-**✅ Certo:** `npx shadcn@latest add select` e `import { Select } from '@/components/ui/select'`
+**Regra:** Inicializar com `pnpm --filter web exec shadcn init --base base`. Isso cria `components.json`, `lib/utils.ts` (função `cn`) e o tema em `app/globals.css`. Componentes entram com `pnpm --filter web exec shadcn add button input label ...` e ficam em `components/ui/` (arquivos em kebab-case, gerados pelo CLI).
+**✅ Certo:** `pnpm --filter web exec shadcn add select` e `import { Select } from '@/components/ui/select'`
 **❌ Errado:** instalar `@radix-ui/*` ou `@base-ui/react` à mão e montar componentes do zero.
 **Nota:** o visual dos arquivos de `components/ui/` pode ser reescrito para o design system do projeto, mantendo API e Base UI. Ver DEC-11.
 **Como verificar:** `components.json` existe; `rg -n "\"base\"|base-ui|@base-ui" components.json package.json` confirma a base.
-**Nota de versão:** conferido em 2026-10-07 com `npx shadcn@latest init --help` (shadcn 4.21.4): `--base` aceita `base`, `radix` e `aria`. O valor certo é `base` (não `base-ui`).
+**Nota de versão:** conferido em 2026-10-07 com `pnpm --filter web exec shadcn init --help` (shadcn 4.21.4): `--base` aceita `base`, `radix` e `aria`. O valor certo é `base` (não `base-ui`).
 
 ### STACK-03: react-hook-form + @hookform/resolvers + Zod 4
 **Fonte:** [SLIDE] FORMS p. 9 (`npm i react-hook-form zod @hookform/resolvers`) + [DECISÃO] Zod 4

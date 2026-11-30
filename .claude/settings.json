@@ -1,4 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env*)",
+      "Edit(/apps/api/**)",
+      "Edit(/packages/contrato/**)",
+      "Edit(/infra/**)",
+      "Edit(/apps/web/e2e/holdout/**)",
+      "Edit(/apps/web/e2e/__screenshots__/**)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -6,7 +16,21 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"C:/Users/Windows 11/Documents/Ecomerce-Trabalho/.hyperresearch/hook.js\""
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.hyperresearch/hook.js"],
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-flags.mjs"],
+            "onFailure": "block",
+            "timeout": 10
           }
         ]
       }

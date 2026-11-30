@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Self-Improving Loop do Front-End — Guia Visual do Dia a Dia</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4f9;
+      --border: #d5deea;
+      --border-strong: #b4c3d6;
+      --text: #142033;
+      --text-muted: #4b5d76;
+      --accent: #1d5fd6;
+      --accent-soft: #e8f0fe;
+      --accent-border: #9ab9f5;
+      --ok-bg: #e7f7ef;
+      --ok-border: #34a06d;
+      --ok-text: #115e3b;
+      --warn-bg: #fef5e5;
+      --warn-border: #d98a16;
+      --warn-text: #7c4a06;
+      --err-bg: #fdecec;
+      --err-border: #d94343;
+      --err-text: #8c1d1d;
+      --purple-bg: #f2ecfe;
+      --purple-border: #7c52d9;
+      --purple-text: #44238a;
+      --code-bg: #eef2f8;
+      --code-text: #16325c;
+      --shadow: 0 2px 10px rgba(20, 32, 51, 0.06);
+      --svg-bg: #fcfdff;
+      --svg-box: #ffffff;
+      --svg-lane: #f4f7fc;
+      --svg-line: #5b6f8a;
+      --svg-text: #142033;
+      --svg-sub: #4b5d76;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d131d;
+        --surface: #141c29;
+        --surface-soft: #1a2434;
+        --border: #28364b;
+        --border-strong: #3b4f6b;
+        --text: #eaf0f8;
+        --text-muted: #a6b5ca;
+        --accent: #6ea4ff;
+        --accent-soft: #182b4a;
+        --accent-border: #3b6ec4;
+        --ok-bg: #112d22;
+        --ok-border: #3fb980;
+        --ok-text: #8ee5bc;
+        --warn-bg: #322510;
+        --warn-border: #e3a23c;
+        --warn-text: #f7cf86;
+        --err-bg: #35181b;
+        --err-border: #eb6666;
+        --err-text: #f9a8a8;
+        --purple-bg: #251c3d;
+        --purple-border: #a584f5;
+        --purple-text: #d7c7ff;
+        --code-bg: #1d293b;
+        --code-text: #bfd8ff;
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+        --svg-bg: #111824;
+        --svg-box: #182233;
+        --svg-lane: #131b28;
+        --svg-line: #8fa3bf;
+        --svg-text: #eef3fa;
+        --svg-sub: #a9b8cd;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: clamp(16px, 3vw, 32px) clamp(14px, 3vw, 24px) 64px;
+    }
+
+    header.hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(20px, 4vw, 36px);
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 3.2vw, 2.2rem);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--text-muted);
+      font-size: clamp(0.96rem, 1.5vw, 1.06rem);
+      max-width: 72ch;
+    }
+
+    nav.toc {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .toc-title {
+      margin: 0 0 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .toc-list a {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .toc-list a:hover,
+    .toc-list a:focus-visible {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      outline: 2px solid transparent;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: clamp(18px, 3.2vw, 30px);
+      box-shadow: var(--shadow);
+      scroll-margin-top: 16px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .section-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.18rem, 2.2vw, 1.48rem);
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .lead-summary {
+      font-size: 1.03rem;
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size: 0.86em;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 2px 6px;
+      border-radius: 5px;
+      word-break: break-word;
+    }
+
+    .diagram-wrap {
+      margin: 16px 0;
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .diagram-wrap svg {
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+      display: block;
+    }
+
+    .diagram-hint {
+      display: none;
+      margin: 0 0 8px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 700px) {
+      .diagram-hint {
+        display: block;
+      }
+    }
+
+    .svg-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      fill: var(--svg-text);
+    }
+
+    .svg-sub {
+      font-size: 11.5px;
+      fill: var(--svg-sub);
+    }
+
+    .svg-edge-label {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--svg-text);
+    }
+
+    .svg-edge-err {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--err-text);
+    }
+
+    .svg-edge-ok {
+      font-size: 11px;
+      font-weight: 700;
+      fill: var(--ok-text);
+    }
+
+    .svg-lane-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      fill: var(--accent);
+      letter-spacing: 0.02em;
+    }
+
+    .callout {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      background: var(--surface-soft);
+      border-left: 4px solid var(--accent);
+      font-size: 0.92rem;
+    }
+
+    .callout strong {
+      color: var(--text);
+    }
+
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .mini-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+    }
+
+    .mini-card h3 {
+      margin: 0 0 4px;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+
+    .mini-card p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.87rem;
+      line-height: 1.5;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      min-width: 600px;
+    }
+
+    thead th {
+      text-align: left;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-weight: 700;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      font-size: 0.84rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-soft);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: var(--ok-border);
+    }
+
+    .badge-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: var(--warn-border);
+    }
+
+    .badge-err {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: var(--err-border);
+    }
+
+    .badge-info {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .badge-purple {
+      background: var(--purple-bg);
+      color: var(--purple-text);
+      border-color: var(--purple-border);
+    }
+
+    .pending-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .pending-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pending-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pending-card h3 {
+      margin: 0;
+      font-size: 0.98rem;
+    }
+
+    .pending-card p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--text-muted);
+    }
+
+    .pending-card a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    footer a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero" id="topo">
+      <span class="eyebrow">Guia Visual · Front-End (apps/web)</span>
+      <h1>Como funciona o Self-Improving Loop do Front-End</h1>
+      <p class="subtitle">
+        Um guia direto, em linguagem simples, mostrando como os agentes de inteligência artificial trabalham no front-end da loja (<code>apps/web</code>) no dia a dia — com travas de segurança, testes automáticos e aprendizado controlado.
+      </p>
+      <nav class="toc" aria-label="Sumário da página">
+        <p class="toc-title">Navegação rápida</p>
+        <ul class="toc-list">
+          <li><a href="#resumo">1. Resumo</a></li>
+          <li><a href="#fluxo-tarefa">2. Uma tarefa do começo ao fim</a></li>
+          <li><a href="#cadencias">3. As 3 cadências</a></li>
+          <li><a href="#aprendizado">4. Como o loop aprende</a></li>
+          <li><a href="#orquestracao">5. Orquestração</a></li>
+          <li><a href="#protecoes">6. Proteções</a></li>
+          <li><a href="#comandos">7. Comandos</a></li>
+          <li><a href="#falta">8. O que ainda falta</a></li>
+        </ul>
+      </nav>
+    </header>
+
+    <main>
+      <!-- SEÇÃO 1: RESUMO -->
+      <section class="card" id="resumo">
+        <div class="section-head">
+          <span class="section-num">1</span>
+          <h2>Resumo: o que é o loop e o que ele resolve</h2>
+        </div>
+        <p class="lead-summary">
+          O <strong>self-improving loop</strong> (ciclo de melhoria contínua) é um jeito organizado de fazer agentes de IA programarem o site da loja (<code>apps/web</code>) em passos pequenos, testados e vigiados, em vez de pedir uma mudança gigante e torcer para dar certo. Ele resolve quatro problemas comuns de IA programando em equipe: <strong>evita mexer no código alheio</strong> (bloqueia qualquer edição no back-end do Caio em <code>apps/api</code> e no contrato compartilhado em <code>packages/contrato</code>), <strong>impede declarações falsas de “pronto”</strong> (exige testes reais rápidos a cada volta e completos antes de juntar), <strong>segura o tamanho das entregas</strong> (no máximo 200–250 linhas por tarefa, para facilitar a revisão humana) e <strong>transforma erros repetidos em travas permanentes</strong> por meio de uma revisão quinzenal controlada.
+        </p>
+      </section>
+
+      <!-- SEÇÃO 2: FLUXOGRAMA 1 -->
+      <section class="card" id="fluxo-tarefa">
+        <div class="section-head">
+          <span class="section-num">2</span>
+          <h2>Fluxograma 1 — Uma tarefa do começo ao fim</h2>
+        </div>
+        <p>
+          Veja o caminho exato que um agente percorre desde o seu pedido até o código entrar na branch principal. Quando algo dá errado, o fluxo volta para corrigir em vez de seguir em frente.
+        </p>
+
+        <p class="diagram-hint">Dica: no celular, deslize o diagrama para os lados para ler os detalhes.</p>
+        <div class="diagram-wrap" role="img" aria-label="Fluxograma de uma tarefa do começo ao fim no self-improving loop do front-end">
+          <svg viewBox="0 0 920 770" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)" />
+              </marker>
+              <marker id="arrow-f1-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err-border)" />
+              </marker>
+              <marker id="arrow-f1-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok-border)" />
+              </marker>
+            </defs>
+
+            <!-- 1. Pedido do usuário -->
+            <rect x="275" y="18" width="290" height="50" rx="25" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.8" />
+            <text x="420" y="40" text-anchor="middle" class="svg-title">1. Pedido do usuário</text>
+            <text x="420" y="57" text-anchor="middle" class="svg-sub">Uma micro-tarefa clara (até 250 linhas)</text>
+
+            <line x1="420" y1="68" x2="420" y2="96" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 2. Leitura de contexto -->
+            <rect x="225" y="98" width="390" height="62" rx="10" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="420" y="121" text-anchor="middle" class="svg-title">2. Agente lê as instruções certas</text>
+            <text x="420" y="138" text-anchor="middle" class="svg-sub">apps/web/AGENTS.md · regras (.claude/rules)</text>
+            <text x="420" y="153" text-anchor="middle" class="svg-sub">e a skill adequada (.claude/skills)</text>
+
+            <line x1="420" y1="160" x2="420" y2="188" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 3. Edita só arquivos permitidos -->
+            <rect x="235" y="190" width="370" height="62" rx="10" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="420" y="213" text-anchor="middle" class="svg-title">3. Edita só arquivos permitidos</text>
+            <text x="420" y="230" text-anchor="middle" class="svg-sub">Somente dentro de apps/web</text>
+            <text x="420" y="245" text-anchor="middle" class="svg-sub">(fora holdout, screenshots e .env)</text>
+
+            <!-- Bloqueio lateral por hooks -->
+            <line x1="605" y1="221" x2="664" y2="221" stroke="var(--err-border)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-f1-err)" />
+            <rect x="666" y="182" width="234" height="78" rx="10" fill="var(--err-bg)" stroke="var(--err-border)" stroke-width="1.6" />
+            <text x="783" y="205" text-anchor="middle" class="svg-title">Hooks bloqueiam o resto</text>
+            <text x="783" y="223" text-anchor="middle" class="svg-sub">apps/api, contrato, .env,</text>
+            <text x="783" y="238" text-anchor="middle" class="svg-sub">holdout e flags proibidas</text>
+            <text x="783" y="253" text-anchor="middle" class="svg-edge-err">(sai com erro e impede edição)</text>
+
+            <line x1="420" y1="252" x2="420" y2="282" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 4. Roda verify:tarefa -->
+            <rect x="225" y="284" width="390" height="62" rx="10" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.6" />
+            <text x="420" y="307" text-anchor="middle" class="svg-title">4. Roda verify:tarefa (leve, ~12–15 s)</text>
+            <text x="420" y="324" text-anchor="middle" class="svg-sub">Checa tipos, lint nos arquivos editados</text>
+            <text x="420" y="339" text-anchor="middle" class="svg-sub">e testes unitários ligados à mudança</text>
+
+            <line x1="420" y1="346" x2="420" y2="372" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 5. Decisão verify:tarefa -->
+            <polygon points="420,374 520,414 420,454 320,414" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+            <text x="420" y="411" text-anchor="middle" class="svg-title">verify:tarefa</text>
+            <text x="420" y="427" text-anchor="middle" class="svg-title">passou?</text>
+
+            <!-- Caminho FALHOU (volta 1) -->
+            <path d="M 320 414 L 116 414 L 116 346" fill="none" stroke="var(--err-border)" stroke-width="1.8" marker-end="url(#arrow-f1-err)" />
+            <text x="235" y="405" text-anchor="middle" class="svg-edge-err">NÃO (falhou)</text>
+            <rect x="20" y="268" width="192" height="76" rx="10" fill="var(--err-bg)" stroke="var(--err-border)" stroke-width="1.6" />
+            <text x="116" y="291" text-anchor="middle" class="svg-title">Corrige e repete</text>
+            <text x="116" y="309" text-anchor="middle" class="svg-sub">Até 3–5 voltas rápidas.</text>
+            <text x="116" y="325" text-anchor="middle" class="svg-sub">Se estagnar, para e avisa.</text>
+            <path d="M 116 268 L 116 221 L 233 221" fill="none" stroke="var(--err-border)" stroke-width="1.8" marker-end="url(#arrow-f1-err)" />
+
+            <!-- Caminho SIM -->
+            <line x1="420" y1="454" x2="420" y2="486" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f1-ok)" />
+            <text x="444" y="474" class="svg-edge-ok">SIM</text>
+
+            <!-- 6. Atualiza feature_list -->
+            <rect x="220" y="488" width="400" height="52" rx="10" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="420" y="510" text-anchor="middle" class="svg-title">5. Atualiza o controle (feature_list)</text>
+            <text x="420" y="527" text-anchor="middle" class="svg-sub">Marca o item atual como concluído (1 por vez)</text>
+
+            <line x1="420" y1="540" x2="420" y2="566" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 7. Roda verify:main -->
+            <rect x="210" y="568" width="420" height="68" rx="10" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.6" />
+            <text x="420" y="590" text-anchor="middle" class="svg-title">6. Antes de juntar: roda verify:main (~3 min)</text>
+            <text x="420" y="607" text-anchor="middle" class="svg-sub">Lint · typecheck · unitários · build de produção</text>
+            <text x="420" y="623" text-anchor="middle" class="svg-sub">E2E (stub + Prism) · Lighthouse CI · holdouts*</text>
+
+            <line x1="420" y1="636" x2="420" y2="660" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f1)" />
+
+            <!-- 8. Decisão verify:main -->
+            <polygon points="420,662 520,702 420,742 320,702" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+            <text x="420" y="699" text-anchor="middle" class="svg-title">verify:main</text>
+            <text x="420" y="715" text-anchor="middle" class="svg-title">tudo verde?</text>
+
+            <!-- Caminho FALHOU (volta 2) -->
+            <path d="M 320 702 L 62 702 L 62 346" fill="none" stroke="var(--err-border)" stroke-width="1.8" stroke-dasharray="6 3" marker-end="url(#arrow-f1-err)" />
+            <text x="190" y="693" text-anchor="middle" class="svg-edge-err">NÃO (falhou — volta para corrigir)</text>
+
+            <!-- Caminho SIM -> Commit -> Integra -->
+            <line x1="520" y1="702" x2="574" y2="702" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f1-ok)" />
+            <text x="546" y="693" text-anchor="middle" class="svg-edge-ok">SIM</text>
+
+            <rect x="576" y="672" width="136" height="60" rx="10" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.6" />
+            <text x="644" y="698" text-anchor="middle" class="svg-title">7. Commit</text>
+            <text x="644" y="715" text-anchor="middle" class="svg-sub">1 commit limpo</text>
+
+            <line x1="712" y1="702" x2="748" y2="702" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f1-ok)" />
+
+            <rect x="750" y="672" width="150" height="60" rx="25" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.8" />
+            <text x="825" y="698" text-anchor="middle" class="svg-title">8. Integra</text>
+            <text x="825" y="715" text-anchor="middle" class="svg-sub">Revisão + junção</text>
+          </svg>
+        </div>
+
+        <div class="glossary-grid">
+          <div class="mini-card">
+            <h3>Termos usados acima</h3>
+            <p><strong>Hooks:</strong> pequenos scripts automáticos que rodam antes de cada ação do agente e barram edições proibidas na hora. <strong>Lint / Typecheck:</strong> conferem estilo, fronteiras e erros de tipo sem precisar abrir o site.</p>
+          </div>
+          <div class="mini-card">
+            <h3>Build, E2E, Stub e Prism</h3>
+            <p><strong>Build:</strong> monta a versão final do site. <strong>E2E:</strong> abre um navegador real (celular e desktop) para clicar e testar acessibilidade. <strong>Stub + Prism:</strong> imitam o back-end seguindo o contrato oficial, sem mexer em <code>apps/api</code>.</p>
+          </div>
+          <div class="mini-card">
+            <h3>*Sobre os holdouts visuais</h3>
+            <p><strong>Holdouts</strong> são testes visuais trancados que o agente não pode alterar (<code>apps/web/e2e/holdout/visual-design-system.spec.ts</code>). No <code>verify:main</code>, eles só rodam depois que as imagens-referência forem geradas em Docker; enquanto não há imagens, o script avisa e segue.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 3: FLUXOGRAMA 2 -->
+      <section class="card" id="cadencias">
+        <div class="section-head">
+          <span class="section-num">3</span>
+          <h2>Fluxograma 2 — As 3 cadências</h2>
+        </div>
+        <p>
+          <strong>Cadência</strong> é o ritmo das verificações. Em vez de rodar tudo o que é pesado o tempo inteiro (o que travaria o trabalho), o loop divide as checagens em três velocidades.
+        </p>
+
+        <p class="diagram-hint">Dica: no celular, deslize o diagrama para os lados para ler os detalhes.</p>
+        <div class="diagram-wrap" role="img" aria-label="Fluxograma das 3 cadências de verificação: rápida a cada volta, completa antes do merge e revisão externa/quinzenal">
+          <svg viewBox="0 0 920 430" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)" />
+              </marker>
+              <marker id="arrow-f2-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+              </marker>
+            </defs>
+
+            <!-- Cadência 1 -->
+            <rect x="18" y="20" width="272" height="316" rx="14" fill="var(--svg-lane)" stroke="var(--accent-border)" stroke-width="1.8" />
+            <rect x="18" y="20" width="272" height="44" rx="14" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.5" />
+            <text x="154" y="40" text-anchor="middle" class="svg-title">CADÊNCIA 1 — A cada volta</text>
+            <text x="154" y="56" text-anchor="middle" class="svg-sub">Rápida (~12–15 s) · 3 a 5 voltas</text>
+
+            <rect x="34" y="80" width="240" height="54" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="154" y="102" text-anchor="middle" class="svg-title">Quando roda</text>
+            <text x="154" y="120" text-anchor="middle" class="svg-sub">Enquanto o agente escreve o código</text>
+
+            <rect x="34" y="146" width="240" height="104" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="154" y="168" text-anchor="middle" class="svg-title">O que verifica</text>
+            <text x="154" y="187" text-anchor="middle" class="svg-sub">• TypeScript incremental (tipos)</text>
+            <text x="154" y="204" text-anchor="middle" class="svg-sub">• ESLint só nos arquivos alterados</text>
+            <text x="154" y="221" text-anchor="middle" class="svg-sub">• Vitest (testes ligados à mudança)</text>
+            <text x="154" y="238" text-anchor="middle" class="svg-sub">• Checa teto de voltas e estagnação</text>
+
+            <rect x="34" y="262" width="240" height="58" rx="9" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.3" />
+            <text x="154" y="284" text-anchor="middle" class="svg-title">Comando principal</text>
+            <text x="154" y="302" text-anchor="middle" class="svg-sub">verify:tarefa (ou loop:c1)</text>
+
+            <!-- Seta 1 -> 2 -->
+            <line x1="290" y1="178" x2="322" y2="178" stroke="var(--svg-line)" stroke-width="2" marker-end="url(#arrow-f2)" />
+
+            <!-- Cadência 2 -->
+            <rect x="324" y="20" width="272" height="316" rx="14" fill="var(--svg-lane)" stroke="var(--purple-border)" stroke-width="1.8" />
+            <rect x="324" y="20" width="272" height="44" rx="14" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.5" />
+            <text x="460" y="40" text-anchor="middle" class="svg-title">CADÊNCIA 2 — Por tarefa / merge</text>
+            <text x="460" y="56" text-anchor="middle" class="svg-sub">Completa (~3 min) · produção</text>
+
+            <rect x="340" y="80" width="240" height="54" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="460" y="102" text-anchor="middle" class="svg-title">Quando roda</text>
+            <text x="460" y="120" text-anchor="middle" class="svg-sub">Antes de abrir PR ou juntar na main</text>
+
+            <rect x="340" y="146" width="240" height="104" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="460" y="168" text-anchor="middle" class="svg-title">O que verifica</text>
+            <text x="460" y="187" text-anchor="middle" class="svg-sub">• Lint, tipos e unitários completos</text>
+            <text x="460" y="204" text-anchor="middle" class="svg-sub">• Build real de produção (Next.js)</text>
+            <text x="460" y="221" text-anchor="middle" class="svg-sub">• E2E + a11y (stub + Prism)</text>
+            <text x="460" y="238" text-anchor="middle" class="svg-sub">• Lighthouse CI (3 corridas/rota)</text>
+
+            <rect x="340" y="262" width="240" height="58" rx="9" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.3" />
+            <text x="460" y="284" text-anchor="middle" class="svg-title">Comando principal</text>
+            <text x="460" y="302" text-anchor="middle" class="svg-sub">verify:main (ou test:e2e:docker)</text>
+
+            <!-- Seta 2 -> 3 -->
+            <line x1="596" y1="178" x2="628" y2="178" stroke="var(--svg-line)" stroke-width="2" marker-end="url(#arrow-f2)" />
+
+            <!-- Cadência 3 -->
+            <rect x="630" y="20" width="272" height="316" rx="14" fill="var(--svg-lane)" stroke="var(--ok-border)" stroke-width="1.8" />
+            <rect x="630" y="20" width="272" height="44" rx="14" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.5" />
+            <text x="766" y="40" text-anchor="middle" class="svg-title">CADÊNCIA 3 — Portão e Quinzena</text>
+            <text x="766" y="56" text-anchor="middle" class="svg-sub">Integração + revisão a cada 14 dias</text>
+
+            <rect x="646" y="80" width="240" height="54" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="766" y="102" text-anchor="middle" class="svg-title">Quando roda</text>
+            <text x="766" y="120" text-anchor="middle" class="svg-sub">No PR da main e a cada 14 dias</text>
+
+            <rect x="646" y="146" width="240" height="104" rx="9" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.3" />
+            <text x="766" y="168" text-anchor="middle" class="svg-title">O que verifica</text>
+            <text x="766" y="187" text-anchor="middle" class="svg-sub">• Validador de patch (só apps/web)</text>
+            <text x="766" y="204" text-anchor="middle" class="svg-sub">• Holdouts visuais protegidos</text>
+            <text x="766" y="221" text-anchor="middle" class="svg-sub">• Revisão humana + CI de referência*</text>
+            <text x="766" y="238" text-anchor="middle" class="svg-sub">• Curadoria quinzenal + StrykerJS</text>
+
+            <rect x="646" y="262" width="240" height="58" rx="9" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.3" />
+            <text x="766" y="284" text-anchor="middle" class="svg-title">Resultado da quinzena</text>
+            <text x="766" y="302" text-anchor="middle" class="svg-sub">Erros viram trava ou regra curta</text>
+
+            <!-- Seta de retorno da Cadência 3 para Cadência 1 (melhoria contínua) -->
+            <path d="M 766 336 L 766 392 L 154 392 L 154 338" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-f2-accent)" />
+            <rect x="240" y="374" width="440" height="34" rx="17" fill="var(--surface)" stroke="var(--accent-border)" stroke-width="1.4" />
+            <text x="460" y="395" text-anchor="middle" class="svg-edge-label">Melhoria contínua: novas travas protegem as próximas voltas</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Onde está documentado:</strong> os tempos reais medidos (11,6–14,0 s para <code>verify:tarefa</code>, 2 min 57 s / ~3 min para <code>verify:main</code> — incluindo ~93 s do Lighthouse CI — e 12 min 20 s fria / 50 s incremental para o comando ocasional <code>test:mutation</code>) estão em <code>docs/piloto-loop/niveis-de-verificacao.md</code>. *As extensões opcionais de <strong>CI</strong> com API real e <code>oasdiff</code> ficam salvas apenas como referência em <code>docs/piloto-loop/</code>.
+        </div>
+      </section>
+
+      <!-- SEÇÃO 4: FLUXOGRAMA 3 -->
+      <section class="card" id="aprendizado">
+        <div class="section-head">
+          <span class="section-num">4</span>
+          <h2>Fluxograma 3 — Como o loop aprende</h2>
+        </div>
+        <p>
+          O agente <strong>nunca</strong> altera suas próprias regras durante uma tarefa. O aprendizado acontece só na <strong>revisão quinzenal</strong>, depois de passar pela <strong>quarentena</strong> (filtro contra texto externo suspeito que poderia “envenenar” a memória da IA) e sempre priorizando travas automáticas em código antes de adicionar texto.
+        </p>
+
+        <p class="diagram-hint">Dica: no celular, deslize o diagrama para os lados para ler os detalhes.</p>
+        <div class="diagram-wrap" role="img" aria-label="Fluxograma de como o loop aprende com quarentena, funil quinzenal, 4 camadas de memória e poda rápida">
+          <svg viewBox="0 0 920 620" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-f3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)" />
+              </marker>
+              <marker id="arrow-f3-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok-border)" />
+              </marker>
+              <marker id="arrow-f3-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--err-border)" />
+              </marker>
+            </defs>
+
+            <!-- Topo: Coleta -> Quarentena -> Decisão -->
+            <rect x="20" y="22" width="215" height="74" rx="10" fill="var(--svg-box)" stroke="var(--border-strong)" stroke-width="1.6" />
+            <text x="127" y="45" text-anchor="middle" class="svg-title">1. Coleta quinzenal</text>
+            <text x="127" y="63" text-anchor="middle" class="svg-sub">20–30 falhas brutas reais</text>
+            <text x="127" y="79" text-anchor="middle" class="svg-sub">(logs, traces e erros de teste)</text>
+
+            <line x1="235" y1="59" x2="269" y2="59" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f3)" />
+
+            <rect x="271" y="22" width="244" height="74" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.6" />
+            <text x="393" y="45" text-anchor="middle" class="svg-title">2. Quarentena na entrada</text>
+            <text x="393" y="63" text-anchor="middle" class="svg-sub">Sem busca web / texto externo;</text>
+            <text x="393" y="79" text-anchor="middle" class="svg-sub">só log real + revisão humana</text>
+
+            <line x1="515" y1="59" x2="549" y2="59" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f3)" />
+
+            <polygon points="628,16 706,59 628,102 550,59" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+            <text x="628" y="55" text-anchor="middle" class="svg-title">Limpo e</text>
+            <text x="628" y="71" text-anchor="middle" class="svg-title">recorrente?</text>
+
+            <!-- NÃO -> Descarta -->
+            <line x1="706" y1="59" x2="744" y2="59" stroke="var(--err-border)" stroke-width="1.8" marker-end="url(#arrow-f3-err)" />
+            <text x="724" y="50" text-anchor="middle" class="svg-edge-err">NÃO</text>
+            <rect x="746" y="22" width="154" height="74" rx="10" fill="var(--err-bg)" stroke="var(--err-border)" stroke-width="1.6" />
+            <text x="823" y="47" text-anchor="middle" class="svg-title">Não vira regra</text>
+            <text x="823" y="65" text-anchor="middle" class="svg-sub">Fica em quarentena</text>
+            <text x="823" y="81" text-anchor="middle" class="svg-sub">ou só observado</text>
+
+            <!-- SIM -> Critério de promoção -->
+            <line x1="628" y1="102" x2="628" y2="132" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f3-ok)" />
+            <text x="650" y="121" class="svg-edge-ok">SIM (repetiu 2+ vezes ou risco crítico)</text>
+
+            <!-- Painel das 4 camadas -->
+            <rect x="20" y="136" width="880" height="354" rx="14" fill="var(--svg-lane)" stroke="var(--border-strong)" stroke-width="1.5" stroke-dasharray="6 4" />
+            <text x="40" y="160" class="svg-lane-title">MEMÓRIA EM 4 CAMADAS — SEMPRE TENTA AUTOMATIZAR EM CÓDIGO ANTES DE ESCREVER PROSA</text>
+
+            <!-- Camada 0 (Prioridade 1) -->
+            <rect x="40" y="176" width="840" height="66" rx="10" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.8" />
+            <text x="58" y="200" class="svg-title">Camada 0 (1ª escolha) — Código automático: ESLint, hooks, validador e testes</text>
+            <text x="58" y="218" class="svg-sub">Onde: apps/web/eslint.config.mjs · .claude/hooks/ · scripts/front-loop/validar-patch-front.mjs · testes</text>
+            <text x="58" y="233" class="svg-edge-ok">Se der para bloquear por ferramenta, para aqui. Não adiciona texto redundante.</text>
+
+            <line x1="460" y1="242" x2="460" y2="264" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arrow-f3)" />
+            <text x="472" y="257" class="svg-sub">Se não der para checar só por código...</text>
+
+            <!-- Camada 1, 2, 3 em ordem clara de uso / teto -->
+            <!-- Camada 1 -->
+            <rect x="40" y="266" width="264" height="198" rx="10" fill="var(--svg-box)" stroke="var(--accent-border)" stroke-width="1.6" />
+            <rect x="40" y="266" width="264" height="34" rx="10" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.2" />
+            <text x="172" y="288" text-anchor="middle" class="svg-title">Camada 1 — AGENTS.md</text>
+            <text x="172" y="320" text-anchor="middle" class="svg-sub">Arquivo: apps/web/AGENTS.md</text>
+            <text x="172" y="340" text-anchor="middle" class="svg-sub">Lido em 100% das tarefas</text>
+            <text x="172" y="360" text-anchor="middle" class="svg-sub">Só comandos reais e regras</text>
+            <text x="172" y="376" text-anchor="middle" class="svg-sub">que valem para o front todo.</text>
+            <text x="172" y="404" text-anchor="middle" class="svg-edge-label">Último recurso para prosa</text>
+            <text x="172" y="424" text-anchor="middle" class="svg-sub">Teto: 150 linhas / 12 KB</text>
+            <text x="172" y="446" text-anchor="middle" class="svg-sub">Mudança: delta de 1–3 linhas</text>
+
+            <!-- Seta entre colunas mostrando estrutura -->
+            <line x1="304" y1="365" x2="326" y2="365" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arrow-f3)" />
+
+            <!-- Camada 2 -->
+            <rect x="328" y="266" width="264" height="198" rx="10" fill="var(--svg-box)" stroke="var(--purple-border)" stroke-width="1.6" />
+            <rect x="328" y="266" width="264" height="34" rx="10" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.2" />
+            <text x="460" y="288" text-anchor="middle" class="svg-title">Camada 2 — .claude/rules</text>
+            <text x="460" y="320" text-anchor="middle" class="svg-sub">3 arquivos por pasta:</text>
+            <text x="460" y="338" text-anchor="middle" class="svg-sub">• web-bff-e-estilo.md</text>
+            <text x="460" y="354" text-anchor="middle" class="svg-sub">• web-e2e-playwright.md</text>
+            <text x="460" y="370" text-anchor="middle" class="svg-sub">• web-testes-vitest.md</text>
+            <text x="460" y="398" text-anchor="middle" class="svg-edge-label">Carregam só na pasta certa</text>
+            <text x="460" y="424" text-anchor="middle" class="svg-sub">Teto: 100 linhas cada</text>
+            <text x="460" y="446" text-anchor="middle" class="svg-sub">Mudança: delta de 1–3 linhas</text>
+
+            <line x1="592" y1="365" x2="614" y2="365" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arrow-f3)" />
+
+            <!-- Camada 3 -->
+            <rect x="616" y="266" width="264" height="198" rx="10" fill="var(--svg-box)" stroke="var(--warn-border)" stroke-width="1.6" />
+            <rect x="616" y="266" width="264" height="34" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.2" />
+            <text x="748" y="288" text-anchor="middle" class="svg-title">Camada 3 — Skills</text>
+            <text x="748" y="320" text-anchor="middle" class="svg-sub">Máx. 3 skills no front:</text>
+            <text x="748" y="338" text-anchor="middle" class="svg-sub">• frontend-web (guia de UI/BFF)</text>
+            <text x="748" y="354" text-anchor="middle" class="svg-sub">• verify-web (verificação)</text>
+            <text x="748" y="370" text-anchor="middle" class="svg-sub">• e2e-a11y-audit (acessibilidade)</text>
+            <text x="748" y="398" text-anchor="middle" class="svg-edge-label">Passo a passo sob demanda</text>
+            <text x="748" y="424" text-anchor="middle" class="svg-sub">Só entram quando usadas</text>
+            <text x="748" y="446" text-anchor="middle" class="svg-sub">Revisão humana obrigatória</text>
+
+            <!-- Rodapé: Eliminação assimétrica -->
+            <line x1="460" y1="490" x2="460" y2="516" stroke="var(--err-border)" stroke-width="1.8" marker-end="url(#arrow-f3-err)" />
+            <rect x="80" y="518" width="760" height="82" rx="12" fill="var(--err-bg)" stroke="var(--err-border)" stroke-width="1.6" />
+            <text x="460" y="544" text-anchor="middle" class="svg-title">Eliminação assimétrica (fácil de remover, exigente para manter)</text>
+            <text x="460" y="564" text-anchor="middle" class="svg-sub">Se uma nova regra em texto causar regressão, aumentar custo/tempo em mais de 15% ou falhar 2 vezes:</text>
+            <text x="460" y="582" text-anchor="middle" class="svg-edge-err">Desfaz na hora (git revert) + poda mensal para a memória nunca inchar.</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Quando um erro vira regra?</strong> Só quando aparece <strong>2 ou mais vezes</strong> na revisão quinzenal (ou envolve risco grave de segurança, contrato ou fronteira), passa pelas 6 checagens da quarentena e é aprovado por humano. A regra completa e a tabela de registro estão em <code>docs/piloto-loop/funil-curadoria.md</code> e <code>docs/piloto-loop/registro-tracos.template.md</code>.
+        </div>
+      </section>
+
+      <!-- SEÇÃO 5: FLUXOGRAMA 4 -->
+      <section class="card" id="orquestracao">
+        <div class="section-head">
+          <span class="section-num">5</span>
+          <h2>Fluxograma 4 — Orquestração dos agentes</h2>
+        </div>
+        <p>
+          Para executar várias tarefas de forma organizada sem que um agente atrapalhe o outro, o trabalho é dividido entre um <strong>coordenador</strong> e agentes executores isolados em <strong>worktrees filhas</strong> (cópias separadas do repositório, cada uma na sua própria branch).
+        </p>
+
+        <p class="diagram-hint">Dica: no celular, deslize o diagrama para os lados para ler os detalhes.</p>
+        <div class="diagram-wrap" role="img" aria-label="Fluxograma de orquestração: Claude Code coordena agentes Antigravity Neon e Hydrogen em worktrees filhas com limites de 40 minutos e 50 por cento de contexto e integração por cherry-pick">
+          <svg viewBox="0 0 920 555" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow-f4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-line)" />
+              </marker>
+              <marker id="arrow-f4-ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok-border)" />
+              </marker>
+              <marker id="arrow-f4-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--warn-border)" />
+              </marker>
+            </defs>
+
+            <!-- Coordenador -->
+            <rect x="220" y="18" width="480" height="68" rx="14" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.8" />
+            <text x="460" y="42" text-anchor="middle" class="svg-title">Coordenador — Claude Code</text>
+            <text x="460" y="60" text-anchor="middle" class="svg-sub">Fatia o trabalho em tarefas sem conflito de arquivos,</text>
+            <text x="460" y="76" text-anchor="middle" class="svg-sub">cria worktrees filhas e despacha o modelo adequado</text>
+
+            <!-- Ramificação para Neon e Hydrogen -->
+            <path d="M 350 86 L 350 112 L 220 112 L 220 136" fill="none" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f4)" />
+            <path d="M 570 86 L 570 112 L 700 112 L 700 136" fill="none" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f4)" />
+
+            <!-- Trilha Esquerda: Neon -->
+            <rect x="34" y="138" width="372" height="122" rx="12" fill="var(--purple-bg)" stroke="var(--purple-border)" stroke-width="1.6" />
+            <text x="220" y="162" text-anchor="middle" class="svg-title">Antigravity — Neon (tarefas difíceis)</text>
+            <text x="220" y="182" text-anchor="middle" class="svg-sub">Roda numa worktree filha com branch própria</text>
+            <text x="220" y="200" text-anchor="middle" class="svg-sub">Ex.: hooks de segurança, sandbox, stub + Prism,</text>
+            <text x="220" y="216" text-anchor="middle" class="svg-sub">E2E de acessibilidade, holdouts e arquitetura</text>
+            <text x="220" y="242" text-anchor="middle" class="svg-edge-label">Edita só os arquivos autorizados da tarefa</text>
+
+            <!-- Trilha Direita: Hydrogen -->
+            <rect x="514" y="138" width="372" height="122" rx="12" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.6" />
+            <text x="700" y="162" text-anchor="middle" class="svg-title">Antigravity — Hydrogen (tarefas simples)</text>
+            <text x="700" y="182" text-anchor="middle" class="svg-sub">Roda em outra worktree filha com branch própria</text>
+            <text x="700" y="200" text-anchor="middle" class="svg-sub">Ex.: regras ESLint, testes unitários focados,</text>
+            <text x="700" y="216" text-anchor="middle" class="svg-sub">regras curtas (.claude/rules) e documentação</text>
+            <text x="700" y="242" text-anchor="middle" class="svg-edge-label">Edita só os arquivos autorizados da tarefa</text>
+
+            <!-- Convergência para Checagem de Limites -->
+            <path d="M 220 260 L 220 292 L 415 292 L 415 310" fill="none" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f4)" />
+            <path d="M 700 260 L 700 292 L 505 292 L 505 310" fill="none" stroke="var(--svg-line)" stroke-width="1.8" marker-end="url(#arrow-f4)" />
+
+            <!-- Losango de Limites -->
+            <polygon points="460,312 588,358 460,404 332,358" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.8" />
+            <text x="460" y="352" text-anchor="middle" class="svg-title">Perto de 40 min</text>
+            <text x="460" y="369" text-anchor="middle" class="svg-title">ou 50% de contexto?</text>
+
+            <!-- SIM -> Parada controlada -->
+            <line x1="332" y1="358" x2="262" y2="358" stroke="var(--warn-border)" stroke-width="1.8" marker-end="url(#arrow-f4-warn)" />
+            <text x="298" y="349" text-anchor="middle" class="svg-edge-label">SIM</text>
+            <rect x="20" y="318" width="240" height="82" rx="10" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1.6" />
+            <text x="140" y="342" text-anchor="middle" class="svg-title">Para com segurança</text>
+            <text x="140" y="360" text-anchor="middle" class="svg-sub">Commita o que está consistente</text>
+            <text x="140" y="376" text-anchor="middle" class="svg-sub">e avisa exatamente o que falta</text>
+            <text x="140" y="391" text-anchor="middle" class="svg-sub">(evita IA cansada e erros)</text>
+
+            <!-- NÃO -> Finaliza -->
+            <line x1="588" y1="358" x2="658" y2="358" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f4-ok)" />
+            <text x="622" y="349" text-anchor="middle" class="svg-edge-ok">NÃO</text>
+            <rect x="660" y="318" width="240" height="82" rx="10" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.6" />
+            <text x="780" y="342" text-anchor="middle" class="svg-title">Finaliza e entrega</text>
+            <text x="780" y="360" text-anchor="middle" class="svg-sub">Roda critérios de pronto,</text>
+            <text x="780" y="376" text-anchor="middle" class="svg-sub">faz 1 commit (sem push)</text>
+            <text x="780" y="391" text-anchor="middle" class="svg-sub">e envia relatório final</text>
+
+            <!-- Convergência para Cherry-pick e Encerramento -->
+            <path d="M 140 400 L 140 432 L 320 432 L 320 454" fill="none" stroke="var(--svg-line)" stroke-width="1.6" marker-end="url(#arrow-f4)" />
+            <path d="M 780 400 L 780 432 L 600 432 L 600 454" fill="none" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f4-ok)" />
+
+            <rect x="130" y="456" width="320" height="78" rx="12" fill="var(--svg-box)" stroke="var(--accent-border)" stroke-width="1.8" />
+            <text x="290" y="481" text-anchor="middle" class="svg-title">Integração por cherry-pick</text>
+            <text x="290" y="499" text-anchor="middle" class="svg-sub">Claude Code revisa a entrega e traz</text>
+            <text x="290" y="516" text-anchor="middle" class="svg-sub">só o commit aprovado para a integração</text>
+
+            <line x1="450" y1="495" x2="494" y2="495" stroke="var(--ok-border)" stroke-width="1.8" marker-end="url(#arrow-f4-ok)" />
+
+            <rect x="496" y="456" width="294" height="78" rx="25" fill="var(--ok-bg)" stroke="var(--ok-border)" stroke-width="1.8" />
+            <text x="643" y="481" text-anchor="middle" class="svg-title">Fecha agente e worktree</text>
+            <text x="643" y="499" text-anchor="middle" class="svg-sub">Encerra o worker e apaga a pasta</text>
+            <text x="643" y="516" text-anchor="middle" class="svg-sub">temporária para não acumular lixo</text>
+          </svg>
+        </div>
+
+        <div class="glossary-grid">
+          <div class="mini-card">
+            <h3>Por que 40 min e 50% de contexto?</h3>
+            <p><strong>Janela de contexto</strong> é a memória de curto prazo da IA. Quando enche demais, ela começa a esquecer regras e cometer erros bobos. Parar antes preserva qualidade e facilita continuar em outra sessão limpa.</p>
+          </div>
+          <div class="mini-card">
+            <h3>O que é cherry-pick?</h3>
+            <p>É um comando do Git que copia <strong>apenas um commit específico</strong> já conferido para a branch de integração, mantendo o histórico limpo e evitando misturar trabalho inacabado.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 6: TABELA PROTEÇÕES -->
+      <section class="card" id="protecoes">
+        <div class="section-head">
+          <span class="section-num">6</span>
+          <h2>Proteções ativas no repositório</h2>
+        </div>
+        <p>
+          O loop usa travas <strong>fail-closed</strong> (em caso de erro ou dúvida, a ação é bloqueada automaticamente, nunca liberada). Mesmo que um agente esqueça uma instrução escrita, essas barreiras impedem danos reais.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Proteção</th>
+                <th>O que ela bloqueia</th>
+                <th>Onde está no repositório</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Bloqueio de <code>.env</code> e credenciais</strong></td>
+                <td>Impede o agente de ler arquivos de senhas e chaves locais (<code>.env*</code>). No modo autônomo, bloqueia também chaves do sistema (SSH, AWS, Git, Docker) e limpa segredos do ambiente de subprocessos.</td>
+                <td><code>.claude/settings.json</code><br><code>.claude/settings.agente.json</code></td>
+              </tr>
+              <tr>
+                <td><strong>Bloqueio de <code>apps/api</code> e <code>packages/contrato</code></strong></td>
+                <td>Impede editar o back-end do Caio (<code>apps/api</code>), o contrato OpenAPI compartilhado (<code>packages/contrato</code>), <code>infra</code>, testes trancados (<code>apps/web/e2e/holdout/visual-design-system.spec.ts</code>) e screenshots. No modo autônomo, só libera escrita em <code>apps/web</code>.</td>
+                <td><code>.claude/settings.json</code><br><code>.claude/settings.agente.json</code><br><code>.claude/hooks/guard-flags.mjs</code><br><code>.claude/hooks/guard-frontend-scope.mjs</code></td>
+              </tr>
+              <tr>
+                <td><strong>Guard de flags e de configuração</strong></td>
+                <td>Bloqueia atalhos que burlam testes ou hooks (<code>--update-snapshots</code>, <code>-u</code>, <code>--no-verify</code>, <code>HUSKY=0</code>) e comandos para pular testes (<code>test.skip</code>, <code>test.only</code>, <code>test.fixme</code>). No modo autônomo, impede alterar configurações e skills em execução.</td>
+                <td><code>.claude/hooks/guard-flags.mjs</code><br><code>.claude/hooks/guard-frontend-scope.mjs</code><br><code>.claude/hooks/block-config-tampering.mjs</code><br><code>.claude/hooks/README.md</code></td>
+              </tr>
+              <tr>
+                <td><strong>ESLint de fronteira e anti-supressão</strong></td>
+                <td>Barra no código qualquer importação vinda de <code>apps/api</code> ou caminho que saia de <code>apps/web</code>; proíbe usar <code>fetch()</code> fora de <code>apps/web/lib/api.ts</code>; bloqueia <code>@ts-ignore</code>, <code>@ts-nocheck</code> e <code>eslint-disable</code> sem regra explícita e justificativa.</td>
+                <td><code>apps/web/eslint.config.mjs</code></td>
+              </tr>
+              <tr>
+                <td><strong>Validador de patch do front-end</strong></td>
+                <td>Inspeciona o pacote de alterações (<em>patch/diff</em>) para o CI em dois passos e rejeita (código <code>2</code>) qualquer toque fora das pastas permitidas de <code>apps/web</code>, além de travar <code>holdout</code>, <code>.claude</code>, <code>.github</code>, lockfiles, links simbólicos e excesso de linhas.</td>
+                <td><code>scripts/front-loop/validar-patch-front.mjs</code><br><code>scripts/front-loop/validar-patch-front.test.mjs</code></td>
+              </tr>
+              <tr>
+                <td><strong>Sandbox WSL2 / Linux (modo autônomo)</strong></td>
+                <td>Recusa rodar loops autônomos no Windows nativo (onde não existe isolamento de kernel). No Linux/WSL2, prende comandos shell em <code>bubblewrap</code> + <code>seccomp</code> sem internet externa, barra <code>powershell.exe</code>/<code>cmd.exe</code> e proíbe a flag <code>--bare</code>.</td>
+                <td><code>.claude/settings.agente.json</code><br><code>scripts/front-loop/run-autonomous-wsl.sh</code><br><code>docs/frontend-loop-sandbox.md</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 7: TABELA COMANDOS -->
+      <section class="card" id="comandos">
+        <div class="section-head">
+          <span class="section-num">7</span>
+          <h2>Comandos reais do loop</h2>
+        </div>
+        <p>
+          Todos os comandos abaixo existem de fato em <code>apps/web/package.json</code> e devem ser executados a partir da raiz do repositório.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Comando</th>
+                <th>O que faz</th>
+                <th>Quando usar</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>pnpm --filter web run verify:tarefa</code></td>
+                <td>Verificação rápida (~12–15 s): checa tipos (<code>tsc</code> incremental), ESLint só nos arquivos alterados e testes unitários ligados à mudança (<code>scripts/front-loop/cadencia1-check.mjs</code>).</td>
+                <td><span class="badge badge-info">A cada volta</span><br>Durante toda tarefa no front-end.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run loop:c1</code></td>
+                <td>Modo completo da Cadência 1 (~15 s): valida o controle de tarefas (<code>scripts/front-loop/feature_list.schema.json</code>), tipos, ESLint incremental e todos os testes unitários.</td>
+                <td><span class="badge badge-info">Cadência 1</span><br>Quando quiser validar a suíte unitária inteira com controle de voltas.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run verify:main</code></td>
+                <td>Verificação completa (~3 min / 2 min 57 s via <code>scripts/front-loop/verify-main.mjs</code>): roda <code>lint</code>, <code>typecheck</code>, <code>test</code>, <code>build</code>, <code>test:e2e</code>, <code>lhci:autorun</code> (~93 s) e <code>test:e2e:holdout</code> (se existirem baselines).</td>
+                <td><span class="badge badge-purple">Antes de juntar</span><br>Antes de abrir PR ou integrar na branch principal.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web lint</code></td>
+                <td>Roda o ESLint em todo <code>apps/web</code> (estilo, acessibilidade estática e regras de fronteira).</td>
+                <td><span class="badge badge-ok">Pontual</span><br>Para checar apenas regras de código e imports.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web typecheck</code></td>
+                <td>Roda <code>tsc --noEmit</code> para conferir todos os tipos TypeScript sem gerar arquivos.</td>
+                <td><span class="badge badge-ok">Pontual</span><br>Para validar tipos após mexer em dados ou contrato.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web test</code><br><code>pnpm --filter web run test:run</code></td>
+                <td>Executa todos os testes unitários Vitest (componentes, cliente BFF <code>apps/web/lib/api.ts</code> e validações). Os dois comandos fazem a mesma coisa.</td>
+                <td><span class="badge badge-ok">Pontual</span><br>Ao criar ou ajustar lógica e formulários.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web build</code></td>
+                <td>Compila a versão de produção do Next.js (obrigatório antes de rodar E2E).</td>
+                <td><span class="badge badge-ok">Pré-E2E</span><br>Antes de testar no navegador ou validar entrega.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run e2e:stub</code></td>
+                <td>Sobe a API simulada (<code>apps/web/e2e/mocks/stub-api.mjs</code>) atrás do <code>prism proxy --errors</code> para validar 100% do contrato OpenAPI sem ligar o back-end real.</td>
+                <td><span class="badge badge-ok">Automático no E2E</span><br>Sobe sozinho via <code>apps/web/playwright.config.ts</code> ou manual para depurar.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run front:stub</code></td>
+                <td>Comando único (<code>scripts/front-loop/subir-front-stub.mjs</code>) que sobe ou reutiliza o stub+Prism (<code>4011</code>/<code>4010</code>), compila <code>.next</code> só se faltar (<code>--build</code> força) e inicia o front em produção (<code>--porta N</code>, padrão <code>3000</code>) imprimindo URLs e login de teste.</td>
+                <td><span class="badge badge-ok">Dia a dia</span><br>Navegar e inspecionar o site localmente sem precisar subir a API real.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run test:e2e</code></td>
+                <td>Testes de navegador Playwright em celular (<code>375×812</code>) e desktop (<code>1280×800</code>): fluxos, acessibilidade (<code>apps/web/e2e/helpers/a11y.ts</code>), teclado e erros HTTP. Não roda holdouts.</td>
+                <td><span class="badge badge-purple">Cadência 2</span><br>Após mexer em páginas, layouts, tema ou fluxos BFF.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run test:e2e:holdout</code></td>
+                <td>Roda apenas os testes visuais protegidos em <code>apps/web/e2e/holdout/visual-design-system.spec.ts</code> (celular, tablet e desktop).</td>
+                <td><span class="badge badge-warn">Cadência 3</span><br>Apenas para checar regressão visual após gerar baselines no Docker.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run test:e2e:docker</code></td>
+                <td>Executa o Playwright dentro de um container Docker Linux (<code>scripts/front-loop/playwright-docker.sh</code>), fora do sandbox e com fontes padronizadas.</td>
+                <td><span class="badge badge-warn">Visual / WSL2</span><br>Para gerar/validar visual canônico ou rodar E2E sem relaxar o sandbox.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run lhci:autorun</code></td>
+                <td>Executa o Lighthouse CI (<code>apps/web/lighthouserc.cjs</code>) sobre <code>next start</code> (3 corridas por rota em <code>/</code> e <code>/design-system</code>, ~93 s), medindo tamanho de JS em bytes, CLS, LCP e TBT; grava relatórios apenas em <code>apps/web/.lighthouseci/</code>.</td>
+                <td><span class="badge badge-purple">No verify:main</span><br>Roda automaticamente no <code>verify:main</code> ou sob demanda após <code>build</code>.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web run test:mutation</code></td>
+                <td>Teste de mutação incremental com StrykerJS (<code>apps/web/stryker.config.mjs</code>) somente em <code>apps/web/lib/**/*.ts</code> (limiar <code>break: 75</code>, relatórios locais em <code>apps/web/reports/mutation/</code>): ~12 min 20 s na 1ª corrida e ~50 s em modo incremental.</td>
+                <td><span class="badge badge-warn">Ocasional</span><br>Fora de <code>verify:tarefa</code> e <code>verify:main</code>; rodar na revisão quinzenal ou ao alterar lógica pura em <code>lib/</code>.</td>
+              </tr>
+              <tr>
+                <td><code>pnpm --filter web dev</code><br><code>pnpm --filter web start</code></td>
+                <td><code>dev</code> abre o site em modo de desenvolvimento; <code>start</code> sobe o site compilado de produção (usado pelo Playwright).</td>
+                <td><span class="badge badge-ok">Dia a dia</span><br>Visualizar a loja localmente no navegador.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 8: O QUE AINDA FALTA -->
+      <section class="card" id="falta">
+        <div class="section-head">
+          <span class="section-num">8</span>
+          <h2>O que ainda falta</h2>
+        </div>
+        <p>
+          A base local de proteções, verificações rápidas e completas (já com Lighthouse CI), teste de mutação ocasional (StrykerJS), stub com Prism, regras, funil de aprendizado e decisão do piloto (T20) está montada. Abaixo está o status das entregas recentes e dos dois itens que ainda dependem de Docker ou Linux real:
+        </p>
+
+        <div class="pending-grid">
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <h3>Lighthouse CI (T13)</h3>
+              <span class="badge badge-ok">Feito · no verify:main</span>
+            </div>
+            <p>
+              Configurado em <code>apps/web/lighthouserc.cjs</code> e integrado ao <code>verify:main</code> (<code>pnpm --filter web run lhci:autorun</code>): executa 3 corridas por rota em <code>/</code> e <code>/design-system</code> (~93 s; <code>verify:main</code> total em ~3 min), validando tamanho de JavaScript em bytes e CLS como bloqueantes, com relatórios apenas locais.
+            </p>
+          </article>
+
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <h3>Teste de mutação — StrykerJS (T14)</h3>
+              <span class="badge badge-ok">Feito · comando ocasional</span>
+            </div>
+            <p>
+              Configurado em <code>apps/web/stryker.config.mjs</code> como comando separado <code>pnpm --filter web run test:mutation</code> (fora de <code>verify:tarefa</code> e <code>verify:main</code>). Roda em modo incremental sobre <code>apps/web/lib/**/*.ts</code> com <code>break: 75</code> (score inicial 77,51%; ~12 min 20 s na 1ª corrida e ~50 s incremental), para uso na revisão quinzenal ou ao alterar lógica pura em <code>lib/</code>.
+            </p>
+          </article>
+
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <h3>Baselines visuais (imagens-referência)</h3>
+              <span class="badge badge-warn">Precisa do Docker</span>
+            </div>
+            <p>
+              O teste protegido em <code>apps/web/e2e/holdout/visual-design-system.spec.ts</code> já existe, mas as imagens de referência ainda precisam ser geradas via Docker Linux (<code>scripts/front-loop/playwright-docker.sh</code>) para evitar diferenças de fonte entre Windows e Linux.
+            </p>
+          </article>
+
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <h3>Sandbox testado em Linux real</h3>
+              <span class="badge badge-err">Não validado em Linux</span>
+            </div>
+            <p>
+              O script <code>scripts/front-loop/run-autonomous-wsl.sh</code> e o perfil <code>.claude/settings.agente.json</code> já bloqueiam corretamente o Windows nativo, mas a execução completa com <code>bubblewrap</code> e <code>socat</code> ainda precisa ser testada em um ambiente WSL2/Linux real.
+            </p>
+          </article>
+
+          <article class="pending-card">
+            <div class="pending-card-head">
+              <h3>Decisão Go / No-Go (T20)</h3>
+              <span class="badge badge-ok">Feito · Go com condições</span>
+            </div>
+            <p>
+              Veredito <strong>Go com condições</strong>: manter o loop em modo supervisionado com todo o piso determinístico e regras curadas no Marco 2, condicionado a medir custo/revisão humana, confirmar <em>flake</em> &lt; 2% pós-F3, gerar baselines Docker e reduzir o <em>lead time</em> — relatório completo em <a href="go-no-go-T20.md"><code>docs/piloto-loop/go-no-go-T20.md</code></a>.
+            </p>
+          </article>
+        </div>
+
+        <div class="callout">
+          <strong>Documentos de referência:</strong> o self-improving loop é usado apenas no desenvolvimento do front-end (<code>apps/web</code>); as propostas e notas de governança/CI salvas em <code>docs/piloto-loop/</code> ficam mantidas somente como referência técnica (junto ao plano em <code>docs/plano-self-improving-loop.md</code> e à Seção 6 de <code>docs/pesquisa/05-self-improving-loop-frontend.md</code>).
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Arquivo autocontido (HTML + CSS + SVG inline, sem recursos externos) · <code>docs/piloto-loop/fluxo-do-loop.html</code></span>
+      <a href="#topo">Voltar ao topo ↑</a>
+    </footer>
+  </div>
+</body>
+</html>

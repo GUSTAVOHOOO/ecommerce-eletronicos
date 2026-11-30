@@ -80,6 +80,7 @@ flowchart TD
 | Documento | Descrição |
 |---|---|
 | [`../GLOSSARY.md`](../GLOSSARY.md) | Vocabulário oficial do domínio (papéis, catálogo, compra, pós-venda e Estoque) e lista de termos a evitar. |
+| [`indice-de-ids.md`](indice-de-ids.md) | Índice curto de todos os prefixos de ID (`D`, `ADR`, `RN`, `UC`, `RF`, `RNF`, `TC`, `M*-BE/FE`, `MT`, `TR`, `T` e catálogo de `frontend-web`), onde cada família é definida e IDs removidos. |
 | [`decisoes.md`](decisoes.md) | Registro consolidado das 71 decisões de produto (`D-01` a `D-71`) tomadas nas quatro rodadas de grilling. |
 | [`regras-de-negocio.md`](regras-de-negocio.md) | Catálogo das 108 regras de negócio (`RN-CAT` a `RN-LEG`), tabela de transições de Status e itens fora do escopo. |
 | [`pendencias.md`](pendencias.md) | Registro consolidado das pendências `P-01` a `P-31`, todas decididas na rodada 4 de `decisoes.md`. |

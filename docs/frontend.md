@@ -26,6 +26,7 @@ Os termos de domínio seguem rigorosamente o [`GLOSSARY.md`](../GLOSSARY.md). As
 | **Contrato HTTP** | `fetch` nativo + tipos de `@loja/contrato` (`openapi-typescript`) | Centralizado em `lib/api.ts` (`API-17`, `DEC-01`) com validação de ambiente na subida via `instrumentation.ts` e `lib/env.ts` (`PROD-01`). |
 | **Segurança de servidor** | `server-only` | Obrigatório no topo de `lib/api.ts`, `lib/auth.ts`, `lib/dal.ts` e serviços de `lib/<recurso>.ts` (`AUTH-12`, `STACK-06`). |
 | **Testes** | Vitest + Testing Library (`__tests__/`) e Playwright + `@axe-core/playwright` (`e2e/`) | Scripts mínimos no `package.json`: `dev`, `build`, `start`, `lint`, `test`, `test:run`, `e2e` (`STACK-01`, `DEC-06`, `PROD-08`, `PROD-11`, `D-38`). |
+| **Orçamento de desempenho (`STACK-06`)** | `@lhci/cli` (`devDependency` exclusiva de `apps/web`, `lighthouserc.cjs`) | Adição formal aprovada via `STACK-06` (`T13`, sem impacto em `apps/api`): roda somente em `verify:main` (nunca em `verify:tarefa`), sobre `next start` na porta `3100` com `upload.target: 'filesystem'` em `apps/web/.lighthouseci/` (sem upload externo), `aggregationMethod: 'median'`, `error` em `resource-summary:script:size` (bytes, `pessimistic`) e `CLS <= 0.1`, e `warn` em `LCP <= 2500 ms` e `TBT <= 200 ms`. |
 
 ### 1.3 Tecnologias e padrões explicitamente proibidos
 
@@ -34,7 +35,7 @@ Qualquer biblioteca fora da lista base de `STACK-06` exige decisão formal prév
 - **Axios (`DEC-01`):** toda chamada HTTP usa `fetch` nativo em `lib/api.ts` para integrar com cache e revalidação do Next.js.
 - **TanStack Query e SWR (`DEC-02`, `API-15`):** não há busca de dados via `useEffect` + `fetch` no navegador; leituras acontecem em Server Components.
 - **Zustand, Redux e `createContext` para estado global (`DEC-07`):** o dado global é a sessão autenticada, lida no servidor por `verificarSessao()` e repassada por props. A seleção efêmera de comparação de Produtos (até 4 itens, `D-21`) usa URL (`?ids=...`) ou `sessionStorage` apenas para IDs públicos de Produto, nunca credenciais.
-- **`cacheComponents`, `partialPrefetching`, `reactCompiler` e flags `experimental.*` (`DEC-10`):** o cache é explícito por chamada `fetch` (ver seção 10.1).
+- **`cacheComponents`, `partialPrefetching`, `reactCompiler` e flags `experimental.*` (`DEC-10`):** o cache é explícito por chamada `fetch` (ver [`docs/frontend-cache.md`](frontend-cache.md)). Isso inclui manter `experimental.testProxy` desativado em `next.config.ts`: a injeção determinística de falhas HTTP no BFF (`401`, `403`, `404`, `429`, `500` e indisponibilidade) usa o stub *stateful* (`apps/web/e2e/mocks/stub-api.mjs` com `POST /__cenario` e `POST /__reset` em `test.beforeEach`) atrás de `prism proxy --errors`, preservando a validação do contrato OpenAPI 3.1 sem flags experimentais do Next.js.
 - **Bibliotecas alternativas de formulário/UI/auth (`STACK-02`, `STACK-03`, `STACK-06`):** proibido instalar `yup`, `formik`, `valibot`, `@radix-ui/*`, `jose`, `next-auth` ou chamar `middleware.ts` em vez de `proxy.ts`.
 - **Token no navegador (`AUTH-02`, `AUTH-12`):** proibido `localStorage`/`sessionStorage`/`document.cookie` para sessão, bem como retornar token em props, Server Actions ou logs.
 
@@ -68,6 +69,8 @@ flowchart LR
 ```
 
 ### 2.1 Papel exato de cada fronteira
+
+O cliente HTTP do BFF limita respostas JSON a 1 MiB e aguarda até 15 segundos. O encaminhamento de IP fica desativado por padrão. Com `BFF_TRUST_INGRESS_CLIENT_IP=true`, o servidor aceita um único IP de `X-Ingress-Client-IP`, que deve ser sobrescrito pelo proxy de entrada controlado. O Next deve receber tráfego externo pelo proxy. A API recebe esse IP em `X-Forwarded-For` com `X-BFF-Proxy-Secret`.
 
 | Fronteira | Pode ler cookies? | Pode gravar/apagar cookies? | Proteção CSRF | Responsabilidade exata em `apps/web` |
 |---|---|---|---|---|
@@ -207,7 +210,7 @@ Todas as rotas seguem o padrão `loading.tsx` + `error.tsx` (com botão "Tentar 
 | `/` | `(loja)` | Visitante, Cliente | `UC-CAT-01` | Dinâmico (nonce CSP) + `fetch` `revalidate: 60` (`tags: ['catalogo']`) | `loading.tsx`, `error.tsx` |
 | `/busca` | `(loja)` | Visitante, Cliente | `UC-CAT-01` | Dinâmico (`searchParams` na URL) + `fetch` `revalidate: 30` | `loading.tsx`, `error.tsx`, `_components/` |
 | `/categorias/[slug]` | `(loja)` | Visitante, Cliente | `UC-CAT-01` | Dinâmico (`searchParams` facetas/página) + `fetch` `revalidate: 60` | `loading.tsx`, `error.tsx`, `_components/` |
-| `/produtos/[slug]` | `(loja)` | Visitante, Cliente | `UC-CAT-02` | Dinâmico + `fetch` `revalidate: 60` (`tags: ['produto:<slug>']`); Estoque/Frete `no-store` | `loading.tsx`, `error.tsx`, `actions.ts` (Frete, Carrinho, Lista de Desejos) |
+| `/produtos/[slug]` | `(loja)` | Visitante, Cliente | `UC-CAT-02` | Dinâmico + `fetch` `revalidate: 60` (`tags: ['catalogo', 'produto:<slug>']`); Estoque/Frete `no-store` | `loading.tsx`, `error.tsx`, `actions.ts` (Frete, Carrinho, Lista de Desejos) |
 | `/comparar` | `(loja)` | Visitante, Cliente | `UC-CAT-03` | Dinâmico (`?ids=...`) + `fetch` `no-store` | `loading.tsx`, `error.tsx` |
 | `/carrinho` | `(loja)` | Visitante, Cliente | `UC-CAR-01` | Dinâmico + `fetch` `no-store` | `loading.tsx`, `error.tsx`, `actions.ts` |
 | `/contato` | `(loja)` | Visitante, Cliente | `UC-CAT-01`, `UC-CAT-02` (`D-40`, `D-63`) | Dinâmico (nonce CSP) sem `fetch` externo | — |
@@ -278,8 +281,8 @@ O BFF emite três cookies `HttpOnly`, cada um contendo **apenas** um identificad
 No Next.js App Router, `cookies().set()` e `cookies().delete()` são **proibidos** durante a renderização de Server Components (o streaming HTTP já pode ter iniciado cabeçalhos). O projeto resolve isso em três camadas coordenadas:
 
 1. **Renovação proativa em `proxy.ts`:** se a requisição chega a uma rota que usa sessão sem `__Host-acesso` (porque venceu após 15 min) — ou com JWT prestes a expirar — mas **com** `__Host-renovacao`, o `proxy.ts` chama `POST /v1/auth/renovacao` no runtime Node.js antes de entregar a requisição à página:
-   - **Sucesso (`200`):** grava os novos `__Host-acesso` e `__Host-renovacao` em `response.cookies` **e** injeta o novo token em um cabeçalho interno apenas na requisição repassada (`requestHeaders`) para que os Server Components da mesma renderização já usem o JWT novo sem falhar.
-   - **Janela de tolerância de 10 s (`D-48`, `TC-CON-07`):** se duas abas ou requisições paralelas acionarem `POST /v1/auth/renovacao` com o mesmo `refreshToken` recém-trocado dentro de `10` segundos, a API NestJS devolve o **mesmo par novo** sem revogar a sessão. O BFF apenas grava o par recebido em ambas as respostas. Fora dos 10 s, a API detecta reuso, revoga a sessão inteira e retorna `401 SESSAO_REVOGADA`.
+   - **Sucesso (`200`):** grava o novo par em `response.cookies` e atualiza o cabeçalho `Cookie` da requisição interna encaminhada para a renderização. A DAL lê a sessão renovada nessa mesma requisição.
+   - **Janela de tolerância de 10 s (`D-48`, `TC-CON-07`):** se duas abas ou requisições paralelas acionarem `POST /v1/auth/renovacao` com o mesmo `refreshToken` recém-trocado dentro de `10` segundos, a API NestJS devolve o **mesmo par novo** sem revogar a sessão. O BFF grava o par recebido em ambas as respostas. A renovação proativa começa até 60 segundos antes do vencimento do acesso. Fora dos 10 s, a API detecta reuso, revoga a sessão inteira e retorna `401 SESSAO_REVOGADA`.
    - **Falha (`401`):** `proxy.ts` apaga `__Host-acesso` e `__Host-renovacao` na resposta e redireciona para `/login?expirou=1&retorno=<path>`.
 2. **Renovação reativa em Server Actions e Route Handlers:** ambos podem gravar cookies. Se `lib/api.ts` receber `401 NAO_AUTENTICADO` dentro de uma Server Action ou Route Handler (por exemplo, o JWT expirou segundos antes do clique ou foi revogado após `D-49`), tenta uma única chamada a `POST /v1/auth/renovacao` com `__Host-renovacao`. Se renovar, atualiza os cookies e repete a operação original; se falhar com `401`, apaga os cookies e redireciona para `/login?expirou=1`.
 3. **Verificação imediata por requisição (`D-49`) e `401` em Server Component (`AUTH-13`):** como a API verifica `sessao_id` no banco a cada requisição, uma sessão revogada por outra aba (ex.: troca de senha ou desativação por Administrador) pode devolver `401 SESSAO_REVOGADA` durante a renderização de um Server Component. Como o Server Component não pode apagar cookies, `tratarErroDeLeitura()` e `verificarSessao()` fazem `redirect('/sessao-expirada?retorno=' + encodeURIComponent(rotaAtual))`.
@@ -408,7 +411,7 @@ Todo formulário transacional (cadastro, entrada, Endereço de Entrega, checkout
 2. **Cliente (`useForm` + `zodResolver` + `Controller`):**
    - `defaultValues` explícito para todos os campos (`FORM-04`), preservando entradas do Usuário em caso de erro de validação ou recusa de cartão (nunca apagar dados já preenchidos, [`01-ux-telas.md`](pesquisa/01-ux-telas.md)).
    - `zodResolver(schema)` importado de `@hookform/resolvers/zod` (exige `@hookform/resolvers ^3.10+` com Zod 4).
-   - Inputs HTML nativos usam `register`; componentes controlados do `shadcn/ui` sobre Base UI (`Select`, `Checkbox`, `RadioGroup`, `Switch`) usam `Controller` (`FORM-07`).
+   - Inputs HTML nativos usam `register`; componentes controlados do `shadcn/ui` sobre Base UI (`Select`, `Checkbox`, `RadioGroup`, `Switch`) usam `Controller` (`FORM-16`).
    - Cada campo tem `<label htmlFor>`, `aria-invalid={Boolean(error)}`, `aria-describedby` apontando para o erro renderizado com `role="alert"` (`FORM-09`, `FORM-10`, `FORM-22`), além de `inputmode="numeric"` para CEP/CPF/cartão/CVV e `autocomplete` semântico (`postal-code`, `street-address`, `cc-number`, `cc-exp`, `name`).
    - Formulário de cartão aplica validação Luhn local no schema Zod antes de enviar à Server Action (`TC-PAG-02`, `RNF-INT-12`). Os campos do cartão **nunca** vão para logs nem estado persistente (`RN-PAG-09`, `RNF-SEG-15`).
 3. **Prevenção de duplo envio (`FORM-08`):** o botão de envio permanece habilitado antes do clique (exibindo erros inline se incompleto) e é desabilitado **apenas durante o envio** via `pending` de `useActionState` (ou `formState.isSubmitting`), exibindo estado de carregamento acessível.
@@ -436,7 +439,7 @@ Server Actions impõem limite padrão de `1 MB` no corpo (`experimental.serverAc
 - **Passo 2 — Autenticação e autorização:** valida sessão ativa e papel `ADMINISTRADOR` via DAL (`verificarSessao()`/`exigirPapel('ADMINISTRADOR')`), retornando `401` ou `403` antes de ler o corpo.
 - **Passo 3 — Validação prévia com Zod 4 (`z.file()`):** no componente cliente (feedback instantâneo) e no servidor quando aplicável, valida `z.file().min(1).max(5_242_880).mime(['image/jpeg', 'image/png', 'image/webp'])`. A verificação definitiva de *magic bytes* e a recodificação para WebP sem EXIF ocorrem na API NestJS (`sharp`, `RNF-SEG-20`).
 - **Passo 4 — Encaminhamento streaming `multipart/form-data`:** encaminha o `FormData` (ou stream preservando `Content-Type` com boundary) para `POST ${env.API_BASE_URL}/v1/admin/produtos/${id}/imagens` com `Authorization: Bearer <jwt>` e `X-Correlation-Id`.
-- **Passo 5 — Revalidação:** em `201`, chama `revalidateTag('produto:' + id, 'max')` e `revalidateTag('catalogo', 'max')` e retorna o `ImagemProdutoSaida` ao componente de galeria, que executa `router.refresh()`.
+- **Passo 5 — Revalidação:** em `201`, chama `revalidateTag('catalogo', 'max')` e `revalidatePath('/admin/produtos/' + id)` (conforme [`docs/frontend-cache.md`](frontend-cache.md) e §8.4 op. #60 — a tag `catalogo` invalida vitrines e detalhes de produto, cuja tag específica usa `produto:<slug>`, não `id`) e retorna o `ImagemProdutoSaida` ao componente de galeria, que executa `router.refresh()`.
 
 ---
 
@@ -664,20 +667,8 @@ Toda resposta `4xx` ou `5xx` da API vem em `Content-Type: application/problem+js
 
 ### 10.1 Política de cache explícito por domínio (`API-06`, `DEC-10`)
 
-> **Atenção ao template do Next 16.4 (`DEC-10`):** ao criar `apps/web` com `create-next-app`, **apague imediatamente** `cacheComponents: true` e `partialPrefetching: true` de `next.config.ts`. Com `cacheComponents` ligado, as opções `cache` e `next: { revalidate, tags }` do `fetch` deixam de valer.
-
-Nenhuma chamada `fetch` em `lib/api.ts` pode omitir opção explícita de cache. Valores de `revalidate` devem ser literais numéricos (ex.: `60`, nunca `60 * 1`).
-
-| Domínio | Opção de `fetch` | `tags` | Invalidação |
-|---|---|---|---|
-| **Árvore de Categorias públicas** (`GET /v1/categorias`) | `next: { revalidate: 300, tags: ['categorias'] }` | `categorias` | `updateTag('categorias')` nas mutações de `UC-ADM-01` |
-| **Vitrines Home e Listagem de Categoria** (`GET /v1/produtos`) | `next: { revalidate: 60, tags: ['catalogo'] }` | `catalogo` | `updateTag('catalogo')` nas mutações de Produto, Estoque e Promoção; `revalidateTag('catalogo', 'max')` em upload e criação de Pedido |
-| **Busca com termo livre** (`GET /v1/produtos?busca=...`) | `next: { revalidate: 30, tags: ['catalogo'] }` | `catalogo` | Mesma invalidação de `catalogo` |
-| **Detalhe do Produto** (`GET /v1/produtos/{slug}`) | `next: { revalidate: 60, tags: ['catalogo', 'produto:<slug>'] }` | `catalogo`, `produto:<slug>` | `updateTag('produto:<slug>')` em edição/desativação |
-| **Avaliações públicas do Produto** | `next: { revalidate: 60, tags: ['avaliacoes:<produtoId>'] }` | `avaliacoes:<produtoId>` | `updateTag('avaliacoes:<produtoId>')` ao criar, editar, ocultar ou reexibir Avaliação |
-| **Consulta de CEP** (`GET /v1/cep/{cep}`) | `next: { revalidate: 86400 }` | — | Expiração natural de 24 h |
-| **Imagens WebP** (`/imagens/[arquivo]`) | `cache: 'force-cache'` + `immutable` (nome UUID imutável, `D-22`) | — | Nunca sobrescrito (cada upload gera novo UUID) |
-| **Qualquer dado autenticado, Carrinho, Estoque em checkout, Pedidos, Pagamentos, Notificações, Painel do Administrador e Operação Logística** | `cache: 'no-store'` | — | Sempre fresco por requisição (`API-06`) |
+Toda chamada `fetch` em `lib/api.ts` exige `PoliticaCacheFetch` explícita (`cache: 'no-store'`, `cache: 'force-cache'` ou `next: { revalidate, tags }` com literal numérico), com `cacheComponents`, `partialPrefetching` e `reactCompiler` desativados em `next.config.ts`.
+A tabela normativa completa de `tags`, TTLs (`revalidate`) e invalidações por mutação (`updateTag`/`revalidateTag`/`revalidatePath`) — incluindo consultas do catálogo e previsões do Marco 2 — fica em [`docs/frontend-cache.md`](frontend-cache.md).
 
 ### 10.2 Segurança HTTP (`PROD-02`) e CSP com nonce (`PROD-03`)
 
@@ -714,7 +705,7 @@ Nenhuma chamada `fetch` em `lib/api.ts` pode omitir opção explícita de cache.
 | Nível | Ferramenta e pasta | O que cobre |
 |---|---|---|
 | **Unitário e componente** | Vitest + Testing Library (`__tests__/`) | `lib/formatar.ts` (centavos BRL, datas `America/Sao_Paulo`, parcelas), `lib/schemas/*` (Zod 4, CPF, Luhn, `z.file()`), `lib/erros-api.ts` (`resultadoDeErro` para os 63 códigos), `lib/tratar-erro.ts`, componentes de formulário (erros inline, `aria-invalid`, preservação de dados). |
-| **Ponta a ponta + WCAG 2.2 AA** | Playwright + `@axe-core/playwright` (`e2e/`) rodando sobre `pnpm build && pnpm start` contra API real + PostgreSQL descartável | **Fluxos críticos obrigatórios (`D-38`):** `TC-PED-10` (compra completa com PIX + SSE + axe), `TC-PAG-03` (cartão recusado e nova tentativa), `TC-CAN-01` (cancelamento pelo Cliente com Estorno), `TC-PED-11` (disputa simultânea pela última unidade). **Demais TCs Playwright de [`docs/requisitos/casos-de-teste.md`](requisitos/casos-de-teste.md):** `TC-CAT-02`, `TC-CAT-03`, `TC-CAT-04`, `TC-CAT-06`, `TC-CAR-03`, `TC-CAR-05`, `TC-CON-05`, `TC-CON-08`, `TC-PED-09`, `TC-PAG-01`, `TC-NOT-01`, `TC-LOG-01`, `TC-LEG-01`, `TC-LEG-02`, `TC-LEG-05`. |
+| **Ponta a ponta + WCAG 2.2 AA** | Playwright + `@axe-core/playwright` (`e2e/`) rodando sobre `pnpm build && pnpm start` contra stub+Prism (`e2e:stub`) ou API real + PostgreSQL descartável | **Fluxos críticos obrigatórios (`D-38`):** `TC-PED-10` (compra completa com PIX + SSE + axe), `TC-PAG-03` (cartão recusado e nova tentativa), `TC-CAN-01` (cancelamento pelo Cliente com Estorno), `TC-PED-11` (disputa simultânea pela última unidade). **Injeção de falhas BFF sem `experimental.testProxy` (`DEC-10`):** `e2e/erros-bff.spec.ts` exercita `401`, `403`, `404` (`not-found.tsx`), `429`, `500` e indisponibilidade (`error.tsx` com `"Tentar de novo"`) via `POST /__cenario` + `POST /__reset` em `beforeEach` no stub atrás de `prism proxy --errors`. **Demais TCs Playwright de [`docs/requisitos/casos-de-teste.md`](requisitos/casos-de-teste.md):** `TC-CAT-02`, `TC-CAT-03`, `TC-CAT-04`, `TC-CAT-06`, `TC-CAR-03`, `TC-CAR-05`, `TC-CON-05`, `TC-CON-08`, `TC-PED-09`, `TC-PAG-01`, `TC-NOT-01`, `TC-LOG-01`, `TC-LEG-01`, `TC-LEG-02`, `TC-LEG-05`. |
 | **Varredura de acessibilidade** | `new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()` | Asserção `expect(results.violations).toEqual([])` nas telas abertas **e** após abrir gavetas, modais e menus (`locator.waitFor()`). Evitar `.exclude()` amplo; anexar JSON em `testInfo.attach()` em CI e complementar com roteiro manual de teclado (`Tab`/`Shift+Tab`/`Esc`) em `375 px`/`360 px`. |
 
 ---
@@ -768,5 +759,47 @@ pnpm --filter @loja/contrato exec prism proxy openapi.yaml http://localhost:3001
 2. Abra um PR alterando `packages/contrato/openapi.yaml` e `docs/contrato/dtos.md`, rode a validação do contrato (Redocly) e regenere os tipos com `openapi-typescript`.
 3. O GitHub Actions (`D-29`) valida o OpenAPI e roda `tsc` em `apps/web` e `apps/api`, apontando imediatamente qualquer impacto nos dois lados.
 4. O PR em `packages/contrato` **só entra com aprovação dos dois devs** (`ADR-0004`). Após o merge, ambos atualizam a branch e seguem em paralelo com contrato 100% sincronizado.
+
+---
+
+## 12. Como rodar o front
+
+Execute os comandos abaixo a partir da raiz do monorepo (`pnpm --filter web ...`).
+
+### 12.1 Com a API real (`apps/api`, mantida pelo Caio)
+
+1. Garanta que o back-end (`apps/api` em `http://localhost:3001/v1`, PostgreSQL 18 e Mailpit) esteja rodando conforme [`docs/guia-desenvolvimento.md`](guia-desenvolvimento.md).
+2. Configure `apps/web/.env` a partir de `apps/web/.env.example` (mantendo `API_BASE_URL=http://localhost:3001/v1` e `APP_BASE_URL=http://localhost:3000`).
+3. Suba o servidor de desenvolvimento:
+
+```bash
+pnpm --filter web dev
+```
+
+O front fica disponível em `http://localhost:3000` com recarregamento automático.
+
+### 12.2 Com stub local (sem precisar da API real)
+
+Para navegar pelas páginas do front sem ligar `apps/api` nem PostgreSQL, use o comando único:
+
+```bash
+pnpm --filter web run front:stub
+```
+
+- Sobe o stub *stateful* do Marco 1 (`127.0.0.1:4011`) atrás de `prism proxy --errors` (`127.0.0.1:4010`) — ou reaproveita o stub caso `:4010/categorias` já esteja respondendo `200`.
+- Executa `pnpm build` apenas quando `apps/web/.next/BUILD_ID` ainda não existe (use `pnpm --filter web run front:stub -- --build` para forçar novo build e `-- --porta 3200` para escolher outra porta).
+- Inicia `next start` em `http://127.0.0.1:3000` (ou na porta escolhida), imprime as URLs principais e encerra os processos iniciados ao pressionar `Ctrl+C`.
+- **Login de teste do stub (`cliente.a`):** `cliente.a@loja-eletronicos.local` / `ClienteADev2026!` (Ana Oliveira).
+- **Aviso:** os dados do stub são fictícios, ficam apenas em memória e **somem ao desligar**.
+
+### 12.3 Testes e verificação do loop
+
+```bash
+# Verificação rápida durante uma tarefa (~12–15 s: tipos, lint incremental e testes unitários relacionados)
+pnpm --filter web run verify:tarefa
+
+# Verificação completa antes de integrar (~3 min: lint, typecheck, unitários, build, E2E com stub+Prism, Lighthouse CI e holdouts)
+pnpm --filter web run verify:main
+```
 
 Siga imediatamente para [`pre-implementacao.md`](pre-implementacao.md) para executar as próximas fases da sequência (Fase 2: bootstrap do monorepo e vertical slice; Fase 3: entrega iterativa por módulos e aceite), logo após a conclusão desta Fase 1.

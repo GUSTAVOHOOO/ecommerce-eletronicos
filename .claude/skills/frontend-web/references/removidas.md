@@ -1,6 +1,6 @@
 # IDs removidos (lápides)
 
-Estes IDs saíram da skill, mas o código do app ainda pode trazer marcadores como `// [AUTH-03]`. Não os reutilize para outra regra. Ao encontrar um marcador abaixo no código, o trecho está desatualizado em relação à skill e deve migrar para a regra indicada.
+Estes IDs saíram da skill, mas o código do app ainda pode trazer marcadores como `// [AUTH-03]`. Não os reutilize para outra regra e evite incluí-los em intervalos contínuos na documentação (como `AUTH-01..14`, `STACK-01..06` ou `DEC-01..13`). O índice completo de prefixos e lápides do projeto está em [`docs/indice-de-ids.md`](../../../../docs/indice-de-ids.md). Ao encontrar um marcador abaixo no código, o trecho está desatualizado em relação à skill e deve migrar para a regra indicada.
 
 ### AUTH-03: (removida) Cookie assinado com HMAC e SESSION_SECRET
 **Fonte:** [DECISÃO] aposentada: o cookie fabricado e assinado pelo front deu lugar ao JWT da API.
@@ -16,4 +16,4 @@ Estes IDs saíram da skill, mas o código do app ainda pode trazer marcadores co
 
 ### DEC-09: (removida) Mapa das áreas exigidas pelo enunciado
 **Fonte:** [DECISÃO] aposentada: mapeava áreas de um enunciado acadêmico.
-**Regra:** Removida. A localização de rotas e arquivos é a árvore de STACK-05 e o `docs/agents/MAPA.md` do projeto.
+**Regra:** Removida. A localização de rotas e arquivos é a árvore de STACK-05 e [`docs/frontend.md`](../../../../docs/frontend.md) (§3 e §4).

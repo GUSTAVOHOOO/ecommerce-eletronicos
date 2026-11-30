@@ -42,3 +42,6 @@ apps/api/var/
 *.tsbuildinfo
 playwright-report/
 test-results/
+apps/web/.lighthouseci/
+.stryker-tmp/
+apps/web/reports/mutation/
