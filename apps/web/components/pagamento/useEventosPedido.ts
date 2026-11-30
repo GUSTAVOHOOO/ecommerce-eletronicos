@@ -3,11 +3,11 @@
 import { useEffect, useRef } from 'react';
 import { assinar, type EventoSseSaida } from '@/lib/sse-cliente';
 
-export function useEventosPedido(pedidoId: string, aoReceberEvento: (evento: EventoSseSaida) => void): void {
-  const callbackRef = useRef(aoReceberEvento);
-  useEffect(() => { callbackRef.current = aoReceberEvento; }, [aoReceberEvento]);
+export function useEventosPedido(pedidoId: string, aoReceberEvento: (evento: EventoSseSaida) => void, aoAbrir?: () => void): void {
+  const refs = useRef({ aoReceberEvento, aoAbrir });
+  useEffect(() => { refs.current = { aoReceberEvento, aoAbrir }; }, [aoReceberEvento, aoAbrir]);
   useEffect(() => {
     if (!pedidoId) return;
-    return assinar((evento) => { if (evento.pedidoId === pedidoId) callbackRef.current(evento); });
+    return assinar((ev) => { if (ev.pedidoId === pedidoId) refs.current.aoReceberEvento(ev); }, { aoAbrir: () => refs.current.aoAbrir?.() });
   }, [pedidoId]);
 }

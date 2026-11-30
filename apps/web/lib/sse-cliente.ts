@@ -5,60 +5,47 @@ import type { components } from '@loja/contrato';
 export type TipoEventoSse = components['schemas']['TipoEventoOutbox'];
 export type EventoSseSaida = components['schemas']['EventoSseSaida'];
 export type AssinanteSse = (evento: EventoSseSaida) => void;
-
+export interface OpcoesAssinaturaSse { aoAbrir?: () => void }
 export const URL_STREAM_SSE = '/api/notificacoes/stream' as const;
-export const TIPOS_EVENTO_SSE: readonly TipoEventoSse[] = [
-  'PEDIDO_STATUS_ALTERADO', 'PAGAMENTO_RECUSADO', 'ESTORNO_CONCLUIDO', 'ESTOQUE_MINIMO_ATINGIDO', 'OCORRENCIA_ABERTA',
-];
-const TIPOS_VALIDOS = new Set<string>(TIPOS_EVENTO_SSE);
-const assinantes = new Set<{ fn: AssinanteSse }>();
-let fonte: EventSource | null = null;
-let ultimaSequencia = 0;
+export const TIPOS_EVENTO_SSE: readonly TipoEventoSse[] = ['PEDIDO_STATUS_ALTERADO', 'PAGAMENTO_RECUSADO', 'ESTORNO_CONCLUIDO', 'ESTOQUE_MINIMO_ATINGIDO', 'OCORRENCIA_ABERTA'];
 
-function interpretarEvento(dadosBrutos: unknown): EventoSseSaida | null {
-  if (typeof dadosBrutos !== 'string' || !dadosBrutos) return null;
+const TIPOS_VALIDOS = new Set<string>(TIPOS_EVENTO_SSE);
+const assinantes = new Set<{ fn: AssinanteSse; aoAbrir?: () => void }>();
+let fonte: EventSource | null = null, ultimaSequencia = 0;
+
+function interpretarEvento(dados: unknown): EventoSseSaida | null {
+  if (typeof dados !== 'string' || !dados) return null;
   let bruto: unknown;
-  try { bruto = JSON.parse(dadosBrutos); } catch { return null; }
+  try { bruto = JSON.parse(dados); } catch { return null; }
   if (!bruto || typeof bruto !== 'object' || Array.isArray(bruto)) return null;
   const r = bruto as Record<string, unknown>;
-  const valido = typeof r.sequencia === 'number' && Number.isSafeInteger(r.sequencia) && r.sequencia > 0
-    && typeof r.tipo === 'string' && TIPOS_VALIDOS.has(r.tipo)
-    && typeof r.titulo === 'string' && typeof r.texto === 'string' && typeof r.criadoEm === 'string';
-  return valido ? (r as EventoSseSaida) : null;
+  const ok = typeof r.sequencia === 'number' && Number.isSafeInteger(r.sequencia) && r.sequencia > 0
+    && typeof r.tipo === 'string' && TIPOS_VALIDOS.has(r.tipo) && typeof r.titulo === 'string' && typeof r.texto === 'string' && typeof r.criadoEm === 'string';
+  return ok ? (r as EventoSseSaida) : null;
 }
-
+const chamarSeguro = (fn?: () => void) => { try { fn?.(); } catch { /* isola falha de assinante */ } };
 const aoReceberMensagem = (ev: Event) => {
   const evento = interpretarEvento((ev as MessageEvent).data);
   if (!evento || evento.sequencia <= ultimaSequencia) return;
   ultimaSequencia = evento.sequencia;
-  for (const entrada of [...assinantes]) {
-    try { entrada.fn(evento); } catch { /* isola falha de um assinante */ }
-  }
+  for (const e of [...assinantes]) chamarSeguro(() => e.fn(evento));
 };
+const aoAbrirConexao = () => { for (const e of [...assinantes]) chamarSeguro(e.aoAbrir); };
 
-function abrirConexao() {
-  if (fonte || typeof EventSource !== 'function') return;
-  const es = new EventSource(URL_STREAM_SSE);
-  for (const tipo of TIPOS_EVENTO_SSE) es.addEventListener(tipo, aoReceberMensagem);
-  es.addEventListener('message', aoReceberMensagem);
-  fonte = es;
+function alternarOuvintes(es: EventSource, metodo: 'addEventListener' | 'removeEventListener') {
+  for (const tipo of TIPOS_EVENTO_SSE) es[metodo](tipo, aoReceberMensagem);
+  es[metodo]('message', aoReceberMensagem);
+  es[metodo]('open', aoAbrirConexao);
 }
-
-function fecharConexao() {
-  if (!fonte) return;
-  for (const tipo of TIPOS_EVENTO_SSE) fonte.removeEventListener(tipo, aoReceberMensagem);
-  fonte.removeEventListener('message', aoReceberMensagem);
-  fonte.close();
-  fonte = null;
-  ultimaSequencia = 0;
-}
-
-export function assinar(callback: AssinanteSse): () => void {
-  const entrada = { fn: callback };
+export function assinar(callback: AssinanteSse, opcoes?: OpcoesAssinaturaSse): () => void {
+  const entrada = { fn: callback, aoAbrir: opcoes?.aoAbrir };
+  const jaAberta = Boolean(fonte && fonte.readyState === (typeof EventSource === 'function' ? EventSource.OPEN : 1));
   assinantes.add(entrada);
-  abrirConexao();
+  if (!fonte && typeof EventSource === 'function') { fonte = new EventSource(URL_STREAM_SSE); alternarOuvintes(fonte, 'addEventListener'); }
+  if (jaAberta) chamarSeguro(entrada.aoAbrir);
   return () => {
-    if (!assinantes.delete(entrada)) return;
-    if (assinantes.size === 0) fecharConexao();
+    if (!assinantes.delete(entrada) || assinantes.size > 0 || !fonte) return;
+    alternarOuvintes(fonte, 'removeEventListener');
+    fonte.close(); fonte = null; ultimaSequencia = 0;
   };
 }

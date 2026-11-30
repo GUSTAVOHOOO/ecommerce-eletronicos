@@ -1,6 +1,7 @@
 'use client';
 import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { PainelPix } from '@/components/pagamento/PainelPix';
 import { useEventosPedido } from '@/components/pagamento/useEventosPedido';
@@ -15,14 +16,25 @@ const BADGE: Record<StatusPedido, [string, string, string]> = {
   CANCELADO: ['Cancelado', 'bg-destructive-soft text-destructive', 'bg-destructive'],
 };
 const PAGOS = new Set<StatusPedido>(['PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE']);
+const anuncioStatus = (s: StatusPedido) => (s === 'PAGO' ? 'Pagamento aprovado' : s === 'CANCELADO' ? 'Prazo esgotado' : `Status do Pedido: ${BADGE[s][0]}`);
 export function StatusPagamento({ pedidoId, numeroPedido, statusInicial, formaPagamento, totalCentavos, pagamentoAtual, agoraServidor }: StatusPagamentoProps) {
+  const router = useRouter();
   const [status, setStatus] = useState<StatusPedido>(statusInicial);
+  const [statusServidor, setStatusServidor] = useState<StatusPedido>(statusInicial);
   const [anuncio, setAnuncio] = useState('');
-  useEventosPedido(pedidoId, (evento) => {
-    if (evento.tipo !== 'PEDIDO_STATUS_ALTERADO' || !evento.statusNovo || !(evento.statusNovo in BADGE)) return;
-    setStatus(evento.statusNovo);
-    setAnuncio(evento.statusNovo === 'PAGO' ? 'Pagamento aprovado' : evento.statusNovo === 'CANCELADO' ? 'Prazo esgotado' : `Status do Pedido: ${BADGE[evento.statusNovo][0]}`);
-  });
+  if (statusInicial !== statusServidor) {
+    setStatusServidor(statusInicial);
+    if (statusInicial !== status) { setStatus(statusInicial); setAnuncio(anuncioStatus(statusInicial)); }
+  }
+  useEventosPedido(
+    pedidoId,
+    (evento) => {
+      if (evento.tipo !== 'PEDIDO_STATUS_ALTERADO' || !evento.statusNovo || !(evento.statusNovo in BADGE)) return;
+      setStatus(evento.statusNovo);
+      setAnuncio(anuncioStatus(evento.statusNovo));
+    },
+    () => { if (status === 'AGUARDANDO_PAGAMENTO') router.refresh(); },
+  );
   const [rotulo, classe, ponto] = BADGE[status];
   return (
     <div className="space-y-4">
