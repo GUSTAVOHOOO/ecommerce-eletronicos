@@ -34,6 +34,7 @@ vi.mock('@/lib/auth', () => ({ autenticarUsuario: mocks.autenticar }));
 vi.mock('@/lib/cookie', () => ({ gravarSessao: mocks.gravar, lerCookie: mocks.ler }));
 vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
+vi.mock('@/lib/carrinho', () => ({ unirCarrinhoVisitante: vi.fn(async () => ({ unido: false, mudou: false, avisos: [] })) }));
 import { entrar } from '@/app/(auth)/login/actions';
 import { trocarSenha } from '@/app/(auth)/trocar-senha-obrigatoria/actions';
 const dados = { email: 'ana@example.com', senha: 'senha-secreta' };

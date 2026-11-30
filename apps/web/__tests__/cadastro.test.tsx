@@ -13,6 +13,7 @@ vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({})), headers: vi.f
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 vi.mock('@/lib/cookie', () => ({ gravarSessao: mocks.gravar }));
+vi.mock('@/lib/carrinho', () => ({ unirCarrinhoVisitante: vi.fn(async () => ({ unido: false, mudou: false, avisos: [] })) }));
 
 import { cadastrar } from '@/app/(auth)/cadastro/actions';
 import { FormularioCadastro } from '@/app/(auth)/cadastro/formulario';

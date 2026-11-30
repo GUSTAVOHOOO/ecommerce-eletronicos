@@ -1,11 +1,14 @@
-// [API-01] [API-04] [API-06] [AUTH-02] [AUTH-12] [D-05] [ADR-0002] Camada BFF do Carrinho.
+// [API-01] [API-04] [API-06] [AUTH-02] [AUTH-12] [D-05] [D-42] [ADR-0002] Camada BFF do Carrinho.
 import 'server-only';
 import { cookies, headers } from 'next/headers';
 import { requisitarApi } from '@/lib/api';
+import { ehApiError } from '@/lib/api-error';
 import { apagarCookie, gravarCookie, lerCookie, type EscritorCookies, type LeitorCookies } from '@/lib/cookie';
 import { obterUsuarioOpcional } from '@/lib/dal';
-import { carrinhoSaidaSchema, type CarrinhoSaida } from '@/lib/schemas/carrinho';
+import { carrinhoSaidaSchema, uniaoCarrinhoSaidaSchema, type AvisoCarrinhoSaida, type CarrinhoSaida } from '@/lib/schemas/carrinho';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
+
+export interface ResultadoUniaoCarrinho { unido: boolean; mudou: boolean; avisos: AvisoCarrinhoSaida[] }
 
 export interface OpcoesObterCarrinho {
   cupomCodigo?: string;
@@ -63,5 +66,34 @@ export async function obterCarrinho(opcoes: OpcoesObterCarrinho = {}): Promise<C
     return carrinhoSaidaSchema.parse(resposta.dados);
   } catch (erro) {
     tratarErroDeLeitura(erro, opcoes.retorno);
+  }
+}
+
+export async function unirCarrinhoVisitante(
+  tokenAcesso: string,
+  cabecalhosEntrada?: Pick<Headers, 'get'>,
+): Promise<ResultadoUniaoCarrinho> {
+  const store = await cookies();
+  const carrinhoId = await lerCookieCarrinho(store);
+  if (!carrinhoId) return { unido: false, mudou: false, avisos: [] };
+  const cabecalhos = cabecalhosEntrada ?? (await headers());
+  try {
+    const resposta = await requisitarApi({
+      metodo: 'post', caminho: '/carrinho/uniao', cache: 'no-store',
+      tokenAcesso, carrinhoId, cabecalhosEntrada: cabecalhos,
+    });
+    const uniao = uniaoCarrinhoSaidaSchema.parse(resposta.dados);
+    await apagarCookieCarrinho(store);
+    const mudou = uniao.avisos.length > 0 || uniao.carrinho.avisos.length > 0
+      || uniao.carrinho.itens.some((i) => i.precoAlterado || i.produtoDesativado || i.estoqueInsuficiente);
+    return { unido: true, mudou, avisos: uniao.avisos };
+  } catch (erro) {
+    if (ehApiError(erro)) {
+      if (erro.status === 400 || erro.status === 404) await apagarCookieCarrinho(store);
+      console.error('[bff]', { acao: 'unirCarrinhos', status: erro.status, codigo: erro.codigo, correlationId: erro.correlationId });
+    } else {
+      console.error('[bff]', { acao: 'unirCarrinhos', erro: erro instanceof Error ? erro.name : 'ErroDesconhecido' });
+    }
+    return { unido: false, mudou: false, avisos: [] };
   }
 }
