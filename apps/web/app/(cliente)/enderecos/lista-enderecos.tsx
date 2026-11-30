@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { definirEnderecoPadrao, excluirEndereco } from './actions';
+import { EnderecoForm } from './endereco-form';
 
 export const LIMITE_ENDERECOS = 5;
 export interface EnderecoEntrega {
@@ -21,8 +22,17 @@ export function ListaEnderecos({ enderecosIniciais }: { enderecosIniciais: reado
   const [sucesso, setSucesso] = useState<string>();
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const [acaoId, setAcaoId] = useState<string | null>(null);
+  const [editando, setEditando] = useState<'novo' | EnderecoEntrega | null>(null);
   const [pendente, iniciar] = useTransition();
   const atingiuLimite = enderecos.length >= LIMITE_ENDERECOS;
+
+  function aoSalvar(salvo: EnderecoEntrega, mensagem: string) {
+    setEditando(null); setErro(undefined); setSucesso(mensagem);
+    setEnderecos((a) => {
+      const base = salvo.padrao ? a.map((i) => ({ ...i, padrao: false })) : a;
+      return base.some((i) => i.id === salvo.id) ? base.map((i) => (i.id === salvo.id ? salvo : i)) : [...base, salvo].slice(0, LIMITE_ENDERECOS);
+    });
+  }
 
   function executar(id: string, operacao: 'padrao' | 'excluir') {
     setErro(undefined); setSucesso(undefined); setAcaoId(id);
@@ -48,11 +58,12 @@ export function ListaEnderecos({ enderecosIniciais }: { enderecosIniciais: reado
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="num text-sm text-muted-foreground">{enderecos.length} de {LIMITE_ENDERECOS} endereços cadastrados</p>
-        <Button type="button" disabled={atingiuLimite} aria-describedby={atingiuLimite ? 'aviso-limite-enderecos' : undefined}><Plus aria-hidden="true" />Novo endereço</Button>
+        <Button type="button" disabled={atingiuLimite} aria-describedby={atingiuLimite ? 'aviso-limite-enderecos' : undefined} onClick={() => { setErro(undefined); setSucesso(undefined); setEditando('novo'); }}><Plus aria-hidden="true" />Novo endereço</Button>
       </div>
       {atingiuLimite && <p id="aviso-limite-enderecos" role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-warning">Você atingiu o limite de 5 Endereços de Entrega. Exclua um para cadastrar outro.</p>}
       {erro && <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">{erro}</p>}
       {sucesso && <p role="status" aria-live="polite" className="rounded-lg bg-success-soft p-3 text-sm text-success">{sucesso}</p>}
+      {editando && <EnderecoForm key={editando === 'novo' ? 'novo' : editando.id} enderecoInicial={editando === 'novo' ? null : editando} aoSalvar={aoSalvar} aoCancelar={() => setEditando(null)} />}
       {enderecos.length === 0 ? (
         <Card><CardContent className="flex flex-col items-center gap-2 py-10 text-center">
           <MapPin aria-hidden="true" className="size-6 text-muted-foreground" />
@@ -75,6 +86,7 @@ export function ListaEnderecos({ enderecosIniciais }: { enderecosIniciais: reado
                     <p className="text-muted-foreground [overflow-wrap:anywhere]">{e.bairro} — {e.cidade}/{e.uf} · CEP <span className="code">{formatarCep(e.cep)}</span></p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" disabled={pendente} aria-describedby={`endereco-${e.id}`} onClick={() => { setErro(undefined); setSucesso(undefined); setEditando(e); }}>Editar</Button>
                     {!e.padrao && <Button type="button" variant="outline" disabled={pendente} aria-describedby={`endereco-${e.id}`} onClick={() => executar(e.id, 'padrao')}>{pendente && acaoId === e.id ? 'Atualizando...' : 'Definir como padrão'}</Button>}
                     {confirmandoId === e.id ? <>
                       <Button type="button" variant="destructive" disabled={pendente} aria-describedby={`endereco-${e.id}`} onClick={() => executar(e.id, 'excluir')}>{pendente && acaoId === e.id ? 'Excluindo...' : 'Confirmar exclusão'}</Button>
