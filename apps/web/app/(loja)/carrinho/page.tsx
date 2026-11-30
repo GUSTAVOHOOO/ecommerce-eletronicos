@@ -1,17 +1,43 @@
-// [UC-CAR-01] [RN-FRT-04] [D-25] [RNF-INT-09] Tela /carrinho (Server Component, sem loading.tsx).
+// [UC-CAR-01] [RN-PRC-03..13] [RN-FRT-03..04] [D-06] [D-11] [D-25] [RNF-INT-09] Tela /carrinho.
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShoppingCart } from 'lucide-react';
 import { AvisosCarrinho } from '@/components/carrinho/AvisosCarrinho';
 import { BarraFreteGratis } from '@/components/carrinho/BarraFreteGratis';
+import { CupomFreteCarrinho } from '@/components/carrinho/CupomFreteCarrinho';
 import { ListaItensCarrinho } from '@/components/carrinho/ListaItensCarrinho';
 import { ResumoCarrinho } from '@/components/carrinho/ResumoCarrinho';
-import { obterCarrinho } from '@/lib/carrinho';
+import { ehApiError } from '@/lib/api-error';
+import { obterCarrinho, type OpcoesObterCarrinho } from '@/lib/carrinho';
+import { resultadoDeErro } from '@/lib/erros-api';
+import type { CarrinhoSaida } from '@/lib/schemas/carrinho';
 
 export const metadata: Metadata = { title: 'Carrinho', description: 'Revise seus Produtos, quantidades e valores estimados antes de finalizar a compra.' };
+type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
+const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
+const montarOpcoes = (cupom?: string, cep?: string): OpcoesObterCarrinho => ({
+  retorno: '/carrinho', ...(cupom ? { cupomCodigo: cupom } : {}), ...(cep ? { cep } : {}),
+});
 
-export default async function PaginaCarrinho() {
-  const carrinho = await obterCarrinho({ retorno: '/carrinho' });
+export default async function PaginaCarrinho({ searchParams }: Props = {}) {
+  const bruto = searchParams ? await searchParams : {};
+  const cupomDigitado = primeiro(bruto.cupomCodigo);
+  const cepDigitado = primeiro(bruto.cep);
+  const cepLimpo = cepDigitado?.replace(/\D/g, '');
+  const cupomValido = cupomDigitado && cupomDigitado.length <= 50 ? cupomDigitado.toUpperCase() : undefined;
+  const cepValido = cepLimpo && /^[0-9]{8}$/.test(cepLimpo) ? cepLimpo : undefined;
+  let erroCupom = cupomDigitado && !cupomValido ? 'Informe um código de cupom com até 50 caracteres.' : undefined;
+  const erroCep = cepDigitado && !cepValido ? 'Informe um CEP válido com 8 dígitos (ex.: 01310-100).' : undefined;
+
+  let carrinho: CarrinhoSaida;
+  try {
+    carrinho = await obterCarrinho(montarOpcoes(cupomValido, cepValido));
+  } catch (erro) {
+    if (!cupomValido || !ehApiError(erro) || erro.status !== 422) throw erro;
+    const res = resultadoDeErro(erro);
+    erroCupom = erro.codigo === 'CUPOM_JA_UTILIZADO' ? 'Você já utilizou este cupom em outro pedido.' : (res.errors?.cupomCodigo?.[0] ?? res.erro ?? 'Este cupom não pode ser aplicado.');
+    carrinho = await obterCarrinho(montarOpcoes(undefined, cepValido));
+  }
   const totalUnidades = carrinho.itens.reduce((acc, i) => acc + i.quantidade, 0);
   const subLiq = Math.max(0, carrinho.subtotalCentavos - carrinho.descontoCupomCentavos);
   return (
@@ -36,7 +62,7 @@ export default async function PaginaCarrinho() {
             <ListaItensCarrinho itens={carrinho.itens} />
             <p className="rounded-xl bg-card p-4 text-sm text-muted-foreground shadow-hairline">O Carrinho não faz Reserva de Estoque. O Estoque é reservado somente ao confirmar o Pedido na etapa de Revisão do checkout.</p>
           </div>
-          <div className="min-w-0 lg:col-span-4"><ResumoCarrinho carrinho={carrinho} /></div>
+          <div className="min-w-0 space-y-4 lg:col-span-4"><CupomFreteCarrinho carrinho={carrinho} cupomDigitado={cupomDigitado} cepDigitado={cepDigitado} erroCupom={erroCupom} erroCep={erroCep} /><ResumoCarrinho carrinho={carrinho} /></div>
         </div>
       )}
     </div>
