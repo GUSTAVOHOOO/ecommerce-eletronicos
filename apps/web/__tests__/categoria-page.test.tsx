@@ -22,7 +22,7 @@ describe('Página /categorias/[slug] com filtros facetados, paginação e 404', 
       : { dados: { itens: [PROD], page: 2, size: 12, total: 25, sugestoes: [] }, status: 200, correlationId: 'c2' });
     expect((await generateMetadata({ params: Promise.resolve({ slug: 'informatica' }) })).title).toBe('Informática');
     render(await PaginaCategoria({ params: Promise.resolve({ slug: 'informatica' }), searchParams: Promise.resolve({ marca: 'VoltCore', precoMin: '1000', precoMax: '6000', notaMin: '4.5', emEstoque: '1', ordenacao: 'MENOR_PRECO', page: '2' }) }));
-    expect(mocks.requisitarApi).toHaveBeenCalledWith(expect.objectContaining({ caminho: '/produtos', consulta: { categoriaId: 'cat-1', marca: 'VoltCore', precoMinCentavos: 100000, precoMaxCentavos: 600000, notaMinima: 4.5, emEstoque: true, ordenacao: 'MENOR_PRECO', page: 2, size: 12 }, next: { revalidate: 60, tags: ['produtos', 'categoria:informatica'] } }));
+    expect(mocks.requisitarApi).toHaveBeenCalledWith(expect.objectContaining({ caminho: '/produtos', consulta: { categoriaId: 'cat-1', marca: 'VoltCore', precoMinCentavos: 100000, precoMaxCentavos: 600000, notaMinima: 4.5, emEstoque: true, ordenacao: 'MENOR_PRECO', page: 2, size: 12 }, next: { revalidate: 60, tags: ['catalogo'] } }));
     const trilha = screen.getByRole('navigation', { name: 'Trilha de navegação' });
     expect(within(trilha).getByRole('link', { name: 'Início' })).toHaveAttribute('href', '/');
     expect(within(trilha).getByText('Informática')).toHaveAttribute('aria-current', 'page');

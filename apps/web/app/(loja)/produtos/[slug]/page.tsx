@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ShieldCheck, ShoppingCart, Star } from 'lucide-react';
 import { z } from 'zod';
 import { AvaliacoesProduto, type AvaliacaoPublicaItem } from '@/components/AvaliacoesProduto';
+import { BotaoCompararProduto } from '@/components/BotaoCompararProduto';
 import { CalculadoraFreteCep } from '@/components/CalculadoraFreteCep';
 import { EspecificacoesProduto } from '@/components/EspecificacoesProduto';
 import { GaleriaProduto } from '@/components/GaleriaProduto';
@@ -23,7 +24,7 @@ const TAMANHO_AVALIACOES = 5;
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const DATA_BR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 const carregarProduto = cache(async (slug: string) =>
-  (await requisitarApi({ metodo: 'get', caminho: '/produtos/{slug}', parametrosCaminho: { slug }, next: { revalidate: 60, tags: ['produtos', `produto:${slug}`] } })).dados);
+  (await requisitarApi({ metodo: 'get', caminho: '/produtos/{slug}', parametrosCaminho: { slug }, next: { revalidate: 60, tags: ['catalogo', `produto:${slug}`] } })).dados);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params; // [ROTA-10]
@@ -41,7 +42,7 @@ export default async function PaginaProduto({ params, searchParams }: Props) {
   try { produto = await carregarProduto(slug); } catch (erro) { tratarErroDeLeitura(erro, `/produtos/${slug}`); }
   let avaliacoes: { itens: AvaliacaoPublicaItem[]; page: number; size: number; total: number } = { itens: [], page: paginaAvaliacoes, size: TAMANHO_AVALIACOES, total: 0 };
   if (UUID_VALIDO.test(produto.id)) {
-    try { avaliacoes = (await requisitarApi({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: produto.id }, consulta: { page: paginaAvaliacoes, size: TAMANHO_AVALIACOES }, next: { revalidate: 60, tags: ['produtos', `produto:${slug}`] } })).dados; } catch { /* mantém PDP resiliente se avaliações falharem */ }
+    try { avaliacoes = (await requisitarApi({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: produto.id }, consulta: { page: paginaAvaliacoes, size: TAMANHO_AVALIACOES }, next: { revalidate: 60, tags: [`avaliacoes:${produto.id}`] } })).dados; } catch { /* mantém PDP resiliente se avaliações falharem */ }
   }
   const disponivel = produto.emEstoque && produto.estoqueDisponivel > 0;
   const esgotado = produto.estoqueDisponivel === 0;
@@ -68,6 +69,9 @@ export default async function PaginaProduto({ params, searchParams }: Props) {
             <TabelaParcelas precoAtualCentavos={produto.precoAtualCentavos} opcoes={produto.opcoesParcelamento} />
           </div>
           <div className="mt-5 space-y-3">{disponivel ? <><p className="num text-xs text-muted-foreground">Máximo de {maxQtd} {maxQtd === 1 ? 'unidade' : 'unidades'} por Pedido.</p><Button type="button" className="w-full"><ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.75} /><span>Adicionar ao Carrinho</span></Button></> : <div role="status" className="rounded-xl border border-border-strong bg-background p-4"><p className="text-sm font-semibold text-foreground">{esgotado ? 'Produto esgotado no momento.' : 'Produto indisponível para venda no momento.'}</p><Button type="button" className="mt-3 w-full" disabled>{esgotado ? 'Esgotado' : 'Produto indisponível'}</Button><Link href="/busca" className="tap mt-2 inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver produtos em Estoque</Link></div>}</div>
+          <div className="mt-4 border-t border-border pt-4">
+            <BotaoCompararProduto item={{ id: produto.id, nome: produto.nome, slug: produto.slug, categoriaId: produto.categoriaId, categoriaNome: produto.categoriaNome }} />
+          </div>
           <CalculadoraFreteCep produtoId={produto.id} pesoGramas={produto.pesoGramas} />
           <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4 text-xs text-muted-foreground"><ShieldCheck aria-hidden="true" className="size-4 text-success" strokeWidth={1.75} /><span>Garantia legal: <strong className="text-foreground">{produto.garantiaLegalDias} dias</strong> (CDC art. 26, II)</span>{produto.garantiaContratualMeses !== null && <span>· Garantia contratual: <strong className="text-foreground">{produto.garantiaContratualMeses} {produto.garantiaContratualMeses === 1 ? 'mês' : 'meses'}</strong> (fabricante)</span>}</div>
         </section>

@@ -68,7 +68,8 @@ describe('MT-17: módulos complementares da PDP (frete, especificações e avali
       .mockResolvedValueOnce({ dados: PRODUTO, status: 200, correlationId: 'c1' })
       .mockResolvedValueOnce({ dados: { itens: AVALIACOES, page: 1, size: 5, total: 8 }, status: 200, correlationId: 'c2' });
     const { rerender } = render(await PaginaProduto({ params: Promise.resolve({ slug: PRODUTO.slug }), searchParams: Promise.resolve({ paginaAvaliacoes: 'abc' }) }));
-    expect(mocks.requisitarApi).toHaveBeenNthCalledWith(2, expect.objectContaining({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: PRODUTO_ID }, consulta: { page: 1, size: 5 } }));
+    expect(mocks.requisitarApi).toHaveBeenNthCalledWith(1, expect.objectContaining({ metodo: 'get', caminho: '/produtos/{slug}', parametrosCaminho: { slug: PRODUTO.slug }, next: { revalidate: 60, tags: ['catalogo', `produto:${PRODUTO.slug}`] } }));
+    expect(mocks.requisitarApi).toHaveBeenNthCalledWith(2, expect.objectContaining({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: PRODUTO_ID }, consulta: { page: 1, size: 5 }, next: { revalidate: 60, tags: [`avaliacoes:${PRODUTO_ID}`] } }));
     const secao = screen.getByRole('region', { name: /Avaliações de Clientes/i });
     expect(within(secao).getByText('Ana Silva')).toBeInTheDocument(); expect(within(secao).getByText('Avaliação sem comentário.')).toBeInTheDocument();
     expect(within(secao).getByRole('button', { name: 'Anterior' })).toBeDisabled();

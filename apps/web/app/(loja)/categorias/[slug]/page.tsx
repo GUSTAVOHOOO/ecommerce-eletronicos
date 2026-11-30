@@ -77,7 +77,7 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
       metodo: 'get',
       caminho: '/produtos',
       consulta: { categoriaId: resolvida.atual.id, marca, precoMinCentavos: numero(precoMin, 0, undefined, 100), precoMaxCentavos: numero(precoMax, 0, undefined, 100), notaMinima: numero(notaMin, 1, 5), emEstoque: emEstoque ? true : undefined, ordenacao, page, size },
-      next: { revalidate: 60, tags: ['produtos', `categoria:${slug}`] },
+      next: { revalidate: 60, tags: ['catalogo'] },
     })).dados;
   } catch (erro) { tratarErroDeLeitura(erro, rotaAtual); }
 

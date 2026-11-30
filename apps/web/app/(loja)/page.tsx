@@ -4,6 +4,7 @@ import type { components } from '@loja/contrato';
 import { CardProduto } from '@/components/CardProduto';
 import { Badge } from '@/components/ui/badge';
 import { requisitarApi } from '@/lib/api';
+import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type CategoriaPublica = components['schemas']['CategoriaPublicaSaida'];
 type ProdutoResumo = components['schemas']['ProdutoResumoSaida'];
@@ -18,18 +19,19 @@ const CONDICOES_LOJA = [
   { titulo: 'Garantia legal de 90 dias', descricao: 'Além da garantia contratual informada em cada Produto.', Icone: ShieldCheck },
 ] as const;
 
-async function carregarCatalogoHome(): Promise<{ categorias: CategoriaPublica[]; produtos: ProdutoResumo[]; catalogoIndisponivel: boolean }> {
+async function carregarCatalogoHome(): Promise<{ categorias: CategoriaPublica[]; produtos: ProdutoResumo[] }> {
   const [resCategorias, resProdutos] = await Promise.allSettled([
     requisitarApi({ metodo: 'get', caminho: '/categorias', next: { revalidate: 300, tags: ['categorias'] } }),
-    requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { page: 1, size: 8, ordenacao: 'RELEVANCIA' }, next: { revalidate: 60, tags: ['produtos'] } }),
+    requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { page: 1, size: 8, ordenacao: 'RELEVANCIA' }, next: { revalidate: 60, tags: ['catalogo'] } }),
   ]);
+  if (resProdutos.status === 'rejected') tratarErroDeLeitura(resProdutos.reason, '/');
   const categorias = resCategorias.status === 'fulfilled' && Array.isArray(resCategorias.value.dados?.itens) ? resCategorias.value.dados.itens : [];
-  const produtos = resProdutos.status === 'fulfilled' && Array.isArray(resProdutos.value.dados?.itens) ? resProdutos.value.dados.itens : [];
-  return { categorias, produtos, catalogoIndisponivel: resProdutos.status === 'rejected' };
+  const produtos = Array.isArray(resProdutos.value.dados?.itens) ? resProdutos.value.dados.itens : [];
+  return { categorias, produtos };
 }
 
 export default async function PaginaInicialLoja() {
-  const { categorias, produtos, catalogoIndisponivel } = await carregarCatalogoHome();
+  const { categorias, produtos } = await carregarCatalogoHome();
   const destaque = produtos.find((item) => item.emPromocao && item.emEstoque) ?? produtos.find((item) => item.emEstoque) ?? produtos[0] ?? null;
 
   return (
@@ -88,7 +90,7 @@ export default async function PaginaInicialLoja() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 id="titulo-categorias" className="text-xl font-semibold tracking-tight text-foreground">Categorias em destaque</h2>
-            <p className="text-sm text-muted-foreground">Navegue por categoria e subcategoria para filtrar especificações.</p>
+            <p className="text-sm text-muted-foreground">Catálogo organizado em dois níveis para encontrar Especificações com rapidez.</p>
           </div>
           <Link href="/busca" className="tap inline-flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Ver todo o catálogo</Link>
         </div>
@@ -128,11 +130,9 @@ export default async function PaginaInicialLoja() {
         ) : (
           <div role="status" className="mt-4 flex flex-col items-center rounded-xl bg-card p-8 text-center shadow-hairline">
             <PackageOpen aria-hidden="true" className="size-6 text-muted-foreground" strokeWidth={1.75} />
-            <h3 className="mt-3 text-base font-semibold text-foreground">{catalogoIndisponivel ? 'Catálogo temporariamente indisponível' : 'Nenhum produto disponível no momento'}</h3>
+            <h3 className="mt-3 text-base font-semibold text-foreground">Nenhum produto disponível no momento</h3>
             <p className="mt-1 max-w-md text-sm text-muted-foreground">
-              {catalogoIndisponivel
-                ? 'Não foi possível carregar os produtos agora. Tente atualizar a página em instantes.'
-                : 'Novos produtos entram no catálogo em breve. Você também pode pesquisar termos específicos na busca.'}
+              Novos produtos entram no catálogo em breve. Você também pode pesquisar termos específicos na busca.
             </p>
             <Link href="/busca" className="tap mt-4 inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Ir para a busca</Link>
           </div>

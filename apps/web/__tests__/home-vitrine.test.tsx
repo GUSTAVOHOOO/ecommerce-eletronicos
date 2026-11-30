@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api-error';
 
 const mocks = vi.hoisted(() => ({ requisitarApi: vi.fn() }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitarApi }));
 
+import ErroLoja from '@/app/(loja)/error';
 import PaginaInicialLoja from '@/app/(loja)/page';
 
 const CATEGORIAS = [
@@ -42,8 +45,10 @@ describe('PaginaInicialLoja (Home sob grupo loja)', () => {
 
     expect(mocks.requisitarApi).toHaveBeenCalledWith({ metodo: 'get', caminho: '/categorias', next: { revalidate: 300, tags: ['categorias'] } });
     expect(mocks.requisitarApi).toHaveBeenCalledWith({
-      metodo: 'get', caminho: '/produtos', consulta: { page: 1, size: 8, ordenacao: 'RELEVANCIA' }, next: { revalidate: 60, tags: ['produtos'] },
+      metodo: 'get', caminho: '/produtos', consulta: { page: 1, size: 8, ordenacao: 'RELEVANCIA' }, next: { revalidate: 60, tags: ['catalogo'] },
     });
+    expect(screen.getByText('Catálogo organizado em dois níveis para encontrar Especificações com rapidez.')).toBeInTheDocument();
+    expect(screen.queryByText(/filtrar especifica/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Notebook Ultra Slim 15' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver produto em destaque' })).toHaveAttribute('href', '/produtos/notebook-ultra-slim-15');
     expect(screen.getByRole('link', { name: 'Informática' })).toHaveAttribute('href', '/categorias/informatica');
@@ -65,13 +70,46 @@ describe('PaginaInicialLoja (Home sob grupo loja)', () => {
     expect(screen.getByRole('link', { name: 'Ir para a busca' })).toHaveAttribute('href', '/busca');
   });
 
-  it('mantém renderização resiliente sem vazar detalhes quando a API falha', async () => {
-    mocks.requisitarApi.mockRejectedValue(new Error('ECONNREFUSED interno'));
+  it('relança falha de /produtos para app/(loja)/error.tsx com botão Tentar de novo sem vazar detalhes', async () => {
+    const u = userEvent.setup();
+    const erroApi = new ApiError({
+      status: 503,
+      codigo: 'ERRO_INTERNO',
+      title: 'Indisponível',
+      detail: 'ECONNREFUSED interno',
+      correlationId: 'cid-home-503',
+    });
+    mocks.requisitarApi.mockImplementation(async (opcoes: { caminho: string }) => {
+      if (opcoes.caminho === '/categorias') return { dados: { itens: CATEGORIAS }, status: 200, correlationId: 'cid-cat' };
+      throw erroApi;
+    });
+
+    await expect(PaginaInicialLoja()).rejects.toBe(erroApi);
+
+    const retry = vi.fn();
+    const spyErro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<ErroLoja error={erroApi} retry={retry} />);
+      const alerta = screen.getByRole('alert');
+      expect(alerta).toHaveTextContent('Não foi possível carregar o catálogo');
+      expect(alerta).toHaveTextContent('cid-home-503');
+      expect(alerta).not.toHaveTextContent('ECONNREFUSED');
+      await u.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+      expect(retry).toHaveBeenCalledTimes(1);
+    } finally {
+      spyErro.mockRestore();
+    }
+  });
+
+  it('mantém vitrine de produtos quando apenas /categorias falha', async () => {
+    mocks.requisitarApi.mockImplementation(async (opcoes: { caminho: string }) => {
+      if (opcoes.caminho === '/categorias') throw new Error('falha categorias');
+      return { dados: { itens: PRODUTOS, page: 1, size: 8, total: 2, sugestoes: [] }, status: 200, correlationId: 'cid-prod' };
+    });
 
     render(await PaginaInicialLoja());
 
-    const status = screen.getByRole('status');
-    expect(status).toHaveTextContent('Catálogo temporariamente indisponível');
-    expect(status).not.toHaveTextContent('ECONNREFUSED');
+    expect(screen.getByRole('heading', { level: 1, name: 'Notebook Ultra Slim 15' })).toBeInTheDocument();
+    expect(screen.getByText(/Nenhuma categoria disponível no momento/i)).toBeInTheDocument();
   });
 });

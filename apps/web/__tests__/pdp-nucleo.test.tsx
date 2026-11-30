@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
+import { resetarComparador } from '@/lib/comparador-store';
 import ProdutoNaoEncontrado from '@/app/(loja)/produtos/[slug]/not-found';
 import PaginaProduto, { generateMetadata } from '@/app/(loja)/produtos/[slug]/page';
 import { GaleriaProduto, type ImagemGaleriaItem } from '@/components/GaleriaProduto';
@@ -23,7 +24,7 @@ const PRODUTO = {
 };
 
 describe('PDP núcleo comercial, galeria com zoom e estados de estoque', () => {
-  beforeEach(() => { requisitarApiMock.mockReset(); notFoundMock.mockClear(); });
+  beforeEach(() => { requisitarApiMock.mockReset(); notFoundMock.mockClear(); resetarComparador(); });
 
   it('limita galeria a 8 WebP via /imagens/, navega por teclado e amplia no zoom acessível', async () => {
     const u = userEvent.setup();
@@ -55,11 +56,13 @@ describe('PDP núcleo comercial, galeria com zoom e estados de estoque', () => {
     expect((await generateMetadata({ params: Promise.resolve({ slug: PRODUTO.slug }) })).title).toBe('Notebook ProBook X16');
     requisitarApiMock.mockResolvedValueOnce({ dados: PRODUTO, status: 200, correlationId: 'c2' });
     const { rerender } = render(await PaginaProduto({ params: Promise.resolve({ slug: PRODUTO.slug }) }));
+    expect(requisitarApiMock).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/produtos/{slug}', parametrosCaminho: { slug: PRODUTO.slug }, next: { revalidate: 60, tags: ['catalogo', `produto:${PRODUTO.slug}`] } }));
     expect(screen.getByText(/R\$\s*5\.499,00/)).toHaveClass('line-through');
     expect(screen.getByText(/^R\$\s*4\.699,00$/)).toBeInTheDocument();
     expect(screen.getByText(/90 dias/)).toBeInTheDocument();
     expect(screen.getByText(/12 meses/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Adicionar ao Carrinho/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Comparar' })).toHaveAttribute('aria-pressed', 'false');
     requisitarApiMock.mockResolvedValueOnce({ dados: { ...PRODUTO, emEstoque: false, estoqueDisponivel: 0 }, status: 200, correlationId: 'c3' });
     rerender(await PaginaProduto({ params: Promise.resolve({ slug: PRODUTO.slug }) }));
     expect(screen.getByRole('button', { name: 'Esgotado' })).toBeDisabled();

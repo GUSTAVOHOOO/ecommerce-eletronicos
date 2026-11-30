@@ -35,12 +35,12 @@ export default async function PaginaBusca({ searchParams }: { searchParams: Prom
   let categorias: CategoriaPublica[] = [], busca: BuscaProdutos = { itens: [], page, size, total: 0, sugestoes: [] };
   try {
     if (!cat || UUID_REGEX.test(cat)) {
-      const [cats, res] = await Promise.all([carregarCat(), requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { ...base, categoriaId: cat }, next: { revalidate: 60, tags: ['produtos'] } })]); // [API-07]
+      const [cats, res] = await Promise.all([carregarCat(), requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { ...base, categoriaId: cat }, next: { revalidate: 30, tags: ['catalogo'] } })]); // [API-07]
       categorias = cats; busca = res.dados;
     } else {
       categorias = await carregarCat();
       const catId = [...categorias, ...categorias.flatMap((c) => c.subcategorias)].find((i) => i.slug === cat || i.id === cat)?.id;
-      busca = (await requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { ...base, categoriaId: catId }, next: { revalidate: 60, tags: ['produtos'] } })).dados;
+      busca = (await requisitarApi({ metodo: 'get', caminho: '/produtos', consulta: { ...base, categoriaId: catId }, next: { revalidate: 30, tags: ['catalogo'] } })).dados;
     }
   } catch (erro) { tratarErroDeLeitura(erro, '/busca'); }
 

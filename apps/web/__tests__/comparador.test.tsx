@@ -2,9 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ replace: vi.fn(), requisitarApi: vi.fn() }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: mocks.replace }), notFound: vi.fn(), redirect: vi.fn() }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitarApi }));
 import PaginaComparar from '@/app/(loja)/comparar/page';
+import PaginaProduto from '@/app/(loja)/produtos/[slug]/page';
 import { CardProduto, type CardProdutoProps } from '@/components/CardProduto';
 import { BarraComparacaoSlot } from '@/components/BarraComparacaoSlot';
 import { ApiError } from '@/lib/api-error';
@@ -43,5 +44,61 @@ describe('Comparador de Produtos (MT-18)', () => {
     rerender(await PaginaComparar({ searchParams: Promise.resolve({ ids: 'p1,m1' }) }));
     expect(screen.getByRole('alert')).toHaveTextContent('Só é possível comparar produtos da mesma categoria.');
     expect(screen.getByRole('alert')).not.toHaveTextContent('SQL leak');
+  });
+
+  it('permite marcar Comparar na PDP compartilhando estado, categoria e limite de 2 a 4 itens com CardProduto', async () => {
+    const u = userEvent.setup();
+    mocks.requisitarApi.mockResolvedValueOnce({ dados: detalhe('p1', 'NB Pro', 450000, '16 GB'), status: 200, correlationId: 'cid-pdp-1' });
+    const pdpEl = await PaginaProduto({ params: Promise.resolve({ slug: 'p1' }) });
+    const { unmount } = render(<div>{pdpEl}<CardProduto produto={card('p2', 'NB Air')} /><BarraComparacaoSlot /></div>);
+
+    const botoesComparar = screen.getAllByRole('button', { name: 'Comparar' });
+    const botaoPdp = botoesComparar[0]!;
+    const botaoCard = botoesComparar[1]!;
+    expect(botaoPdp).toHaveAttribute('aria-pressed', 'false');
+
+    await u.click(botaoPdp);
+    expect(botaoPdp).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('button', { name: 'Comparar (1)' })).toBeDisabled();
+    expect(salvos()).toHaveLength(1);
+
+    await u.click(botaoCard);
+    expect(screen.getByRole('link', { name: 'Comparar (2)' })).toHaveAttribute('href', '/comparar?ids=p1,p2');
+
+    await u.click(botaoPdp);
+    expect(botaoPdp).toHaveAttribute('aria-pressed', 'false');
+    expect(salvos()).toHaveLength(1);
+    unmount();
+
+    // Testa bloqueio por categoria distinta (UC-CAT-03 1a) e confirmação de nova comparação a partir da PDP
+    mocks.requisitarApi.mockResolvedValueOnce({
+      dados: { ...detalhe('m1', 'Monitor 4K', 220000, '0 GB'), categoriaId: 'cat-mon', categoriaNome: 'Monitores' },
+      status: 200,
+      correlationId: 'cid-pdp-mon',
+    });
+    const pdpMon = await PaginaProduto({ params: Promise.resolve({ slug: 'm1' }) });
+    const { unmount: unmountMon } = render(<div>{pdpMon}<BarraComparacaoSlot /></div>);
+    await u.click(screen.getByRole('button', { name: 'Comparar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/mesma Categoria/i);
+    expect(salvos()).toHaveLength(1);
+    await u.click(screen.getByRole('button', { name: 'Iniciar nova comparação' }));
+    expect(salvos()).toHaveLength(1);
+    expect(salvos()[0]?.id).toBe('m1');
+    unmountMon();
+
+    // Testa limite de 4 itens a partir da PDP (UC-CAT-03 1b)
+    resetarComparador();
+    window.localStorage.setItem(CHAVE_COMPARADOR_STORAGE, JSON.stringify([
+      { id: 'p1', nome: 'NB 1', slug: 'p1', categoriaId: 'cat-nb', categoriaNome: 'Notebooks' },
+      { id: 'p2', nome: 'NB 2', slug: 'p2', categoriaId: 'cat-nb', categoriaNome: 'Notebooks' },
+      { id: 'p3', nome: 'NB 3', slug: 'p3', categoriaId: 'cat-nb', categoriaNome: 'Notebooks' },
+      { id: 'p4', nome: 'NB 4', slug: 'p4', categoriaId: 'cat-nb', categoriaNome: 'Notebooks' },
+    ]));
+    mocks.requisitarApi.mockResolvedValueOnce({ dados: detalhe('p5', 'NB 5', 490000, '32 GB'), status: 200, correlationId: 'cid-pdp-5' });
+    const pdp5 = await PaginaProduto({ params: Promise.resolve({ slug: 'p5' }) });
+    render(<div>{pdp5}<BarraComparacaoSlot /></div>);
+    await u.click(screen.getByRole('button', { name: 'Comparar' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Limite de 4 Produtos/i);
+    expect(salvos()).toHaveLength(4);
   });
 });

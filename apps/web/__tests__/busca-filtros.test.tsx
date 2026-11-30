@@ -20,7 +20,7 @@ describe('Busca com filtros facetados, ordenação e paginação explícita', ()
     mocks.searchParams = new URLSearchParams('q=notebook&categoria=notebooks&marca=VoltCore&precoMin=1000&precoMax=6000&notaMin=4.5&emEstoque=1&ordenacao=MENOR_PRECO&page=2');
     mocks.requisitarApi.mockImplementation(async (op: { caminho: string }) => op.caminho === '/categorias' ? { dados: { itens: CATS }, status: 200, correlationId: 'c1' } : { dados: { itens: [PROD], page: 2, size: 12, total: 25, sugestoes: [] }, status: 200, correlationId: 'c2' });
     render(await PaginaBusca({ searchParams: Promise.resolve({ q: 'notebook', categoria: 'notebooks', marca: 'VoltCore', precoMin: '1000', precoMax: '6000', notaMin: '4.5', emEstoque: '1', ordenacao: 'MENOR_PRECO', page: '2' }) }));
-    expect(mocks.requisitarApi).toHaveBeenCalledWith(expect.objectContaining({ caminho: '/produtos', consulta: { busca: 'notebook', categoriaId: 'sub-1', marca: 'VoltCore', precoMinCentavos: 100000, precoMaxCentavos: 600000, notaMinima: 4.5, emEstoque: true, ordenacao: 'MENOR_PRECO', page: 2, size: 12 }, next: { revalidate: 60, tags: ['produtos'] } }));
+    expect(mocks.requisitarApi).toHaveBeenCalledWith(expect.objectContaining({ caminho: '/produtos', consulta: { busca: 'notebook', categoriaId: 'sub-1', marca: 'VoltCore', precoMinCentavos: 100000, precoMaxCentavos: 600000, notaMinima: 4.5, emEstoque: true, ordenacao: 'MENOR_PRECO', page: 2, size: 12 }, next: { revalidate: 30, tags: ['catalogo'] } }));
     expect(screen.getByRole('heading', { level: 1, name: 'Resultados para "notebook"' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Notebook Pro 16' })).toHaveAttribute('href', '/produtos/notebook-pro-16');
     expect(screen.getByRole('link', { name: 'Anterior' })).toHaveAttribute('href', expect.stringContaining('page=1'));
@@ -51,6 +51,7 @@ describe('Busca com filtros facetados, ordenação e paginação explícita', ()
   it('exibe estado vazio com sugestões e desabilita bordas da paginação', async () => {
     mocks.requisitarApi.mockImplementation(async (op: { caminho: string }) => op.caminho === '/categorias' ? { dados: { itens: CATS }, status: 200, correlationId: 'c3' } : { dados: { itens: [], page: 1, size: 12, total: 0, sugestoes: ['Notebook'] }, status: 200, correlationId: 'c4' });
     render(await PaginaBusca({ searchParams: Promise.resolve({ q: 'inexistente' }) }));
+    expect(mocks.requisitarApi).toHaveBeenCalledWith(expect.objectContaining({ caminho: '/produtos', next: { revalidate: 30, tags: ['catalogo'] } }));
     expect(screen.getByRole('status')).toHaveTextContent('Nenhum produto encontrado para "inexistente"');
     expect(screen.getByRole('link', { name: 'Notebook' })).toHaveAttribute('href', '/busca?q=Notebook');
     expect(screen.getByRole('link', { name: 'Limpar filtros e ver catálogo' })).toHaveAttribute('href', '/busca');
