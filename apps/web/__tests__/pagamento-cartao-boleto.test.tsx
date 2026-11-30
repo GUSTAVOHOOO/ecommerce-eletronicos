@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn()
 vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', APP_BASE_URL: 'https://loja.exemplo.test', COOKIE_SECRET: 'segredo-cookie-teste-com-32-caracteres-minimo-012345', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined), set: (n: string, v: string, o?: { maxAge?: number }) => { if (!v || o?.maxAge === 0) mocks.jar.delete(n); else mocks.jar.set(n, v); } }), headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect, useRouter: () => ({ refresh: vi.fn() }) }));
 import { criarPagamentoPedido } from '@/app/(loja)/checkout/[pedidoId]/pagamento/actions';
 import { StatusPagamento } from '@/components/pagamento/StatusPagamento';
 import type { PagamentoSaida } from '@/lib/pedidos';
