@@ -1,1 +1,5 @@
 tarefa,modo,modelo,inicio,fim_integracao,lead_time_min,voltas_verify_tarefa,duracao_agente_min,loc,aprovado_primeira,testes_instaveis,obs
+M2-01,sem_loop,neon,16:15,16:56,41,,22,248,1,0,lead inclui ~30 min de espera da trava (front:stub do dono 16:11-16:46); verify:main da leva 0 PASS 558s
+M2-02,com_loop,neon,16:16,16:56,40,3,13,209,1,0,idem espera da trava; voltas 1-2 so por teto de LOC
+M2-03,sem_loop,hydrogen,16:16,16:56,40,,9,170,1,0,idem espera da trava
+M2-15,com_loop,neon,16:17,16:56,39,2,10,191,1,0,idem espera da trava; volta 1 typecheck em espiao vi.fn
