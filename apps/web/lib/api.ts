@@ -236,14 +236,9 @@ async function lerErroResposta(
   });
 }
 
-/**
- * Executa chamada tipada contra a API REST NestJS (/v1) definida em `@loja/contrato`.
- * No Marco 1 os módulos de domínio (`lib/catalogo.ts`, `lib/auth.ts`, etc.) consumirão esta função
- * validando os payloads críticos com Zod 4 (`API-04`).
- */
-export async function requisitarApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
-  opcoes: OpcoesRequisicaoApi<Caminho, Metodo>,
-): Promise<ResultadoApi<RespostaSucessoContrato<Caminho, Metodo>>> {
+async function abrirRespostaApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
+  opcoes: OpcoesRequisicaoApi<Caminho, Metodo> & { accept?: string },
+): Promise<{ resposta: Response; correlationResposta: string; timer: ReturnType<typeof setTimeout> }> {
   const env = obterEnv();
   const correlationId = opcoes.correlationId ?? randomUUID();
   const url = `${normalizarBaseUrl(env.API_BASE_URL)}${montarCaminho(
@@ -264,7 +259,7 @@ export async function requisitarApi<Caminho extends CaminhoContrato, Metodo exte
     headers.set('X-Forwarded-For', ip);
     headers.set('X-BFF-Proxy-Secret', env.BFF_PROXY_SHARED_SECRET);
   }
-  headers.set('Accept', 'application/json');
+  headers.set('Accept', opcoes.accept ?? 'application/json');
   headers.set('X-Correlation-Id', correlationId);
 
   if (opcoes.tokenAcesso) {
@@ -312,6 +307,23 @@ export async function requisitarApi<Caminho extends CaminhoContrato, Metodo exte
       throw await lerErroResposta(resposta, correlationResposta, signal);
     }
 
+    return { resposta, correlationResposta, timer };
+  } catch (erro) {
+    clearTimeout(timer);
+    throw erro;
+  }
+}
+
+/**
+ * Executa chamada tipada contra a API REST NestJS (/v1) definida em `@loja/contrato`.
+ * No Marco 1 os módulos de domínio (`lib/catalogo.ts`, `lib/auth.ts`, etc.) consumirão esta função
+ * validando os payloads críticos com Zod 4 (`API-04`).
+ */
+export async function requisitarApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
+  opcoes: OpcoesRequisicaoApi<Caminho, Metodo>,
+): Promise<ResultadoApi<RespostaSucessoContrato<Caminho, Metodo>>> {
+  const { resposta, correlationResposta, timer } = await abrirRespostaApi(opcoes);
+  try {
     if (resposta.status === 204) {
       return {
         dados: undefined as RespostaSucessoContrato<Caminho, Metodo>,
@@ -329,4 +341,13 @@ export async function requisitarApi<Caminho extends CaminhoContrato, Metodo exte
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Executa chamada tipada com resposta binária/stream (ex.: imagens WebP) via cliente único do BFF. */
+export async function requisitarBinarioApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
+  opcoes: OpcoesRequisicaoApi<Caminho, Metodo> & { accept?: string },
+): Promise<{ resposta: Response; status: number; correlationId: string }> {
+  const { resposta, correlationResposta, timer } = await abrirRespostaApi(opcoes);
+  clearTimeout(timer);
+  return { resposta, status: resposta.status, correlationId: correlationResposta };
 }
