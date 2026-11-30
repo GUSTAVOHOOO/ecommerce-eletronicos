@@ -14,3 +14,9 @@ M2-20,com_loop,neon,17:08,18:05,57,2,26,216,1,0,verify vm-leva3a PASS 323s; espe
 M2-12,com_loop,neon,17:24,18:05,41,2,24,238,1,0,estado do checkout em memoria (cartao nunca persiste)
 M2-19,sem_loop,hydrogen,17:31,18:05,34,,17,178,1,0,
 M2-17,com_loop,neon,17:29,18:05,36,4,25,237,1,0,QR Code e SVG ilustrativo (contrato sem imagem; sem lib de QR)
+M2-10,sem_loop,hydrogen,17:36,19:21,105,,18,160,0,1,achou defeito a11y M2-05 (26ded26); 1 flaky no mobile por corrida otimista no teste corrigido em 136077b (M2-10-FIX); verify vm-m2-18-r2 PASS 288s
+M2-13,com_loop,neon,17:50,19:21,91,2,24,232,1,0,esperou verify em lote + troca de sessao; vm-m2-18-r2 PASS
+M2-21,com_loop,neon,17:57,19:21,84,2,27,205,0,0,corrida SSR vs abertura do EventSource achada na revisao do orquestrador e corrigida em a11afcc (+5 LOC autorizado)
+M2-08b,sem_loop,hydrogen,18:08,19:21,73,,39,138,1,0,achou defeito RN-CAR-05 da M2-08 e entregou o fix em 3421023 (+133 LOC, 3 voltas)
+M2-14,com_loop,neon,18:16,19:21,65,4,26,229,1,0,esperou troca de sessao e verify em lote; vm-m2-18-r2 PASS
+M2-18,com_loop,neon,18:17,19:21,64,3,28,236,1,0,mock de useRouter ajustado em 014298d apos merge com M2-21 (sem defeito proprio)
