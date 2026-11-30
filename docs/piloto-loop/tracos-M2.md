@@ -18,3 +18,12 @@ Aprendizados relatados pelos agentes no `worker_done` (seção "traço"). A cura
 | M2-T5 | `M2-08`, `M2-02` | `cadencia1-check.mjs` mede LOC contra `integracao/marcos`; no Marco 2 isso soma as tarefas já integradas e gera voltas falsas. | **Aplicado pelo orquestrador do M2** só na spec comum dele: `--base-ref $(git merge-base HEAD integracao/marco2) --max-loc <teto>`. Sugestão para a curadoria: o script detectar a branch base da worktree. |
 | M2-T6 | `M2-11` | `react.cache` não memoiza fora do runtime RSC no Vitest; páginas com `exigirPapel` + `obterCarrinho` chamam `GET /conta` duas vezes e quebram `mockResolvedValueOnce` posicional. | Em `web-testes-vitest.md`: rotear o mock de `fetch` por URL em vez de respostas posicionais. |
 | M2-T7 | orquestração | Briefs longos digitados no Antigravity chegavam embaralhados ou cortados (`M2-11`, `M2-04b`); `--enter` no meio da digitação piora. | Brief de uma linha apontando para `docs/piloto-loop/m2-tarefas/m2-XX.md`; não mandar `--enter` enquanto o texto ainda aparece mudando. |
+
+## Leva 2–3 (30/11)
+
+| # | Tarefa | Erro | Regra sugerida |
+|---|---|---|---|
+| M2-T8 | `M2-05` → achado pela `M2-10` | `<progress>` aninhado em `div role="progressbar"`: axe `nested-interactive` (serious). Os unitários não pegaram. | Barras de progresso: um único elemento com papel de progresso; E2E com axe na tela cobre o que o unitário não vê. |
+| M2-T9 | `M2-08` → achado pela `M2-08b` | Avisos de `POST /carrinho/uniao` descartados antes do `redirect('/carrinho')`; o `GET /carrinho` seguinte vem sem eles (RN-CAR-05). O loop passou porque o unitário só conferia a URL do redirect. | Mutação que devolve avisos transitórios seguida de `redirect()`: transportar os avisos até a página destino (flash HttpOnly) e testar a página destino. |
+| M2-T10 | `M2-21` (revisão do orquestrador) | Corrida: evento SSE emitido entre a renderização no servidor e a abertura do `EventSource` se perde (sem `Last-Event-ID` na 1ª conexão). | Ao abrir/reabrir o `EventSource`, reler o estado no servidor enquanto ele não for final. |
+| M2-T11 | orquestração (aviso do orquestrador do M1) | Agente do M2 rodou Playwright nas portas fixas e derrubou o `verify:main` do M1; e as portas próprias sozinhas não bastam: os specs chamam o stub por `STUB_API_URL`. | Specs comuns: E2E de agente em portas próprias **com** `STUB_API_URL` (c93f1cd). Sugestão p/ curadoria: `playwright.config.ts` exportar `STUB_API_URL` a partir de `STUB_API_PORT`. |
