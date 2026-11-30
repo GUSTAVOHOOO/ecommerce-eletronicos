@@ -6,6 +6,7 @@ import {
   verificarNavegacaoTecladoEFocoVisivel,
   verificarSemOverflowHorizontal,
 } from './helpers/a11y';
+import { CREDENCIAIS_CLIENTE_A, entrarComCredenciais } from './helpers/login';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_URL = process.env.STUB_API_URL ?? `http://127.0.0.1:${process.env.STUB_API_PORT ?? '4011'}`;
@@ -18,10 +19,9 @@ async function resetarStub(request: APIRequestContext): Promise<void> {
 async function autenticarEIrParaEnderecos(page: Page): Promise<void> {
   await page.goto('/enderecos');
   await expect(page).toHaveURL(/\/login\?retorno=%2Fenderecos$/);
-  await page.getByLabel('E-mail').fill('cliente.a@loja-eletronicos.local');
-  await page.getByLabel('Senha').fill('ClienteADev2026!');
-  await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL(/\/enderecos$/);
+  await entrarComCredenciais(page, CREDENCIAIS_CLIENTE_A.email, CREDENCIAIS_CLIENTE_A.senha, {
+    urlEsperada: /\/enderecos$/,
+  });
   await expect(page.getByRole('heading', { level: 1, name: 'Endereços de Entrega' })).toBeVisible();
 }
 
@@ -52,7 +52,7 @@ test.describe('Tela /enderecos — visual do protótipo, fluxos e WCAG 2.2 AA', 
 
     await expect(page.getByText('2 de 5 endereços')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Endereços de Entrega cadastrados' })).toBeVisible();
-    await expect(page.getByText('Endereço padrão')).toBeVisible();
+    await expect(page.getByText('Endereço padrão', { exact: true })).toBeVisible();
     await expect(page.getByText(/Estados do protótipo/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Simular/i })).toHaveCount(0);
 
@@ -131,7 +131,10 @@ test.describe('Tela /enderecos — visual do protótipo, fluxos e WCAG 2.2 AA', 
 
     // 4. Definir outro como padrão e excluir todos até o estado vazio
     await page.getByRole('button', { name: 'Definir como padrão' }).first().click();
-    await expect(page.getByText('Endereço padrão')).toBeVisible();
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Endereço padrão atualizado.' }),
+    ).toBeVisible();
+    await expect(page.getByText('Endereço padrão', { exact: true })).toBeVisible();
 
     for (let restantes = 5; restantes > 0; restantes -= 1) {
       await page.getByRole('button', { name: 'Excluir' }).first().click();
