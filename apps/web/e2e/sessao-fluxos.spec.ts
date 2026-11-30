@@ -1,41 +1,10 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
 import { executarAuditoriaA11y, verificarAlvosMinimos, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
-const TRAVA_STUB = path.join(os.tmpdir(), 'loja-eletronicos-stub-4011.lock');
-const ESPERA_TRAVA_MS = 30_000;
 const SENHA_ADMIN_TEMP = process.env.SEED_ADMIN_TEMP_PASSWORD || 'AdminTempDev2026!';
 const URL_RAIZ = /^https?:\/\/[^/]+\/$/;
-
-async function adquirirTravaStub(): Promise<void> {
-  const inicio = Date.now();
-  while (Date.now() - inicio < ESPERA_TRAVA_MS) {
-    try {
-      fs.writeFileSync(TRAVA_STUB, JSON.stringify({ pid: process.pid, criadoEm: Date.now() }), { flag: 'wx' });
-      return;
-    } catch (erro) {
-      if ((erro as NodeJS.ErrnoException).code !== 'EEXIST') throw erro;
-      try {
-        if (Date.now() - fs.statSync(TRAVA_STUB).mtimeMs > ESPERA_TRAVA_MS) fs.unlinkSync(TRAVA_STUB);
-      } catch {
-        // Trava removida concorrentemente.
-      }
-      await new Promise((r) => setTimeout(r, 25));
-    }
-  }
-  throw new Error('Tempo esgotado aguardando trava exclusiva do stub HTTP.');
-}
-
-function liberarTravaStub(): void {
-  try {
-    fs.unlinkSync(TRAVA_STUB);
-  } catch {
-    // Trava já removida por outro fluxo ou limpeza de stale lock.
-  }
-}
 
 async function resetarStub(request: APIRequestContext): Promise<void> {
   const res = await request.post(`${STUB_URL}/__reset`);
@@ -70,12 +39,14 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     try {
       await resetarStub(request);
     } catch (erro) {
-      liberarTravaStub();
+      await liberarTravaStub();
       throw erro;
     }
   });
 
-  test.afterEach(() => liberarTravaStub());
+  test.afterEach(async () => {
+    await liberarTravaStub();
+  });
 
   test('rota privada sem sessão redireciona ao login e retorna ao destino interno após autenticar', async ({
     page,

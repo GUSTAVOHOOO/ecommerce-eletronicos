@@ -1,46 +1,7 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_CONTROL_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
-const CAMINHO_TRAVA_STUB = path.join(os.tmpdir(), 'loja-eletronicos-stub-4011.lock');
-const TEMPO_ESPERA_TRAVA_MS = 30_000;
-
-async function adquirirTravaStub(): Promise<void> {
-  const inicio = Date.now();
-  while (Date.now() - inicio < TEMPO_ESPERA_TRAVA_MS) {
-    try {
-      const fd = fs.openSync(CAMINHO_TRAVA_STUB, 'wx');
-      fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, criadoEm: Date.now() }), 'utf8');
-      fs.closeSync(fd);
-      return;
-    } catch (erro) {
-      if ((erro as NodeJS.ErrnoException).code !== 'EEXIST') {
-        throw erro;
-      }
-      try {
-        const stats = fs.statSync(CAMINHO_TRAVA_STUB);
-        if (Date.now() - stats.mtimeMs > TEMPO_ESPERA_TRAVA_MS) {
-          fs.unlinkSync(CAMINHO_TRAVA_STUB);
-          continue;
-        }
-      } catch {
-        continue;
-      }
-      await new Promise((resolve) => setTimeout(resolve, 25));
-    }
-  }
-  throw new Error('Tempo esgotado aguardando trava exclusiva do stub HTTP.');
-}
-
-function liberarTravaStub(): void {
-  try {
-    fs.unlinkSync(CAMINHO_TRAVA_STUB);
-  } catch {
-    // Trava já removida por outro fluxo ou limpeza de stale lock.
-  }
-}
 
 async function resetarStub(request: APIRequestContext): Promise<void> {
   const resposta = await request.post(`${STUB_CONTROL_URL}/__reset`);
@@ -91,13 +52,13 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     try {
       await resetarStub(request);
     } catch (erro) {
-      liberarTravaStub();
+      await liberarTravaStub();
       throw erro;
     }
   });
 
-  test.afterEach(() => {
-    liberarTravaStub();
+  test.afterEach(async () => {
+    await liberarTravaStub();
   });
 
   test('401 em GET /conta encerra sessão via /sessao-expirada e redireciona ao login', async ({
