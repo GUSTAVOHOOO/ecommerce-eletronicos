@@ -110,12 +110,14 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
       codigo: 'RECURSO_NAO_ENCONTRADO',
     });
 
-    const resposta = await page.goto('/conta');
-    expect(resposta?.status()).toBe(404);
+    await page.goto('/conta');
+    // O loading.tsx de /conta cria uma fronteira de Suspense em streaming, então o Next envia status 200
+    // antes de notFound() e injeta <meta name="robots" content="noindex">.
     await expect(page.getByText('404', { exact: true })).toBeVisible();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Página não encontrada' }),
     ).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expect(page.getByRole('link', { name: 'Ir para a página inicial' })).toBeVisible();
   });
 
