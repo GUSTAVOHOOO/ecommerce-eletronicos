@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { definirTema, executarAuditoriaA11y, verificarAlvosMinimos, verificarNavegacaoTecladoEFocoVisivel, verificarSemOverflowHorizontal } from './helpers/a11y';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
-const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
+const STUB_URL = process.env.STUB_API_URL ?? `http://127.0.0.1:${process.env.STUB_API_PORT ?? '4011'}`;
 
 test.describe('Fluxo e acessibilidade de /cadastro', () => {
   test.describe.configure({ mode: 'serial' });
@@ -28,7 +28,7 @@ test.describe('Fluxo e acessibilidade de /cadastro', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Criar conta' })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: /marketing/i })).not.toBeChecked();
 
-    const senha = page.getByLabel('Senha');
+    const senha = page.getByLabel('Senha', { exact: true });
     await expect(senha).toHaveAttribute('type', 'password');
     await page.getByRole('button', { name: 'Mostrar senha' }).click();
     await expect(senha).toHaveAttribute('type', 'text');
@@ -47,13 +47,13 @@ test.describe('Fluxo e acessibilidade de /cadastro', () => {
 
   test('cadastra cliente com sucesso e exibe erro anti-enumeração ao repetir e-mail', async ({ page, context }) => {
     await page.goto('/cadastro');
-    await page.getByLabel('Nome completo').fill('Mariana Alves');
-    await page.getByLabel('CPF').fill('52998224725');
-    await expect(page.getByLabel('CPF')).toHaveValue('529.982.247-25');
-    await page.getByLabel('Telefone').fill('11999998888');
-    await expect(page.getByLabel('Telefone')).toHaveValue('(11) 99999-8888');
-    await page.getByLabel('E-mail').fill('mariana.nova@loja-eletronicos.local');
-    await page.getByLabel('Senha').fill('SenhaSegura2026!');
+    await page.getByLabel('Nome completo', { exact: true }).fill('Mariana Alves');
+    await page.getByLabel('CPF', { exact: true }).fill('12345678909');
+    await expect(page.getByLabel('CPF', { exact: true })).toHaveValue('123.456.789-09');
+    await page.getByLabel('Telefone', { exact: true }).fill('11999998888');
+    await expect(page.getByLabel('Telefone', { exact: true })).toHaveValue('(11) 99999-8888');
+    await page.getByLabel('E-mail', { exact: true }).fill('mariana.nova@loja-eletronicos.local');
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaSegura2026!');
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
     await expect(page).toHaveURL(/\/conta$/);
@@ -62,14 +62,14 @@ test.describe('Fluxo e acessibilidade de /cadastro', () => {
 
     await context.clearCookies();
     await page.goto('/cadastro');
-    await page.getByLabel('Nome completo').fill('Mariana Alves');
-    await page.getByLabel('CPF').fill('52998224725');
-    await page.getByLabel('Telefone').fill('11999998888');
-    await page.getByLabel('E-mail').fill('mariana.nova@loja-eletronicos.local');
-    await page.getByLabel('Senha').fill('SenhaSegura2026!');
+    await page.getByLabel('Nome completo', { exact: true }).fill('Mariana Alves');
+    await page.getByLabel('CPF', { exact: true }).fill('12345678909');
+    await page.getByLabel('Telefone', { exact: true }).fill('11999998888');
+    await page.getByLabel('E-mail', { exact: true }).fill('mariana.nova@loja-eletronicos.local');
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaSegura2026!');
     await page.getByRole('button', { name: 'Criar conta' }).click();
 
-    await expect(page.getByRole('alert')).toContainText('Não foi possível concluir o cadastro com os dados informados.');
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Não foi possível concluir o cadastro com os dados informados.');
     await expect(page.getByRole('link', { name: 'Recuperar acesso' })).toHaveAttribute('href', '/recuperar-senha');
   });
 });
