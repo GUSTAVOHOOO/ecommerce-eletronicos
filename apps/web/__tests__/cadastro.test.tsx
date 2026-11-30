@@ -16,6 +16,7 @@ vi.mock('@/lib/cookie', () => ({ gravarSessao: mocks.gravar }));
 
 import { cadastrar } from '@/app/(auth)/cadastro/actions';
 import { FormularioCadastro } from '@/app/(auth)/cadastro/formulario';
+import Cadastro from '@/app/(auth)/cadastro/page';
 
 const valido = { nome: 'Ana Silva', cpf: '529.982.247-25', email: 'ana@example.com', telefone: '(11) 99999-8888', senha: 'senha-segura-123' };
 const sessaoValida = {
@@ -73,5 +74,45 @@ describe('página /cadastro', () => {
     const erroVazada = await cadastrar(valido);
     expect(erroVazada.errors?.senha).toEqual(['Senha encontrada em vazamentos.']);
     expect(JSON.stringify(erroVazada)).not.toContain(valido.senha);
+  });
+
+  it('alterna visibilidade da senha, atualiza contador, aplica máscaras e renderiza página com link para /login', async () => {
+    const user = userEvent.setup();
+    render(await Cadastro({ searchParams: Promise.resolve({}) }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Criar conta' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login');
+    expect(screen.getByText('0 / 8 mínimo (máx. 64)')).toBeInTheDocument();
+
+    const cpf = screen.getByLabelText('CPF');
+    await user.type(cpf, '52998224725');
+    expect(cpf).toHaveValue('529.982.247-25');
+
+    const telefone = screen.getByLabelText('Telefone');
+    await user.type(telefone, '11999998888');
+    expect(telefone).toHaveValue('(11) 99999-8888');
+
+    const senha = screen.getByLabelText('Senha');
+    expect(senha).toHaveAttribute('type', 'password');
+    await user.click(screen.getByRole('button', { name: 'Mostrar senha' }));
+    expect(senha).toHaveAttribute('type', 'text');
+    expect(screen.getByRole('button', { name: 'Ocultar senha' })).toHaveAttribute('aria-pressed', 'true');
+    await user.type(senha, 'segura12');
+    expect(screen.getByText('8 / 8 mínimo (máx. 64)')).toBeInTheDocument();
+  });
+
+  it('exibe erro anti-enumeração CADASTRO_NAO_CONCLUIDO com link para recuperar acesso e erro de senha vazada no campo', async () => {
+    const user = userEvent.setup();
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({ status: 422, codigo: 'CADASTRO_NAO_CONCLUIDO', title: 'Unprocessable', detail: 'Conflito.', correlationId: 'c4' }));
+    render(<FormularioCadastro />);
+    await preencher(user);
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('Não foi possível concluir o cadastro com os dados informados.');
+    expect(screen.getByRole('link', { name: 'Recuperar acesso' })).toHaveAttribute('href', '/recuperar-senha');
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({ status: 422, codigo: 'SENHA_VAZADA', title: 'Unprocessable', detail: 'Senha encontrada em vazamentos.', correlationId: 'c5' }));
+    await user.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByText('Senha encontrada em vazamentos.')).toHaveAttribute('role', 'alert');
   });
 });
