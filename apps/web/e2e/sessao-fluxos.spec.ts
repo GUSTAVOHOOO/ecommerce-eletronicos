@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
-import { executarAuditoriaA11y, verificarAlvosMinimos, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { definirTema, executarAuditoriaA11y, verificarAlvosMinimos, verificarNavegacaoTecladoEFocoVisivel, verificarSemOverflowHorizontal } from './helpers/a11y';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
@@ -181,5 +181,33 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
 
     await page.goto('/trocar-senha-obrigatoria');
     await expect(page).toHaveURL(/\/conta$/);
+  });
+
+  test('/login na moldura compartilhada atende WCAG 2.2 AA nos temas Claro/Escuro, alterna senha e sem overflow em 360px', async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name === 'mobile') {
+      await page.setViewportSize({ width: 360, height: 800 });
+    }
+    await page.goto('/login?redefinida=1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Senha redefinida com sucesso');
+    await expect(page.getByRole('complementary', { name: /segurança e garantias/i })).toBeVisible();
+
+    const senha = page.getByLabel('Senha');
+    await expect(senha).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Mostrar senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Ocultar senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'password');
+
+    await executarAuditoriaA11y(page, testInfo, 'login-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+    await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'login-escuro');
+    await verificarSemOverflowHorizontal(page);
   });
 });

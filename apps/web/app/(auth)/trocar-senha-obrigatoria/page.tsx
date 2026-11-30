@@ -16,16 +16,14 @@ export default async function TrocarSenhaObrigatoria({
   if (!['ADMINISTRADOR', 'OPERADOR_LOGISTICO'].includes(usuario.papel)) redirect('/acesso-negado');
   const { retorno } = await searchParams;
   return (
-    <main id="conteudo" className="mx-auto max-w-md px-4 py-10">
-      <Card>
-        <CardHeader>
-          <h1 className="text-2xl font-semibold">Troque sua senha</h1>
-          <CardDescription>Para continuar, crie uma nova senha para sua conta.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <FormularioTroca retorno={retorno} />
-        </CardContent>
-      </Card>
-    </main>
+    <Card>
+      <CardHeader>
+        <h1 className="text-2xl font-semibold">Troque sua senha</h1>
+        <CardDescription>Para continuar, crie uma nova senha para sua conta.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <FormularioTroca retorno={retorno} />
+      </CardContent>
+    </Card>
   );
 }
