@@ -473,6 +473,13 @@
       color: var(--text-muted);
     }
 
+    .pending-card a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
     footer {
       margin-top: 28px;
       padding-top: 16px;
@@ -1162,7 +1169,7 @@
           <h2>O que ainda falta</h2>
         </div>
         <p>
-          A base local de proteções, verificações rápidas e completas (já com Lighthouse CI), teste de mutação ocasional (StrykerJS), stub com Prism, regras e funil de aprendizado está montada. Abaixo está o status das entregas recentes e dos três itens que ainda dependem de Docker, Linux real ou uso no Marco 1:
+          A base local de proteções, verificações rápidas e completas (já com Lighthouse CI), teste de mutação ocasional (StrykerJS), stub com Prism, regras, funil de aprendizado e decisão do piloto (T20) está montada. Abaixo está o status das entregas recentes e dos dois itens que ainda dependem de Docker ou Linux real:
         </p>
 
         <div class="pending-grid">
@@ -1209,10 +1216,10 @@
           <article class="pending-card">
             <div class="pending-card-head">
               <h3>Decisão Go / No-Go (T20)</h3>
-              <span class="badge badge-purple">Depende do Marco 1</span>
+              <span class="badge badge-ok">Feito · Go com condições</span>
             </div>
             <p>
-              Para provar se o loop ajuda de verdade (sem aumentar tempo total nem retrabalho), ainda é preciso usá-lo nas micro-tarefas do Marco 1 (<code>docs/piloto-loop/baseline-marco1.md</code>) e preencher as medições reais em <code>docs/piloto-loop/metricas-piloto.csv</code>. Se não compensar, desliga-se a automação e mantêm-se os testes e travas.
+              Veredito <strong>Go com condições</strong>: manter o loop em modo supervisionado com todo o piso determinístico e regras curadas no Marco 2, condicionado a medir custo/revisão humana, confirmar <em>flake</em> &lt; 2% pós-F3, gerar baselines Docker e reduzir o <em>lead time</em> — relatório completo em <a href="go-no-go-T20.md"><code>docs/piloto-loop/go-no-go-T20.md</code></a>.
             </p>
           </article>
         </div>
