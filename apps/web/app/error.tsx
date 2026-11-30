@@ -2,7 +2,6 @@
 
 // [API-11] [ROTA-21] Tela de erro recuperável em pt-BR sem expor detalhes técnicos ao Usuário.
 import { useEffect } from 'react';
-import Link from 'next/link';
 import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
 
 export default function ErroRota({
@@ -47,9 +46,10 @@ export default function ErroRota({
             <IconeRecarregar />
             <span>Tentar de novo</span>
           </button>
-          <Link href="/" className={CLS_BTN_OUTLINE}>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- recarga completa em error boundary raiz sem duplicar next/link no JS de todas as rotas */}
+          <a href="/" className={CLS_BTN_OUTLINE}>
             Voltar à página inicial
-          </Link>
+          </a>
         </div>
       </section>
     </main>

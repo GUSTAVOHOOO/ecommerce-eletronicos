@@ -1,7 +1,6 @@
 'use client';
 
 // [PROD-05] Tratamento de erro fatal do layout raiz em pt-BR.
-import Link from 'next/link';
 import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
 
 export default function ErroGlobal({ error, retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
@@ -17,7 +16,8 @@ export default function ErroGlobal({ error, retry, reset }: { error: unknown; re
             {referencia ? <p className="mt-3 text-xs text-muted-foreground">Referência do atendimento: <span className="code [overflow-wrap:anywhere] text-foreground">{referencia}</span></p> : null}
             <div className="mt-6 flex flex-wrap gap-2">
               <button type="button" onClick={() => (retry ?? reset)?.()} className={CLS_BTN_PRIMARIO}><IconeRecarregar /><span>Tentar de novo</span></button>
-              <Link href="/" className={CLS_BTN_OUTLINE}>Ir para a loja</Link>
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- global-error substitui o layout raiz e evita duplicar next/link no JS de todas as rotas */}
+              <a href="/" className={CLS_BTN_OUTLINE}>Ir para a loja</a>
             </div>
           </section>
         </main>

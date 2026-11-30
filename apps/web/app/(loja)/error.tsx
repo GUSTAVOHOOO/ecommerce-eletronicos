@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import Link from 'next/link';
-import { CLS_BTN_OUTLINE, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
-import { Button } from '@/components/ui/button';
+import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
 
 export default function ErroLoja({ error, retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
   useEffect(() => {
@@ -22,8 +20,9 @@ export default function ErroLoja({ error, retry, reset }: { error: unknown; retr
         </div>
       ) : null}
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button type="button" onClick={() => (retry ?? reset)?.()}><IconeRecarregar /><span>Tentar de novo</span></Button>
-        <Link href="/" className={CLS_BTN_OUTLINE}>Voltar à página inicial</Link>
+        <button type="button" onClick={() => (retry ?? reset)?.()} className={CLS_BTN_PRIMARIO}><IconeRecarregar /><span>Tentar de novo</span></button>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- recarga completa em error boundary da loja sem aumentar JS cliente da Home */}
+        <a href="/" className={CLS_BTN_OUTLINE}>Voltar à página inicial</a>
       </div>
     </section>
   );
