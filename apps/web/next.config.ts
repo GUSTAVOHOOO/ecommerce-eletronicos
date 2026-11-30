@@ -51,6 +51,7 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: cabecalhosSeguranca,
       },
+      { source: '/recuperar-senha', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
     ];
   },
 };

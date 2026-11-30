@@ -62,3 +62,12 @@ export function destinoAutenticado(valor?: string | null): string {
     ? '/conta'
     : destino;
 }
+
+export const solicitarRecuperacaoSchema = z.object({
+  email: z.string().trim().max(254, 'Informe um e-mail válido.').pipe(z.email('Informe um e-mail válido.')),
+});
+export const redefinirSenhaSchema = z.object({
+  token: z.string().trim().min(16, 'Este link expirou ou é inválido.').max(256, 'Este link expirou ou é inválido.'),
+  novaSenha: z.string().transform((v) => v.normalize('NFC')).pipe(z.string().min(8, msgSenha).max(64, msgSenha)),
+  confirmacao: z.string().min(1, 'Confirme a nova senha.'),
+}).refine((d) => d.novaSenha === d.confirmacao, { path: ['confirmacao'], message: 'As senhas não coincidem.' });
