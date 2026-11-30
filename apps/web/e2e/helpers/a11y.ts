@@ -70,6 +70,64 @@ function formatarViolacoes(violacoes: ResultadoAxe['violations']): string {
 }
 
 /**
+ * Aguarda o término de transições e animações CSS finitas (ex.: `transition-colors` de 120ms
+ * ao alternar Claro/Escuro) para evitar medições intermediárias de contraste pelo axe-core.
+ */
+export async function aguardarTransicoesCss(page: Page, limiteMs = 1500): Promise<void> {
+  await page.evaluate(async (timeoutMs) => {
+    const proximoQuadro = () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      });
+
+    // Força flush de estilo e aguarda um frame para iniciar CSSTransitions pendentes.
+    void document.documentElement.getBoundingClientRect();
+    await proximoQuadro();
+
+    const prazoFinal = performance.now() + timeoutMs;
+
+    for (let rodada = 0; rodada < 6; rodada += 1) {
+      const animacoesFinitas = document.getAnimations().filter((animacao) => {
+        if (animacao.playState !== 'running' && !animacao.pending) {
+          return false;
+        }
+        const timing = animacao.effect?.getComputedTiming();
+        const iteracoes = timing?.iterations ?? 1;
+        const fim = timing?.endTime;
+        return (
+          Number.isFinite(iteracoes) &&
+          typeof fim === 'number' &&
+          Number.isFinite(fim) &&
+          fim > 0
+        );
+      });
+
+      if (animacoesFinitas.length === 0) {
+        break;
+      }
+
+      const restanteMs = Math.max(0, prazoFinal - performance.now());
+      if (restanteMs === 0) {
+        break;
+      }
+
+      let idTimeout: number | undefined;
+      await Promise.race([
+        Promise.allSettled(animacoesFinitas.map((animacao) => animacao.finished)),
+        new Promise<void>((resolve) => {
+          idTimeout = window.setTimeout(resolve, restanteMs);
+        }),
+      ]);
+      if (idTimeout !== undefined) {
+        window.clearTimeout(idTimeout);
+      }
+
+      await proximoQuadro();
+    }
+  }, limiteMs);
+}
+
+/**
  * Alterna o tema respeitando o controle exibido por viewport em AlternadorTema.tsx:
  * - desktop (>= 768px): botoes segmentados [data-theme-set="light"|"dark"]
  * - mobile (< 768px): botao de ciclo [data-theme-cycle] (light -> dark -> system -> light)
@@ -82,6 +140,7 @@ export async function definirTema(page: Page, modoAlvo: ModoTemaAlvo): Promise<v
     const botaoTema = page.locator(`[data-theme-set="${modoAlvo}"]`);
     await expect(botaoTema).toBeVisible();
     await botaoTema.click();
+    await expect(botaoTema).toHaveAttribute('aria-pressed', 'true');
   } else {
     const botaoCiclo = page.locator('[data-theme-cycle]');
     await expect(botaoCiclo).toBeVisible();
@@ -93,6 +152,9 @@ export async function definirTema(page: Page, modoAlvo: ModoTemaAlvo): Promise<v
       }
       await botaoCiclo.click();
     }
+
+    const rotuloEsperado = modoAlvo === 'dark' ? /Escuro/ : /Claro/;
+    await expect(botaoCiclo).toHaveAttribute('aria-label', rotuloEsperado);
   }
 
   await expect(html).toHaveAttribute('data-tema', modoAlvo);
@@ -101,6 +163,8 @@ export async function definirTema(page: Page, modoAlvo: ModoTemaAlvo): Promise<v
   } else {
     await expect(html).not.toHaveClass(/\bdark\b/);
   }
+
+  await aguardarTransicoesCss(page);
 }
 
 /**
@@ -123,6 +187,8 @@ export async function executarAuditoriaA11y(
   for (const seletor of opcoes.excluir ?? []) {
     builder = builder.exclude(seletor);
   }
+
+  await aguardarTransicoesCss(page);
 
   const resultados = await builder.analyze();
 
