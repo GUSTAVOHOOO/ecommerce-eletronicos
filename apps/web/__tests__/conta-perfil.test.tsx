@@ -4,14 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
 const mocks = vi.hoisted(() => ({
-  verificar: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), revalidatePath: vi.fn(),
+  verificar: vi.fn(), requisitar: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(), apagarSessao: vi.fn(),
+  renovarSessao: vi.fn(), revalidatePath: vi.fn(), cookieStore: {},
   redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
 }));
-vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({})), headers: vi.fn(async () => new Headers()) }));
+vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler, gravarSessao: vi.fn() }));
+vi.mock('@/lib/cookie', () => ({
+  lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
+}));
+vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 
 import { atualizarPerfil } from '@/app/(cliente)/conta/actions';
@@ -21,7 +25,7 @@ describe('edição de perfil em /conta', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.verificar.mockResolvedValue({ id: 'u1', nome: 'Ana', email: 'ana@example.com' });
-    mocks.ler.mockReturnValue('token-servidor');
+    mocks.lerSessao.mockReturnValue({ accessToken: 'token-servidor', refreshToken: 'refresh-servidor-123456' });
   });
 
   it('valida nome e telefone inline antes de chamar a API', async () => {
@@ -79,5 +83,25 @@ describe('edição de perfil em /conta', () => {
 
     mocks.verificar.mockRejectedValueOnce(new Error('REDIRECT:/login?retorno=%2Fconta'));
     await expect(atualizarPerfil({ nome: 'Ana', telefone: '11987654321' })).rejects.toThrow('REDIRECT:/login?retorno=%2Fconta');
+  });
+
+  it('renova sessão em 401 NAO_AUTENTICADO, repete PATCH /conta e loga erro 500 com correlationId', async () => {
+    const spyErro = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.requisitar
+      .mockRejectedValueOnce(new ApiError({ codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: 'Expirada', correlationId: 'cid-401' }))
+      .mockResolvedValueOnce({ dados: {}, status: 200, correlationId: 'cid-ok' });
+    mocks.renovarSessao.mockResolvedValueOnce({ accessToken: 'jwt-renovado', refreshToken: 'refresh-renovado-123456' });
+
+    const res = await atualizarPerfil({ nome: 'Ana Silva', telefone: '11987654321' });
+    expect(res.ok).toBe(true);
+    expect(mocks.renovarSessao).toHaveBeenCalledTimes(1);
+    expect(mocks.gravarSessao).toHaveBeenCalledWith(mocks.cookieStore, { accessToken: 'jwt-renovado', refreshToken: 'refresh-renovado-123456' });
+    expect(mocks.requisitar).toHaveBeenLastCalledWith(expect.objectContaining({ tokenAcesso: 'jwt-renovado' }));
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/conta');
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({ codigo: 'ERRO_INTERNO', status: 500, title: 'Erro', detail: 'stack secreta', correlationId: 'cid-500' }));
+    await atualizarPerfil({ nome: 'Ana Silva', telefone: '11987654321' });
+    expect(spyErro).toHaveBeenCalledWith('[bff]', { acao: 'atualizarPerfil', status: 500, codigo: 'ERRO_INTERNO', correlationId: 'cid-500' });
+    spyErro.mockRestore();
   });
 });

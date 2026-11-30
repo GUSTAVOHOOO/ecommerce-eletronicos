@@ -4,17 +4,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
 const mocks = vi.hoisted(() => ({
-  exigirPapel: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), revalidatePath: vi.fn(),
+  exigirPapel: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(),
+  apagarSessao: vi.fn(), renovarSessao: vi.fn(), revalidatePath: vi.fn(), cookieStore: {},
   redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
 }));
-vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({})), headers: vi.fn(async () => new Headers()) }));
+vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn() }));
 vi.mock('@/lib/dal', () => ({ exigirPapel: mocks.exigirPapel }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler }));
+vi.mock('@/lib/cookie', () => ({
+  lerCookie: mocks.ler, lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
+}));
+vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 vi.mock('@/components/CabecalhoVitrine', () => ({ CabecalhoVitrine: () => null }));
 
+import { definirEnderecoPadrao } from '@/app/(cliente)/enderecos/actions';
 import EnderecosPage from '@/app/(cliente)/enderecos/page';
 import { ListaEnderecos, type EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
 
@@ -29,6 +34,7 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     mocks.requisitar.mockReset();
     mocks.exigirPapel.mockResolvedValue({ id: 'u1', papel: 'CLIENTE', nome: 'Ana', email: 'ana@example.com' });
     mocks.ler.mockReturnValue('token-servidor');
+    mocks.lerSessao.mockReturnValue({ accessToken: 'token-servidor', refreshToken: 'refresh-servidor-123456' });
   });
   it('exige autenticação via DAL, limita a 5 endereços e desabilita criação no limite', async () => {
     mocks.requisitar.mockResolvedValueOnce({ dados: { itens: [1, 2, 3, 4, 5, 6].map((n) => criar(n, n === 1)) }, status: 200, correlationId: 'cid' });
@@ -74,5 +80,22 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Endereço excluído com sucesso.');
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(screen.getByText('Endereço padrão')).toBeInTheDocument();
+  });
+
+  it('renova sessão em 401 NAO_AUTENTICADO nas ações de endereço e redireciona só se renovação falhar', async () => {
+    mocks.requisitar
+      .mockRejectedValueOnce(new ApiError({ codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: '', correlationId: 'cid' }))
+      .mockResolvedValueOnce({ dados: criar(2, true), status: 200, correlationId: 'cid-2' });
+    mocks.renovarSessao.mockResolvedValueOnce({ accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
+
+    const res = await definirEnderecoPadrao(criar(2).id);
+    expect(res.ok).toBe(true);
+    expect(mocks.gravarSessao).toHaveBeenCalledWith(mocks.cookieStore, { accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
+    expect(mocks.requisitar).toHaveBeenLastCalledWith(expect.objectContaining({ tokenAcesso: 'jwt-novo' }));
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({ codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: '', correlationId: 'cid' }));
+    mocks.renovarSessao.mockRejectedValueOnce(new ApiError({ codigo: 'TOKEN_RENOVACAO_INVALIDO', status: 401, title: 'Inválido', detail: '', correlationId: 'cid-r' }));
+    await expect(definirEnderecoPadrao(criar(2).id)).rejects.toThrow('REDIRECT:/login?expirou=1&retorno=%2Fenderecos');
+    expect(mocks.apagarSessao).toHaveBeenCalledWith(mocks.cookieStore);
   });
 });

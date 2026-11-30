@@ -4,13 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
 const mocks = vi.hoisted(() => ({
-  verificar: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), gravarSessao: vi.fn(), sair: vi.fn(), cookieStore: {},
+  verificar: vi.fn(), requisitar: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(), apagarSessao: vi.fn(),
+  renovarSessao: vi.fn(), revalidatePath: vi.fn(), sair: vi.fn(), cookieStore: {},
   redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
 }));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
+vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler, gravarSessao: mocks.gravarSessao }));
+vi.mock('@/lib/cookie', () => ({
+  lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
+}));
+vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 vi.mock('@/lib/sair', () => ({ sair: mocks.sair }));
 
@@ -28,7 +33,7 @@ describe('alteração de senha em /conta (D-41)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.verificar.mockResolvedValue({ id: 'u1', nome: 'Ana', email: 'ana@example.com', papel: 'CLIENTE' });
-    mocks.ler.mockReturnValue('token-servidor');
+    mocks.lerSessao.mockReturnValue({ accessToken: 'token-servidor', refreshToken: 'refresh-servidor-123456' });
   });
 
   it('valida senha atual, tamanho 8–64 e confirmação antes de chamar a API', async () => {
@@ -57,6 +62,7 @@ describe('alteração de senha em /conta (D-41)', () => {
     }));
     expect(mocks.sair).not.toHaveBeenCalled();
     expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/conta');
     expect(screen.getByLabelText('Senha atual')).toHaveValue('');
   });
 
@@ -88,18 +94,32 @@ describe('alteração de senha em /conta (D-41)', () => {
     }));
     expect(await alterarSenha(entrada)).toEqual({ ok: false, erro: undefined, errors: { novaSenha: ['Escolha outra senha.'] } });
 
+    const spyErro = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.requisitar.mockRejectedValueOnce(new ApiError({
-      codigo: 'ERRO_INTERNO', status: 500, title: 'Erro', detail: 'stack interna', correlationId: 'cid',
+      codigo: 'ERRO_INTERNO', status: 500, title: 'Erro', detail: 'stack interna', correlationId: 'cid-500',
     }));
     const user = userEvent.setup();
     render(<SenhaForm />);
     await submeter(user, 'SenhaAntiga123', 'NovaSenhaSegura123', 'NovaSenhaSegura123');
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível concluir a operação.'));
     expect(screen.getByRole('alert').textContent).not.toContain('stack interna');
+    expect(spyErro).toHaveBeenCalledWith('[bff]', { acao: 'alterarSenha', status: 500, codigo: 'ERRO_INTERNO', correlationId: 'cid-500' });
+    spyErro.mockRestore();
+
+    mocks.requisitar
+      .mockRejectedValueOnce(new ApiError({ codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: 'Token inválido.', correlationId: 'cid' }))
+      .mockResolvedValueOnce({ dados: undefined, status: 204, correlationId: 'cid-2' });
+    mocks.renovarSessao.mockResolvedValueOnce({ accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
+    expect((await alterarSenha(entrada)).ok).toBe(true);
+    expect(mocks.gravarSessao).toHaveBeenCalledWith(mocks.cookieStore, { accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
 
     mocks.requisitar.mockRejectedValueOnce(new ApiError({
       codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: 'Token inválido.', correlationId: 'cid',
     }));
-    await expect(alterarSenha(entrada)).rejects.toThrow('REDIRECT:/sessao-expirada?retorno=%2Fconta');
+    mocks.renovarSessao.mockRejectedValueOnce(new ApiError({
+      codigo: 'TOKEN_RENOVACAO_INVALIDO', status: 401, title: 'Inválido', detail: 'Expirado.', correlationId: 'cid-r',
+    }));
+    await expect(alterarSenha(entrada)).rejects.toThrow('REDIRECT:/login?expirou=1&retorno=%2Fconta');
+    expect(mocks.apagarSessao).toHaveBeenCalledWith(mocks.cookieStore);
   });
 });

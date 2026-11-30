@@ -4,14 +4,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
 const mocks = vi.hoisted(() => ({
-  exigirPapel: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), revalidatePath: vi.fn(),
+  exigirPapel: vi.fn(), requisitar: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(), apagarSessao: vi.fn(),
+  renovarSessao: vi.fn(), revalidatePath: vi.fn(), cookieStore: {},
   redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
 }));
-vi.mock('next/headers', () => ({ cookies: async () => ({}), headers: async () => new Headers() }));
+vi.mock('next/headers', () => ({ cookies: async () => mocks.cookieStore, headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn() }));
 vi.mock('@/lib/dal', () => ({ exigirPapel: mocks.exigirPapel }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler }));
+vi.mock('@/lib/cookie', () => ({
+  lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
+}));
+vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 
 import { ListaEnderecos, type EnderecoEntrega } from '@/app/(cliente)/enderecos/lista-enderecos';
@@ -36,7 +40,7 @@ describe('formulário de endereço em /enderecos (ViaCEP e fallback 503)', () =>
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.requisitar.mockReset();
-    mocks.ler.mockReturnValue('token-servidor');
+    mocks.lerSessao.mockReturnValue({ accessToken: 'token-servidor', refreshToken: 'refresh-servidor-123456' });
     mocks.exigirPapel.mockResolvedValue({ id: 'u1', papel: 'CLIENTE', nome: 'Ana', email: 'ana@example.com' });
   });
   it('preenche endereço via ViaCEP e persiste novo cadastro', async () => {
@@ -55,7 +59,8 @@ describe('formulário de endereço em /enderecos (ViaCEP e fallback 503)', () =>
       expect(screen.getByLabelText('Logradouro')).toBeEnabled();
     });
     for (const [r, v] of [['Bairro', 'Bela Vista'], ['Cidade', 'São Paulo'], ['UF', 'SP']] as const) expect(screen.getByLabelText(r)).toHaveValue(v);
-    expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/cep/{cep}', parametrosCaminho: { cep: '01310100' }, cache: 'no-store' }));
+    expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/cep/{cep}', parametrosCaminho: { cep: '01310100' }, next: { revalidate: 86400 } }));
+    expect(mocks.requisitar.mock.calls[0]?.[0]).not.toHaveProperty('cache');
     await preencher(user, { Apelido: 'Casa', Destinatário: 'Ana Silva', Número: '1000' });
     await clicar(user, 'Salvar endereço');
     expect(await screen.findByText('Endereço cadastrado com sucesso.')).toHaveAttribute('role', 'status');
@@ -64,8 +69,9 @@ describe('formulário de endereço em /enderecos (ViaCEP e fallback 503)', () =>
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/enderecos');
   });
   it('destrava campos em 503 SERVICO_CEP_INDISPONIVEL e permite preenchimento manual', async () => {
+    const spyErro = vi.spyOn(console, 'error').mockImplementation(() => {});
     mocks.requisitar
-      .mockRejectedValueOnce(new ApiError({ codigo: 'SERVICO_CEP_INDISPONIVEL', status: 503, title: 'Indisponível', detail: 'ViaCEP timeout 3000ms', correlationId: 'cid' }))
+      .mockRejectedValueOnce(new ApiError({ codigo: 'SERVICO_CEP_INDISPONIVEL', status: 503, title: 'Indisponível', detail: 'ViaCEP timeout 3000ms', correlationId: 'cid-cep' }))
       .mockResolvedValueOnce({ dados: { ...base, logradouro: 'Rua Manual', bairro: 'Centro', cidade: 'Curitiba', uf: 'PR', cep: '80010000' }, status: 201, correlationId: 'cid' });
     const user = userEvent.setup();
     render(<ListaEnderecos enderecosIniciais={[]} />);
@@ -75,6 +81,8 @@ describe('formulário de endereço em /enderecos (ViaCEP e fallback 503)', () =>
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.');
     expect(alerta.textContent).not.toContain('ViaCEP timeout');
+    expect(spyErro).toHaveBeenCalledWith('[bff]', { acao: 'consultarCep', status: 503, codigo: 'SERVICO_CEP_INDISPONIVEL', correlationId: 'cid-cep' });
+    spyErro.mockRestore();
     await waitFor(() => {
       for (const rotulo of ['Logradouro', 'Bairro', 'Cidade', 'UF'] as const) expect(screen.getByLabelText(rotulo)).toBeEnabled();
     });

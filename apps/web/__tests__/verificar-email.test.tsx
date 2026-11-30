@@ -3,17 +3,30 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 
-const mocks = vi.hoisted(() => ({ requisitar: vi.fn(), lerCookie: vi.fn() }));
-vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({})), headers: vi.fn(async () => new Headers()) }));
+const mocks = vi.hoisted(() => ({
+  requisitar: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(), apagarSessao: vi.fn(),
+  renovarSessao: vi.fn(), revalidatePath: vi.fn(), cookieStore: {},
+  redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
+}));
+vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
+vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.lerCookie }));
+vi.mock('@/lib/cookie', () => ({
+  lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
+}));
+vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));
 import { confirmarEmail, reenviarVerificacao } from '@/app/(auth)/verificar-email/actions';
 import { FormularioVerificacao } from '@/app/(auth)/verificar-email/formulario';
 import VerificarEmail from '@/app/(auth)/verificar-email/page';
 
 const TOKEN = 'tv_01950000000070008000000000000001_0001';
 const problema = (codigo: string, status: number, detail = '', retryAfterSegundos?: number) => new ApiError({ codigo, status, title: codigo, detail, correlationId: 'cid', retryAfterSegundos });
-beforeEach(() => { vi.resetAllMocks(); mocks.lerCookie.mockReturnValue('jwt-acesso-valido'); });
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocks.redirect.mockImplementation((d: string): never => { throw new Error(`REDIRECT:${d}`); });
+  mocks.lerSessao.mockReturnValue({ accessToken: 'jwt-acesso-valido', refreshToken: 'refresh-valido-123456' });
+});
 afterEach(() => vi.useRealTimers());
 
 describe('página /verificar-email', () => {
@@ -33,8 +46,11 @@ describe('página /verificar-email', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar e-mail' }));
     expect(await screen.findByText('E-mail verificado com sucesso.')).toHaveAttribute('role', 'status');
     expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'post', caminho: '/auth/verificacao-email', corpo: { token: TOKEN }, cache: 'no-store' }));
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/conta');
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/checkout');
   });
-  it('mapeia erros RFC 9457 (token expirado, já verificado, 429, 401 e 500)', async () => {
+  it('mapeia erros RFC 9457 (token expirado, já verificado, 429, 401 com renovação e 500)', async () => {
+    const spyErro = vi.spyOn(console, 'error').mockImplementation(() => {});
     const user = userEvent.setup();
     mocks.requisitar.mockRejectedValueOnce(problema('TOKEN_EXPIRADO_OU_USADO', 410, 'Expirado'));
     render(<FormularioVerificacao tokenInicial={TOKEN} />);
@@ -44,12 +60,26 @@ describe('página /verificar-email', () => {
     expect(alerta).toHaveTextContent('Solicite um novo e-mail de verificação abaixo.');
     mocks.requisitar.mockRejectedValueOnce(problema('ERRO_INTERNO', 500, 'SELECT * FROM usuarios'));
     expect(await confirmarEmail({ token: TOKEN })).toEqual({ ok: false, erro: 'Não foi possível concluir a operação. Tente novamente.', tokenExpirado: false });
+    expect(spyErro).toHaveBeenCalledWith('[bff]', { acao: 'confirmarEmail', status: 500, codigo: 'ERRO_INTERNO', correlationId: 'cid' });
+    spyErro.mockRestore();
     mocks.requisitar.mockRejectedValueOnce(problema('EMAIL_JA_VERIFICADO', 409));
     expect(await reenviarVerificacao()).toEqual({ ok: true, jaVerificado: true, mensagem: 'Seu e-mail já está verificado.' });
     mocks.requisitar.mockRejectedValueOnce(problema('LIMITE_REQUISICOES_EXCEDIDO', 429, '', 45));
     expect(await reenviarVerificacao()).toEqual({ ok: false, erro: 'Muitas solicitações. Aguarde antes de tentar novamente. Aguarde 45 segundos.', aguardarSegundos: 45, exigirLogin: false });
-    mocks.lerCookie.mockReturnValueOnce(undefined);
+    mocks.lerSessao.mockReturnValueOnce({});
     expect(await reenviarVerificacao()).toEqual({ ok: false, erro: 'Entre na sua conta para solicitar um novo e-mail de verificação.', exigirLogin: true });
+
+    mocks.requisitar
+      .mockRejectedValueOnce(problema('NAO_AUTENTICADO', 401))
+      .mockResolvedValueOnce({ dados: { mensagem: 'Novo link enviado.' }, status: 202, correlationId: 'c-ok' });
+    mocks.renovarSessao.mockResolvedValueOnce({ accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
+    expect(await reenviarVerificacao()).toEqual({ ok: true, mensagem: 'Novo link enviado.' });
+    expect(mocks.gravarSessao).toHaveBeenCalledWith(mocks.cookieStore, { accessToken: 'jwt-novo', refreshToken: 'refresh-novo-123456' });
+
+    mocks.requisitar.mockRejectedValueOnce(problema('NAO_AUTENTICADO', 401));
+    mocks.renovarSessao.mockRejectedValueOnce(problema('TOKEN_RENOVACAO_INVALIDO', 401));
+    await expect(reenviarVerificacao()).rejects.toThrow('REDIRECT:/login?expirou=1&retorno=%2Fverificar-email');
+    expect(mocks.apagarSessao).toHaveBeenCalledWith(mocks.cookieStore);
   });
   it('bloqueia reenvio por 60 s com aria-live sem disparar chamadas duplicadas', async () => {
     vi.useFakeTimers();
