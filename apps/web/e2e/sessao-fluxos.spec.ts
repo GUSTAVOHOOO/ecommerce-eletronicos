@@ -1,5 +1,6 @@
-import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
 import { definirTema, executarAuditoriaA11y, verificarAlvosMinimos, verificarNavegacaoTecladoEFocoVisivel, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { autenticarClienteA, entrarComCredenciais } from './helpers/login';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
@@ -17,18 +18,6 @@ async function cookiesSessao(context: BrowserContext) {
     acesso: todos.find((c) => c.name.endsWith('acesso')),
     renovacao: todos.find((c) => c.name.endsWith('renovacao')),
   };
-}
-
-async function entrar(page: Page, email: string, senha: string): Promise<void> {
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
-
-async function autenticarClienteA(page: Page): Promise<void> {
-  await page.goto('/login');
-  await entrar(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
-  await expect(page).toHaveURL(/\/conta$/);
 }
 
 test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negado e troca obrigatória', () => {
@@ -54,8 +43,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
   }) => {
     await page.goto('/enderecos');
     await expect(page).toHaveURL(/\/login\?retorno=%2Fenderecos$/);
-    await entrar(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
-    await expect(page).toHaveURL(/\/enderecos$/);
+    await entrarComCredenciais(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!', {
+      urlEsperada: /\/enderecos$/,
+    });
     await expect(page.getByRole('heading', { level: 1, name: 'Endereços de Entrega' })).toBeVisible();
 
     const { acesso, renovacao } = await cookiesSessao(context);
@@ -143,8 +133,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     page,
   }, testInfo) => {
     await page.goto('/login');
-    await entrar(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
-    await expect(page).toHaveURL(/\/conta$/);
+    await entrarComCredenciais(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!', {
+      urlEsperada: /\/conta$/,
+    });
 
     await page.goto('/enderecos');
     await expect(page).toHaveURL(/\/acesso-negado$/);
@@ -162,8 +153,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     page,
   }, testInfo) => {
     await page.goto('/login?retorno=https://evil.example/ataque');
-    await entrar(page, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP);
-    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria\?retorno=%2Fconta$/);
+    await entrarComCredenciais(page, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP, {
+      urlEsperada: /\/trocar-senha-obrigatoria\?retorno=%2Fconta$/,
+    });
     await expect(page.getByRole('heading', { level: 1, name: 'Troque sua senha' })).toBeVisible();
 
     await page.goto('/conta');

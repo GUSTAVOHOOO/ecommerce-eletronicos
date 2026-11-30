@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { autenticarClienteA, submeterLoginEAguardarUrl } from './helpers/login';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_CONTROL_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
@@ -30,17 +31,6 @@ async function configurarCenario(
     data: cenario,
   });
   expect(resposta.ok(), `Falha ao configurar cenário em ${STUB_CONTROL_URL}/__cenario`).toBe(true);
-}
-
-async function autenticarClienteA(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('E-mail').fill('cliente.a@loja-eletronicos.local');
-  await page.getByLabel('Senha').fill('ClienteADev2026!');
-  await page.getByRole('button', { name: 'Entrar' }).click();
-
-  await expect(page).toHaveURL(/\/conta$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
-  await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
 }
 
 test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', () => {
@@ -144,8 +134,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     );
 
     // Próxima tentativa de login volta ao fluxo normal após consumo da falha one-shot (vezes: 1).
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page).toHaveURL(/\/conta$/);
+    await submeterLoginEAguardarUrl(page, /\/conta$/);
 
     await configurarCenario(request, {
       rota: '/conta',
