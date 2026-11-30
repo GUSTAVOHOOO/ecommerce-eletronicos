@@ -41,8 +41,8 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
 ### `M1-FE-01` — Camada BFF, Cookies e Erros RFC 9457
 
 1. **`MT-01` (`M1-FE-01` · Lote B — Piloto):** **Auditoria e cobertura de borda do cliente BFF (`lib/api.ts`, `lib/cookie.ts`, `lib/dal.ts`)**
-   - **Vínculos:** `API-01`..`19`, `AUTH-01`..`14`, `D-02`, `D-03`, `D-48`, `D-49`, `ADR-0002`, `ADR-0010`, `RNF-SEG-11`, `RNF-COM-02`.
-   - **Escopo (≤ 200 LOC):** consolidar testes unitários/contrato cobrindo cookies `__Host-` (HTTPS) vs. `dev_` (HTTP local), política explícita `no-store` + `cache()` por renderização na DAL e mapeamento dos 63 códigos RFC 9457 em `lib/tratar-erro.ts`.
+   - **Vínculos:** `API-01`..`19`, `AUTH-01`, `AUTH-02`, `AUTH-04`..`10`, `AUTH-12`..`14`, `D-02`, `D-03`, `D-48`, `D-49`, `ADR-0002`, `ADR-0010`, `RNF-SEG-11`, `RNF-COM-02`.
+   - **Escopo (≤ 200 LOC):** consolidar testes unitários/contrato cobrindo cookies `__Host-` (HTTPS) vs. `dev_` (HTTP local), política explícita `no-store` + `cache()` por renderização na DAL e mapeamento dos 63 códigos RFC 9457 em `lib/erros-api.ts` (e roteamento em `lib/tratar-erro.ts`).
    - **Caminhos previstos:** `apps/web/__tests__/api.test.ts`, `apps/web/__tests__/cookie.test.ts`, `apps/web/__tests__/dal.test.ts`, `apps/web/__tests__/tratar-erro.test.ts`.
    - **Critérios objetivos de aceite:**
      1. `pnpm --filter web typecheck` e `pnpm --filter web test` passam com código `0`.
@@ -77,7 +77,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
      4. Diff em `apps/web/` ≤ 250 LOC.
 
 4. **`MT-04` (`M1-FE-03` · Lote C — Benchmark `pass^3`):** **Página `/verificar-email` com confirmação de token e reenvio com cooldown de 60 s**
-   - **Vínculos:** `UC-CON-02`, `RN-CON-06`, `RN-CON-07`, `FORM-01`..`19`, `RNF-INT-15`, `DESIGN.md` + `_base.html`.
+   - **Vínculos:** `UC-CON-02`, `RN-CON-11`, `FORM-01`..`19`, `RNF-INT-15`, `DESIGN.md` + `_base.html`.
    - **Escopo (≤ 220 LOC):** implementar rota `/verificar-email` tratando token via `searchParams`/formulário, estados de confirmação concluída e token expirado/inválido, além de botão de reenvio com bloqueio e contador regressivo de **60 segundos**.
    - **Caminhos previstos:** `apps/web/app/(auth)/verificar-email/page.tsx`, `apps/web/app/(auth)/verificar-email/formulario.tsx`, `apps/web/app/(auth)/verificar-email/actions.ts`, `apps/web/__tests__/verificar-email.test.tsx`.
    - **Critérios objetivos de aceite:**
@@ -87,7 +87,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
      4. Diff em `apps/web/` ≤ 220 LOC.
 
 5. **`MT-05` (`M1-FE-03` · Lote B — Piloto):** **Página `/recuperar-senha` (solicitação e redefinição)**
-   - **Vínculos:** `UC-CON-04`, `RN-CON-10`..`13`, `FORM-01`..`19`, `RNF-SEG-13`, `RNF-INT-04`..`06`, `DESIGN.md` + `_base.html`.
+   - **Vínculos:** `UC-CON-04`, `RN-CON-03`, `RN-CON-09`, `RN-CON-12`, `RN-CON-13`, `FORM-01`..`19`, `RNF-SEG-13`, `RNF-INT-04`..`06`, `DESIGN.md` + `_base.html`.
    - **Escopo (≤ 240 LOC):** implementar `/recuperar-senha` cobrindo etapa de solicitação por e-mail (resposta neutra sem enumeração de contas) e etapa de redefinição com token + nova senha (8–64 chars) via RHF, Zod e Server Actions.
    - **Caminhos previstos:** `apps/web/app/(auth)/recuperar-senha/page.tsx`, `apps/web/app/(auth)/recuperar-senha/formulario.tsx`, `apps/web/app/(auth)/recuperar-senha/actions.ts`, `apps/web/__tests__/recuperar-senha.test.tsx`.
    - **Critérios objetivos de aceite:**
@@ -101,7 +101,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
 ### `M1-FE-04` — Área do Cliente (`/conta` e `/enderecos`)
 
 6. **`MT-06` (`M1-FE-04` · Lote A — Baseline Sem. 0):** **Edição de nome e telefone na página `/conta`**
-   - **Vínculos:** `UC-CON-06`, `RN-CON-08`, `D-33`, `RNF-CON-10`, `RNF-SEG-01`, `DESIGN.md` + `_base.html`.
+   - **Vínculos:** `UC-CON-07`, `RN-CON-08`, `D-33`, `RNF-SEG-01`, `DESIGN.md` + `_base.html`.
    - **Escopo (≤ 220 LOC):** complementar `app/(cliente)/conta/page.tsx` com formulário RHF + Zod + Server Action para editar nome e telefone do usuário autenticado, revalidando os dados na DAL e preservando feedback acessível.
    - **Caminhos previstos:** `apps/web/app/(cliente)/conta/page.tsx`, `apps/web/app/(cliente)/conta/perfil-form.tsx`, `apps/web/app/(cliente)/conta/actions.ts`, `apps/web/__tests__/conta-perfil.test.tsx`.
    - **Critérios objetivos de aceite:**
@@ -111,7 +111,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
      4. Diff em `apps/web/` ≤ 220 LOC.
 
 7. **`MT-07` (`M1-FE-04` · Lote C — Benchmark `pass^3`):** **Alteração de senha em `/conta` mantendo a sessão atual (`D-41`)**
-   - **Vínculos:** `UC-CON-06`, `RN-CON-09`, `D-41`, `RNF-SEG-01`, `FORM-01`..`19`, `DESIGN.md` + `_base.html`.
+   - **Vínculos:** `UC-CON-07`, `RN-CON-03`, `RN-CON-09`, `D-41`, `RNF-SEG-01`, `FORM-01`..`19`, `DESIGN.md` + `_base.html`.
    - **Escopo (≤ 220 LOC):** adicionar seção/formulário de alteração de senha em `/conta` (senha atual, nova senha 8–64 chars, confirmação) via Server Action que atualiza credencial **sem derrubar a sessão corrente** (`D-41`), propagando eventual renovação de cookie se retornada.
    - **Caminhos previstos:** `apps/web/app/(cliente)/conta/senha-form.tsx`, `apps/web/app/(cliente)/conta/actions.ts`, `apps/web/app/(cliente)/conta/page.tsx`, `apps/web/__tests__/conta-senha.test.tsx`.
    - **Critérios objetivos de aceite:**
@@ -121,8 +121,8 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
      4. Diff em `apps/web/` ≤ 220 LOC.
 
 8. **`MT-08` (`M1-FE-04` · Lote A — Baseline Sem. 0):** **Rota `/enderecos`: listagem (limite 5), endereço padrão e remoção**
-   - **Vínculos:** `UC-CON-07`, `RN-CON-08`, `RN-CON-09`, `D-24`, `RNF-SEG-01`, `DESIGN.md` + `_base.html`.
-   - **Escopo (≤ 240 LOC):** criar rota protegida `/enderecos` exibindo até **5 Endereços de Entrega** (`RN-CON-08`), destaque do endereço padrão, estado vazio acessível, bloqueio visual/ação quando atingir 5 endereços e Server Actions para excluir ou definir endereço padrão.
+   - **Vínculos:** `UC-CON-06`, `RN-CON-08`, `RN-FRT-06`, `D-33`, `RNF-SEG-01`, `DESIGN.md` + `_base.html`.
+   - **Escopo (≤ 240 LOC):** criar rota protegida `/enderecos` exibindo até **5 Endereços de Entrega** (`RN-FRT-06`), destaque do endereço padrão, estado vazio acessível, bloqueio visual/ação quando atingir 5 endereços e Server Actions para excluir ou definir endereço padrão.
    - **Caminhos previstos:** `apps/web/app/(cliente)/enderecos/page.tsx`, `apps/web/app/(cliente)/enderecos/lista-enderecos.tsx`, `apps/web/app/(cliente)/enderecos/actions.ts`, `apps/web/__tests__/enderecos-lista.test.tsx`.
    - **Critérios objetivos de aceite:**
      1. `pnpm --filter web lint`, `typecheck`, `test` e `build` passam.
@@ -131,7 +131,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
      4. Diff em `apps/web/` ≤ 240 LOC.
 
 9. **`MT-09` (`M1-FE-04` · Lote C — Benchmark `pass^3`):** **Formulário de endereço em `/enderecos` com busca ViaCEP via Server Action e fallback manual em `503`**
-   - **Vínculos:** `UC-CON-07`, `RN-FRT-05`, `RN-FRT-06`, `D-24`, `D-33`, `RNF-CON-10`, `DESIGN.md` + `_base.html`.
+   - **Vínculos:** `UC-CON-06`, `RN-FRT-05`, `RN-FRT-06`, `D-24`, `D-33`, `RNF-CON-10`, `DESIGN.md` + `_base.html`.
    - **Escopo (≤ 250 LOC):** implementar criação/edição de endereço com lookup de CEP via Server Action (ViaCEP através da API/BFF), preenchimento automático de logradouro/bairro/cidade/UF e **liberação automática para edição manual** quando ocorrer `503 SERVICO_CEP_INDISPONIVEL`.
    - **Caminhos previstos:** `apps/web/app/(cliente)/enderecos/endereco-form.tsx`, `apps/web/app/(cliente)/enderecos/actions.ts`, `apps/web/lib/schemas/endereco.ts`, `apps/web/__tests__/endereco-cep.test.tsx`.
    - **Critérios objetivos de aceite:**
@@ -155,7 +155,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
       4. Diff em `apps/web/` ≤ 230 LOC.
 
 11. **`MT-11` (`M1-FE-05` · Lote A — Baseline Sem. 0):** **Componente `CardProduto` (`DESIGN.md` §6) e fronteiras `loading.tsx`/`error.tsx` de catálogo**
-    - **Vínculos:** `UC-CAT-01`, `RN-CAT-08`, `RN-CAT-10`, `RN-PRC-03`, `RNF-DES-01`, `RNF-INT-14`, `DESIGN.md` §6, `docs/prototipos/listagem.html`.
+    - **Vínculos:** `UC-CAT-01`, `RN-CAT-08`, `RN-PRC-03`, `RNF-DES-01`, `DESIGN.md` §6, `docs/prototipos/listagem.html`.
     - **Escopo (≤ 230 LOC):** criar `CardProduto` reutilizável (imagem WebP com `alt`, nome, nota média, preço à vista formatado em BRL, preço promocional riscado quando aplicável, indicação de parcelamento e badge de estoque/indisponibilidade) mais `app/(loja)/loading.tsx` e `app/(loja)/error.tsx` com recuperação acessível.
     - **Caminhos previstos:** `apps/web/components/CardProduto.tsx`, `apps/web/app/(loja)/loading.tsx`, `apps/web/app/(loja)/error.tsx`, `apps/web/__tests__/card-produto.test.tsx`.
     - **Critérios objetivos de aceite:**
@@ -199,7 +199,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
 ### `M1-FE-06` — PDP, Proxy de Imagens WebP e Comparador
 
 15. **`MT-15` (`M1-FE-06` · Lote A — Baseline Sem. 0):** **Route Handler `/imagens/[arquivo]/route.ts` com `Cache-Control: immutable`**
-    - **Vínculos:** `UC-CAT-02`, `D-07`, `D-13`, `RNF-DES-07`.
+    - **Vínculos:** `UC-CAT-02`, `D-22`, `RNF-DES-07`, `RNF-SEG-19`.
     - **Escopo (≤ 180 LOC):** implementar Route Handler `GET` em `/imagens/[arquivo]` realizando proxy seguro de imagens WebP servidas pelo back-end, validando nome do arquivo (bloqueando path traversal), definindo `Content-Type: image/webp` e header `Cache-Control: public, max-age=31536000, immutable` (e `404` quando ausente).
     - **Caminhos previstos:** `apps/web/app/imagens/[arquivo]/route.ts`, `apps/web/__tests__/imagens-route.test.ts`.
     - **Critérios objetivos de aceite:**
@@ -209,8 +209,8 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
       4. Diff em `apps/web/` ≤ 180 LOC.
 
 16. **`MT-16` (`M1-FE-06` · Lote B — Piloto):** **PDP `/produtos/[slug]` — núcleo comercial, galeria com zoom (até 8 WebP) e estados de estoque**
-    - **Vínculos:** `UC-CAT-02`, `RN-CAT-08`, `RN-CAT-09`, `RN-CAT-11`, `RN-PAG-02`, `RN-PAG-10`, `RN-LEG-02`, `RN-LEG-03`, `D-07`, `D-22`, `docs/prototipos/pdp.html`.
-    - **Escopo (≤ 250 LOC):** implementar página `/produtos/[slug]` (com `generateMetadata` e `notFound()` em `404`), galeria interativa com zoom para até **8 imagens WebP**, preço à vista em destaque + preço promocional riscado, tabela de parcelas até **12x** apenas quando valor `≥ R$ 50,00` (`RN-PAG-10`), garantias legal (**90 dias**) + contratual e estados explícitos **"Produto indisponível"** e **"Esgotado"**.
+    - **Vínculos:** `UC-CAT-02`, `RN-CAT-08`, `RN-CAT-09`, `RN-PRC-03`, `RN-PAG-02`, `RN-PAG-10`, `RN-LEG-02`, `RN-LEG-03`, `D-07`, `D-13`, `D-22`, `RNF-DES-07`, `DESIGN.md` §6.2, `docs/prototipos/pdp.html`.
+    - **Escopo (≤ 250 LOC):** implementar página `/produtos/[slug]` (com `generateMetadata` e `notFound()` em `404`), galeria interativa com zoom para até **8 imagens WebP**, preço à vista em destaque + preço promocional riscado, tabela de parcelas até **12x** apenas quando valor `≥ R$ 50,00` (`RN-PAG-02`, `RN-PAG-10`), garantias legal (**90 dias**) + contratual e estados explícitos **"Produto indisponível"** e **"Esgotado"**.
     - **Caminhos previstos:** `apps/web/app/(loja)/produtos/[slug]/page.tsx`, `apps/web/components/GaleriaProduto.tsx`, `apps/web/components/TabelaParcelas.tsx`, `apps/web/__tests__/pdp-nucleo.test.tsx`.
     - **Critérios objetivos de aceite:**
       1. `pnpm --filter web lint`, `typecheck`, `test` e `build` passam.
@@ -219,7 +219,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
       4. Diff em `apps/web/` ≤ 250 LOC.
 
 17. **`MT-17` (`M1-FE-06` · Lote C — Benchmark `pass^3`):** **PDP `/produtos/[slug]` — frete por CEP sem login, especificações (desktop/mobile) e avaliações paginadas**
-    - **Vínculos:** `UC-CAT-02`, `RN-FRT-01`..`05`, `RN-AVA-04`, `RNF-INT-09`, `RNF-DES-07`, `docs/prototipos/pdp.html`.
+    - **Vínculos:** `UC-CAT-02`, `RN-FRT-01`..`05`, `RN-AVA-04`, `RNF-INT-09`, `docs/prototipos/pdp.html`.
     - **Escopo (≤ 250 LOC):** implementar os três blocos complementares da PDP: (a) simulador de Frete por CEP **antes do login** via Server Action/BFF (tratando CEP inválido e erro `503`), (b) Especificações técnicas **expandidas no desktop** e em **acordeões no mobile**, e (c) seção de **Avaliações visíveis paginadas**.
     - **Caminhos previstos:** `apps/web/components/CalculadoraFreteCep.tsx`, `apps/web/components/EspecificacoesProduto.tsx`, `apps/web/components/AvaliacoesProduto.tsx`, `apps/web/app/(loja)/produtos/[slug]/actions.ts`, `apps/web/__tests__/pdp-modulos.test.tsx`.
     - **Critérios objetivos de aceite:**
@@ -229,7 +229,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
       4. Diff em `apps/web/` ≤ 250 LOC.
 
 18. **`MT-18` (`M1-FE-06` · Lote B — Piloto):** **Comparador `/comparar` (2 a 4 produtos da mesma Categoria via seleção no navegador)**
-    - **Vínculos:** `UC-CAT-03`, `RN-CAT-08`, `D-21`, `D-22`, `RNF-INT-09`, `docs/prototipos/comparar.html`.
+    - **Vínculos:** `UC-CAT-03`, `RN-CAT-08`, `RN-CAT-11`, `RN-PRC-03`, `D-21`, `DESIGN.md` §6.3, `docs/prototipos/comparar.html`.
     - **Escopo (≤ 250 LOC):** implementar persistência no navegador (`D-21`: `localStorage`/estado cliente) para selecionar **2 a 4 produtos da mesma Categoria**, botão/barra de adição no card/PDP com bloqueio ao tentar misturar categorias diferentes ou exceder 4 itens, e página `/comparar` com Tabela Comparativa (preço, disponibilidade, especificações e nota média) + remoção individual.
     - **Caminhos previstos:** `apps/web/lib/comparador-store.ts`, `apps/web/app/(loja)/comparar/page.tsx`, `apps/web/components/TabelaComparativa.tsx`, `apps/web/__tests__/comparador.test.tsx`.
     - **Critérios objetivos de aceite:**
@@ -237,6 +237,25 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
       2. Tentar adicionar um 5º produto ou produto de categoria distinta exibe feedback claro sem corromper a seleção.
       3. `/comparar` renderiza comparação lado a lado para 2–4 produtos e estado orientativo quando houver `< 2` itens.
       4. Diff em `apps/web/` ≤ 250 LOC.
+
+### Correção de vínculos (30/11/2026)
+
+Revisão dos IDs de rastreabilidade da Seção 3 a partir das auditorias de documentação do Marco 1 (`auditoria-docs-conta.md` e `auditoria-docs-catalogo.md`), conferida contra `docs/` e `.claude/skills/frontend-web/references/`, sem alterar escopo, critérios, teto de LOC nem métricas das MTs:
+
+| MT | antes | depois | motivo |
+|---|---|---|---|
+| `MT-01` | `AUTH-01`..`14`; escopo citando `lib/tratar-erro.ts` para os 63 códigos | `AUTH-01`, `AUTH-02`, `AUTH-04`..`10`, `AUTH-12`..`14`; escopo citando `lib/erros-api.ts` (e roteamento em `lib/tratar-erro.ts`) | `AUTH-03` e `AUTH-11` foram removidas (`.claude/skills/frontend-web/references/removidas.md`); o dicionário de 63 códigos RFC 9457 fica em `lib/erros-api.ts` |
+| `MT-04` | `RN-CON-06`, `RN-CON-07` | `RN-CON-11` | `RN-CON-06` e `RN-CON-07` tratam de desativação de contas internas; `RN-CON-11` define validade de 24 h e cooldown de 60 s da verificação de e-mail (`UC-CON-02`) |
+| `MT-05` | `RN-CON-10`..`13` | `RN-CON-03`, `RN-CON-09`, `RN-CON-12`, `RN-CON-13` | `RN-CON-10` é bloqueio de login (`UC-CON-03`) e `RN-CON-11` é verificação de e-mail (`UC-CON-02`); `UC-CON-04` usa `RN-CON-03`, `RN-CON-09`, `RN-CON-12` e `RN-CON-13` |
+| `MT-06` | `UC-CON-06`, `RNF-CON-10` | `UC-CON-07` (removido `RNF-CON-10`) | `UC-CON-06` e `UC-CON-07` estavam invertidos (`UC-CON-07` é alterar dados e senha); `RNF-CON-10` é fallback do ViaCEP e pertence à `MT-09` |
+| `MT-07` | `UC-CON-06` | `UC-CON-07`, `RN-CON-03` | `UC-CON-06` estava invertido com `UC-CON-07` (alterar dados e senha); incluída `RN-CON-03` (política de senha de `UC-CON-07`) |
+| `MT-08` | `UC-CON-07`, `RN-CON-09`, `D-24`; escopo citando `RN-CON-08` para o limite de 5 endereços | `UC-CON-06`, `RN-CON-08`, `RN-FRT-06`, `D-33`; escopo citando `RN-FRT-06` | `UC-CON-07` estava invertido com `UC-CON-06` (Endereços); `RN-CON-09` é de sessões; `D-24` (ViaCEP) é da `MT-09`; o limite de 5 Endereços e o padrão são `RN-FRT-06` e `D-33` (`RN-CON-08` fica pela posse) |
+| `MT-09` | `UC-CON-07` | `UC-CON-06` | `UC-CON-07` estava invertido com `UC-CON-06` (Gerenciar Endereços de Entrega) |
+| `MT-11` | `RN-CAT-10`, `RNF-INT-14` | *(removidos)* | Filtros/ordenação (`RN-CAT-10`) e paginação explícita (`RNF-INT-14`) pertencem a `MT-13`/`MT-14`, não a `CardProduto`/`loading.tsx`/`error.tsx` |
+| `MT-15` | `D-07`, `D-13` | `D-22`, `RNF-SEG-19` | `D-07` (parcelas) e `D-13` (obrigações legais) pertencem à `MT-16`; `D-22` define imagens WebP em `/imagens/...` e `RNF-SEG-19` cobre cabeçalhos de segurança do BFF (`nosniff`) |
+| `MT-16` | `RN-CAT-11`; escopo citando só `RN-PAG-10` para 12x / `≥ R$ 50,00` | `RN-PRC-03`, `D-13`, `RNF-DES-07`, `DESIGN.md` §6.2 (removido `RN-CAT-11`); escopo citando `RN-PAG-02`, `RN-PAG-10` | `RN-CAT-11` (comparador) pertence à `MT-18`; `RN-PAG-02` define o limite 12x / `≥ R$ 50,00` e `RN-PAG-10` a exibição da tabela; incluídos `RN-PRC-03`, `D-13`, `RNF-DES-07` e `DESIGN.md` §6.2 |
+| `MT-17` | `RNF-DES-07` | *(removido)* | `RNF-DES-07` (imagens WebP em `/imagens/...`) pertence a `MT-15`/`MT-16`, não a frete, especificações ou avaliações |
+| `MT-18` | `D-22`, `RNF-INT-09` | `RN-CAT-11`, `RN-PRC-03`, `DESIGN.md` §6.3 | `D-22` (imagens WebP) pertence a `MT-15`/`MT-16` e `RNF-INT-09` (frete antes do login) à `MT-17`; o comparador segue `RN-CAT-11`, `RN-PRC-03` (`UC-CAT-03`) e `DESIGN.md` §6.3 |
 
 ---
 
