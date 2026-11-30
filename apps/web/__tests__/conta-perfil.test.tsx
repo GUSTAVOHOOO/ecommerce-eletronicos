@@ -11,7 +11,7 @@ vi.mock('next/headers', () => ({ cookies: vi.fn(async () => ({})), headers: vi.f
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
-vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler }));
+vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler, gravarSessao: vi.fn() }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
 
 import { atualizarPerfil } from '@/app/(cliente)/conta/actions';

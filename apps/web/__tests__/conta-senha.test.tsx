@@ -1,0 +1,105 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@/lib/api-error';
+
+const mocks = vi.hoisted(() => ({
+  verificar: vi.fn(), requisitar: vi.fn(), ler: vi.fn(), gravarSessao: vi.fn(), sair: vi.fn(), cookieStore: {},
+  redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }),
+}));
+vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
+vi.mock('@/lib/cookie', () => ({ lerCookie: mocks.ler, gravarSessao: mocks.gravarSessao }));
+vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitar }));
+vi.mock('@/lib/sair', () => ({ sair: mocks.sair }));
+
+import { alterarSenha } from '@/app/(cliente)/conta/actions';
+import { SenhaForm } from '@/app/(cliente)/conta/senha-form';
+
+async function submeter(user: ReturnType<typeof userEvent.setup>, atual: string, nova: string, conf: string) {
+  if (atual) await user.type(screen.getByLabelText('Senha atual'), atual);
+  await user.type(screen.getByLabelText('Nova senha'), nova);
+  await user.type(screen.getByLabelText('Confirmar nova senha'), conf);
+  await user.click(screen.getByRole('button', { name: 'Alterar senha' }));
+}
+
+describe('alteração de senha em /conta (D-41)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.verificar.mockResolvedValue({ id: 'u1', nome: 'Ana', email: 'ana@example.com', papel: 'CLIENTE' });
+    mocks.ler.mockReturnValue('token-servidor');
+  });
+
+  it('valida senha atual, tamanho 8–64 e confirmação antes de chamar a API', async () => {
+    const user = userEvent.setup();
+    render(<SenhaForm />);
+    await submeter(user, '', 'curta', 'diferente');
+
+    expect(await screen.findByText('Informe sua senha atual.')).toBeInTheDocument();
+    expect(screen.getByText('A nova senha deve ter entre 8 e 64 caracteres.')).toBeInTheDocument();
+    expect(screen.getByText('As senhas não coincidem.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nova senha')).toHaveAttribute('aria-invalid', 'true');
+    expect(mocks.requisitar).not.toHaveBeenCalled();
+  });
+
+  it('envia PUT /conta/senha mantendo sessão atual sem chamar sair nem redirecionar', async () => {
+    mocks.requisitar.mockResolvedValueOnce({ dados: undefined, status: 204, correlationId: 'cid' });
+    const user = userEvent.setup();
+    render(<SenhaForm />);
+    await submeter(user, 'SenhaAntiga123', 'NovaSenhaSegura123', 'NovaSenhaSegura123');
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Senha alterada com sucesso');
+    expect(mocks.verificar).toHaveBeenCalledWith({ retorno: '/conta' });
+    expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({
+      metodo: 'put', caminho: '/conta/senha', corpo: { senhaAtual: 'SenhaAntiga123', novaSenha: 'NovaSenhaSegura123' },
+      tokenAcesso: 'token-servidor', cache: 'no-store',
+    }));
+    expect(mocks.sair).not.toHaveBeenCalled();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Senha atual')).toHaveValue('');
+  });
+
+  it('exibe erro de senha atual incorreta (401) sem limpar campos nem encerrar sessão', async () => {
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({
+      codigo: 'CREDENCIAIS_INVALIDAS', status: 401, title: 'Senha incorreta', detail: 'Não confere.', correlationId: 'cid',
+    }));
+    const user = userEvent.setup();
+    render(<SenhaForm />);
+    await submeter(user, 'SenhaErrada123', 'NovaSenhaSegura123', 'NovaSenhaSegura123');
+
+    expect(await screen.findByText('Senha atual incorreta.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Senha atual')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('Senha atual')).toHaveValue('SenhaErrada123');
+    expect(screen.getByLabelText('Nova senha')).toHaveValue('NovaSenhaSegura123');
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it('propaga renovação de cookie, trata erros RFC 9457 e preserva redirects de sessão', async () => {
+    const entrada = { senhaAtual: 'SenhaAntiga123', novaSenha: 'NovaSenhaSegura123', confirmacao: 'NovaSenhaSegura123' };
+    mocks.requisitar.mockResolvedValueOnce({
+      dados: { accessToken: 'novo-acesso', refreshToken: 'novo-refresh' }, status: 200, correlationId: 'cid',
+    });
+    expect((await alterarSenha(entrada)).ok).toBe(true);
+    expect(mocks.gravarSessao).toHaveBeenCalledWith(mocks.cookieStore, { accessToken: 'novo-acesso', refreshToken: 'novo-refresh' });
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({
+      codigo: 'SENHA_VAZADA', status: 422, title: 'Vazada', detail: 'Escolha outra senha.', correlationId: 'cid',
+    }));
+    expect(await alterarSenha(entrada)).toEqual({ ok: false, erro: undefined, errors: { novaSenha: ['Escolha outra senha.'] } });
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({
+      codigo: 'ERRO_INTERNO', status: 500, title: 'Erro', detail: 'stack interna', correlationId: 'cid',
+    }));
+    const user = userEvent.setup();
+    render(<SenhaForm />);
+    await submeter(user, 'SenhaAntiga123', 'NovaSenhaSegura123', 'NovaSenhaSegura123');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível concluir a operação.'));
+    expect(screen.getByRole('alert').textContent).not.toContain('stack interna');
+
+    mocks.requisitar.mockRejectedValueOnce(new ApiError({
+      codigo: 'NAO_AUTENTICADO', status: 401, title: 'Expirada', detail: 'Token inválido.', correlationId: 'cid',
+    }));
+    await expect(alterarSenha(entrada)).rejects.toThrow('REDIRECT:/sessao-expirada?retorno=%2Fconta');
+  });
+});

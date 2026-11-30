@@ -4,6 +4,7 @@ import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { verificarSessao } from '@/lib/dal';
 import { sair } from '@/lib/sair';
 import { PerfilForm } from './perfil-form';
+import { SenhaForm } from './senha-form';
 
 export default async function Conta() {
   const usuario = await verificarSessao({ retorno: '/conta' });
@@ -31,6 +32,10 @@ export default async function Conta() {
                 Dados cadastrais
               </h2>
               <PerfilForm nomeInicial={usuario.nome} telefoneInicial={usuario.telefone} />
+            </section>
+            <section aria-labelledby="titulo-senha" className="border-t border-border pt-5">
+              <h2 id="titulo-senha" className="mb-4 text-lg font-semibold">Alterar senha</h2>
+              <SenhaForm />
             </section>
             <form action={sair} className="border-t border-border pt-5">
               <Button type="submit" variant="outline">
