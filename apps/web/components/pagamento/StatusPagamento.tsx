@@ -3,6 +3,7 @@ import { CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { PainelPix } from '@/components/pagamento/PainelPix';
+import { useEventosPedido } from '@/components/pagamento/useEventosPedido';
 import { formatarCentavosBrl } from '@/lib/dinheiro';
 import type { FormaPagamento, PagamentoSaida, StatusPedido } from '@/lib/pedidos';
 
@@ -15,9 +16,13 @@ const BADGE: Record<StatusPedido, [string, string, string]> = {
 };
 const PAGOS = new Set<StatusPedido>(['PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE']);
 export function StatusPagamento({ pedidoId, numeroPedido, statusInicial, formaPagamento, totalCentavos, pagamentoAtual, agoraServidor }: StatusPagamentoProps) {
-  // Ponto de extensão M2-21 (SSE): atualizar status e anuncio ao receber PEDIDO_STATUS_ALTERADO.
   const [status, setStatus] = useState<StatusPedido>(statusInicial);
   const [anuncio, setAnuncio] = useState('');
+  useEventosPedido(pedidoId, (evento) => {
+    if (evento.tipo !== 'PEDIDO_STATUS_ALTERADO' || !evento.statusNovo || !(evento.statusNovo in BADGE)) return;
+    setStatus(evento.statusNovo);
+    setAnuncio(evento.statusNovo === 'PAGO' ? 'Pagamento aprovado' : evento.statusNovo === 'CANCELADO' ? 'Prazo esgotado' : `Status do Pedido: ${BADGE[evento.statusNovo][0]}`);
+  });
   const [rotulo, classe, ponto] = BADGE[status];
   return (
     <div className="space-y-4">
