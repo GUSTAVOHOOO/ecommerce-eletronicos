@@ -16,6 +16,8 @@ import {
   WEBP_MINIMO_BUFFER,
   criarEstadoInicialMarco1,
 } from './fixtures-marco1.mjs';
+import { aplicarCenarioCarrinho, obterEstadoEstoque, tratarRotaCarrinho } from './stub-carrinho.mjs';
+const MODULOS_CENARIO = [aplicarCenarioCarrinho], MODULOS_ROTAS = [tratarRotaCarrinho];
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -786,6 +788,13 @@ export function criarServidorStub(opcoes = {}) {
           return;
         }
 
+        for (const aplicar of MODULOS_CENARIO) {
+          const r = aplicar(corpo, estado);
+          if (!r) continue;
+          if (r.erro) enviarProblema(res, { status: r.status ?? 400, codigo: r.codigo ?? 'VALIDACAO_ENTRADA', title: 'Cenário inválido', detail: r.erro, instance, correlationId });
+          else enviarJson(res, 200, r, correlationId);
+          return;
+        }
         const resultado = validarECriarCenarioErro(corpo, estado);
         if (resultado.erro) {
           enviarProblema(res, {
@@ -849,6 +858,9 @@ export function criarServidorStub(opcoes = {}) {
     // Injeção determinística de falhas HTTP / indisponibilidade (T11)
     if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId)) {
       return;
+    }
+    for (const tratar of MODULOS_ROTAS) {
+      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson, enviarProblema, lerCorpoJson })) return;
     }
 
     // =========================================================================
@@ -2529,6 +2541,8 @@ export function criarServidorStub(opcoes = {}) {
 
   return {
     servidor,
+    obterEstado: () => estado,
+    obterEstadoEstoque: () => obterEstadoEstoque(estado),
     resetarEstado() {
       estado = inicializarEstadoStub();
     },
