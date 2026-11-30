@@ -1,14 +1,21 @@
 'use client';
 import Link from 'next/link';
+import * as nextNavigation from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { revisarPedidoCheckout, type RevisaoPedidoSaida } from '@/app/(loja)/checkout/actions';
+import { confirmarPedidoCheckout, revisarPedidoCheckout, type ErroConfirmacaoCheckout, type RevisaoPedidoSaida } from '@/app/(loja)/checkout/actions';
+import { criarPagamentoPedido } from '@/app/(loja)/checkout/[pedidoId]/pagamento/actions';
 import { Button } from '@/components/ui/button';
 import { detectarBandeiraCartao, ultimos4DigitosCartao } from '@/lib/cartao';
 import { formatarCentavosBrl } from '@/lib/dinheiro';
 import type { AcaoErro } from '@/lib/erros-api';
+import { AlertaConflitoCheckout } from './AlertaConflitoCheckout';
 import { useCheckout } from './EstadoCheckout';
 
 type EstadoRevisao = { status: 'carregando' } | { status: 'pronto'; revisao: RevisaoPedidoSaida } | { status: 'erro'; erro: string; codigo?: string; acao?: AcaoErro };
+function resolverUseRouter(): () => { push: (href: string) => void } | null {
+  try { return typeof nextNavigation.useRouter === 'function' ? nextNavigation.useRouter : () => null; } catch { return () => null; }
+}
+const obterRouter = resolverUseRouter();
 const formatarCep = (cep: string) => cep.replace(/^(\d{5})(\d{3})$/, '$1-$2');
 const clsLinkAcao = 'tap inline-flex items-center rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted';
 
@@ -23,8 +30,10 @@ function textoPagamento(revisao: RevisaoPedidoSaida, numeroCartao?: string) {
 }
 
 export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {}) {
-  const { enderecoEntregaId, formaPagamento, parcelas, cartao, cupomCodigo, irParaEtapa, definirRevisao } = useCheckout();
-  const [tentativa, setTentativa] = useState(0), reqRef = useRef(0);
+  const { enderecoEntregaId, formaPagamento, parcelas, cartao, cupomCodigo, irParaEtapa, definirPagamento, definirRevisao } = useCheckout();
+  const router = obterRouter();
+  const [tentativa, setTentativa] = useState(0), reqRef = useRef(0), confirmandoRef = useRef(false);
+  const [confirmando, setConfirmando] = useState(false), [erroConfirmacao, setErroConfirmacao] = useState<ErroConfirmacaoCheckout | null>(null);
   const [estado, setEstado] = useState<EstadoRevisao>(() => (enderecoEntregaId ? { status: 'carregando' } : { status: 'erro', erro: 'Selecione um endereço de entrega para revisar o pedido.' }));
   useEffect(() => {
     if (!enderecoEntregaId) return;
@@ -35,8 +44,26 @@ export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {})
       else { definirRevisao(null); setEstado({ status: 'erro', erro: res.erro, codigo: res.codigo, acao: res.acao }); }
     }).catch(() => { if (req === reqRef.current) { definirRevisao(null); setEstado({ status: 'erro', erro: 'Não foi possível carregar a revisão do pedido. Tente novamente.' }); } });
   }, [enderecoEntregaId, formaPagamento, parcelas, cupomCodigo, tentativa, definirRevisao]);
-  const tentarDeNovo = () => { definirRevisao(null); setEstado({ status: 'carregando' }); setTentativa((t) => t + 1); };
+  const tentarDeNovo = () => { setErroConfirmacao(null); definirRevisao(null); setEstado({ status: 'carregando' }); setTentativa((t) => t + 1); };
   const revisao = estado.status === 'pronto' ? estado.revisao : null, end = revisao?.enderecoEntrega ?? null, pag = revisao ? textoPagamento(revisao, cartao?.numero) : null;
+  const aoConfirmar = async () => {
+    if (onConfirmar) { onConfirmar(); return; }
+    if (confirmandoRef.current) return;
+    if (!revisao || !enderecoEntregaId) { setErroConfirmacao({ ok: false, erro: 'Aguarde o carregamento da revisão do pedido antes de confirmar.' }); return; }
+    if (formaPagamento === 'CARTAO_CREDITO' && !cartao) { setErroConfirmacao({ ok: false, erro: 'Informe os dados do cartão de crédito na etapa de pagamento para confirmar o pedido.' }); irParaEtapa('pagamento'); return; }
+    confirmandoRef.current = true; setConfirmando(true); setErroConfirmacao(null);
+    const parcEnvio = formaPagamento === 'CARTAO_CREDITO' ? parcelas : 1;
+    const cartaoEnvio = formaPagamento === 'CARTAO_CREDITO' && cartao ? { numero: cartao.numero, nomeTitular: cartao.nome, validade: cartao.validade, cvv: cartao.cvv } : undefined;
+    try {
+      const res = await confirmarPedidoCheckout({ enderecoEntregaId, formaPagamento, parcelas: parcEnvio, cupomCodigo, revisaoHash: revisao.revisaoHash });
+      if (!res.ok) { setErroConfirmacao(res); return; }
+      await criarPagamentoPedido(res.pedido.id, { formaPagamento, parcelas: parcEnvio, ...(cartaoEnvio ? { cartao: cartaoEnvio } : {}) }).catch(() => null);
+      definirPagamento({ formaPagamento, parcelas, cartao: null });
+      router?.push(`/checkout/${res.pedido.id}/pagamento`);
+    } catch {
+      setErroConfirmacao({ ok: false, erro: 'Não foi possível confirmar o pedido. Tente novamente.' });
+    } finally { confirmandoRef.current = false; setConfirmando(false); }
+  };
 
   return (
     <section aria-labelledby="titulo-etapa-revisao" className="space-y-5 rounded-xl bg-card p-5 shadow-hairline">
@@ -78,7 +105,8 @@ export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {})
           </div>
         </>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><Button type="button" variant="outline" onClick={() => irParaEtapa('pagamento')}>Voltar</Button><Button type="button" onClick={() => onConfirmar?.()}>Confirmar Pedido</Button></div>
+      {erroConfirmacao && <AlertaConflitoCheckout conflito={erroConfirmacao} itensRevisao={revisao?.itens} onAtualizarRevisao={tentarDeNovo} />}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><Button type="button" variant="outline" onClick={() => irParaEtapa('pagamento')}>Voltar</Button><Button type="button" disabled={confirmando} aria-busy={confirmando} onClick={() => { void aoConfirmar(); }}>{confirmando ? 'Confirmando...' : 'Confirmar Pedido'}</Button></div>
     </section>
   );
 }
