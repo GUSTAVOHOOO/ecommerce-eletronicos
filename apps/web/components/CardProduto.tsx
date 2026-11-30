@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Heart, ImageOff, Star } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { alternarProdutoComparacao, useComparador } from '@/lib/comparador-store';
 import { cn } from '@/lib/utils';
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -13,7 +14,7 @@ const formatarBrl = (centavos: number) => BRL.format(centavos / 100);
 
 export interface CardProdutoProps {
   produto: {
-    id: string; nome: string; slug: string; marca: string; categoriaId: string;
+    id: string; nome: string; slug: string; marca: string; categoriaId: string; categoriaNome?: string;
     precoOriginalCentavos: number; precoAtualCentavos: number; emPromocao: boolean;
     emEstoque: boolean; produtoDesativado?: boolean; notaMedia: number | null;
     totalAvaliacoes: number; imagemPrincipalUrl: string | null; maxParcelasSemJuros: number;
@@ -34,6 +35,9 @@ export function CardProduto({
   onAdicionarCarrinho, onAlternarListaDesejos, onAlternarComparacao,
 }: CardProdutoProps) {
   const [avisoComparacao, setAvisoComparacao] = useState('');
+  const comparador = useComparador();
+  const controlado = onAlternarComparacao !== undefined || comparacaoBloqueada;
+  const selecionado = controlado ? selecionadoParaComparar : comparador.itens.some((i) => i.id === produto.id);
   const disponivel = produto.emEstoque && !produto.produtoDesativado;
   const descontoPct = produto.emPromocao && produto.precoOriginalCentavos > produto.precoAtualCentavos
     ? Math.round(((produto.precoOriginalCentavos - produto.precoAtualCentavos) / produto.precoOriginalCentavos) * 100) : 0;
@@ -42,12 +46,14 @@ export function CardProduto({
   const rotuloIndisponivel = produto.produtoDesativado ? 'Indisponível' : 'Esgotado';
 
   function aoAlternarComparacao() {
-    if (!selecionadoParaComparar && comparacaoBloqueada) {
-      setAvisoComparacao('Limite de 4 Produtos atingido na comparação.');
+    if (controlado) {
+      if (!selecionado && comparacaoBloqueada) { setAvisoComparacao('Limite de 4 Produtos atingido na comparação.'); return; }
+      setAvisoComparacao('');
+      onAlternarComparacao?.(produto.id);
       return;
     }
-    setAvisoComparacao('');
-    onAlternarComparacao?.(produto.id);
+    const res = alternarProdutoComparacao({ id: produto.id, nome: produto.nome, slug: produto.slug, categoriaId: produto.categoriaId, categoriaNome: produto.categoriaNome });
+    setAvisoComparacao(res.ok ? '' : res.mensagem);
   }
 
   return (
@@ -97,10 +103,10 @@ export function CardProduto({
         {variante === 'listaDesejos' ? (
           <Button type="button" variant="outline" className="shrink-0" disabled={carregandoAcao} onClick={() => onAlternarListaDesejos?.(produto.id)}>Remover</Button>
         ) : (
-          <Button type="button" variant={selecionadoParaComparar ? 'secondary' : 'outline'} aria-pressed={selecionadoParaComparar} className={cn('shrink-0', selecionadoParaComparar && 'border-primary bg-primary-soft text-primary-text')} onClick={aoAlternarComparacao}>Comparar</Button>
+          <Button type="button" variant={selecionado ? 'secondary' : 'outline'} aria-pressed={selecionado} className={cn('shrink-0', selecionado && 'border-primary bg-primary-soft text-primary-text')} onClick={aoAlternarComparacao}>Comparar</Button>
         )}
       </div>
-      <p role="status" aria-live="polite" className="sr-only">{avisoComparacao}</p>
+      <p role="status" aria-live="polite" className={avisoComparacao ? 'mt-2 text-xs font-medium text-warning' : 'sr-only'}>{avisoComparacao}</p>
     </article>
   );
 }

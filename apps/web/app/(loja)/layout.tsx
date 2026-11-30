@@ -2,6 +2,7 @@ import { cache } from 'react';
 import Link from 'next/link';
 import type { CategoriaNavegacao } from '@/components/BarraBusca';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
+import { BarraComparacao } from '@/components/TabelaComparativa';
 import { requisitarApi } from '@/lib/api';
 
 const carregarCategoriasPublicas = cache(async (): Promise<CategoriaNavegacao[]> => {
@@ -26,6 +27,7 @@ export default async function LayoutLoja({ children }: Readonly<{ children: Reac
       <main id="conteudo" className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-4 sm:py-8">
         {children}
       </main>
+      <BarraComparacao />
       <footer className="mt-12 border-t border-border bg-card">
         <div className="mx-auto grid max-w-7xl gap-6 px-4 py-8 text-sm md:grid-cols-3">
           <div>
