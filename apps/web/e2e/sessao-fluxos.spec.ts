@@ -1,5 +1,6 @@
-import { expect, test, type APIRequestContext, type BrowserContext, type Page } from '@playwright/test';
-import { executarAuditoriaA11y, verificarAlvosMinimos, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { expect, test, type APIRequestContext, type BrowserContext } from '@playwright/test';
+import { definirTema, executarAuditoriaA11y, verificarAlvosMinimos, verificarNavegacaoTecladoEFocoVisivel, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { autenticarClienteA, entrarComCredenciais } from './helpers/login';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
@@ -17,18 +18,6 @@ async function cookiesSessao(context: BrowserContext) {
     acesso: todos.find((c) => c.name.endsWith('acesso')),
     renovacao: todos.find((c) => c.name.endsWith('renovacao')),
   };
-}
-
-async function entrar(page: Page, email: string, senha: string): Promise<void> {
-  await page.getByLabel('E-mail').fill(email);
-  await page.getByLabel('Senha').fill(senha);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
-
-async function autenticarClienteA(page: Page): Promise<void> {
-  await page.goto('/login');
-  await entrar(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
-  await expect(page).toHaveURL(/\/conta$/);
 }
 
 test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negado e troca obrigatória', () => {
@@ -54,8 +43,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
   }) => {
     await page.goto('/enderecos');
     await expect(page).toHaveURL(/\/login\?retorno=%2Fenderecos$/);
-    await entrar(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
-    await expect(page).toHaveURL(/\/enderecos$/);
+    await entrarComCredenciais(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!', {
+      urlEsperada: /\/enderecos$/,
+    });
     await expect(page.getByRole('heading', { level: 1, name: 'Endereços de Entrega' })).toBeVisible();
 
     const { acesso, renovacao } = await cookiesSessao(context);
@@ -118,8 +108,8 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     expect((await cookiesSessao(context)).acesso).toBeUndefined();
     await page.goto('/conta');
     await expect(page).toHaveURL(/\/conta$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
 
     const depois = await cookiesSessao(context);
     expect(depois.acesso?.value).toBeTruthy();
@@ -129,7 +119,7 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
 
   test('sair() encerra a sessão, limpa cookies e bloqueia novo acesso privado', async ({ page, context }) => {
     await autenticarClienteA(page);
-    await page.getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(URL_RAIZ);
 
     const { acesso, renovacao } = await cookiesSessao(context);
@@ -143,8 +133,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     page,
   }, testInfo) => {
     await page.goto('/login');
-    await entrar(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
-    await expect(page).toHaveURL(/\/conta$/);
+    await entrarComCredenciais(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!', {
+      urlEsperada: /\/conta$/,
+    });
 
     await page.goto('/enderecos');
     await expect(page).toHaveURL(/\/acesso-negado$/);
@@ -162,8 +153,9 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     page,
   }, testInfo) => {
     await page.goto('/login?retorno=https://evil.example/ataque');
-    await entrar(page, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP);
-    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria\?retorno=%2Fconta$/);
+    await entrarComCredenciais(page, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP, {
+      urlEsperada: /\/trocar-senha-obrigatoria\?retorno=%2Fconta$/,
+    });
     await expect(page.getByRole('heading', { level: 1, name: 'Troque sua senha' })).toBeVisible();
 
     await page.goto('/conta');
@@ -176,10 +168,87 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await page.getByLabel('Confirmar nova senha', { exact: true }).fill('AdminNovaSenha2026!');
     await page.getByRole('button', { name: 'Salvar nova senha' }).click();
     await expect(page).toHaveURL(/\/conta$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-    await expect(page.getByText('Administrador Inicial')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Administrador Inicial' })).toBeVisible();
+    await expect(
+      page.getByRole('main').getByText('Administrador Inicial', { exact: true }),
+    ).toBeVisible();
 
     await page.goto('/trocar-senha-obrigatoria');
     await expect(page).toHaveURL(/\/conta$/);
+  });
+
+  test('/login na moldura compartilhada atende WCAG 2.2 AA nos temas Claro/Escuro, alterna senha e sem overflow em 360px', async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name === 'mobile') {
+      await page.setViewportSize({ width: 360, height: 800 });
+    }
+    await page.goto('/login?redefinida=1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Senha redefinida com sucesso');
+    await expect(page.getByRole('complementary', { name: /segurança e garantias/i })).toBeVisible();
+
+    const senha = page.getByLabel('Senha');
+    await expect(senha).toHaveAttribute('type', 'password');
+    await page.getByRole('button', { name: 'Mostrar senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'text');
+    await page.getByRole('button', { name: 'Ocultar senha' }).click();
+    await expect(senha).toHaveAttribute('type', 'password');
+
+    await executarAuditoriaA11y(page, testInfo, 'login-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+    await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'login-escuro');
+    await verificarSemOverflowHorizontal(page);
+  });
+
+  test('/verificar-email e /recuperar-senha (solicitação e redefinição) atendem WCAG 2.2 AA em Claro/Escuro e 360px', async ({
+    page,
+  }, testInfo) => {
+    if (testInfo.project.name === 'mobile') {
+      await page.setViewportSize({ width: 360, height: 800 });
+    }
+
+    await page.goto('/verificar-email?pendente=1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Verificar e-mail' })).toBeVisible();
+    await expect(page.getByText('Confirme seu e-mail para liberar a criação de pedidos.')).toBeVisible();
+    await executarAuditoriaA11y(page, testInfo, 'verificar-email-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'verificar-email-escuro');
+    await verificarSemOverflowHorizontal(page);
+
+    await definirTema(page, 'light');
+    await page.goto('/recuperar-senha');
+    await expect(page.getByRole('heading', { level: 1, name: 'Recuperar senha' })).toBeVisible();
+    await page.getByLabel('E-mail').fill('nao-existe@exemplo.com.br');
+    await page.getByRole('button', { name: 'Enviar link de recuperação' }).click();
+    await expect(page.getByRole('status')).toContainText(
+      'Se houver uma conta ativa para este e-mail, enviaremos as instruções de recuperação.',
+    );
+    await executarAuditoriaA11y(page, testInfo, 'recuperar-senha-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+
+    await page.goto('/recuperar-senha?token=tr_01950000000070008000000000000001_0001');
+    await expect(page.getByRole('heading', { level: 1, name: 'Redefinir senha' })).toBeVisible();
+    const novaSenha = page.getByLabel('Nova senha', { exact: true });
+    await novaSenha.fill('SenhaForte2026!');
+    await expect(page.getByText('15 / 8 mínimo (máx. 64)')).toBeVisible();
+    await page.getByRole('button', { name: 'Mostrar nova senha' }).click();
+    await expect(novaSenha).toHaveAttribute('type', 'text');
+    await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-claro');
+    await verificarSemOverflowHorizontal(page);
+    await verificarAlvosMinimos(page);
+    await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
+
+    await definirTema(page, 'dark');
+    await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-escuro');
+    await verificarSemOverflowHorizontal(page);
   });
 });

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO } from '@/components/estados/erro-util';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
@@ -8,7 +9,15 @@ export default function ProdutoNaoEncontrado() {
       <Badge variant="destructive">Produto indisponível</Badge>
       <h1 className="mt-3 text-2xl font-semibold tracking-tight text-foreground">Produto indisponível</h1>
       <p className="mt-2 text-sm text-muted-foreground">Este Produto não existe ou foi desativado no catálogo e não pode ser adicionado ao Carrinho.</p>
-      <div className="mt-5 flex flex-wrap gap-2"><Button type="button" disabled>Adicionar ao Carrinho</Button><Link href="/busca" className="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ver produtos ativos</Link></div>
+      <div className="mt-4 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+        <p className="font-semibold text-foreground">Preservação de histórico</p>
+        <p className="mt-1">Pedidos antigos que incluíram este Produto continuam exibindo o registro congelado em Meus Pedidos.</p>
+      </div>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button type="button" disabled>Adicionar ao Carrinho</Button>
+        <Link href="/busca" className={CLS_BTN_PRIMARIO}>Ver produtos ativos</Link>
+        <Link href="/" className={CLS_BTN_OUTLINE}>Ir para a página inicial</Link>
+      </div>
     </section>
   );
 }

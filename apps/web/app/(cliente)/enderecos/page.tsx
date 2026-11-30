@@ -1,13 +1,17 @@
+import type { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
+import { AreaConta } from '@/components/conta/AreaConta';
 import { requisitarApi } from '@/lib/api';
 import { lerCookie } from '@/lib/cookie';
 import { exigirPapel } from '@/lib/dal';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
-import { LIMITE_ENDERECOS, ListaEnderecos, type EnderecoEntrega } from './lista-enderecos';
+import { ListaEnderecos, type EnderecoEntrega } from './lista-enderecos';
+
+export const metadata: Metadata = { title: 'Endereços de Entrega' };
+
+const LIMITE_ENDERECOS = 5;
 
 const listaSchema = z.object({
   itens: z.array(z.object({
@@ -17,7 +21,7 @@ const listaSchema = z.object({
 });
 
 export default async function EnderecosPage() {
-  await exigirPapel('CLIENTE', { retorno: '/enderecos' });
+  const usuario = await exigirPapel('CLIENTE', { retorno: '/enderecos' });
   const tokenAcesso = lerCookie(await cookies(), 'acesso');
   if (!tokenAcesso) redirect('/sessao-expirada?retorno=%2Fenderecos');
   let enderecos: EnderecoEntrega[] = [];
@@ -26,13 +30,8 @@ export default async function EnderecosPage() {
     enderecos = listaSchema.parse(res.dados).itens.slice(0, LIMITE_ENDERECOS);
   } catch (erro) { tratarErroDeLeitura(erro, '/enderecos'); }
   return (
-    <>
-      <CabecalhoVitrine rotaAtiva="conta" />
-      <main id="conteudo" className="mx-auto max-w-3xl px-4 py-8">
-        <Link href="/conta" className="tap inline-flex items-center text-sm font-medium text-primary-text hover:underline">Voltar para Minha conta</Link>
-        <h1 className="mb-6 text-2xl font-semibold tracking-tight">Endereços de Entrega</h1>
-        <ListaEnderecos key={enderecos.map((i) => `${i.id}:${i.padrao}`).join(',')} enderecosIniciais={enderecos} />
-      </main>
-    </>
+    <AreaConta usuario={usuario} secaoAtiva="enderecos" totalEnderecos={enderecos.length}>
+      <ListaEnderecos enderecosIniciais={enderecos} />
+    </AreaConta>
   );
 }

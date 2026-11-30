@@ -6,19 +6,17 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   searchParams: new URLSearchParams(),
   requisitarApi: vi.fn(),
-  obterUsuarioOpcional: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mocks.push }),
   useSearchParams: () => mocks.searchParams,
 }));
 vi.mock('@/lib/api', () => ({ requisitarApi: mocks.requisitarApi }));
-vi.mock('@/lib/dal', () => ({ obterUsuarioOpcional: mocks.obterUsuarioOpcional }));
 vi.mock('@/components/AlternadorTema', () => ({ AlternadorTema: () => null }));
 
 import LayoutLoja from '@/app/(loja)/layout';
 import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
-import { CabecalhoVitrine, LinkEnderecosCliente } from '@/components/CabecalhoVitrine';
+import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 
 const CATEGORIAS: CategoriaNavegacao[] = [
   { id: '1', nome: 'Informática', slug: 'informatica', subcategorias: [{ id: '11', nome: 'Notebooks', slug: 'notebooks' }] },
@@ -29,8 +27,6 @@ describe('BarraBusca e LayoutLoja', () => {
   beforeEach(() => {
     mocks.push.mockReset();
     mocks.requisitarApi.mockReset();
-    mocks.obterUsuarioOpcional.mockReset();
-    mocks.obterUsuarioOpcional.mockResolvedValue(null);
     mocks.searchParams = new URLSearchParams();
   });
 
@@ -99,28 +95,12 @@ describe('BarraBusca e LayoutLoja', () => {
     expect(screen.getByRole('searchbox', { name: 'Buscar produtos' })).toHaveValue('');
   });
 
-  it('CabecalhoVitrine omite /design-system e exibe /enderecos apenas para Cliente logado', async () => {
-    const { rerender } = render(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={false} />);
+  it('CabecalhoVitrine omite /design-system e o link duplicado /enderecos, mantendo /conta', () => {
+    render(<CabecalhoVitrine categorias={CATEGORIAS} rotaAtiva="conta" />);
     expect(screen.queryByRole('link', { name: /design system|tokens/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Endereços' })).not.toBeInTheDocument();
-
-    rerender(<CabecalhoVitrine categorias={CATEGORIAS} clienteLogado={true} />);
-    expect(screen.getByRole('link', { name: 'Endereços' })).toHaveAttribute('href', '/enderecos');
-
-    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'CLIENTE' });
-    const { unmount } = render(await LinkEnderecosCliente({ ativo: true }));
-    const linkCliente = screen.getAllByRole('link', { name: 'Endereços' }).at(-1);
-    expect(linkCliente).toHaveAttribute('href', '/enderecos');
-    expect(linkCliente).toHaveAttribute('aria-current', 'page');
-    unmount();
-
-    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'ADMINISTRADOR' });
-    expect(await LinkEnderecosCliente({})).toBeNull();
-
-    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'OPERADOR_LOGISTICO' });
-    expect(await LinkEnderecosCliente({})).toBeNull();
-
-    mocks.obterUsuarioOpcional.mockRejectedValueOnce(new Error('sessao indisponivel'));
-    expect(await LinkEnderecosCliente({})).toBeNull();
+    const linkConta = screen.getByRole('link', { name: 'Conta' });
+    expect(linkConta).toHaveAttribute('href', '/conta');
+    expect(linkConta).toHaveAttribute('aria-current', 'page');
   });
 });

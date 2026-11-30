@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn() }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: vi.fn(), usePathname: () => '/enderecos' }));
 vi.mock('@/lib/dal', () => ({ exigirPapel: mocks.exigirPapel }));
 vi.mock('@/lib/cookie', () => ({
   lerCookie: mocks.ler, lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao,
@@ -41,17 +41,32 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     render(await EnderecosPage());
     expect(mocks.exigirPapel).toHaveBeenCalledWith('CLIENTE', { retorno: '/enderecos' });
     expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/conta/enderecos', cache: 'no-store' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Endereços de Entrega' })).toBeInTheDocument();
+    const linkEnderecos = within(screen.getByRole('navigation', { name: 'Menu da conta' })).getByRole('link', { name: /Endereços.*5\/5/i });
+    expect(linkEnderecos).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('list', { name: 'Endereços de Entrega cadastrados' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    expect(screen.getByText('5 de 5 endereços')).toBeInTheDocument();
+    expect(screen.getByText('01310-101')).toBeInTheDocument();
     expect(screen.queryByText('Endereço 6')).not.toBeInTheDocument();
     expect(screen.getByText('Endereço padrão')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Novo endereço' })).toBeDisabled();
+    const btnNovo = screen.getByRole('button', { name: 'Novo endereço' });
+    expect(btnNovo).toBeDisabled();
+    expect(btnNovo).toHaveAttribute('aria-describedby', 'aviso-limite-enderecos');
+    expect(screen.getByText('Você atingiu o limite de 5 Endereços de Entrega. Exclua um endereço para cadastrar outro.')).toHaveAttribute('id', 'aviso-limite-enderecos');
     mocks.exigirPapel.mockRejectedValueOnce(new Error('REDIRECT:/login?retorno=%2Fenderecos'));
     await expect(EnderecosPage()).rejects.toThrow('REDIRECT:/login?retorno=%2Fenderecos');
   });
-  it('exibe estado vazio acessível com botão de criação habilitado', () => {
+  it('exibe estado vazio acessível com botão de criação habilitado', async () => {
+    const user = userEvent.setup();
     render(<ListaEnderecos enderecosIniciais={[]} />);
+    expect(screen.getByText('0 de 5 endereços')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Nenhum Endereço de Entrega cadastrado' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Novo endereço' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Cadastrar primeiro endereço' }));
+    expect(screen.getByRole('heading', { name: 'Novo endereço' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Fechar formulário' }));
+    expect(screen.queryByRole('heading', { name: 'Novo endereço' })).not.toBeInTheDocument();
   });
   it('define padrão, remove endereço promovendo padrão e trata erros RFC 9457', async () => {
     mocks.requisitar.mockResolvedValueOnce({ dados: criar(2, true), status: 200, correlationId: 'cid' });

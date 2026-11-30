@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2, RefreshCw } from 'lucide-react';
 import type { z } from 'zod';
+import { SenhaAviso } from '@/components/auth/SenhaAviso';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MENSAGEM_ERRO_GERAL } from '@/lib/erros-api';
@@ -50,29 +53,42 @@ export function FormularioVerificacao({ tokenInicial }: { tokenInicial?: string 
   }
   if (confirmado) return (
     <div className="space-y-4">
-      <p role="status" className="rounded-lg bg-success-soft p-3 text-sm font-medium text-success">{confirmado}</p>
-      <div className="flex flex-wrap gap-2">
-        <Link href="/conta" className="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">Ir para minha conta</Link>
-        <Link href="/" className="tap inline-flex flex-1 items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Voltar à loja</Link>
+      <SenhaAviso tipo="sucesso">
+        <p className="font-semibold">{confirmado}</p>
+        <p className="mt-0.5">Sua conta está liberada para finalizar pedidos.</p>
+      </SenhaAviso>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Link href="/conta" className="tap inline-flex flex-1 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Ir para minha conta</Link>
+        <Link href="/" className="tap inline-flex flex-1 items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Voltar à loja</Link>
       </div>
     </div>
   );
   return (
     <div className="space-y-6">
       <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-        {errors.root?.message && <div role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive"><p>{errors.root.message}</p>{tokenExpirado && <p className="mt-1">Solicite um novo e-mail de verificação abaixo.</p>}</div>}
-        <div className="space-y-1">
-          <label htmlFor="token" className="block text-sm font-medium">Código de verificação</label>
-          <Input id="token" type="text" autoComplete="off" className="code" aria-invalid={!!errors.token} aria-describedby={errors.token ? 'token-erro' : undefined} {...register('token')} />
-          {errors.token?.message && <p id="token-erro" role="alert" className="text-sm text-destructive">{errors.token.message}</p>}
+        {errors.root?.message && <SenhaAviso tipo="erro"><p className="font-medium">{errors.root.message}</p>{tokenExpirado && <p className="mt-0.5 text-xs">Solicite um novo e-mail de verificação abaixo.</p>}</SenhaAviso>}
+        <div className="space-y-1.5">
+          <label htmlFor="token" className="block text-sm font-medium text-foreground">Código de verificação</label>
+          <Input id="token" type="text" autoComplete="off" spellCheck={false} placeholder="Cole o código ou token recebido por e-mail" className="code" aria-invalid={!!errors.token} aria-describedby={errors.token ? 'token-ajuda token-erro' : 'token-ajuda'} {...register('token')} />
+          <p id="token-ajuda" className="text-xs text-muted-foreground">Link ou código de uso único com validade de 24 horas.</p>
+          {errors.token?.message && <p id="token-erro" role="alert" className="text-sm font-medium text-destructive">{errors.token.message}</p>}
         </div>
-        <Button type="submit" disabled={isSubmitting} className="w-full">{isSubmitting ? 'Confirmando...' : 'Confirmar e-mail'}</Button>
+        <Button type="submit" disabled={isSubmitting} aria-busy={isSubmitting || undefined} className="w-full">{isSubmitting && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}<span>{isSubmitting ? 'Confirmando...' : 'Confirmar e-mail'}</span></Button>
       </form>
-      <div className="space-y-3 border-t border-border pt-4">
-        <p className="text-sm text-muted-foreground">Não recebeu o e-mail ou o link expirou?</p>
-        {erroReenvio && <div role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive"><p>{erroReenvio}</p>{exigirLogin && <p className="mt-1"><Link href="/login?retorno=%2Fverificar-email" className="font-medium underline">Entrar na conta</Link></p>}</div>}
-        <Button type="button" variant="outline" disabled={reenviando || emCooldown} onClick={acionarReenvio} className="num w-full">{reenviando ? 'Reenviando...' : emCooldown ? `Reenviar e-mail em ${cooldown} s` : 'Reenviar e-mail de verificação'}</Button>
-        <div role="status" aria-live="polite" className="num space-y-1 text-sm text-muted-foreground">{avisoReenvio && <p className="rounded-lg bg-success-soft p-3 text-success">{avisoReenvio}</p>}{emCooldown && <p>Aguarde {cooldown} {cooldown === 1 ? 'segundo' : 'segundos'} para solicitar um novo envio.</p>}</div>
+      <div className="space-y-3 border-t border-border pt-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-medium text-foreground">Não recebeu o e-mail ou o link expirou?</p>
+          <Badge variant="secondary" className="num">Limite: 1 envio a cada 60 s</Badge>
+        </div>
+        {erroReenvio && <SenhaAviso tipo="erro"><p className="font-medium">{erroReenvio}</p>{exigirLogin && <Link href="/login?retorno=%2Fverificar-email" className="tap mt-1 inline-flex items-center rounded-md px-2 text-xs font-semibold text-destructive underline underline-offset-4 hover:bg-card/50">Entrar na conta</Link>}</SenhaAviso>}
+        <Button type="button" variant="outline" disabled={reenviando || emCooldown} aria-busy={reenviando || undefined} onClick={acionarReenvio} className="num w-full">
+          {reenviando ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <RefreshCw aria-hidden="true" className="size-4 shrink-0" strokeWidth={2} />}
+          <span>{reenviando ? 'Reenviando...' : emCooldown ? `Reenviar e-mail em ${cooldown} s` : 'Reenviar e-mail de verificação'}</span>
+        </Button>
+        <div role="status" aria-live="polite" className="num space-y-2 text-sm text-muted-foreground">
+          {avisoReenvio && <SenhaAviso tipo="sucesso" semRole><p className="font-medium">{avisoReenvio}</p></SenhaAviso>}
+          {emCooldown && <p className="text-xs text-muted-foreground">Aguarde <span className="font-semibold text-foreground">{cooldown}</span> {cooldown === 1 ? 'segundo' : 'segundos'} para solicitar um novo envio.</p>}
+        </div>
       </div>
     </div>
   );

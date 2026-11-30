@@ -1,46 +1,21 @@
-import { Suspense } from 'react';
 import Link from 'next/link';
 import { Package, ShoppingCart } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
-import { obterUsuarioOpcional } from '@/lib/dal';
 
 interface CabecalhoVitrineProps {
   rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'enderecos' | 'busca' | 'categoria';
   categorias?: readonly CategoriaNavegacao[];
-  clienteLogado?: boolean;
 }
 
-function LinkEnderecos({ ativo }: { ativo: boolean }) {
-  return (
-    <Link
-      href="/enderecos"
-      prefetch={false}
-      aria-current={ativo ? 'page' : undefined}
-      className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
-    >
-      Endereços
-    </Link>
-  );
-}
-
-export async function LinkEnderecosCliente({ ativo = false }: { ativo?: boolean }) {
-  let ehCliente = false;
-  try {
-    const usuario = await obterUsuarioOpcional({ permitirTrocaSenhaObrigatoria: true });
-    ehCliente = usuario?.papel === 'CLIENTE';
-  } catch {
-    ehCliente = false;
-  }
-  return ehCliente ? <LinkEnderecos ativo={ativo} /> : null;
-}
-
-export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado }: CabecalhoVitrineProps) {
+export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [] }: CabecalhoVitrineProps) {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+        {/* prefetch={false} evita baixar chunks do grupo (loja) na carga inicial de rotas fora da Home (como /design-system) */}
         <Link
           href="/"
+          prefetch={false}
           aria-current={rotaAtiva === 'inicio' ? 'page' : undefined}
           className="tap inline-flex min-w-0 items-center gap-2 rounded-lg px-2 font-semibold tracking-tight text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
         >
@@ -57,8 +32,10 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], client
           aria-label="Navegação principal"
           className="ml-auto hidden shrink-0 items-center gap-1 md:flex"
         >
+          {/* prefetch={false} evita baixar chunks do grupo (loja) na carga inicial de rotas fora da Home */}
           <Link
             href="/"
+            prefetch={false}
             aria-current={rotaAtiva === 'inicio' ? 'page' : undefined}
             className="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted aria-[current=page]:bg-muted"
           >
@@ -75,17 +52,10 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], client
         </nav>
 
         <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-2">
-          {clienteLogado === true ? (
-            <LinkEnderecos ativo={rotaAtiva === 'enderecos'} />
-          ) : clienteLogado === undefined && rotaAtiva !== 'design-system' ? (
-            <Suspense fallback={null}>
-              <LinkEnderecosCliente ativo={rotaAtiva === 'enderecos'} />
-            </Suspense>
-          ) : null}
           <Link
             href="/conta"
             prefetch={false}
-            aria-current={rotaAtiva === 'conta' ? 'page' : undefined}
+            aria-current={rotaAtiva === 'conta' || rotaAtiva === 'enderecos' ? 'page' : undefined}
             className="tap inline-flex items-center rounded-lg px-2 text-sm font-medium text-foreground hover:bg-muted aria-[current=page]:bg-muted"
           >
             Conta
