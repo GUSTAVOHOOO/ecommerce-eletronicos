@@ -7,9 +7,11 @@ import { requisitarApi } from '@/lib/api';
 import { lerCookie } from '@/lib/cookie';
 import { exigirPapel } from '@/lib/dal';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
-import { LIMITE_ENDERECOS, ListaEnderecos, type EnderecoEntrega } from './lista-enderecos';
+import { ListaEnderecos, type EnderecoEntrega } from './lista-enderecos';
 
 export const metadata: Metadata = { title: 'Endereços de Entrega' };
+
+const LIMITE_ENDERECOS = 5;
 
 const listaSchema = z.object({
   itens: z.array(z.object({
@@ -29,10 +31,7 @@ export default async function EnderecosPage() {
   } catch (erro) { tratarErroDeLeitura(erro, '/enderecos'); }
   return (
     <AreaConta usuario={usuario} secaoAtiva="enderecos" totalEnderecos={enderecos.length}>
-      <section aria-labelledby="titulo-enderecos" className="space-y-4">
-        <h1 id="titulo-enderecos" className="text-2xl font-semibold tracking-tight">Endereços de Entrega</h1>
-        <ListaEnderecos key={enderecos.map((i) => `${i.id}:${i.padrao}`).join(',')} enderecosIniciais={enderecos} />
-      </section>
+      <ListaEnderecos key={enderecos.map((i) => `${i.id}:${i.padrao}`).join(',')} enderecosIniciais={enderecos} />
     </AreaConta>
   );
 }

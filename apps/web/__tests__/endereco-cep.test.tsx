@@ -50,6 +50,8 @@ describe('formulário de endereço em /enderecos (ViaCEP e fallback 503)', () =>
     const user = userEvent.setup();
     render(<ListaEnderecos enderecosIniciais={[]} />);
     await clicar(user, 'Novo endereço');
+    expect(screen.getByLabelText('CEP')).toHaveAttribute('aria-describedby', 'end-cep-ajuda');
+    expect(screen.queryByRole('button', { name: /Simular/i })).not.toBeInTheDocument();
     expect(await screen.findByLabelText('Logradouro')).toBeDisabled();
     await preencher(user, { CEP: '01310-100' });
     await clicar(user, 'Buscar CEP');
