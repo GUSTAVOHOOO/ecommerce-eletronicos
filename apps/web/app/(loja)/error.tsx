@@ -2,14 +2,8 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { CLS_BTN_OUTLINE, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
 import { Button } from '@/components/ui/button';
-
-function obterReferenciaSegura(erro: unknown): string | null {
-  if (typeof erro !== 'object' || erro === null) return null;
-  if ('digest' in erro && typeof erro.digest === 'string' && erro.digest) return erro.digest;
-  if ('correlationId' in erro && typeof erro.correlationId === 'string' && erro.correlationId) return erro.correlationId;
-  return null;
-}
 
 export default function ErroLoja({ error, retry, reset }: { error: unknown; retry?: () => void; reset?: () => void }) {
   useEffect(() => {
@@ -22,12 +16,14 @@ export default function ErroLoja({ error, retry, reset }: { error: unknown; retr
       <p className="text-xs font-semibold uppercase tracking-wide text-destructive">Erro temporário</p>
       <h1 id="titulo-erro-loja" className="mt-2 text-2xl font-semibold tracking-tight text-foreground">Não foi possível carregar o catálogo</h1>
       <p className="mt-2 text-sm text-muted-foreground">Ocorreu uma instabilidade ao buscar os produtos da loja. Tente novamente em instantes.</p>
-      {referencia ? <p className="mt-3 text-xs text-muted-foreground">Referência de diagnóstico: <span className="code">{referencia}</span></p> : null}
+      {referencia ? (
+        <div className="mt-4 rounded-lg bg-muted p-3">
+          <p className="text-xs text-muted-foreground">Referência de diagnóstico: <span className="code [overflow-wrap:anywhere] text-foreground">{referencia}</span></p>
+        </div>
+      ) : null}
       <div className="mt-6 flex flex-wrap gap-2">
-        <Button type="button" onClick={() => (retry ?? reset)?.()}>Tentar de novo</Button>
-        <Link href="/" className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
-          Voltar à página inicial
-        </Link>
+        <Button type="button" onClick={() => (retry ?? reset)?.()}><IconeRecarregar /><span>Tentar de novo</span></Button>
+        <Link href="/" className={CLS_BTN_OUTLINE}>Voltar à página inicial</Link>
       </div>
     </section>
   );
