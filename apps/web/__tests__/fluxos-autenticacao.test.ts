@@ -7,10 +7,24 @@ const mocks = vi.hoisted(() => ({
   verificar: vi.fn(),
   requisitar: vi.fn(),
   ler: vi.fn(),
+  flattenError: vi.fn(),
   redirect: vi.fn((destino: string): never => {
     throw new Error(`REDIRECT:${destino}`);
   }),
 }));
+vi.mock('zod', async (importOriginal) => {
+  const atual = await importOriginal<typeof import('zod')>();
+  return {
+    ...atual,
+    z: {
+      ...atual.z,
+      flattenError: (...args: Parameters<typeof atual.z.flattenError>) => {
+        mocks.flattenError(...args);
+        return atual.z.flattenError(...args);
+      },
+    },
+  };
+});
 vi.mock('next/headers', () => ({
   cookies: vi.fn(async () => ({})),
   headers: vi.fn(async () => new Headers()),
@@ -39,8 +53,9 @@ beforeEach(() => {
   mocks.ler.mockReturnValue('token-servidor');
 });
 describe('autenticação', () => {
-  it('valida entrada no servidor e não devolve a senha', async () => {
+  it('valida entrada no servidor com z.flattenError e não devolve a senha', async () => {
     const resultado = await entrar({ email: 'inválido', senha: 'segredo' });
+    expect(mocks.flattenError).toHaveBeenCalledTimes(1);
     expect(resultado.errors?.email).toBeDefined();
     expect(JSON.stringify(resultado)).not.toContain('segredo');
     expect(mocks.autenticar).not.toHaveBeenCalled();
@@ -83,11 +98,12 @@ describe('autenticação', () => {
     await expect(trocarSenha(troca)).rejects.toThrow('REDIRECT:/conta');
     expect(mocks.requisitar).not.toHaveBeenCalled();
   });
-  it('valida confirma??o e envia apenas novaSenha com token do servidor', async () => {
+  it('valida confirma??o com z.flattenError e envia apenas novaSenha com token do servidor', async () => {
     mocks.verificar.mockResolvedValue({ papel: 'ADMINISTRADOR', trocaSenhaObrigatoria: true });
     expect(
       (await trocarSenha({ ...troca, confirmacao: 'diferente' })).errors?.confirmacao,
     ).toBeDefined();
+    expect(mocks.flattenError).toHaveBeenCalledTimes(1);
     expect(mocks.requisitar).not.toHaveBeenCalled();
     mocks.requisitar.mockResolvedValue({});
     await expect(trocarSenha(troca, '/conta')).rejects.toThrow('REDIRECT:/conta');

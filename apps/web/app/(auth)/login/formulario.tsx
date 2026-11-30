@@ -53,7 +53,7 @@ export function FormularioLogin({ retorno }: { retorno?: string }) {
           {...register('email')}
         />
         {errors.email && (
-          <p id="email-erro" className="text-sm text-destructive">
+          <p id="email-erro" role="alert" className="text-sm text-destructive">
             {errors.email.message}
           </p>
         )}
@@ -71,7 +71,7 @@ export function FormularioLogin({ retorno }: { retorno?: string }) {
           {...register('senha')}
         />
         {errors.senha && (
-          <p id="senha-erro" className="text-sm text-destructive">
+          <p id="senha-erro" role="alert" className="text-sm text-destructive">
             {errors.senha.message}
           </p>
         )}

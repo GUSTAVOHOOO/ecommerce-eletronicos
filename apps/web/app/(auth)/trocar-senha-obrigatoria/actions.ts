@@ -1,6 +1,7 @@
 'use server';
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
 import { lerCookie } from '@/lib/cookie';
@@ -20,7 +21,7 @@ export async function trocarSenha(entrada: unknown, retorno?: string): Promise<E
   if (!usuario.trocaSenhaObrigatoria) redirect('/conta');
   if (!['ADMINISTRADOR', 'OPERADOR_LOGISTICO'].includes(usuario.papel)) redirect('/acesso-negado');
   const validacao = trocaSenhaSchema.safeParse(entrada);
-  if (!validacao.success) return { errors: validacao.error.flatten().fieldErrors };
+  if (!validacao.success) return { errors: z.flattenError(validacao.error).fieldErrors };
   const tokenAcesso = lerCookie(await cookies(), 'acesso');
   if (!tokenAcesso) redirect('/sessao-expirada');
   try {

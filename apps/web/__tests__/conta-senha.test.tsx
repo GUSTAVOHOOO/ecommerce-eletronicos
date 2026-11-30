@@ -122,4 +122,46 @@ describe('alteração de senha em /conta (D-41)', () => {
     await expect(alterarSenha(entrada)).rejects.toThrow('REDIRECT:/login?expirou=1&retorno=%2Fconta');
     expect(mocks.apagarSessao).toHaveBeenCalledWith(mocks.cookieStore);
   });
+
+  it('exige 12 a 64 caracteres para ADMINISTRADOR e OPERADOR_LOGISTICO no cliente e no servidor (RN-CON-03)', async () => {
+    for (const papel of ['ADMINISTRADOR', 'OPERADOR_LOGISTICO'] as const) {
+      mocks.verificar.mockResolvedValue({
+        id: 'u-int',
+        nome: 'Interno',
+        email: 'interno@example.com',
+        papel,
+      });
+      const user = userEvent.setup();
+      const { unmount } = render(<SenhaForm papel={papel} />);
+      expect(screen.getByText('Use de 12 a 64 caracteres.')).toBeInTheDocument();
+
+      await submeter(user, 'SenhaAtual123!', '12345678901', '12345678901');
+      expect(
+        await screen.findByText('A nova senha deve ter entre 12 e 64 caracteres.'),
+      ).toBeInTheDocument();
+      expect(mocks.requisitar).not.toHaveBeenCalled();
+      unmount();
+
+      const falhaServidor = await alterarSenha({
+        senhaAtual: 'SenhaAtual123!',
+        novaSenha: '12345678901',
+        confirmacao: '12345678901',
+      });
+      expect(falhaServidor).toEqual({
+        ok: false,
+        errors: { novaSenha: ['A nova senha deve ter entre 12 e 64 caracteres.'] },
+      });
+      expect(mocks.requisitar).not.toHaveBeenCalled();
+
+      mocks.requisitar.mockResolvedValueOnce({ dados: undefined, status: 204, correlationId: 'cid' });
+      const sucessoServidor = await alterarSenha({
+        senhaAtual: 'SenhaAtual123!',
+        novaSenha: '123456789012',
+        confirmacao: '123456789012',
+      });
+      expect(sucessoServidor.ok).toBe(true);
+      expect(mocks.requisitar).toHaveBeenCalledTimes(1);
+      mocks.requisitar.mockClear();
+    }
+  });
 });

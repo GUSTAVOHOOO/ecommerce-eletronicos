@@ -5,7 +5,7 @@ import { requisitarApi } from '@/lib/api';
 import { gravarSessao } from '@/lib/cookie';
 import { verificarSessao } from '@/lib/dal';
 import { MENSAGEM_ERRO_GERAL, resultadoDeErro } from '@/lib/erros-api';
-import { alterarSenhaSchema, perfilContaSchema } from '@/lib/schemas/conta';
+import { criarAlterarSenhaSchema, perfilContaSchema } from '@/lib/schemas/conta';
 import { executarAcaoComSessao } from '@/lib/sessao-action';
 
 export type EstadoPerfil = {
@@ -38,8 +38,8 @@ export type EstadoSenha = {
   errors?: { senhaAtual?: string[]; novaSenha?: string[]; confirmacao?: string[] };
 };
 export async function alterarSenha(entrada: unknown): Promise<EstadoSenha> {
-  await verificarSessao({ retorno: '/conta' });
-  const validacao = alterarSenhaSchema.safeParse(entrada);
+  const usuario = await verificarSessao({ retorno: '/conta' });
+  const validacao = criarAlterarSenhaSchema(usuario.papel).safeParse(entrada);
   if (!validacao.success) return { ok: false, errors: z.flattenError(validacao.error).fieldErrors };
   const exec = await executarAcaoComSessao(
     { acao: 'alterarSenha', retorno: '/conta' },
