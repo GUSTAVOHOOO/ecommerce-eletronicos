@@ -5,24 +5,14 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requisitarApi } from '@/lib/api';
 import { sessaoSchema } from '@/lib/auth';
-import { unirCarrinhoVisitante, type ResultadoUniaoCarrinho } from '@/lib/carrinho';
+import { unirCarrinhoVisitante } from '@/lib/carrinho';
 import { gravarSessao } from '@/lib/cookie';
 import { MENSAGEM_ERRO_GERAL, resultadoDeErro } from '@/lib/erros-api';
 import { cadastroSchema, destinoAutenticado } from '@/lib/schemas/auth';
+import { destinoPosUniao } from '@/lib/uniao-carrinho';
 
 export type CampoCadastro = keyof z.input<typeof cadastroSchema>;
 export type EstadoCadastro = { erro?: string; errors?: Partial<Record<CampoCadastro, string[]>> };
-
-function destinoPosUniao(destino: string, uniao: ResultadoUniaoCarrinho): string {
-  if (!uniao.unido) return destino;
-  if (uniao.mudou) return '/carrinho';
-  const url = new URL(destino, 'https://retorno-interno.invalid');
-  const caminho = url.pathname.replace(/\/+$/, '') || '/';
-  const etapa = url.searchParams.get('etapa');
-  if (caminho !== '/checkout' || (etapa && etapa !== 'identificacao')) return destino;
-  url.searchParams.set('etapa', 'endereco');
-  return `${caminho}${url.search}${url.hash}`;
-}
 
 export async function cadastrar(entrada: unknown, retorno?: string): Promise<EstadoCadastro> {
   const validacao = cadastroSchema.safeParse(entrada);

@@ -2,15 +2,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ShoppingCart } from 'lucide-react';
-import { AvisosCarrinho } from '@/components/carrinho/AvisosCarrinho';
 import { BarraFreteGratis } from '@/components/carrinho/BarraFreteGratis';
 import { CupomFreteCarrinho } from '@/components/carrinho/CupomFreteCarrinho';
+import { LimparAvisosUniao } from '@/components/carrinho/LimparAvisosUniao';
 import { ListaItensCarrinho } from '@/components/carrinho/ListaItensCarrinho';
 import { ResumoCarrinho } from '@/components/carrinho/ResumoCarrinho';
 import { ehApiError } from '@/lib/api-error';
 import { obterCarrinho, type OpcoesObterCarrinho } from '@/lib/carrinho';
 import { resultadoDeErro } from '@/lib/erros-api';
 import type { CarrinhoSaida } from '@/lib/schemas/carrinho';
+import { lerAvisosUniaoCarrinho } from '@/lib/uniao-carrinho';
 
 export const metadata: Metadata = { title: 'Carrinho', description: 'Revise seus Produtos, quantidades e valores estimados antes de finalizar a compra.' };
 type Props = { searchParams?: Promise<Record<string, string | string[] | undefined>> };
@@ -40,6 +41,7 @@ export default async function PaginaCarrinho({ searchParams }: Props = {}) {
   }
   const totalUnidades = carrinho.itens.reduce((acc, i) => acc + i.quantidade, 0);
   const subLiq = Math.max(0, carrinho.subtotalCentavos - carrinho.descontoCupomCentavos);
+  const avisosFlash = await lerAvisosUniaoCarrinho();
   return (
     <div className="space-y-4">
       <nav aria-label="Trilha de navegação"><ol className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"><li><Link href="/" className="tap inline-flex items-center rounded-lg px-2 hover:bg-muted hover:text-foreground">Início</Link></li><li aria-hidden="true">/</li><li aria-current="page" className="px-2 font-medium text-foreground">Carrinho</li></ol></nav>
@@ -47,7 +49,7 @@ export default async function PaginaCarrinho({ searchParams }: Props = {}) {
         <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Seu Carrinho</h1>
         {carrinho.itens.length > 0 && <p className="num text-sm text-muted-foreground">{totalUnidades} {totalUnidades === 1 ? 'unidade' : 'unidades'} · {carrinho.itens.length} {carrinho.itens.length === 1 ? 'Produto' : 'Produtos'}</p>}
       </div>
-      <AvisosCarrinho avisos={carrinho.avisos} />
+      <LimparAvisosUniao atuais={carrinho.avisos} flash={avisosFlash} />
       {carrinho.itens.length === 0 ? (
         <section aria-label="Carrinho vazio" className="rounded-xl bg-card p-8 text-center shadow-hairline">
           <div className="mx-auto grid size-16 place-items-center rounded-full bg-muted text-muted-foreground"><ShoppingCart aria-hidden="true" className="size-8" strokeWidth={1.75} /></div>

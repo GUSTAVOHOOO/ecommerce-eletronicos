@@ -21,6 +21,8 @@ vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
 import { cadastrar } from '@/app/(auth)/cadastro/actions';
 import { entrar } from '@/app/(auth)/login/actions';
+import { mesclarAvisosCarrinho } from '@/components/carrinho/LimparAvisosUniao';
+import { apagarAvisosUniaoCarrinho, lerAvisosUniaoCarrinho } from '@/lib/uniao-carrinho';
 
 const UUID = '123e4567-e89b-42d3-a456-426614174000';
 const loginValido = { email: 'ana@example.com', senha: 'senha-segura-123' };
@@ -54,6 +56,12 @@ describe('união de carrinhos no login e cadastro (M2-08 / D-42)', () => {
     expect([init.method, init.cache, init.headers.get('authorization'), init.headers.get('x-carrinho-id')]).toEqual(['POST', 'no-store', 'Bearer jwt-segredo-acesso', 'tok-visitante-0001']);
     expect(mocks.jar.has('__Host-carrinho')).toBe(false);
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/carrinho');
+    expect(mocks.set).toHaveBeenCalledWith('__Host-avisos_uniao', expect.any(String), expect.objectContaining({ httpOnly: true, maxAge: 60 }));
+    const lidos = await lerAvisosUniaoCarrinho();
+    expect(lidos).toEqual([{ tipo: 'QUANTIDADE_REDUZIDA', produtoId: UUID, mensagem: 'Ajustada.' }]);
+    expect(mesclarAvisosCarrinho(lidos, [{ tipo: 'QUANTIDADE_REDUZIDA', produtoId: UUID, mensagem: 'Dup' }])).toHaveLength(1);
+    await apagarAvisosUniaoCarrinho();
+    expect(mocks.jar.has('__Host-avisos_uniao')).toBe(false);
 
     mocks.jar.set('__Host-carrinho', 'tok-visitante-0002');
     mocks.fetch.mockResolvedValueOnce(jsonRes(sessao(), 201)).mockResolvedValueOnce(jsonRes(uniaoResposta({ precoAlterado: true })));
@@ -66,6 +74,7 @@ describe('união de carrinhos no login e cadastro (M2-08 / D-42)', () => {
     mocks.fetch.mockResolvedValueOnce(jsonRes(sessao())).mockResolvedValueOnce(jsonRes(uniaoResposta()));
     await expect(entrar(loginValido, '/checkout')).rejects.toThrow('REDIRECT:/checkout?etapa=endereco');
     expect(mocks.jar.has('__Host-carrinho')).toBe(false);
+    expect(mocks.jar.has('__Host-avisos_uniao')).toBe(false);
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/carrinho');
 
     mocks.jar.set('__Host-carrinho', 'tok-visitante-0004');

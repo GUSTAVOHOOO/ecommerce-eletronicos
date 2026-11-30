@@ -9,6 +9,7 @@ import { lerSessao } from '@/lib/cookie';
 import { MENSAGEM_ERRO_GERAL, resultadoDeErro, type AcaoErro } from '@/lib/erros-api';
 import { carrinhoSaidaSchema, type CarrinhoSaida } from '@/lib/schemas/carrinho';
 import { executarAcaoComSessao, registrarErroInesperado } from '@/lib/sessao-action';
+import { apagarAvisosUniaoCarrinho } from '@/lib/uniao-carrinho';
 
 export type ResultadoAcaoCarrinho = { ok: true; carrinho: CarrinhoSaida } | { ok: false; erro: string; errors?: Record<string, string[]>; acao?: AcaoErro };
 const idSchema = z.uuid('Produto inválido.');
@@ -54,4 +55,7 @@ export async function atualizarItemCarrinho(entrada: { produtoId: string; quanti
 export async function removerItemCarrinho(produtoId: string): Promise<ResultadoAcaoCarrinho> {
   const v = idSchema.safeParse(produtoId);
   return v.success ? mutar('removerItemCarrinho', async (c) => (await requisitarApi({ metodo: 'delete', caminho: '/carrinho/itens/{produtoId}', parametrosCaminho: { produtoId: v.data }, cache: 'no-store', ...c })).dados) : { ok: false, erro: v.error.issues[0]?.message ?? 'Produto inválido.' };
+}
+export async function limparAvisosUniaoCarrinho(): Promise<void> {
+  await apagarAvisosUniaoCarrinho();
 }

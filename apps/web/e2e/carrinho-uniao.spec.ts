@@ -2,7 +2,7 @@ import { expect, test, type APIRequestContext, type BrowserContext, type Page } 
 import { executarAuditoriaA11y, verificarSemOverflowHorizontal } from './helpers/a11y';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
-const STUB_CONTROL_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
+const STUB_CONTROL_URL = process.env.STUB_API_URL ?? `http://127.0.0.1:${process.env.STUB_API_PORT ?? '4011'}`;
 const SLUG_HUB = 'hub-usb-c-7-em-1-aluminio';
 const NOME_HUB = 'Hub USB-C 7 em 1 Alumínio';
 const EMAIL_CLIENTE_A = 'cliente.a@loja-eletronicos.local';
@@ -16,15 +16,12 @@ async function resetarStub(request: APIRequestContext): Promise<void> {
   ).toBe(true);
 }
 
-async function configurarPrecoAlterado(
+async function configurarCenario(
   request: APIRequestContext,
-  slug: string,
-  novoPrecoCentavos: number,
+  data: Record<string, unknown>,
 ): Promise<void> {
-  const resposta = await request.post(`${STUB_CONTROL_URL}/__cenario`, {
-    data: { tipo: 'PRECO_ALTERADO', slug, novoPrecoCentavos },
-  });
-  expect(resposta.ok(), `Falha ao configurar cenário PRECO_ALTERADO em ${STUB_CONTROL_URL}/__cenario`).toBe(true);
+  const resposta = await request.post(`${STUB_CONTROL_URL}/__cenario`, { data });
+  expect(resposta.ok(), `Falha ao configurar cenário em ${STUB_CONTROL_URL}/__cenario`).toBe(true);
 }
 
 async function cookiesAutenticacaoECarrinho(context: BrowserContext) {
@@ -109,7 +106,7 @@ test.describe('TC-CAR-05: Login a partir do carrinho, união e redirecionamento 
     request,
   }, testInfo) => {
     await adicionarNoCarrinhoEIrParaLogin(page, context);
-    await configurarPrecoAlterado(request, SLUG_HUB, 25000);
+    await configurarCenario(request, { tipo: 'PRODUTO_DESATIVADO', slug: SLUG_HUB });
     await entrarComoClienteA(page);
 
     await expect(page).toHaveURL(/\/carrinho$/);
@@ -117,15 +114,9 @@ test.describe('TC-CAR-05: Login a partir do carrinho, união e redirecionamento 
 
     const avisos = page.getByRole('status', { name: 'Avisos do Carrinho' });
     await expect(avisos).toBeVisible();
-    await expect(avisos).toContainText('Preço alterado');
-    await expect(avisos).toContainText('O preço deste produto foi alterado.');
-
-    const lista = page.getByRole('list', { name: 'Produtos no Carrinho' });
-    await expect(lista.getByRole('heading', { level: 2, name: NOME_HUB })).toBeVisible();
-    await expect(lista).toContainText('Preço atualizado');
-
-    const resumo = page.getByRole('complementary', { name: 'Resumo do Pedido' });
-    await expect(resumo.locator('div', { hasText: 'Subtotal dos Produtos' })).toContainText(/R\$\s*250,00/);
+    await expect(avisos).toContainText('Produto desativado');
+    await expect(avisos).toContainText('Produto desativado removido na união.');
+    await expect(page.getByRole('heading', { level: 2, name: 'Seu Carrinho está vazio' })).toBeVisible();
 
     const depoisDoLogin = await cookiesAutenticacaoECarrinho(context);
     expect(depoisDoLogin.acesso?.httpOnly).toBe(true);
@@ -134,5 +125,9 @@ test.describe('TC-CAR-05: Login a partir do carrinho, união e redirecionamento 
 
     await executarAuditoriaA11y(page, testInfo, 'carrinho-pos-uniao-com-aviso');
     await verificarSemOverflowHorizontal(page);
+
+    await expect.poll(async () => (await context.cookies()).find((c) => c.name.endsWith('avisos_uniao'))).toBeUndefined();
+    await page.reload();
+    await expect(page.getByRole('status', { name: 'Avisos do Carrinho' })).toHaveCount(0);
   });
 });

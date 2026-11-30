@@ -7,6 +7,7 @@ import { apagarCookie, gravarCookie, lerCookie, type EscritorCookies, type Leito
 import { obterUsuarioOpcional } from '@/lib/dal';
 import { carrinhoSaidaSchema, uniaoCarrinhoSaidaSchema, type AvisoCarrinhoSaida, type CarrinhoSaida } from '@/lib/schemas/carrinho';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
+import { gravarAvisosUniao } from '@/lib/uniao-carrinho';
 
 export interface ResultadoUniaoCarrinho { unido: boolean; mudou: boolean; avisos: AvisoCarrinhoSaida[] }
 
@@ -84,6 +85,7 @@ export async function unirCarrinhoVisitante(
     });
     const uniao = uniaoCarrinhoSaidaSchema.parse(resposta.dados);
     await apagarCookieCarrinho(store);
+    if (uniao.avisos.length > 0) gravarAvisosUniao(uniao.avisos, store);
     const mudou = uniao.avisos.length > 0 || uniao.carrinho.avisos.length > 0
       || uniao.carrinho.itens.some((i) => i.precoAlterado || i.produtoDesativado || i.estoqueInsuficiente);
     return { unido: true, mudou, avisos: uniao.avisos };
