@@ -28,10 +28,9 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Pro
   const usuario = await exigirPapel('CLIENTE', { retorno: '/checkout' });
   const etapa = normalizarEtapaCheckout((await searchParams).etapa);
   if (!usuario.emailVerificado && etapa !== 'identificacao') redirect('/checkout');
-  if (etapa !== 'identificacao' && etapa !== 'endereco') redirect('/checkout?etapa=endereco');
-  const enderecos = etapa === 'endereco' ? await listarEnderecosCheckout() : [];
+  const enderecos = etapa !== 'identificacao' ? await listarEnderecosCheckout() : [];
   const carrinho = await obterCarrinho({ cep: (enderecos.find((e) => e.padrao) ?? enderecos[0])?.cep, retorno: '/checkout' });
-  if (carrinho.itens.length === 0) redirect('/carrinho');
+  if (carrinho.itens.length === 0 && etapa !== 'revisao') redirect('/carrinho');
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Finalizar Pedido</h1>

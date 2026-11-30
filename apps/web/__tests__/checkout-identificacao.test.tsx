@@ -56,4 +56,26 @@ describe('checkout: layout e etapa Identificação (M2-11)', () => {
     expect(within(nav).getByText('Endereço').closest('li')).toHaveAttribute('aria-current', 'step');
     expect(within(nav).getByText('Identificação').closest('li')).not.toHaveAttribute('aria-current');
   });
+  it('mantém FluxoCheckout montado em etapa=pagamento e etapa=revisao durante re-render RSC sem redirecionar', async () => {
+    mocks.jar.set('__Host-acesso', 'jwt-cliente');
+    mockApi(cliente, carrinho);
+    const pag = render(await CheckoutPage({ searchParams: Promise.resolve({ etapa: 'pagamento' }) }));
+    expect(screen.getByRole('heading', { name: '2. Endereço de Entrega' })).toBeInTheDocument();
+    pag.unmount();
+    render(await CheckoutPage({ searchParams: Promise.resolve({ etapa: 'revisao' }) }));
+    expect(screen.getByRole('heading', { name: '2. Endereço de Entrega' })).toBeInTheDocument();
+    expect(mocks.fetch).toHaveBeenCalledWith('http://api.test/v1/conta/enderecos', expect.anything());
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+  it('não redireciona para /carrinho em etapa=revisao com carrinho vazio pós-confirmação, mantendo redirect nas etapas iniciais', async () => {
+    mocks.jar.set('__Host-acesso', 'jwt-cliente');
+    mockApi(cliente, { ...carrinho, itens: [], subtotalCentavos: 0, totalEstimadoCentavos: 0 });
+    await expect(CheckoutPage({ searchParams: Promise.resolve({ etapa: 'identificacao' }) })).rejects.toThrow('REDIRECT:/carrinho');
+    await expect(CheckoutPage({ searchParams: Promise.resolve({ etapa: 'endereco' }) })).rejects.toThrow('REDIRECT:/carrinho');
+    await expect(CheckoutPage({ searchParams: Promise.resolve({ etapa: 'pagamento' }) })).rejects.toThrow('REDIRECT:/carrinho');
+    mocks.redirect.mockClear();
+    render(await CheckoutPage({ searchParams: Promise.resolve({ etapa: 'revisao' }) }));
+    expect(screen.getByRole('heading', { name: '2. Endereço de Entrega' })).toBeInTheDocument();
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
 });

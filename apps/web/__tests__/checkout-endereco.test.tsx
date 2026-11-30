@@ -50,8 +50,8 @@ describe('checkout: estado no cliente e etapa Endereço (M2-12)', () => {
   });
   it('mostra cadastro ViaCEP sem endereço, exige endereço para avançar e volta à etapa 2 no reload', async () => {
     const user = userEvent.setup(); mockApi([]);
-    await expect(CheckoutPage({ searchParams: Promise.resolve({ etapa: 'pagamento' }) })).rejects.toThrow('REDIRECT:/checkout?etapa=endereco');
-    render(await CheckoutPage({ searchParams: Promise.resolve({ etapa: 'endereco' }) }));
+    render(await CheckoutPage({ searchParams: Promise.resolve({ etapa: 'pagamento' }) }));
+    expect(screen.getByRole('heading', { name: '2. Endereço de Entrega' })).toBeInTheDocument();
     const btnContinuar = screen.getByRole('button', { name: 'Continuar para Pagamento' });
     expect(btnContinuar).toBeDisabled(); expect(screen.getByText(/ainda não tem um Endereço de Entrega cadastrado/i)).toBeInTheDocument();
     await user.type(screen.getByLabelText('Apelido'), 'Estúdio'); await user.type(screen.getByLabelText('Destinatário'), 'Ana Souza');
