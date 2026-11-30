@@ -2,6 +2,7 @@
 import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { ETAPAS_CHECKOUT, normalizarEtapaCheckout, type EtapaCheckout } from './etapas';
 
 export function BarraEtapas({ etapaAtual }: { etapaAtual: EtapaCheckout }) {
@@ -21,5 +22,12 @@ export function BarraEtapas({ etapaAtual }: { etapaAtual: EtapaCheckout }) {
 export function IndicadorEtapas() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  return pathname && pathname !== '/checkout' ? null : <BarraEtapas etapaAtual={normalizarEtapaCheckout(searchParams.get('etapa'))} />;
+  const etapaUrl = normalizarEtapaCheckout(searchParams.get('etapa'));
+  const [override, setOverride] = useState<{ base: EtapaCheckout; etapa: EtapaCheckout } | null>(null);
+  useEffect(() => {
+    const ouvir = (ev: Event) => setOverride({ base: etapaUrl, etapa: normalizarEtapaCheckout((ev as CustomEvent<string>).detail) });
+    window.addEventListener('checkout:etapa', ouvir);
+    return () => window.removeEventListener('checkout:etapa', ouvir);
+  }, [etapaUrl]);
+  return pathname && pathname !== '/checkout' ? null : <BarraEtapas etapaAtual={override?.base === etapaUrl ? override.etapa : etapaUrl} />;
 }
