@@ -40,6 +40,11 @@ Escrito em 30/11/2026 pelo orquestrador que conduziu o piloto do self-improving 
 
 ## 4. Como disparar e integrar um agente
 
+- **Checar IDs da spec antes de disparar:** antes de `worker-start`, rode `pnpm --filter web run check:ids -- <cabeca-da-tarefa.md>`
+  (sem argumentos, confere `docs/piloto-loop/baseline-marco1.md` e `docs/plano-de-implementacao.md`).
+  O script expande intervalos e valida cada ID contra `docs/indice-de-ids.md` e `.claude/skills/frontend-web/references/removidas.md`;
+  se retornar código `1`, corrija a cabeça da tarefa antes de montar `tarefa.md`.
+
 ```powershell
 # spec = cabeça da tarefa + spec comum
 Set-Content tarefa.md ((Get-Content cabeca.md -Raw) + (Get-Content docs/piloto-loop/orquestracao/spec-comum-feature-com-loop.md -Raw)) -Encoding utf8

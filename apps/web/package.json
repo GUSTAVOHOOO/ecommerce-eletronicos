@@ -19,7 +19,8 @@
     "verify:main": "node ../../scripts/front-loop/verify-main.mjs",
     "lhci:autorun": "lhci autorun",
     "test:mutation": "stryker run",
-    "front:stub": "node ../../scripts/front-loop/subir-front-stub.mjs"
+    "front:stub": "node ../../scripts/front-loop/subir-front-stub.mjs",
+    "check:ids": "node ../../scripts/front-loop/checar-ids.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
