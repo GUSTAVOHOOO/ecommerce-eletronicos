@@ -244,7 +244,8 @@ export function resultadoDeErro(erro: unknown, contexto: ContextoErro = {}): Res
   const definicao: DefinicaoErro | undefined = Object.hasOwn(ERROS_API, codigo)
     ? ERROS_API[codigo]
     : undefined;
-  if (!definicao || erro.status >= 500 || erro.status === 0) {
+  const permite503Cep = erro.status === 503 && codigo === 'SERVICO_CEP_INDISPONIVEL';
+  if (!definicao || erro.status === 0 || (erro.status >= 500 && !permite503Cep)) {
     return { ok: false, erro: MENSAGEM_ERRO_GERAL };
   }
 

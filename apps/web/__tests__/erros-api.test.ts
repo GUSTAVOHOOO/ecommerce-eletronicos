@@ -79,7 +79,10 @@ describe('resultadoDeErro', () => {
     for (const erro of [
       new Error('TypeError: fetch failed'),
       apiError(502, 'ERRO_INTERNO'),
+      apiError(0, 'VALIDACAO_ENTRADA'),
       apiError(409, 'CODIGO_FUTURO'),
+      apiError(400, 'toString'),
+      apiError(400, 'constructor'),
     ]) {
       expect(resultadoDeErro(erro)).toEqual({
         ok: false,
@@ -89,6 +92,32 @@ describe('resultadoDeErro', () => {
     expect(resultadoDeErro(apiError(422, 'SENHA_VAZADA', 'TypeError: fetch failed'))).toEqual({
       ok: false,
       errors: { senha: ['Não foi possível usar esta senha.'] },
+    });
+  });
+
+  it('retorna resultado determinístico para todos os 63 códigos RFC 9457, incluindo 503 de CEP', () => {
+    const codigos = Object.keys(ERROS_API);
+    expect(codigos).toHaveLength(63);
+    for (const codigo of codigos) {
+      const status = codigo === 'SERVICO_CEP_INDISPONIVEL' ? 503 : codigo === 'ERRO_INTERNO' ? 500 : 422;
+      const res = resultadoDeErro(apiError(status, codigo, 'Error: stack interna'));
+      expect(res.ok).toBe(false);
+      const mensagens = res.erro ? [res.erro] : Object.values(res.errors ?? {}).flat();
+      expect(mensagens.length).toBeGreaterThan(0);
+      expect(mensagens.join(' ')).not.toContain('stack interna');
+    }
+    expect(resultadoDeErro(apiError(503, 'SERVICO_CEP_INDISPONIVEL'))).toEqual({
+      ok: false,
+      erro: 'Não foi possível consultar o CEP agora. Preencha o endereço manualmente.',
+    });
+    expect(resultadoDeErro(apiError(401, 'CREDENCIAIS_INVALIDAS'))).toEqual({
+      ok: false,
+      errors: { senhaAtual: ['Senha atual incorreta.'] },
+    });
+    expect(resultadoDeErro(apiError(429, 'LOGIN_BLOQUEADO', '', { retryAfterSegundos: 1 }))).toEqual({
+      ok: false,
+      erro: 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente. Aguarde 1 segundo.',
+      acao: { tipo: 'aguardar', segundos: 1 },
     });
   });
 });

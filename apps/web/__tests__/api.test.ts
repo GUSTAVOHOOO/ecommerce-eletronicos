@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { requisitarApi, type CaminhoContrato } from '@/lib/api';
+import { requisitarApi, requisitarBinarioApi, type CaminhoContrato } from '@/lib/api';
 import { ApiError, ehApiError } from '@/lib/api-error';
 
 const env = vi.hoisted(() => ({
@@ -618,5 +618,37 @@ describe('transporte da API — limites de payload, cancelamento e timeout', () 
     const verificacao = expect(pendente).rejects.toMatchObject({ name: 'TimeoutError' });
     await vi.advanceTimersByTimeAsync(15_000);
     await verificacao;
+  });
+
+  it('preserva stream em requisitarBinarioApi e converte erro HTTP em ApiError', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(new Uint8Array([82, 73, 70, 70]), {
+        status: 200,
+        headers: { 'content-type': 'image/webp', 'x-correlation-id': 'corr-bin' },
+      }),
+    );
+    const ok = await requisitarBinarioApi({
+      metodo: 'get',
+      caminho: '/imagens/{arquivo}' as CaminhoContrato,
+      parametrosCaminho: { arquivo: 'foto.webp' },
+      cache: 'force-cache',
+      accept: 'image/webp',
+    });
+    expect(ok.status).toBe(200);
+    expect(ok.correlationId).toBe('corr-bin');
+    expect(fetchMock.mock.calls[0]![1].headers.get('accept')).toBe('image/webp');
+    expect(new Uint8Array(await ok.resposta.arrayBuffer())).toEqual(new Uint8Array([82, 73, 70, 70]));
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(['nao-objeto']), {
+        status: 404,
+        headers: { 'content-type': 'application/problem+json', 'retry-after': '0' },
+      }),
+    );
+    await expect(requisitarBinarioApi({ ...opcoes, accept: 'image/webp' })).rejects.toMatchObject({
+      status: 404,
+      codigo: 'ERRO_INTERNO',
+      retryAfterSegundos: 0,
+    });
   });
 });

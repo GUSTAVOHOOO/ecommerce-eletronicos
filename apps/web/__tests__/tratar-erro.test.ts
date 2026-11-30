@@ -30,10 +30,15 @@ describe('tratarErroDeLeitura', () => {
     redirect.mockClear();
   });
 
-  it('mapeia 401 para sessão expirada com retorno validado', () => {
+  it('mapeia 401 para sessão expirada com retorno validado e sanitiza retornos inseguros', () => {
     expect(() => tratarErroDeLeitura(apiError(401), '/conta?aba=pedidos')).toThrow(
       'NEXT_REDIRECT:/sessao-expirada?retorno=%2Fconta%3Faba%3Dpedidos',
     );
+    for (const inseguro of [undefined, '//evil.example', 'https://evil.example/x', '/a/../b']) {
+      expect(() => tratarErroDeLeitura(apiError(401, 'NAO_AUTENTICADO'), inseguro)).toThrow(
+        'NEXT_REDIRECT:/sessao-expirada?retorno=%2F',
+      );
+    }
   });
 
   it('mapeia 403 por código do contrato e 404 para notFound', () => {
@@ -46,12 +51,18 @@ describe('tratarErroDeLeitura', () => {
     expect(() => tratarErroDeLeitura(apiError(403, 'ACESSO_NEGADO'))).toThrow(
       'NEXT_REDIRECT:/acesso-negado',
     );
-    expect(() => tratarErroDeLeitura(apiError(404))).toThrow('NEXT_NOT_FOUND');
+    expect(() => tratarErroDeLeitura(apiError(403, 'CODIGO_NAO_MAPEADO'))).toThrow(
+      'NEXT_REDIRECT:/acesso-negado',
+    );
+    expect(() => tratarErroDeLeitura(apiError(404, 'RECURSO_NAO_ENCONTRADO'))).toThrow(
+      'NEXT_NOT_FOUND',
+    );
     expect(notFound).toHaveBeenCalledOnce();
   });
 
-  it('relança falhas de servidor para o error.tsx', () => {
-    const erro = apiError(503);
-    expect(() => tratarErroDeLeitura(erro)).toThrow(erro);
+  it('relança falhas restantes da API e erros genéricos para o error.tsx', () => {
+    for (const falha of [apiError(400), apiError(409), apiError(429), apiError(503), new Error('rede')]) {
+      expect(() => tratarErroDeLeitura(falha)).toThrow(falha);
+    }
   });
 });
