@@ -20,3 +20,6 @@ M2-21,com_loop,neon,17:57,19:21,84,2,27,205,0,0,corrida SSR vs abertura do Event
 M2-08b,sem_loop,hydrogen,18:08,19:21,73,,39,138,1,0,achou defeito RN-CAR-05 da M2-08 e entregou o fix em 3421023 (+133 LOC, 3 voltas)
 M2-14,com_loop,neon,18:16,19:21,65,4,26,229,1,0,esperou troca de sessao e verify em lote; vm-m2-18-r2 PASS
 M2-18,com_loop,neon,18:17,19:21,64,3,28,236,1,0,mock de useRouter ajustado em 014298d apos merge com M2-21 (sem defeito proprio)
+M2-16,com_loop,neon,19:00,20:36,96,3,19,239,1,0,verify vm-m2-l4 PASS 284s (53 suites/278 unit + 58 E2E + LHCI); esperou leva 4 para verify em lote
+M2-22,com_loop,neon,19:25,20:36,71,4,26,209,1,0,E2E TC-PED-10 revelou bugs reais M2-12/M2-04b/M2-11 corrigidos em 3450762 e 701a3f0; 2/2 PASS desktop+mobile
+M2-24,com_loop,neon,19:25,20:36,71,4,28,229,1,0,E2E TC-PAG-03 confirmou bugs reais e passou 4/4 de primeira apos 3450762 e 701a3f0
