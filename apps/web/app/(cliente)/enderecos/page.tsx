@@ -31,7 +31,7 @@ export default async function EnderecosPage() {
   } catch (erro) { tratarErroDeLeitura(erro, '/enderecos'); }
   return (
     <AreaConta usuario={usuario} secaoAtiva="enderecos" totalEnderecos={enderecos.length}>
-      <ListaEnderecos key={enderecos.map((i) => `${i.id}:${i.padrao}`).join(',')} enderecosIniciais={enderecos} />
+      <ListaEnderecos enderecosIniciais={enderecos} />
     </AreaConta>
   );
 }

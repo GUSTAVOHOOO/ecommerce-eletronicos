@@ -19,7 +19,12 @@ const formatarCep = (cep: string) => {
 };
 const regiaoDoCep = (cep: string) => cep.replace(/\D/g, '').charAt(0);
 export function ListaEnderecos({ enderecosIniciais }: { enderecosIniciais: readonly EnderecoEntrega[] }) {
+  const [iniciaisAnteriores, setIniciaisAnteriores] = useState(enderecosIniciais);
   const [enderecos, setEnderecos] = useState<EnderecoEntrega[]>(() => enderecosIniciais.slice(0, LIMITE_ENDERECOS));
+  if (enderecosIniciais !== iniciaisAnteriores) {
+    setIniciaisAnteriores(enderecosIniciais);
+    setEnderecos(enderecosIniciais.slice(0, LIMITE_ENDERECOS));
+  }
   const [erro, setErro] = useState<string>();
   const [sucesso, setSucesso] = useState<string>();
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
