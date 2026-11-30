@@ -210,6 +210,26 @@ describe('checar-ids.mjs — validacao contra catalogo do repositorio', () => {
     ]);
   });
 
+  it('ignora linhas entre <!-- check-ids:ignorar-inicio --> e <!-- check-ids:ignorar-fim -->', () => {
+    const file = writeTempDoc(
+      'ignorar-historico.md',
+      [
+        'Antes do bloco: D-41 e AUTH-01.',
+        '<!-- check-ids:ignorar-inicio -->',
+        '| MT-01 | AUTH-03, AUTH-11, RN-CAT-99 | AUTH-01 | Historico |',
+        '<!-- check-ids:ignorar-fim -->',
+        'Depois do bloco: STACK-01 e DEC-01.',
+      ].join('\n'),
+    );
+
+    const res = runChecker([file, '--json']);
+    assert.equal(res.status, 0, `stdout: ${res.stdout}\nstderr: ${res.stderr}`);
+    const parsed = JSON.parse(res.stdout);
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.total_checados, 4);
+    assert.equal(parsed.total_problemas, 0);
+  });
+
   it('retorna exit 1 quando o arquivo informado nao existe', () => {
     const res = runChecker(['arquivo-que-nao-existe-123.md']);
     assert.equal(res.status, 1);

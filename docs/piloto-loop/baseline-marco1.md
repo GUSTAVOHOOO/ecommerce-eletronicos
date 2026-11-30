@@ -242,6 +242,7 @@ A auditoria dos arquivos rastreados em `apps/web/` contra o backlog de [`docs/pl
 
 Revisão dos IDs de rastreabilidade da Seção 3 a partir das auditorias de documentação do Marco 1 (`auditoria-docs-conta.md` e `auditoria-docs-catalogo.md`), conferida contra `docs/` e `.claude/skills/frontend-web/references/`, sem alterar escopo, critérios, teto de LOC nem métricas das MTs:
 
+<!-- check-ids:ignorar-inicio -->
 | MT | antes | depois | motivo |
 |---|---|---|---|
 | `MT-01` | `AUTH-01`..`14`; escopo citando `lib/tratar-erro.ts` para os 63 códigos | `AUTH-01`, `AUTH-02`, `AUTH-04`..`10`, `AUTH-12`..`14`; escopo citando `lib/erros-api.ts` (e roteamento em `lib/tratar-erro.ts`) | `AUTH-03` e `AUTH-11` foram removidas (`.claude/skills/frontend-web/references/removidas.md`); o dicionário de 63 códigos RFC 9457 fica em `lib/erros-api.ts` |
@@ -256,6 +257,7 @@ Revisão dos IDs de rastreabilidade da Seção 3 a partir das auditorias de docu
 | `MT-16` | `RN-CAT-11`; escopo citando só `RN-PAG-10` para 12x / `≥ R$ 50,00` | `RN-PRC-03`, `D-13`, `RNF-DES-07`, `DESIGN.md` §6.2 (removido `RN-CAT-11`); escopo citando `RN-PAG-02`, `RN-PAG-10` | `RN-CAT-11` (comparador) pertence à `MT-18`; `RN-PAG-02` define o limite 12x / `≥ R$ 50,00` e `RN-PAG-10` a exibição da tabela; incluídos `RN-PRC-03`, `D-13`, `RNF-DES-07` e `DESIGN.md` §6.2 |
 | `MT-17` | `RNF-DES-07` | *(removido)* | `RNF-DES-07` (imagens WebP em `/imagens/...`) pertence a `MT-15`/`MT-16`, não a frete, especificações ou avaliações |
 | `MT-18` | `D-22`, `RNF-INT-09` | `RN-CAT-11`, `RN-PRC-03`, `DESIGN.md` §6.3 | `D-22` (imagens WebP) pertence a `MT-15`/`MT-16` e `RNF-INT-09` (frete antes do login) à `MT-17`; o comparador segue `RN-CAT-11`, `RN-PRC-03` (`UC-CAT-03`) e `DESIGN.md` §6.3 |
+<!-- check-ids:ignorar-fim -->
 
 ---
 

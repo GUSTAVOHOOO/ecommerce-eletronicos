@@ -10,6 +10,11 @@
  * Uso:
  *   node scripts/front-loop/checar-ids.mjs [opcoes] [arquivos...]
  *
+ * Marcador para ignorar trechos historicos (em linhas proprias):
+ *   <!-- check-ids:ignorar-inicio -->
+ *   ... linhas ignoradas ...
+ *   <!-- check-ids:ignorar-fim -->
+ *
  * Sem arquivos, checa:
  *   - docs/piloto-loop/baseline-marco1.md
  *   - docs/plano-de-implementacao.md
@@ -35,6 +40,8 @@ export const DEFAULT_TARGET_FILES = [
 
 const SKILL_REFERENCES_DIR = '.claude/skills/frontend-web/references';
 const REMOVIDAS_FILE = `${SKILL_REFERENCES_DIR}/removidas.md`;
+const IGNORE_START_MARKER = '<!-- check-ids:ignorar-inicio -->';
+const IGNORE_END_MARKER = '<!-- check-ids:ignorar-fim -->';
 
 const ID_CORE =
   '(?:(?:RN|UC|RF|RNF|TC)-[A-Z]{3}-\\d{2}|M\\d+-(?:BE|FE)-\\d{2}|ADR-\\d{4}|(?:API|AUTH|COMP|CSS|DEC|FORM|JS|PROD|ROTA|STACK|MT|TR|D|P)-\\d{2}|T\\d{2}[ab]?)';
@@ -515,7 +522,19 @@ export function checkFiles(
     checkedFiles.push(displayPath);
 
     const lines = fs.readFileSync(absPath, 'utf8').split(/\r?\n/);
+    let ignoring = false;
     for (let idx = 0; idx < lines.length; idx += 1) {
+      const trimmed = lines[idx].trim();
+      if (trimmed === IGNORE_START_MARKER) {
+        ignoring = true;
+        continue;
+      }
+      if (trimmed === IGNORE_END_MARKER) {
+        ignoring = false;
+        continue;
+      }
+      if (ignoring) continue;
+
       const lineNum = idx + 1;
       const ids = extractIdsFromLine(lines[idx]);
       const seenOnLine = new Set();
