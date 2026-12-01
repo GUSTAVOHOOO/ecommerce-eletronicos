@@ -1836,6 +1836,15 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problema'
+        '503':
+          description: |
+            Gateway de pagamento não respondeu (`GATEWAY_PAGAMENTO_INDISPONIVEL`). Nada é gravado: nem Pagamento
+            nem resposta idempotente concluída. Repita com a mesma `Idempotency-Key` para obter o resultado sem
+            duplicar o Pagamento (RN-PAG-05, TC-PAG-04).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
 
     get:
       operationId: listarPagamentosPedido
@@ -4500,6 +4509,7 @@ components:
         - LIMITE_CONEXOES_SSE
         - ERRO_INTERNO
         - SERVICO_CEP_INDISPONIVEL
+        - GATEWAY_PAGAMENTO_INDISPONIVEL
         - SENHA_VAZADA
         - CADASTRO_NAO_CONCLUIDO
         - EMAIL_JA_VERIFICADO
