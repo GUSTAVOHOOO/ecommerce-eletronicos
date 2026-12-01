@@ -104,6 +104,10 @@ const USAR_STUB_PRISM = (() => {
   }
 })();
 
+if (USAR_STUB_PRISM && !process.env.STUB_API_URL) {
+  process.env.STUB_API_URL = `http://${STUB_HOST}:${STUB_PORT}`;
+}
+
 const HOLDOUT_IGNORE = ['**/holdout/**'];
 const HOLDOUT_MATCH = ['**/holdout/**/*.spec.ts'];
 
@@ -231,6 +235,7 @@ const servidorNext = {
 
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   snapshotPathTemplate: '{testDir}/__screenshots__/{projectName}/{testFileName}/{arg}-{platform}{ext}',
   updateSnapshots: 'none',
   fullyParallel: true,
@@ -248,6 +253,7 @@ export default defineConfig({
   },
   use: {
     baseURL: BASE_URL,
+    navigationTimeout: 15_000,
     trace: 'retain-on-failure',
   },
   projects: EXECUTAR_HOLDOUT ? [...PROJETOS_PADRAO, ...PROJETOS_HOLDOUT] : PROJETOS_PADRAO,

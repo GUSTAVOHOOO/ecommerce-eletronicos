@@ -43,7 +43,14 @@ describe('página /recuperar-senha', () => {
     const user = userEvent.setup();
     expect(redefinirSenhaSchema.safeParse({ token: TOKEN, novaSenha: 'a'.repeat(65), confirmacao: 'a'.repeat(65) }).success).toBe(false);
     render(<FormularioRedefinicao token={TOKEN} />);
-    await user.type(screen.getByLabelText('Nova senha'), '1234567');
+    expect(screen.getByText('0 / 8 mínimo (máx. 64)')).toBeInTheDocument();
+    const campoNova = screen.getByLabelText('Nova senha');
+    await user.type(campoNova, '1234567');
+    expect(screen.getByText('7 / 8 mínimo (máx. 64)')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mostrar nova senha' }));
+    expect(campoNova).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Ocultar nova senha' }));
+    expect(campoNova).toHaveAttribute('type', 'password');
     await user.type(screen.getByLabelText('Confirmar nova senha'), 'diferente');
     await user.click(screen.getByRole('button', { name: 'Redefinir senha' }));
     expect(await screen.findByText('A senha deve ter entre 8 e 64 caracteres.')).toHaveAttribute('role', 'alert');

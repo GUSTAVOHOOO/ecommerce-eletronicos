@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estados, Acesso e Institucional — Volt Eletrônicos</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <script src="assets/tema.js"></script>
+  <script src="assets/tailwind-browser.js"></script>
+</head>
+<body class="root min-h-dvh bg-background text-foreground antialiased">
+  <a href="#conteudo" class="skip-link">Pular para o conteúdo</a>
+
+  <!-- CABEÇALHO DA VITRINE (alinhado a home.html) -->
+  <header class="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+    <div class="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <a href="home.html" class="tap inline-flex shrink-0 items-center gap-2 rounded-lg px-1.5 font-semibold tracking-tight text-foreground hover:bg-muted">
+        <span aria-hidden="true" class="grid size-7 place-items-center rounded-md bg-primary text-sm font-bold text-primary-foreground">V</span>
+        <span class="text-sm sm:text-base">Volt Eletrônicos</span>
+      </a>
+
+      <!-- Navegação Desktop -->
+      <nav aria-label="Principal" class="ml-auto hidden shrink-0 items-center gap-1 xl:flex">
+        <a href="home.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Início</a>
+        <a href="listagem.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Categorias</a>
+        <a href="pedidos.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Meus Pedidos</a>
+        <a href="#sec-contato" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg bg-primary-soft px-2.5 text-sm font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy">Contato</a>
+        <a href="carrinho.html" class="tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <span>Carrinho</span>
+          <span class="num rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <a href="index.html" class="tap inline-flex items-center justify-center whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-muted-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted hover:text-foreground">Índice</a>
+      </nav>
+
+      <!-- Ações Mobile (360 px sem estouro) -->
+      <div class="ml-auto flex items-center gap-2 xl:hidden">
+        <a href="carrinho.html" aria-label="Carrinho com 2 Produtos" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-2 text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.7a1 1 0 0 0 1-.8L21 8H7"/></svg>
+          <span class="num ml-1 rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">2</span>
+        </a>
+        <button type="button" data-theme-cycle class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium text-foreground hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+          <span data-theme-label class="sr-only sm:not-sr-only">Claro</span>
+        </button>
+        <button type="button" id="btn-abrir-menu" aria-haspopup="dialog" aria-controls="drawer-menu" aria-expanded="false" aria-label="Abrir menu de navegação" class="tap inline-flex items-center justify-center gap-1 rounded-lg border border-border-strong bg-card px-2 text-xs font-medium text-foreground hover:bg-muted">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="sr-only sm:not-sr-only">Menu</span>
+        </button>
+      </div>
+
+      <!-- Alternador de tema Desktop -->
+      <div role="group" aria-label="Tema" class="hidden shrink-0 rounded-lg border border-border bg-muted p-0.5 xl:flex">
+        <button type="button" data-theme-set="light" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Claro</button>
+        <button type="button" data-theme-set="dark" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Escuro</button>
+        <button type="button" data-theme-set="system" class="tap rounded-md px-2.5 text-xs font-medium text-foreground aria-pressed:bg-card aria-pressed:shadow-hairline">Sistema</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GAVETA DE MENU MOBILE -->
+  <dialog id="drawer-menu" aria-labelledby="drawer-menu-titulo" class="m-0 ml-auto h-dvh max-h-dvh w-full max-w-sm border-l border-border-strong bg-card p-0 text-foreground backdrop:bg-black/50">
+    <div class="flex h-full flex-col">
+      <div class="flex items-center justify-between border-b border-border px-4 py-2">
+        <h2 id="drawer-menu-titulo" class="text-base font-semibold">Menu Volt Eletrônicos</h2>
+        <button type="button" id="btn-fechar-menu" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted">Fechar</button>
+      </div>
+      <div class="flex-1 space-y-4 overflow-y-auto p-4">
+        <nav aria-label="Telas deste protótipo" class="space-y-1.5">
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Telas de estado e institucional</p>
+          <a href="#sec-404" data-drawer-link="404" class="tap flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground hover:bg-primary-soft">404 · Página não encontrada</a>
+          <a href="#sec-erro" data-drawer-link="erro" class="tap flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground hover:bg-primary-soft">Erro da loja e global</a>
+          <a href="#sec-403" data-drawer-link="403" class="tap flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground hover:bg-primary-soft">403 · Acesso negado</a>
+          <a href="#sec-sessao" data-drawer-link="sessao" class="tap flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground hover:bg-primary-soft">Sessão expirada (/login?expirou=1)</a>
+          <a href="#sec-contato" data-drawer-link="contato" class="tap flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground hover:bg-primary-soft">/contato e rodapé institucional</a>
+        </nav>
+
+        <nav aria-label="Atalhos da loja" class="space-y-1.5 border-t border-border pt-3">
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Vitrine e protótipos</p>
+          <a href="home.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Página inicial da loja</a>
+          <a href="listagem.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Catálogo e busca</a>
+          <a href="pedidos.html" class="tap flex items-center rounded-lg px-3 text-sm font-medium text-foreground hover:bg-muted">Meus Pedidos</a>
+          <a href="index.html" class="tap flex items-center rounded-lg px-3 text-sm font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+        </nav>
+      </div>
+    </div>
+  </dialog>
+
+  <main id="conteudo" class="mx-auto max-w-7xl px-3 py-6 sm:px-4 sm:py-8">
+    <div id="anuncio-estados" aria-live="polite" aria-atomic="true" class="sr-only"></div>
+
+    <!-- CABEÇALHO DO PROTÓTIPO E BARRA DE SELEÇÃO -->
+    <section aria-labelledby="titulo-principal" class="rounded-xl bg-card p-5 shadow-hairline sm:p-6">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rounded-full bg-primary-soft px-3 py-1 text-xs font-semibold text-primary-text">Telas de Estado e Institucional</span>
+        <span class="code rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">M0-FE-04 · M1-FE-02 · M4-FE-04</span>
+        <span class="rounded-full bg-success-soft px-3 py-1 text-xs font-semibold text-success">WCAG 2.2 AA · Claro e Escuro</span>
+      </div>
+      <h1 id="titulo-principal" class="mt-3 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Estados de Rota, Sessão Expirada e Página Institucional</h1>
+      <p class="mt-1 max-w-3xl text-sm text-muted-foreground">
+        Consolidação fiel das telas técnicas (<span class="code text-xs text-foreground">404</span>, <span class="code text-xs text-foreground">error.tsx</span>, <span class="code text-xs text-foreground">global-error.tsx</span>, <span class="code text-xs text-foreground">/acesso-negado</span> e <span class="code text-xs text-foreground">/login?expirou=1</span>) e da página institucional <span class="code text-xs text-foreground">/contato</span> com identificação legal e canais de atendimento.
+      </p>
+
+      <!-- Seletor de visualização (padrão "todas" para auditoria integral e inspeção contínua) -->
+      <div role="group" aria-label="Filtrar tela exibida" class="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
+        <button type="button" data-view="todas" aria-pressed="true" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover">Todas as telas (5)</button>
+        <button type="button" data-view="404" aria-pressed="false" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">1. Página 404</button>
+        <button type="button" data-view="erro" aria-pressed="false" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">2. Erro (loja e global)</button>
+        <button type="button" data-view="403" aria-pressed="false" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">3. Acesso negado (403)</button>
+        <button type="button" data-view="sessao" aria-pressed="false" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">4. Sessão expirada</button>
+        <button type="button" data-view="contato" aria-pressed="false" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">5. /contato (Marco 4)</button>
+      </div>
+    </section>
+
+    <div class="mt-8 space-y-10">
+      <!-- 1. PÁGINA 404 -->
+      <section id="sec-404" data-tela="404" aria-labelledby="h-404" class="scroll-mt-20">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">not-found.tsx · HTTP 404</p>
+            <h2 id="h-404" class="text-xl font-semibold tracking-tight text-foreground">1. Página não encontrada (404) e Produto indisponível</h2>
+          </div>
+          <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Caminhos úteis: início, busca e Categorias</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- 404 Principal da loja -->
+          <article class="rounded-xl bg-card p-6 shadow-hairline lg:col-span-7">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">404</p>
+                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-foreground">Página não encontrada</h3>
+              </div>
+              <span aria-hidden="true" class="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-text">
+                <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M9 9l4 4m0-4-4 4"/></svg>
+              </span>
+            </div>
+
+            <p class="mt-2 text-sm text-muted-foreground">
+              O endereço acessado não existe ou foi movido. Verifique o link, busque pelo que procura ou acesse uma das Categorias abaixo.
+            </p>
+
+            <!-- Busca direta na 404 -->
+            <form action="listagem.html" method="get" role="search" class="mt-5">
+              <label for="busca-404" class="block text-sm font-medium text-foreground">Buscar no catálogo</label>
+              <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
+                <input id="busca-404" name="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="Ex.: notebook, fone bluetooth, monitor 4K..." class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+                <button type="submit" class="tap inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  <span>Buscar Produtos</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- Caminhos principais -->
+            <div class="mt-5 flex flex-wrap gap-2">
+              <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Ir para a página inicial</a>
+              <a href="listagem.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ver todo o catálogo</a>
+              <a href="#sec-contato" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Canais de contato</a>
+            </div>
+
+            <!-- Atalhos de Categorias -->
+            <div class="mt-6 border-t border-border pt-4">
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Explorar por Categoria</p>
+              <nav aria-label="Categorias sugeridas na página 404" class="mt-2 flex flex-wrap gap-2">
+                <a href="listagem.html?categoria=informatica" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Informática</a>
+                <a href="listagem.html?categoria=celulares" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Celulares</a>
+                <a href="listagem.html?categoria=audio" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Áudio</a>
+                <a href="listagem.html?categoria=monitores" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Monitores e Vídeo</a>
+                <a href="listagem.html?categoria=perifericos" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Periféricos</a>
+                <a href="listagem.html?categoria=hardware" class="tap inline-flex items-center rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-soft hover:text-primary-text">Hardware</a>
+              </nav>
+            </div>
+          </article>
+
+          <!-- Variante PDP: Produto indisponível / desativado -->
+          <article role="status" class="flex flex-col justify-between rounded-xl border border-destructive/30 bg-card p-6 shadow-hairline lg:col-span-5">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">Produto indisponível</span>
+                <span class="code text-xs text-muted-foreground">produtos/[slug]/not-found.tsx</span>
+              </div>
+              <h3 class="mt-3 text-xl font-semibold tracking-tight text-foreground">Produto indisponível</h3>
+              <p class="mt-2 text-sm text-muted-foreground">
+                Este Produto não existe ou foi desativado no catálogo e não pode ser adicionado ao Carrinho.
+              </p>
+              <div class="mt-4 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
+                <p class="font-semibold text-foreground">Preservação de histórico (RN-CAT-08)</p>
+                <p class="mt-1">Pedidos antigos que incluíram este Produto continuam exibindo o registro congelado em Meus Pedidos.</p>
+              </div>
+            </div>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <button type="button" disabled class="tap inline-flex cursor-not-allowed items-center justify-center rounded-lg border border-border bg-muted px-4 text-sm font-medium text-muted-foreground">Adicionar ao Carrinho</button>
+              <a href="listagem.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Ver produtos ativos</a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. ERRO DA LOJA E ERRO GLOBAL -->
+      <section id="sec-erro" data-tela="erro" aria-labelledby="h-erro" class="scroll-mt-20">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">API-11 · ROTA-21 · PROD-05</p>
+            <h2 id="h-erro" class="text-xl font-semibold tracking-tight text-foreground">2. Telas de erro recuperável e falha global</h2>
+          </div>
+          <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Sem stack trace nem detalhes técnicos</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <!-- (loja)/error.tsx e app/error.tsx -->
+          <article role="alert" class="flex flex-col justify-between rounded-xl bg-card p-6 shadow-hairline">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-semibold uppercase tracking-wide text-destructive">Erro temporário</span>
+                <span class="code text-xs text-muted-foreground">(loja)/error.tsx · app/error.tsx</span>
+              </div>
+              <h3 class="mt-2 text-2xl font-semibold tracking-tight text-foreground">Não foi possível carregar o catálogo</h3>
+              <p class="mt-2 text-sm text-muted-foreground">
+                Ocorreu uma instabilidade ao buscar os produtos da loja. Tente novamente em instantes.
+              </p>
+
+              <div class="mt-4 rounded-lg bg-muted p-3">
+                <p class="text-xs text-muted-foreground">
+                  Referência de diagnóstico: <span class="code [overflow-wrap:anywhere] text-foreground">req-20261130-8f42a9c1</span>
+                </p>
+                <p class="mt-1 text-xs text-muted-foreground">
+                  Nenhuma mensagem de banco, stack trace ou rota interna da API é exibida ao Visitante ou Cliente.
+                </p>
+              </div>
+
+              <div id="feedback-retry-loja" hidden role="status" class="mt-4 rounded-lg bg-success-soft p-3 text-sm text-success">
+                Revalidação iniciada via <span class="code text-xs">retry()</span>: catálogo restabelecido com sucesso.
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2">
+              <button type="button" data-retry="loja" class="tap inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                <span>Tentar de novo</span>
+              </button>
+              <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Voltar à página inicial</a>
+            </div>
+          </article>
+
+          <!-- global-error.tsx (layout raiz isolado) -->
+          <div class="flex flex-col rounded-xl border border-border-strong bg-background p-4 sm:p-5">
+            <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Quadro isolado sem cabeçalho (<span class="code">global-error.tsx</span>)</span>
+              <span class="code text-xs text-muted-foreground">PROD-05</span>
+            </div>
+
+            <article role="alert" class="flex flex-1 flex-col justify-between rounded-xl bg-card p-6 shadow-hairline">
+              <div>
+                <p class="text-xs font-semibold uppercase tracking-wide text-destructive">Falha na aplicação</p>
+                <h3 class="mt-2 text-2xl font-semibold tracking-tight text-foreground">Algo inesperado aconteceu</h3>
+                <p class="mt-2 text-sm text-muted-foreground">
+                  Não foi possível iniciar a página agora. Tente recarregar a aplicação.
+                </p>
+                <p class="mt-3 text-xs text-muted-foreground">
+                  Referência do atendimento: <span class="code [overflow-wrap:anywhere] text-foreground">dgt-7b31e094c2</span>
+                </p>
+
+                <div id="feedback-retry-global" hidden role="status" class="mt-4 rounded-lg bg-success-soft p-3 text-sm text-success">
+                  Aplicação reiniciada via <span class="code text-xs">retry()</span> do layout raiz.
+                </div>
+              </div>
+
+              <div class="mt-6 flex flex-wrap gap-2">
+                <button type="button" data-retry="global" class="tap inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                  <span>Tentar de novo</span>
+                </button>
+                <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ir para a loja</a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. /acesso-negado (403 COM AÇÃO COERENTE AO PAPEL) -->
+      <section id="sec-403" data-tela="403" aria-labelledby="h-403" class="scroll-mt-20">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">AUTH-06 · RN-CON-01 · HTTP 403</p>
+            <h2 id="h-403" class="text-xl font-semibold tracking-tight text-foreground">3. Acesso negado (/acesso-negado) com ação coerente ao papel</h2>
+          </div>
+          <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">RBAC por papel do Usuário</span>
+        </div>
+
+        <article class="rounded-xl bg-card p-6 shadow-hairline">
+          <!-- Seletor interativo de papel -->
+          <div class="flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Simular papel da sessão atual:</p>
+            <div role="group" aria-label="Papel do Usuário em /acesso-negado" class="flex flex-wrap gap-2">
+              <button type="button" data-papel="cliente" aria-pressed="true" class="tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover">Cliente</button>
+              <button type="button" data-papel="operador" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Operador Logístico</button>
+              <button type="button" data-papel="admin" aria-pressed="false" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Administrador</button>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div class="lg:col-span-7">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="code rounded-full bg-destructive-soft px-2.5 py-0.5 text-xs font-semibold text-destructive">403 · Acesso negado</span>
+                <span id="papel-rota-tentada" class="code text-xs text-muted-foreground">Destino bloqueado: /admin</span>
+              </div>
+              <h3 class="mt-3 text-2xl font-semibold tracking-tight text-foreground">Acesso negado</h3>
+              <p class="mt-2 text-sm text-muted-foreground">
+                Você não tem permissão para acessar esta página.
+              </p>
+              <p id="papel-explicacao" class="mt-2 text-sm text-foreground">
+                Sua conta está conectada como <strong>Cliente</strong>. Áreas de gestão e logística são exclusivas da equipe interna autorizada.
+              </p>
+
+              <div class="mt-6 flex flex-wrap gap-2">
+                <a id="papel-cta-primario" href="home.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Ir para a página inicial</a>
+                <a id="papel-cta-secundario" href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ver Meus Pedidos</a>
+                <a href="#sec-sessao" class="tap inline-flex items-center justify-center rounded-lg px-3 text-sm font-medium text-primary-text hover:bg-primary-soft">Sair e entrar com outra conta</a>
+              </div>
+            </div>
+
+            <aside aria-label="Resumo de destino padrão por papel" class="rounded-xl bg-background p-4 lg:col-span-5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Destino coerente por papel (UC-CON-03)</p>
+              <dl class="mt-3 space-y-2.5 text-sm">
+                <div class="flex items-center justify-between gap-2 border-b border-border pb-2">
+                  <dt class="font-medium text-foreground">Cliente</dt>
+                  <dd class="code text-xs text-muted-foreground">/ (Vitrine da loja)</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2 border-b border-border pb-2">
+                  <dt class="font-medium text-foreground">Operador Logístico</dt>
+                  <dd class="code text-xs text-muted-foreground">/operacao/pedidos</dd>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <dt class="font-medium text-foreground">Administrador</dt>
+                  <dd class="code text-xs text-muted-foreground">/admin</dd>
+                </div>
+              </dl>
+            </aside>
+          </div>
+        </article>
+      </section>
+
+      <!-- 4. AVISO DE SESSÃO EXPIRADA (/login?expirou=1) -->
+      <section id="sec-sessao" data-tela="sessao" aria-labelledby="h-sessao" class="scroll-mt-20">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">AUTH-13 · UC-CON-03 · RN-CON-10 · RN-CON-13</p>
+            <h2 id="h-sessao" class="text-xl font-semibold tracking-tight text-foreground">4. Aviso de sessão expirada (/login?expirou=1)</h2>
+          </div>
+          <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Alinhado ao fluxo de autenticação</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+          <!-- Card fiel a apps/web/app/(auth)/login/page.tsx + formulario.tsx -->
+          <div class="rounded-xl bg-card p-6 shadow-hairline lg:col-span-7">
+            <div class="mx-auto max-w-md">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="home.html" class="tap inline-flex items-center rounded-lg px-1 text-sm font-semibold text-primary-text underline hover:bg-primary-soft">Volt Eletrônicos</a>
+                <span class="code rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">/login?expirou=1&amp;retorno=/pedidos</span>
+              </div>
+
+              <div class="mt-4 rounded-xl border border-border bg-background p-5 sm:p-6">
+                <h3 class="text-2xl font-semibold tracking-tight text-foreground">Entrar</h3>
+                <p class="mt-1 text-sm text-muted-foreground">Acesse sua conta para continuar.</p>
+
+                <!-- Banner exato de /login?expirou=1 -->
+                <p id="banner-expirou" role="status" class="mt-4 rounded-lg bg-warning-soft p-3 text-sm font-medium text-warning">
+                  Sua sessão expirou. Entre novamente para continuar.
+                </p>
+
+                <!-- Banner opcional de retorno ao destino e Carrinho preservado (01-ux-telas.md §12) -->
+                <div class="mt-3 rounded-lg bg-card p-3 text-xs text-muted-foreground shadow-hairline">
+                  <p>Após autenticar, você volta diretamente para <span class="code font-semibold text-foreground">/pedidos</span>. Itens do seu Carrinho permanecem preservados.</p>
+                </div>
+
+                <!-- Erro simulado de login (RN-CON-13 / RN-CON-10) -->
+                <p id="login-erro-banner" hidden role="alert" class="mt-3 rounded-lg bg-destructive-soft p-3 text-sm font-medium text-destructive"></p>
+
+                <form id="form-login-expirou" novalidate class="mt-4 space-y-4">
+                  <div class="space-y-1">
+                    <label for="login-email" class="block text-sm font-medium text-foreground">E-mail</label>
+                    <input id="login-email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" value="ana.silva@exemplo.com.br" class="tap w-full rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+                  </div>
+
+                  <div class="space-y-1">
+                    <label for="login-senha" class="block text-sm font-medium text-foreground">Senha</label>
+                    <div class="flex gap-2">
+                      <input id="login-senha" name="senha" type="password" autocomplete="current-password" placeholder="Digite sua senha" class="tap min-w-0 flex-1 rounded-lg border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground">
+                      <button type="button" id="btn-toggle-senha" aria-pressed="false" aria-controls="login-senha" class="tap shrink-0 rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Mostrar</button>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="tap inline-flex w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Entrar</button>
+                </form>
+
+                <div class="mt-4 space-y-2 text-center text-sm text-muted-foreground">
+                  <p>
+                    <a href="home.html#recuperar-senha" class="font-medium text-primary-text underline">Esqueci minha senha</a>
+                  </p>
+                  <p>
+                    Ainda não tem conta? <a href="home.html#cadastro" class="font-medium text-primary-text underline">Criar conta</a>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Controles de simulação de estados seguros de autenticação -->
+              <div class="mt-4 flex flex-wrap gap-2">
+                <button type="button" data-sim-login="invalido" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Simular erro genérico (RN-CON-13)</button>
+                <button type="button" data-sim-login="bloqueio" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Simular bloqueio 15 min (RN-CON-10)</button>
+                <button type="button" data-sim-login="limpar" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Restaurar aviso padrão</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detalhamento do fluxo /sessao-expirada e mensagens neutras -->
+          <aside aria-label="Comportamento técnico de sessão expirada e anti-enumeração" class="space-y-4 lg:col-span-5">
+            <div class="rounded-xl bg-card p-5 shadow-hairline">
+              <h3 class="text-base font-semibold text-foreground">Fluxo <span class="code text-sm">/sessao-expirada</span> (AUTH-13)</h3>
+              <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                <li>Quando a renovação do token falha com <span class="code text-xs text-foreground">401</span>, o BFF redireciona para <span class="code [overflow-wrap:anywhere] text-xs text-foreground">/sessao-expirada?retorno=/pedidos</span>.</li>
+                <li>O Route Handler apaga os cookies <span class="code text-xs text-foreground">__Host-acesso</span> e <span class="code text-xs text-foreground">__Host-renovacao</span> com <span class="code text-xs text-foreground">Cache-Control: no-store</span>.</li>
+                <li>Valida <span class="code text-xs text-foreground">retorno</span> aceitando apenas caminhos relativos da mesma origem (bloqueia <em>open redirect</em> como <span class="code text-xs text-foreground">//evil.com</span>).</li>
+                <li>Redireciona (<span class="code text-xs text-foreground">303</span>) para <span class="code [overflow-wrap:anywhere] text-xs text-foreground">/login?expirou=1&amp;retorno=/pedidos</span> exibindo o aviso acima.</li>
+              </ol>
+            </div>
+
+            <div class="rounded-xl bg-card p-5 shadow-hairline">
+              <h3 class="text-base font-semibold text-foreground">Variante irmã: senha redefinida</h3>
+              <p role="status" class="mt-3 rounded-lg bg-success-soft p-3 text-sm font-medium text-success">
+                Senha redefinida com sucesso. Entre com sua nova senha.
+              </p>
+              <p class="mt-2 text-xs text-muted-foreground">
+                Exibida em <span class="code text-foreground">/login?redefinida=1</span> após concluir a recuperação de senha (UC-CON-04), com todas as sessões anteriores revogadas (RN-CON-09).
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-card p-5 shadow-hairline">
+              <h3 class="text-base font-semibold text-foreground">Mensagens neutras (RN-CON-13)</h3>
+              <p class="mt-2 text-sm text-muted-foreground">
+                No login e na recuperação de senha, as mensagens nunca confirmam se um e-mail ou CPF já existe na loja, mantendo tempo constante de resposta e preservando o e-mail digitado no formulário.
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 5. PÁGINA INSTITUCIONAL /contato (MARCO 4 - M4-FE-04) -->
+      <section id="sec-contato" data-tela="contato" aria-labelledby="h-contato" class="scroll-mt-20">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="code text-xs font-semibold uppercase tracking-wide text-primary-text">M4-FE-04 · RN-LEG-01 · D-40 · D-63</p>
+            <h2 id="h-contato" class="text-xl font-semibold tracking-tight text-foreground">5. Página institucional /contato (Marco 4)</h2>
+          </div>
+          <span class="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">Decreto 7.962 · CDC · LGPD</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <!-- Identificação da loja + canais de atendimento -->
+          <article class="rounded-xl bg-card p-6 shadow-hairline lg:col-span-6">
+            <h3 class="text-lg font-semibold text-foreground">Identificação da loja e canais de atendimento</h3>
+            <p class="mt-1 text-sm text-muted-foreground">
+              Dados públicos da Volt Eletrônicos exibidos conforme o Decreto 7.962/2013 (art. 2º) e a LGPD (art. 41).
+            </p>
+
+            <dl class="mt-5 space-y-4 text-sm">
+              <div class="rounded-lg bg-background p-3.5">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Razão social e CNPJ</dt>
+                <dd class="mt-1 font-semibold text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda.</dd>
+                <dd class="mt-0.5 text-muted-foreground">CNPJ <span class="code text-foreground">12.345.678/0001-99</span> (dados fictícios do protótipo)</dd>
+              </div>
+
+              <div class="rounded-lg bg-background p-3.5">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Endereço comercial</dt>
+                <dd class="mt-1 text-foreground">Av. Engenharia de Sistemas, 1420, Bloco B — São Paulo/SP</dd>
+                <dd class="mt-0.5 text-muted-foreground">CEP <span class="code text-foreground">04538-132</span> · Fuso oficial: <span class="code text-foreground">America/Sao_Paulo</span></dd>
+              </div>
+
+              <div class="rounded-lg bg-background p-3.5">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Atendimento ao Cliente</dt>
+                <dd class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                  <span class="code [overflow-wrap:anywhere] font-medium text-foreground">atendimento@volteletronicos.exemplo</span>
+                  <button type="button" data-copiar="atendimento@volteletronicos.exemplo" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Copiar e-mail</button>
+                </dd>
+                <dd class="mt-2 text-foreground">Telefone: <span class="num font-semibold">(11) 4002-8922</span></dd>
+                <dd class="mt-0.5 text-muted-foreground">Segunda a sexta, das <span class="num">8h</span> às <span class="num">18h</span> (horário de Brasília)</dd>
+              </div>
+
+              <div class="rounded-lg bg-background p-3.5">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Encarregado de Dados Pessoais (DPO · LGPD art. 41)</dt>
+                <dd class="mt-1 flex flex-wrap items-center justify-between gap-2">
+                  <span class="code [overflow-wrap:anywhere] font-medium text-foreground">privacidade@volteletronicos.exemplo</span>
+                  <button type="button" data-copiar="privacidade@volteletronicos.exemplo" class="tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted">Copiar DPO</button>
+                </dd>
+              </div>
+            </dl>
+
+            <p id="contato-copia-status" hidden role="status" class="mt-4 rounded-lg bg-success-soft p-3 text-sm font-medium text-success"></p>
+          </article>
+
+          <!-- Direitos do Cliente e Políticas Legais -->
+          <article class="flex flex-col justify-between rounded-xl bg-card p-6 shadow-hairline lg:col-span-6">
+            <div>
+              <h3 class="text-lg font-semibold text-foreground">Políticas legais e direitos do Cliente</h3>
+              <p class="mt-1 text-sm text-muted-foreground">
+                Resumo transparente das garantias, prazos de cancelamento e controles de privacidade da loja.
+              </p>
+
+              <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="rounded-lg border border-border bg-background p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-primary-text">Garantia legal (CDC art. 26, II)</p>
+                  <p class="mt-1 text-sm font-semibold text-foreground">90 dias corridos</p>
+                  <p class="mt-1 text-xs text-muted-foreground">Somada à garantia contratual do fabricante informada na página de cada Produto.</p>
+                </div>
+
+                <div class="rounded-lg border border-border bg-background p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-primary-text">Arrependimento (CDC art. 49)</p>
+                  <p class="mt-1 text-sm font-semibold text-foreground">Até 7 dias corridos</p>
+                  <p class="mt-1 text-xs text-muted-foreground">Direito após o recebimento (devolução física fora do escopo do MVP).</p>
+                </div>
+
+                <div class="rounded-lg border border-border bg-background p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-primary-text">Cancelamento e Estorno</p>
+                  <p class="mt-1 text-sm font-semibold text-foreground">Antes do envio</p>
+                  <p class="mt-1 text-xs text-muted-foreground">Disponível em <span class="code text-foreground">Aguardando Pagamento</span>, <span class="code text-foreground">Pago</span> e <span class="code text-foreground">Em Separação</span> com Estorno automático.</p>
+                </div>
+
+                <div class="rounded-lg border border-border bg-background p-3.5">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-primary-text">Privacidade e LGPD</p>
+                  <p class="mt-1 text-sm font-semibold text-foreground">Exportação e exclusão</p>
+                  <p class="mt-1 text-xs text-muted-foreground">Exportação JSON (1x a cada 24 h), gestão de marketing e retenção fiscal de Pedidos por 5 anos.</p>
+                </div>
+              </div>
+
+              <div class="mt-4 rounded-lg bg-muted p-3.5 text-xs text-muted-foreground">
+                Esta é uma página institucional estática (<span class="code text-foreground">D-40</span>, <span class="code text-foreground">D-63</span>): não há abertura de chamado avulso pelo site. Para acompanhar entregas ou ocorrências de Pedido, acesse <strong class="text-foreground">Meus Pedidos</strong>.
+              </div>
+            </div>
+
+            <div class="mt-6 flex flex-wrap gap-2">
+              <a href="pedidos.html" class="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]">Acompanhar Meus Pedidos</a>
+              <a href="notificacoes.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Ver Notificações</a>
+              <a href="home.html" class="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted">Voltar à vitrine</a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- RODAPÉ INSTITUCIONAL E LEGAL (RF-LEG-01, D-40, D-63 — alinhado a home.html) -->
+  <footer class="mt-14 border-t border-border bg-card">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm md:grid-cols-2 lg:grid-cols-4">
+      <div>
+        <p class="font-semibold text-foreground">Volt Eletrônicos Comércio de Tecnologia Ltda.</p>
+        <p class="mt-2 text-muted-foreground">CNPJ <span class="code">12.345.678/0001-99</span> (fictício)</p>
+        <p class="mt-1 text-muted-foreground">Av. Engenharia de Sistemas, 1420, Bloco B — São Paulo/SP, CEP <span class="code">04538-132</span></p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Contato estático</h2>
+        <p class="mt-2 text-muted-foreground">E-mail: <span class="code [overflow-wrap:anywhere]">atendimento@volteletronicos.exemplo</span></p>
+        <p class="mt-1 text-muted-foreground">Telefone: <span class="num">(11) 4002-8922</span></p>
+        <p class="mt-1 text-muted-foreground">Segunda a sexta, das 8h às 18h (horário de Brasília).</p>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Direitos e políticas legais</h2>
+        <ul class="mt-2 space-y-1.5 text-muted-foreground">
+          <li>Garantia legal de 90 dias (CDC art. 26, II) + garantia contratual por Produto.</li>
+          <li>Arrependimento em até 7 dias corridos após o recebimento (CDC art. 49; devolução física fora do escopo do MVP).</li>
+          <li>Cancelamento com Estorno automático antes do envio do Pedido.</li>
+          <li>LGPD: exportação de dados e exclusão com retenção fiscal de Pedidos por 5 anos.</li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="font-semibold text-foreground">Navegação do protótipo</h2>
+        <div class="mt-2 flex flex-col gap-1">
+          <a href="home.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Vitrine inicial</a>
+          <a href="listagem.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Listagem com filtros</a>
+          <a href="pedidos.html" class="tap inline-flex items-center rounded-lg px-2 text-muted-foreground hover:bg-muted hover:text-foreground">Meus Pedidos</a>
+          <a href="estados.html" aria-current="page" class="tap inline-flex items-center rounded-lg px-2 font-semibold text-primary-text hover:bg-primary-soft">Estados e Institucional</a>
+          <a href="index.html" class="tap inline-flex items-center rounded-lg px-2 font-semibold text-primary-text hover:bg-primary-soft">Índice dos protótipos</a>
+        </div>
+      </div>
+    </div>
+    <div class="border-t border-border px-4 py-4 text-center text-xs text-muted-foreground">
+      Volt Eletrônicos · Protótipo navegável estático (dados fictícios em BRL e fuso America/Sao_Paulo)
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var live = document.getElementById("anuncio-estados");
+      function anunciar(msg) {
+        if (!live) return;
+        live.textContent = "";
+        setTimeout(function () { live.textContent = msg; }, 30);
+      }
+
+      // Gaveta de menu mobile
+      var drawer = document.getElementById("drawer-menu");
+      var btnAbrir = document.getElementById("btn-abrir-menu");
+      var btnFechar = document.getElementById("btn-fechar-menu");
+      if (btnAbrir && drawer) {
+        btnAbrir.addEventListener("click", function () {
+          drawer.showModal();
+          btnAbrir.setAttribute("aria-expanded", "true");
+        });
+        drawer.addEventListener("close", function () {
+          btnAbrir.setAttribute("aria-expanded", "false");
+        });
+      }
+      if (btnFechar && drawer) {
+        btnFechar.addEventListener("click", function () { drawer.close(); });
+      }
+
+      // Alternador de visualização (Todas as telas vs tela isolada)
+      var botoesView = document.querySelectorAll("[data-view]");
+      var secoes = document.querySelectorAll("[data-tela]");
+      function aplicarView(alvo) {
+        botoesView.forEach(function (btn) {
+          var ativo = btn.getAttribute("data-view") === alvo;
+          btn.setAttribute("aria-pressed", String(ativo));
+          btn.className = ativo
+            ? "tap inline-flex items-center justify-center rounded-lg bg-primary px-3.5 text-xs font-semibold text-primary-foreground transition-colors duration-[120ms] ease-snappy hover:bg-primary-hover"
+            : "tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted";
+        });
+        secoes.forEach(function (sec) {
+          sec.hidden = alvo !== "todas" && sec.getAttribute("data-tela") !== alvo;
+        });
+        anunciar(alvo === "todas" ? "Exibindo todas as 5 telas de estado e institucional." : "Exibindo somente a seção " + alvo + ".");
+      }
+      botoesView.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          aplicarView(btn.getAttribute("data-view"));
+        });
+      });
+
+      document.querySelectorAll("[data-drawer-link]").forEach(function (link) {
+        link.addEventListener("click", function () {
+          aplicarView("todas");
+          if (drawer && drawer.open) drawer.close();
+        });
+      });
+
+      // Simulação de "Tentar de novo" (error.tsx / global-error.tsx)
+      document.querySelectorAll("[data-retry]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var qual = btn.getAttribute("data-retry");
+          var box = document.getElementById("feedback-retry-" + qual);
+          if (box) box.hidden = false;
+          anunciar("Nova tentativa executada via retry() para " + (qual === "global" ? "o erro global" : "o catálogo da loja") + ".");
+        });
+      });
+
+      // Simulação por papel em /acesso-negado (403)
+      var PAPEIS = {
+        cliente: {
+          rota: "Destino bloqueado: /admin",
+          texto: "Sua conta está conectada como Cliente. Áreas de gestão e logística são exclusivas da equipe interna autorizada.",
+          primarioLabel: "Ir para a página inicial",
+          primarioHref: "home.html",
+          secundarioLabel: "Ver Meus Pedidos",
+          secundarioHref: "pedidos.html"
+        },
+        operador: {
+          rota: "Destino bloqueado: /admin/cupons",
+          texto: "Sua conta está conectada como Operador Logístico. A gestão de catálogo, promoções e contas é exclusiva do Administrador.",
+          primarioLabel: "Ir para a fila de Pedidos",
+          primarioHref: "operador.html",
+          secundarioLabel: "Ir para a vitrine da loja",
+          secundarioHref: "home.html"
+        },
+        admin: {
+          rota: "Destino bloqueado: rota incompatível com o contexto atual",
+          texto: "Sua conta está conectada como Administrador, mas esta ação exige outro contexto ou permissão específica.",
+          primarioLabel: "Abrir Painel do Administrador",
+          primarioHref: "admin.html",
+          secundarioLabel: "Ir para a vitrine da loja",
+          secundarioHref: "home.html"
+        }
+      };
+      var botoesPapel = document.querySelectorAll("[data-papel]");
+      botoesPapel.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var chave = btn.getAttribute("data-papel");
+          var cfg = PAPEIS[chave];
+          if (!cfg) return;
+          botoesPapel.forEach(function (b) {
+            var ativo = b.getAttribute("data-papel") === chave;
+            b.setAttribute("aria-pressed", String(ativo));
+            b.className = ativo
+              ? "tap rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground hover:bg-primary-hover"
+              : "tap rounded-lg border border-border-strong bg-card px-3 text-xs font-medium text-foreground hover:bg-muted";
+          });
+          document.getElementById("papel-rota-tentada").textContent = cfg.rota;
+          document.getElementById("papel-explicacao").textContent = cfg.texto;
+          var p1 = document.getElementById("papel-cta-primario");
+          p1.textContent = cfg.primarioLabel;
+          p1.setAttribute("href", cfg.primarioHref);
+          var p2 = document.getElementById("papel-cta-secundario");
+          p2.textContent = cfg.secundarioLabel;
+          p2.setAttribute("href", cfg.secundarioHref);
+          anunciar("Ação da tela 403 atualizada para o papel " + chave + ".");
+        });
+      });
+
+      // Mostrar/ocultar senha e simulação de erros neutros em /login?expirou=1
+      var inputSenha = document.getElementById("login-senha");
+      var btnToggleSenha = document.getElementById("btn-toggle-senha");
+      if (inputSenha && btnToggleSenha) {
+        btnToggleSenha.addEventListener("click", function () {
+          var visivel = inputSenha.type === "text";
+          inputSenha.type = visivel ? "password" : "text";
+          btnToggleSenha.textContent = visivel ? "Mostrar" : "Ocultar";
+          btnToggleSenha.setAttribute("aria-pressed", String(!visivel));
+        });
+      }
+
+      var erroLogin = document.getElementById("login-erro-banner");
+      var formLogin = document.getElementById("form-login-expirou");
+      function mostrarErroLogin(msg) {
+        if (!erroLogin) return;
+        erroLogin.textContent = msg;
+        erroLogin.hidden = false;
+        anunciar(msg);
+      }
+      if (formLogin) {
+        formLogin.addEventListener("submit", function (ev) {
+          ev.preventDefault();
+          var em = document.getElementById("login-email").value.trim();
+          var sn = inputSenha ? inputSenha.value : "";
+          if (!em || !sn) {
+            mostrarErroLogin("E-mail ou senha incorretos.");
+            return;
+          }
+          if (erroLogin) erroLogin.hidden = true;
+          anunciar("Autenticação simulada com retorno para /pedidos.");
+        });
+      }
+      document.querySelectorAll("[data-sim-login]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var tipo = btn.getAttribute("data-sim-login");
+          if (tipo === "invalido") {
+            mostrarErroLogin("E-mail ou senha incorretos.");
+          } else if (tipo === "bloqueio") {
+            mostrarErroLogin("Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.");
+          } else if (erroLogin) {
+            erroLogin.hidden = true;
+            anunciar("Aviso padrão de sessão expirada restaurado.");
+          }
+        });
+      });
+
+      // Copiar canais de contato em /contato
+      var copiaStatus = document.getElementById("contato-copia-status");
+      document.querySelectorAll("[data-copiar]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var valor = btn.getAttribute("data-copiar");
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(valor).catch(function () {});
+          }
+          if (copiaStatus) {
+            copiaStatus.textContent = "Endereço copiado: " + valor;
+            copiaStatus.hidden = false;
+          }
+          anunciar("Copiado para a área de transferência: " + valor);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

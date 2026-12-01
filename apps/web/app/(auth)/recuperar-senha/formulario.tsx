@@ -1,34 +1,25 @@
 'use client';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Loader2 } from 'lucide-react';
 import type { z } from 'zod';
+import { SenhaAviso } from '@/components/auth/SenhaAviso';
+import { SenhaCampo } from '@/components/auth/SenhaCampo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MENSAGEM_ERRO_GERAL } from '@/lib/erros-api';
 import { redefinirSenhaSchema, solicitarRecuperacaoSchema } from '@/lib/schemas/auth';
 import { redefinirSenha, solicitarRecuperacao } from './actions';
 
-function Campo({ id, rotulo, tipo, autoComplete, ajuda, erro, registro }: { id: string; rotulo: string; tipo: string; autoComplete: string; ajuda?: string; erro?: string; registro: UseFormRegisterReturn }) {
-  const ids = [ajuda && `${id}-ajuda`, erro && `${id}-erro`].filter(Boolean).join(' ') || undefined;
-  return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">{rotulo}</label>
-      <Input id={id} type={tipo} autoComplete={autoComplete} aria-invalid={!!erro} aria-describedby={ids} {...registro} />
-      {ajuda && <p id={`${id}-ajuda`} className="text-sm text-muted-foreground">{ajuda}</p>}
-      {erro && <p id={`${id}-erro`} role="alert" className="text-sm text-destructive">{erro}</p>}
-    </div>
-  );
-}
 export function FormularioSolicitacao() {
   const [erro, setErro] = useState<string>();
   const [sucesso, setSucesso] = useState<string>();
   const [pendente, iniciar] = useTransition();
   const { register, handleSubmit, setError, formState: { errors } } = useForm<z.input<typeof solicitarRecuperacaoSchema>, unknown, z.output<typeof solicitarRecuperacaoSchema>>({ resolver: zodResolver(solicitarRecuperacaoSchema), mode: 'onBlur', defaultValues: { email: '' } });
   function enviar(dados: z.output<typeof solicitarRecuperacaoSchema>) {
-    setErro(undefined);
-    setSucesso(undefined);
+    setErro(undefined); setSucesso(undefined);
     iniciar(async () => {
       const res = await solicitarRecuperacao(dados);
       if (res.ok) return setSucesso(res.mensagem);
@@ -40,10 +31,20 @@ export function FormularioSolicitacao() {
   }
   return (
     <form onSubmit={handleSubmit(enviar)} noValidate className="space-y-4">
-      {sucesso && <p role="status" className="rounded-lg bg-success-soft p-3 text-sm text-success">{sucesso}</p>}
-      {erro && <p role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">{erro}</p>}
-      <Campo id="email" rotulo="E-mail" tipo="email" autoComplete="email" erro={errors.email?.message} registro={register('email')} />
-      <Button type="submit" disabled={pendente} className="w-full">{pendente ? 'Enviando...' : 'Enviar link de recuperação'}</Button>
+      {sucesso && (
+        <SenhaAviso tipo="sucesso">
+          <p className="font-semibold">{sucesso}</p>
+          <p className="mt-1 text-xs">O link vale por 30 minutos e pode ser usado apenas uma vez. Por segurança, exibimos a mesma resposta mesmo que o e-mail não esteja cadastrado.</p>
+        </SenhaAviso>
+      )}
+      {erro && <SenhaAviso tipo="erro"><p className="font-medium">{erro}</p></SenhaAviso>}
+      <div className="space-y-1.5">
+        <label htmlFor="email" className="block text-sm font-medium text-foreground">E-mail</label>
+        <Input id="email" type="email" autoComplete="email" autoCorrect="off" autoCapitalize="none" spellCheck={false} placeholder="voce@exemplo.com.br" aria-invalid={!!errors.email} aria-describedby={errors.email ? 'email-ajuda email-erro' : 'email-ajuda'} {...register('email')} />
+        <p id="email-ajuda" className="text-xs text-muted-foreground">Até 3 solicitações a cada 15 minutos por e-mail.</p>
+        {errors.email?.message && <p id="email-erro" role="alert" className="text-sm font-medium text-destructive">{errors.email.message}</p>}
+      </div>
+      <Button type="submit" disabled={pendente} aria-busy={pendente || undefined} className="w-full">{pendente && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}<span>{pendente ? 'Enviando...' : 'Enviar link de recuperação'}</span></Button>
     </form>
   );
 }
@@ -51,10 +52,10 @@ export function FormularioRedefinicao({ token }: { token: string }) {
   const [erro, setErro] = useState<string>();
   const [tokenInvalido, setTokenInvalido] = useState(false);
   const [pendente, iniciar] = useTransition();
-  const { register, handleSubmit, setError, formState: { errors } } = useForm<z.input<typeof redefinirSenhaSchema>, unknown, z.output<typeof redefinirSenhaSchema>>({ resolver: zodResolver(redefinirSenhaSchema), mode: 'onBlur', defaultValues: { token, novaSenha: '', confirmacao: '' } });
+  const { control, register, handleSubmit, setError, formState: { errors } } = useForm<z.input<typeof redefinirSenhaSchema>, unknown, z.output<typeof redefinirSenhaSchema>>({ resolver: zodResolver(redefinirSenhaSchema), mode: 'onBlur', defaultValues: { token, novaSenha: '', confirmacao: '' } });
+  const novaSenha = useWatch({ control, name: 'novaSenha' }) ?? '';
   function enviar(dados: z.output<typeof redefinirSenhaSchema>) {
-    setErro(undefined);
-    setTokenInvalido(false);
+    setErro(undefined); setTokenInvalido(false);
     iniciar(async () => {
       const res = await redefinirSenha(dados);
       if (!res) return;
@@ -72,14 +73,14 @@ export function FormularioRedefinicao({ token }: { token: string }) {
   return (
     <form onSubmit={handleSubmit(enviar)} noValidate className="space-y-4">
       {alerta && (
-        <div role="alert" className="rounded-lg bg-destructive-soft p-3 text-sm text-destructive">
-          <p>{alerta}</p>
-          {(tokenInvalido || errors.token) && <p className="mt-1"><Link href="/recuperar-senha" className="font-medium underline">Solicitar novo link</Link></p>}
-        </div>
+        <SenhaAviso tipo="erro">
+          <p className="font-medium">{alerta}</p>
+          {(tokenInvalido || errors.token) && <Link href="/recuperar-senha" className="tap mt-1 inline-flex items-center rounded-md px-2 text-xs font-semibold text-destructive underline underline-offset-4 hover:bg-card/50">Solicitar novo link</Link>}
+        </SenhaAviso>
       )}
-      <Campo id="novaSenha" rotulo="Nova senha" tipo="password" autoComplete="new-password" ajuda="Use de 8 a 64 caracteres." erro={errors.novaSenha?.message} registro={register('novaSenha')} />
-      <Campo id="confirmacao" rotulo="Confirmar nova senha" tipo="password" autoComplete="new-password" erro={errors.confirmacao?.message} registro={register('confirmacao')} />
-      <Button type="submit" disabled={pendente} className="w-full">{pendente ? 'Redefinindo...' : 'Redefinir senha'}</Button>
+      <SenhaCampo id="novaSenha" rotulo="Nova senha" rotuloAlternar="nova senha" placeholder="Digite sua nova senha" minimo={8} valor={novaSenha} ajuda="Use de 8 a 64 caracteres (12 a 64 para contas internas). Senhas vazadas são recusadas." erro={errors.novaSenha?.message} registro={register('novaSenha')} />
+      <SenhaCampo id="confirmacao" rotulo="Confirmar nova senha" rotuloAlternar="confirmação da nova senha" placeholder="Repita a nova senha" erro={errors.confirmacao?.message} registro={register('confirmacao')} />
+      <Button type="submit" disabled={pendente} aria-busy={pendente || undefined} className="w-full">{pendente && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}<span>{pendente ? 'Redefinindo...' : 'Redefinir senha'}</span></Button>
     </form>
   );
 }

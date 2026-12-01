@@ -34,7 +34,8 @@ describe('página /verificar-email', () => {
     const user = userEvent.setup();
     const { unmount } = render(await VerificarEmail({ searchParams: Promise.resolve({ pendente: '1' }) }));
     expect(screen.getByRole('heading', { name: 'Verificar e-mail' })).toBeInTheDocument();
-    expect(screen.getByText('Confirme seu e-mail para liberar a criação de pedidos.')).toHaveAttribute('role', 'status');
+    expect(screen.getByText('Confirme seu e-mail para liberar a criação de pedidos.').closest('[role="status"]')).toBeInTheDocument();
+    expect(screen.getByText('Limite: 1 envio a cada 60 s')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Código de verificação'), 'curto');
     await user.click(screen.getByRole('button', { name: 'Confirmar e-mail' }));
     expect(await screen.findByText('Informe um código de verificação válido.')).toHaveAttribute('role', 'alert');
@@ -44,7 +45,9 @@ describe('página /verificar-email', () => {
     render(await VerificarEmail({ searchParams: Promise.resolve({ token: TOKEN }) }));
     expect(screen.getByLabelText('Código de verificação')).toHaveValue(TOKEN);
     await user.click(screen.getByRole('button', { name: 'Confirmar e-mail' }));
-    expect(await screen.findByText('E-mail verificado com sucesso.')).toHaveAttribute('role', 'status');
+    expect((await screen.findByText('E-mail verificado com sucesso.')).closest('[role="status"]')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para minha conta' })).toHaveAttribute('href', '/conta');
+    expect(screen.getByRole('link', { name: 'Voltar à loja' })).toHaveAttribute('href', '/');
     expect(mocks.requisitar).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'post', caminho: '/auth/verificacao-email', corpo: { token: TOKEN }, cache: 'no-store' }));
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/conta');
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/checkout');

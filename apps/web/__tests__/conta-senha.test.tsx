@@ -123,6 +123,22 @@ describe('alteração de senha em /conta (D-41)', () => {
     expect(mocks.apagarSessao).toHaveBeenCalledWith(mocks.cookieStore);
   });
 
+  it('alterna visibilidade dos campos de senha com botão acessível e link de recuperação', async () => {
+    const user = userEvent.setup();
+    render(<SenhaForm />);
+    const campoAtual = screen.getByLabelText('Senha atual');
+    expect(campoAtual).toHaveAttribute('type', 'password');
+    const botaoMostrar = screen.getByRole('button', { name: 'Mostrar senha atual' });
+    expect(botaoMostrar).toHaveAttribute('aria-pressed', 'false');
+    await user.click(botaoMostrar);
+    expect(campoAtual).toHaveAttribute('type', 'text');
+    const botaoOcultar = screen.getByRole('button', { name: 'Ocultar senha atual' });
+    expect(botaoOcultar).toHaveAttribute('aria-pressed', 'true');
+    await user.click(botaoOcultar);
+    expect(campoAtual).toHaveAttribute('type', 'password');
+    expect(screen.getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', '/recuperar-senha');
+  });
+
   it('exige 12 a 64 caracteres para ADMINISTRADOR e OPERADOR_LOGISTICO no cliente e no servidor (RN-CON-03)', async () => {
     for (const papel of ['ADMINISTRADOR', 'OPERADOR_LOGISTICO'] as const) {
       mocks.verificar.mockResolvedValue({

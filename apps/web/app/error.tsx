@@ -2,23 +2,22 @@
 
 // [API-11] [ROTA-21] Tela de erro recuperável em pt-BR sem expor detalhes técnicos ao Usuário.
 import { useEffect } from 'react';
-import Link from 'next/link';
+import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO, IconeRecarregar, obterReferenciaSegura } from '@/components/estados/erro-util';
 
 export default function ErroRota({
   error,
   retry,
+  reset,
 }: {
   error: unknown;
-  retry: () => void;
+  retry?: () => void;
+  reset?: () => void;
 }) {
   useEffect(() => {
     console.error(error);
   }, [error]);
 
-  const digest =
-    error instanceof Error && 'digest' in error && typeof error.digest === 'string'
-      ? error.digest
-      : null;
+  const referencia = obterReferenciaSegura(error);
 
   return (
     <main id="conteudo" className="mx-auto flex min-h-[60dvh] max-w-xl items-center px-4 py-12">
@@ -35,25 +34,22 @@ export default function ErroRota({
         <p className="mt-2 text-sm text-muted-foreground">
           Ocorreu uma instabilidade ao processar sua solicitação. Tente novamente em instantes.
         </p>
-        {digest ? (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Referência do atendimento: <span className="code">{digest}</span>
-          </p>
+        {referencia ? (
+          <div className="mt-4 rounded-lg bg-muted p-3">
+            <p className="text-xs text-muted-foreground">
+              Referência do atendimento: <span className="code [overflow-wrap:anywhere] text-foreground">{referencia}</span>
+            </p>
+          </div>
         ) : null}
         <div className="mt-6 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => retry()}
-            className="tap inline-flex items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition-[background-color,transform] duration-[120ms] ease-snappy hover:bg-primary-hover active:scale-[0.98]"
-          >
-            Tentar de novo
+          <button type="button" onClick={() => (retry ?? reset)?.()} className={CLS_BTN_PRIMARIO}>
+            <IconeRecarregar />
+            <span>Tentar de novo</span>
           </button>
-          <Link
-            href="/"
-            className="tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"
-          >
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- recarga completa em error boundary raiz sem duplicar next/link no JS de todas as rotas */}
+          <a href="/" className={CLS_BTN_OUTLINE}>
             Voltar à página inicial
-          </Link>
+          </a>
         </div>
       </section>
     </main>
