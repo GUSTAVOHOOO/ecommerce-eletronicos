@@ -42,10 +42,10 @@ describe('Operação Logística BFF, Fila e RBAC (M3-13)', () => {
     const itens = within(screen.getByRole('list', { name: 'Fila FIFO de Pedidos' })).getAllByRole('listitem');
     expect(itens[0]).toHaveTextContent('#381');
     expect(within(itens[0]!).getByText('Atrasado: mais de 2 dias úteis')).toBeInTheDocument();
-    expect(within(itens[0]!).getByRole('link', { name: 'Abrir Pedido #381' })).toHaveAttribute('href', `/operacao/pedidos/${ID1}`);
+    expect(within(itens[0]!).getByRole('link', { name: 'Ver pedido #381' })).toHaveAttribute('href', `/operacao/pedidos/${ID1}`);
     expect(itens[1]).toHaveTextContent('#402');
     expect(within(itens[1]!).getByText('Ocorrência aberta — separação bloqueada')).toBeInTheDocument();
-    expect(within(itens[1]!).getByRole('link', { name: 'Abrir Pedido #402' })).toHaveAttribute('href', `/operacao/pedidos/${ID2}`);
+    expect(within(itens[1]!).getByRole('link', { name: 'Ver pedido #402' })).toHaveAttribute('href', `/operacao/pedidos/${ID2}`);
     expect(screen.getByText('Página 1 de 2 · 25 pedidos')).toBeInTheDocument();
     rerender(<FilaOperacao pedidos={[]} paginaAtual={1} totalItens={0} itensPorPagina={20} />);
     expect(screen.getByRole('heading', { name: 'Fila de separação vazia' })).toBeInTheDocument();

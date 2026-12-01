@@ -72,19 +72,34 @@ describe('stub-pedidos', () => {
   });
 
   it('contorna P-43 no proxy frontal de stub-api.mjs --prism devolvendo 409 e preservando 404/500 do Prism', async () => {
+    type Resp = { status: number; body: Record<string, unknown> };
     const livre = () => new Promise<number>((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const p = (s.address() as net.AddressInfo).port; s.close((e) => (e ? rej(e) : res(p))); }); });
-    const reqHttp = (port: number, method: string, p: string, corpo?: unknown, hdrs: Record<string, string> = {}) => new Promise<{ status: number; body: Record<string, unknown> }>((res, rej) => {
+    const reqHttp = (port: number, method: string, p: string, corpo?: unknown, hdrs: Record<string, string> = {}) => new Promise<Resp>((res, rej) => {
       const pay = corpo === undefined ? undefined : JSON.stringify(corpo);
-      const rq = http.request({ hostname: '127.0.0.1', port, method, path: p, headers: { ...(pay ? { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(pay)) } : {}), ...hdrs } }, (rs) => {
+      const rq = http.request({ hostname: '127.0.0.1', port, method, path: p, timeout: 5_000, headers: { ...(pay ? { 'Content-Type': 'application/json', 'Content-Length': String(Buffer.byteLength(pay)) } : {}), ...hdrs } }, (rs) => {
         const ch: Buffer[] = []; rs.on('data', (c: Buffer) => ch.push(c)); rs.on('end', () => res({ status: rs.statusCode ?? 0, body: JSON.parse(Buffer.concat(ch).toString('utf8') || '{}') }));
-      }); rq.once('error', rej); rq.end(pay);
+      }); rq.once('timeout', () => rq.destroy(new Error('timeout'))); rq.once('error', rej); rq.end(pay);
     });
     const [stubPort, prismPort] = [await livre(), await livre()];
     const proc = spawn(process.execPath, [path.resolve(__dirname, '../e2e/mocks/stub-api.mjs'), '--prism'], { env: { ...process.env, STUB_API_PORT: String(stubPort), PRISM_PORT: String(prismPort) }, stdio: 'ignore' });
+    const esperar = async (port: number, caminho: string, status: number, prazoMs: number, rotulo: string): Promise<Resp> => {
+      const ate = Date.now() + prazoMs;
+      let resp: Resp | null = null, ultimo = 'sem resposta';
+      while (!resp && Date.now() < ate && proc.exitCode === null) {
+        try {
+          const r = await reqHttp(port, 'GET', caminho);
+          if (r.status === status) resp = r; else ultimo = `HTTP ${r.status}`;
+        } catch (e) { ultimo = e instanceof Error ? e.message : String(e); }
+        if (!resp) await new Promise((r) => setTimeout(r, 300));
+      }
+      expect(resp, `${rotulo} não respondeu em ${prazoMs / 1000} s na porta ${port} (ultimo=${ultimo}, exit=${proc.exitCode})`).not.toBeNull();
+      if (!resp) throw new Error('unreachable');
+      return resp;
+    };
     try {
-      let r404: { status: number; body: Record<string, unknown> } | null = null;
-      for (let i = 0; i < 60 && !r404; i += 1) { try { const r = await reqHttp(prismPort, 'GET', '/rota-inexistente'); if (r.status === 404) r404 = r; } catch {} if (!r404) await new Promise((r) => setTimeout(r, 250)); }
-      expect([r404?.status, String(r404?.body.type).includes('NO_PATH_MATCHED_ERROR')]).toEqual([404, true]);
+      await esperar(stubPort, '/__health', 200, 15_000, 'Stub');
+      const r404 = await esperar(prismPort, '/rota-inexistente', 404, 45_000, 'Prism');
+      expect([r404.status, String(r404.body.type).includes('NO_PATH_MATCHED_ERROR')]).toEqual([404, true]);
       const tok = { Authorization: `Bearer ${String((await reqHttp(prismPort, 'POST', '/auth/login', { email: 'cliente.a@loja-eletronicos.local', senha: 'ClienteADev2026!' })).body.accessToken)}` };
       await reqHttp(prismPort, 'POST', '/carrinho/itens', { produtoId: P.hubUsbC, quantidade: 1 }, tok);
       await reqHttp(stubPort, 'POST', '/__cenario', { tipo: 'ESTOQUE_INSUFICIENTE' });
@@ -93,5 +108,5 @@ describe('stub-pedidos', () => {
       await reqHttp(stubPort, 'POST', '/__violar-proxima-resposta', { status: 200, payload: { invalido: true } });
       expect((await reqHttp(prismPort, 'POST', '/pedidos', { enderecoEntregaId: E.clienteACasa, formaPagamento: 'PIX', revisaoHash: '0'.repeat(64) }, { ...tok, 'Idempotency-Key': K2 })).status).toBe(500);
     } finally { if (process.platform === 'win32' && proc.pid) { try { execFileSync('taskkill', ['/pid', String(proc.pid), '/T', '/F'], { stdio: 'ignore' }); } catch {} } else proc.kill('SIGTERM'); }
-  }, 30_000);
+  }, 75_000);
 });

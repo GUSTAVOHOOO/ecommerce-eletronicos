@@ -42,7 +42,7 @@ export function FilaOperacao({ pedidos, statusAtivo, paginaAtual, totalItens, it
                   </div>
                   <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
                     <BotaoIniciarSeparacao pedidoId={p.id} numeroPedido={p.numero} status={p.status} temOcorrenciaAberta={p.temOcorrenciaAberta} />
-                    <Link href={`/operacao/pedidos/${p.id}`} prefetch={false} aria-label={`Abrir Pedido #${p.numero}`} className={BTN_SEC}>Ver pedido</Link>
+                    <Link href={`/operacao/pedidos/${p.id}`} prefetch={false} aria-label={`Ver pedido #${p.numero}`} className={BTN_SEC}>Ver pedido</Link>
                   </div>
                 </div>
               </li>
