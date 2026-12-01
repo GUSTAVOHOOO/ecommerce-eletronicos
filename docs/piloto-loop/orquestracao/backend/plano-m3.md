@@ -75,3 +75,11 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - O worker da P1 bateu no limite de uso e foi fechado. O commit já estava pronto, então só limpei a worktree à mão.
 - E2 (`ctx_832568343bff`) parou no limite de uso sem mudanças e foi retomada. C1 disparada no Opus (`be-c1`, `ctx_e15ecb3c97ff`).
 - Specs das levas 4 e 5 prontas: W1, A1 e L1.
+- 01/12: C1 integrada (`1d4b98c`).
+  - O Administrador cancela com motivo de 5 a 500 caracteres.
+  - A saída de admin traz o Cliente, `atrasado: false` e as Ocorrências reais, lidas por `listarOcorrenciasDoPedido` em `ocorrencias-saida.ts`, que a L1 e a L2 reusam.
+- E2 integrada (`047bb41`).
+  - Aprovação tardia ou duplicada grava `duplicado_para_estorno = true`, por causa do `uq_pagamentos_aprovado`. A X1 precisa cobrir o Pedido PAGO com um segundo Pagamento.
+  - Fix `4bab0f0`: timeout de 30 s no `app.setup.spec`, que estourava 5 s sob carga.
+- W1 e L1 disparadas no Sonnet.
+  - A W1 travou na tela de aviso do autocompact do Claude Code. Fechei com Esc, mas o texto da tarefa se perdeu, e ela foi redisparada com `--retry-of` na mesma worktree (`ctx_826d2eb0e5be`).
