@@ -230,4 +230,40 @@ test.describe('TC-NOT-01: Sino de Notificações via SSE em tempo real, isolamen
       await expect(itens.nth(1)).toContainText(`Pedido #${pedido.numero} em separação`);
     } finally { controleSse.cancelar(); await page.unroute('**/api/notificacoes/stream'); }
   });
+
+  test('preserva notificação SSE recebida em janela concorrente com revalidatePath de Server Action', async ({ page, request }) => {
+    const tokenA = await loginStub(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const pedido = await criarPedidoPagoClienteA(request, tokenA);
+    expect((await request.post(`${STUB_URL}/lista-desejos/itens`, { headers: { Authorization: `Bearer ${tokenA}` }, data: { produtoId: PRODUTO_HUB_ID } })).status()).toBe(201);
+
+    const sse = observarSse(page);
+    await autenticar(page, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    await page.goto('/lista-desejos');
+    await expect(sino(page)).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(contadorSino(page)).toHaveText('0');
+    await expect.poll(() => sse.some((r) => r.status === 200), { message: 'Stream SSE deve conectar em /lista-desejos.' }).toBe(true);
+
+    let interceptouAcao = false;
+    await page.route('**/lista-desejos', async (route) => {
+      if (route.request().method() !== 'POST' || interceptouAcao) { await route.continue(); return; }
+      interceptouAcao = true;
+      const resposta = await route.fetch();
+      const corpo = await resposta.body();
+      expect((await request.post(`${STUB_URL}/pedidos/${pedido.id}/cancelamento`, { headers: { Authorization: `Bearer ${tokenA}` } })).ok()).toBe(true);
+      await expect(contadorSino(page)).toHaveText('1', { timeout: 3_000 });
+      await route.fulfill({ response: resposta, body: corpo });
+    });
+
+    try {
+      await page.getByRole('button', { name: 'Mover para o Carrinho' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Sua Lista de Desejos está vazia' })).toBeVisible();
+      expect(interceptouAcao).toBe(true);
+      await expect(contadorSino(page)).toHaveText('1');
+      await expect(sino(page)).toHaveAttribute('aria-label', 'Notificações, 1 não lida');
+      await sino(page).click();
+      const itens = popoverSino(page).getByRole('list', { name: 'Últimas notificações' }).getByRole('listitem');
+      await expect(itens).toHaveCount(1);
+      await expect(itens.nth(0)).toContainText(`Pedido #${pedido.numero} cancelado`);
+    } finally { await page.unroute('**/lista-desejos'); }
+  });
 });

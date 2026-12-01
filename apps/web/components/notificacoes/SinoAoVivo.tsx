@@ -12,6 +12,19 @@ const TIPO_NOTIF: Record<EventoSseSaida['tipo'], NotificacaoSaida['tipo']> = {
 };
 const ITENS_VAZIOS: readonly NotificacaoSaida[] = [];
 
+function reconciliarRecebidas(
+  recebidas: readonly NotificacaoSaida[],
+  itensIniciais: readonly NotificacaoSaida[],
+  totalAnterior: number | null,
+  totalInicial: number | null,
+): readonly NotificacaoSaida[] {
+  if (recebidas.length === 0) return ITENS_VAZIOS;
+  if (totalInicial === 0 && totalAnterior !== null && totalAnterior > 0) return ITENS_VAZIOS;
+  const idsIniciais = new Set(itensIniciais.map((i) => i.id));
+  const pendentes = recebidas.filter((r) => !idsIniciais.has(r.id));
+  return pendentes.length === recebidas.length ? recebidas : pendentes;
+}
+
 export interface SinoAoVivoProps {
   readonly totalInicial: number | null; readonly itensIniciais?: readonly NotificacaoSaida[];
   readonly caminhoNotificacoes?: string; readonly rotaPedido?: string; readonly icone?: ReactNode;
@@ -19,17 +32,24 @@ export interface SinoAoVivoProps {
 
 export function SinoAoVivo({ totalInicial, itensIniciais = ITENS_VAZIOS, caminhoNotificacoes = '/notificacoes', rotaPedido, icone }: SinoAoVivoProps) {
   const router = useRouter();
-  const [delta, setDelta] = useState<{ base: readonly NotificacaoSaida[]; recebidas: readonly NotificacaoSaida[] }>({ base: itensIniciais, recebidas: ITENS_VAZIOS });
+  const [estado, setEstado] = useState<{ base: readonly NotificacaoSaida[]; totalBase: number | null; recebidas: readonly NotificacaoSaida[] }>({
+    base: itensIniciais, totalBase: totalInicial, recebidas: ITENS_VAZIOS,
+  });
   const [aberto, setAberto] = useState(false);
-  const routerRef = useRef(router), itensRef = useRef(itensIniciais), botaoRef = useRef<HTMLButtonElement>(null), boxRef = useRef<HTMLDivElement>(null);
+  const routerRef = useRef(router), itensRef = useRef(itensIniciais), totalRef = useRef(totalInicial);
+  const botaoRef = useRef<HTMLButtonElement>(null), boxRef = useRef<HTMLDivElement>(null);
   const jaAbriuRef = useRef(false), vistosRef = useRef<Set<string>>(new Set());
   const popoverId = useId();
-  const recebidas = delta.base === itensIniciais ? delta.recebidas : ITENS_VAZIOS;
+  let recebidas = estado.recebidas;
+  if (estado.base !== itensIniciais || estado.totalBase !== totalInicial) {
+    recebidas = reconciliarRecebidas(estado.recebidas, itensIniciais, estado.totalBase, totalInicial);
+    setEstado({ base: itensIniciais, totalBase: totalInicial, recebidas });
+  }
   const total = totalInicial === null ? (recebidas.length > 0 ? recebidas.length : null) : totalInicial + recebidas.length;
   const itens = recebidas.length > 0 ? [...recebidas, ...itensIniciais.filter((i) => !recebidas.some((r) => r.id === i.id))].slice(0, 5) : itensIniciais;
 
   useEffect(() => { routerRef.current = router; }, [router]);
-  useEffect(() => { itensRef.current = itensIniciais; }, [itensIniciais]);
+  useEffect(() => { itensRef.current = itensIniciais; totalRef.current = totalInicial; }, [itensIniciais, totalInicial]);
   useEffect(() => {
     jaAbriuRef.current = false;
     return assinar(
@@ -43,7 +63,11 @@ export function SinoAoVivo({ totalInicial, itensIniciais = ITENS_VAZIOS, caminho
           id: ev.notificacaoId ?? `sse-${ev.sequencia}`, tipo: TIPO_NOTIF[ev.tipo], titulo: ev.titulo, texto: ev.texto,
           pedidoId: ev.pedidoId ?? null, produtoId: ev.produtoId ?? null, ocorrenciaId: ev.ocorrenciaId ?? null, lidaEm: null, criadoEm: ev.criadoEm,
         };
-        setDelta((a) => ({ base: itensRef.current, recebidas: [nova, ...(a.base === itensRef.current ? a.recebidas : ITENS_VAZIOS)] }));
+        setEstado((a) => {
+          const base = itensRef.current, totalBase = totalRef.current;
+          const atuais = reconciliarRecebidas(a.recebidas, base, a.totalBase, totalBase).filter((r) => r.id !== nova.id);
+          return { base, totalBase, recebidas: [nova, ...atuais] };
+        });
       },
       { aoAbrir: () => { if (!jaAbriuRef.current) { jaAbriuRef.current = true; return; } routerRef.current.refresh(); } },
     );

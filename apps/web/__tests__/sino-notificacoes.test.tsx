@@ -105,4 +105,40 @@ describe('SinoNotificacoes e SinoAoVivo (M3-16)', () => {
     expect(within(dialog).getByRole('link', { name: 'Abrir Pedido' })).toHaveAttribute('href', `/admin/pedidos/${PED_1}`);
     unmount();
   });
+
+  it('preserva evento SSE quando itensIniciais recebe nova referência e deduplica por id quando o servidor alcança', async () => {
+    const u = userEvent.setup();
+    const { rerender } = render(<SinoAoVivo totalInicial={0} itensIniciais={[]} />);
+    const es = instancias[0]!;
+    act(() => { es.emitirAbrir(); });
+    act(() => { es.emitir('PEDIDO_STATUS_ALTERADO', fazerEvento(30, { notificacaoId: ID_2, titulo: 'Pedido cancelado' })); });
+    expect(screen.getByRole('button', { name: 'Notificações, 1 não lida' })).toHaveTextContent('1');
+
+    // Revalidação concorrente (revalidatePath) devolve nova referência de array ainda sem ID_2.
+    rerender(<SinoAoVivo totalInicial={0} itensIniciais={[]} />);
+    expect(instancias).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Notificações, 1 não lida' })).toHaveTextContent('1');
+
+    // Novo evento SSE chega após a troca de referência; ambos permanecem visíveis.
+    act(() => { es.emitir('ESTORNO_CONCLUIDO', fazerEvento(31, { tipo: 'ESTORNO_CONCLUIDO', notificacaoId: ID_3, titulo: 'Estorno concluído' })); });
+    expect(screen.getByRole('button', { name: 'Notificações, 2 não lidas' })).toHaveTextContent('2');
+
+    // Atualização parcial do servidor já inclui ID_2, mas ainda não ID_3: deduplica sem duplicar nem perder ID_3.
+    const notif2: NotificacaoSaida = { ...NOTIF_1, id: ID_2, titulo: 'Pedido cancelado' };
+    rerender(<SinoAoVivo totalInicial={1} itensIniciais={[notif2]} />);
+    const btn = screen.getByRole('button', { name: 'Notificações, 2 não lidas' });
+    expect(btn).toHaveTextContent('2');
+    await u.click(btn);
+    const dialog = await screen.findByRole('dialog', { name: 'Notificações recentes' });
+    const itens = within(dialog).getAllByRole('listitem');
+    expect(itens).toHaveLength(2);
+    expect(itens[0]).toHaveTextContent('Estorno concluído');
+    expect(itens[1]).toHaveTextContent('Pedido cancelado');
+
+    // Quando o servidor inclui ambos os ids, contador e lista mantêm 2 sem duplicatas.
+    const notif3: NotificacaoSaida = { ...NOTIF_1, id: ID_3, tipo: 'ESTORNO_CONCLUIDO', titulo: 'Estorno concluído' };
+    rerender(<SinoAoVivo totalInicial={2} itensIniciais={[notif3, notif2]} />);
+    expect(screen.getByRole('button', { name: 'Notificações, 2 não lidas' })).toHaveTextContent('2');
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
+  });
 });

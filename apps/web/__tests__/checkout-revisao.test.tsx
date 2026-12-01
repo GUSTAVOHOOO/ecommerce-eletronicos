@@ -62,17 +62,25 @@ describe('revisarPedidoCheckout e EtapaRevisao (M2-14)', () => {
     }
   });
 
-  it('exibe carregamento, valores, cartão mascarado, guarda revisao, Alterar volta às etapas 2/3 e Confirmar fica habilitado', async () => {
+  it('desabilita Confirmar durante carregamento, exibe valores e cartão mascarado, habilita quando pronto e Alterar volta às etapas 2/3', async () => {
     const user = userEvent.setup(), onConfirmar = vi.fn(), estado = { atual: null as ReturnType<typeof useCheckout> | null };
     let resolver!: (r: Response) => void;
     mocks.fetch.mockImplementation((url: string) => (url.endsWith('/conta') ? Promise.resolve(resJson(cliente)) : new Promise<Response>((r) => { resolver = r; })));
     const { container } = render(<EstadoCheckoutProvider enderecosIniciais={[endereco]} carrinhoInicial={carrinho} etapaInicial="pagamento"><Palco onConfirmar={onConfirmar} onCtx={(c) => { estado.atual = c; }} /></EstadoCheckoutProvider>);
     await user.click(screen.getByRole('button', { name: 'Ir para Revisão' }));
-    expect(screen.getByRole('status')).toHaveTextContent(/Calculando revisão do pedido/i);
-    const btnConfirmar = screen.getByRole('button', { name: 'Confirmar Pedido' }); expect(btnConfirmar).toBeEnabled();
+    const statusCarregando = screen.getByRole('status');
+    expect(statusCarregando).toHaveTextContent(/Calculando revisão do pedido/i);
+    const btnConfirmar = screen.getByRole('button', { name: 'Confirmar Pedido' });
+    expect(btnConfirmar).toBeDisabled();
+    expect(btnConfirmar).toHaveAttribute('aria-disabled', 'true');
+    expect(btnConfirmar).toHaveAttribute('aria-busy', 'true');
+    expect(btnConfirmar).toHaveAttribute('aria-describedby', statusCarregando.id);
     resolver(resJson(fazerRevisao(HASH1)));
     const secao = await screen.findByRole('region', { name: '4. Revisão do Pedido' });
     expect(await within(secao).findByText('Teclado Mecânico')).toBeInTheDocument();
+    expect(btnConfirmar).toBeEnabled();
+    expect(btnConfirmar).toHaveAttribute('aria-disabled', 'false');
+    expect(btnConfirmar).toHaveAttribute('aria-busy', 'false');
     expect(within(secao).getByText(/Qtd\.: 2.*R\$\s*300,00/)).toBeInTheDocument(); expect(within(secao).getByText(/^R\$\s*550,00$/)).toBeInTheDocument();
     expect(within(secao).getByText(/Av\. Paulista, 1578, Apto 42/)).toBeInTheDocument(); expect(within(secao).getByText(/Cartão de crédito \(Visa · final 0366\)/)).toBeInTheDocument();
     expect(within(secao).getByText(/3x de R\$\s*191,63 sem juros.*1ª parcela R\$\s*191,64/)).toBeInTheDocument();
@@ -86,11 +94,16 @@ describe('revisarPedidoCheckout e EtapaRevisao (M2-14)', () => {
     await user.click(screen.getByRole('button', { name: /Alterar endereço de entrega/i })); expect(screen.getByTestId('etapa-atual')).toHaveTextContent('endereco');
   });
 
-  it('exibe erro acessível e permite tentar de novo até carregar a revisão', async () => {
+  it('exibe erro acessível, mantém Confirmar desabilitado no erro e permite tentar de novo até carregar a revisão', async () => {
     const user = userEvent.setup(); let tentativa = 0;
     mocks.fetch.mockImplementation(async (url: string) => (url.endsWith('/conta') ? resJson(cliente) : ++tentativa === 1 ? prob(409, 'ESTOQUE_INSUFICIENTE', 'Sem estoque') : resJson(fazerRevisao(HASH1))));
     render(<EstadoCheckoutProvider enderecosIniciais={[endereco]} carrinhoInicial={carrinho} etapaInicial="revisao"><EtapaRevisao /></EstadoCheckoutProvider>);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/quantidade disponível mudou/i); expect(screen.getByRole('button', { name: 'Confirmar Pedido' })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: 'Tentar de novo' })); expect(await screen.findByText('Teclado Mecânico')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/quantidade disponível mudou/i);
+    const btnConfirmar = screen.getByRole('button', { name: 'Confirmar Pedido' });
+    expect(btnConfirmar).toBeDisabled();
+    expect(btnConfirmar).toHaveAttribute('aria-disabled', 'true');
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByText('Teclado Mecânico')).toBeInTheDocument();
+    expect(btnConfirmar).toBeEnabled();
   });
 });

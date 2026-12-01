@@ -46,10 +46,11 @@ export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {})
   }, [enderecoEntregaId, formaPagamento, parcelas, cupomCodigo, tentativa, definirRevisao]);
   const tentarDeNovo = () => { setErroConfirmacao(null); definirRevisao(null); setEstado({ status: 'carregando' }); setTentativa((t) => t + 1); };
   const revisao = estado.status === 'pronto' ? estado.revisao : null, end = revisao?.enderecoEntrega ?? null, pag = revisao ? textoPagamento(revisao, cartao?.numero) : null;
+  const carregandoRevisao = estado.status === 'carregando', bloquearConfirmacao = confirmando || estado.status !== 'pronto';
   const aoConfirmar = async () => {
+    if (bloquearConfirmacao) return;
     if (onConfirmar) { onConfirmar(); return; }
-    if (confirmandoRef.current) return;
-    if (!revisao || !enderecoEntregaId) { setErroConfirmacao({ ok: false, erro: 'Aguarde o carregamento da revisão do pedido antes de confirmar.' }); return; }
+    if (confirmandoRef.current || !revisao || !enderecoEntregaId) return;
     if (formaPagamento === 'CARTAO_CREDITO' && !cartao) { setErroConfirmacao({ ok: false, erro: 'Informe os dados do cartão de crédito na etapa de pagamento para confirmar o pedido.' }); irParaEtapa('pagamento'); return; }
     confirmandoRef.current = true; setConfirmando(true); setErroConfirmacao(null);
     const parcEnvio = formaPagamento === 'CARTAO_CREDITO' ? parcelas : 1;
@@ -68,7 +69,7 @@ export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {})
   return (
     <section aria-labelledby="titulo-etapa-revisao" className="space-y-5 rounded-xl bg-card p-5 shadow-hairline">
       <div><h2 id="titulo-etapa-revisao" className="text-lg font-semibold">4. Revisão do Pedido</h2><p className="mt-1 text-sm text-muted-foreground">Confira itens, endereço, forma de pagamento, frete, descontos e total antes de confirmar.</p></div>
-      {estado.status === 'carregando' && <div role="status" aria-live="polite" aria-busy="true" className="rounded-xl border border-border bg-muted/50 p-4 text-sm text-muted-foreground">Calculando revisão do pedido...</div>}
+      {carregandoRevisao && <div id="status-revisao-checkout" role="status" aria-live="polite" aria-busy="true" className="rounded-xl border border-border bg-muted/50 p-4 text-sm text-muted-foreground">Calculando revisão do pedido...</div>}
       {estado.status === 'erro' && (
         <div role="alert" className="space-y-3 rounded-xl border border-destructive bg-destructive-soft p-4 text-sm text-destructive">
           <p className="font-medium">{estado.erro}</p>
@@ -106,7 +107,7 @@ export function EtapaRevisao({ onConfirmar }: { onConfirmar?: () => void } = {})
         </>
       )}
       {erroConfirmacao && <AlertaConflitoCheckout conflito={erroConfirmacao} itensRevisao={revisao?.itens} onAtualizarRevisao={tentarDeNovo} />}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><Button type="button" variant="outline" onClick={() => irParaEtapa('pagamento')}>Voltar</Button><Button type="button" disabled={confirmando} aria-busy={confirmando} onClick={() => { void aoConfirmar(); }}>{confirmando ? 'Confirmando...' : 'Confirmar Pedido'}</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"><Button type="button" variant="outline" onClick={() => irParaEtapa('pagamento')}>Voltar</Button><Button type="button" disabled={bloquearConfirmacao} aria-disabled={bloquearConfirmacao} aria-busy={confirmando || carregandoRevisao} aria-describedby={carregandoRevisao ? 'status-revisao-checkout' : undefined} onClick={() => { void aoConfirmar(); }}>{confirmando ? 'Confirmando...' : 'Confirmar Pedido'}</Button></div>
     </section>
   );
 }

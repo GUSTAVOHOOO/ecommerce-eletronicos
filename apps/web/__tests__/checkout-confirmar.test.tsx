@@ -41,13 +41,18 @@ beforeEach(() => { vi.clearAllMocks(); mocks.jar.clear(); mocks.jar.set('__Host-
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe('confirmarPedidoCheckout e EtapaRevisao (M2-16)', () => {
-  it('sucesso PIX: botão habilitado antes do clique, cria pedido com parcelas 1, chama criarPagamentoPedido, revalida e navega', async () => {
+  it('sucesso PIX: mantém botão desabilitado enquanto carrega, habilita ao concluir revisão, cria pedido com parcelas 1, chama criarPagamentoPedido, revalida e navega', async () => {
     const user = userEvent.setup(); let liberarRev!: (r: Response) => void;
     mocks.fetch.mockImplementation((url: string) => (url.endsWith('/conta') ? Promise.resolve(resJson(cliente)) : url.endsWith('/pedidos/revisao') ? new Promise<Response>((r) => { liberarRev = r; }) : url.endsWith('/pedidos') ? Promise.resolve(resJson(pedidoResp('PIX'), 201)) : Promise.resolve(resJson(pagResp('PIX'), 201))));
     render(<EstadoCheckoutProvider enderecosIniciais={[endereco]} carrinhoInicial={carrinho} etapaInicial="revisao"><EtapaRevisao /></EstadoCheckoutProvider>);
-    const btn = screen.getByRole('button', { name: 'Confirmar Pedido' }); expect(btn).toBeEnabled();
-    await user.click(btn); expect(await screen.findByRole('alert')).toHaveTextContent(/Aguarde o carregamento/i);
+    const btn = screen.getByRole('button', { name: 'Confirmar Pedido' });
+    expect(btn).toBeDisabled();
+    expect(btn).toHaveAttribute('aria-disabled', 'true');
+    expect(btn).toHaveAttribute('aria-busy', 'true');
+    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(liberarRev).toBeTypeOf('function'));
     liberarRev(resJson(fazerRevisao('PIX', HASH1))); await screen.findByText('Teclado Mecânico');
+    expect(btn).toBeEnabled();
     await user.click(btn); await waitFor(() => expect(mocks.push).toHaveBeenCalledWith(`/checkout/${PED_ID}/pagamento`));
     const callPed = mocks.fetch.mock.calls.find(([u]) => String(u).endsWith('/pedidos'));
     expect(JSON.parse(String(callPed?.[1]?.body))).toEqual({ enderecoEntregaId: ID1, formaPagamento: 'PIX', parcelas: 1, revisaoHash: HASH1 });
