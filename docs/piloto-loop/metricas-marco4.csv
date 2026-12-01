@@ -1,1 +1,31 @@
 tarefa,modo,modelo,inicio,fim_integracao,lead_time_min,voltas_verify_tarefa,duracao_agente_min,loc,aprovado_primeira,testes_instaveis,obs
+M4-01,sem_loop,neon,01:35,04:40,185,,17,236,1,0,fim_integracao = verify:main verde m4-faseAB (e481cd2); inicio aproximado (reconstruido dos commits)
+M4-02,sem_loop,neon,01:35,04:40,185,,14,240,1,0,inicio aproximado
+M4-03,sem_loop,neon,01:35,04:40,185,,12,219,1,0,inicio aproximado
+M4-06,sem_loop,hydrogen,01:40,04:40,180,,28,238,1,0,inicio aproximado
+M4-08,com_loop,neon,01:40,04:40,180,,41,236,1,0,inicio aproximado; requisitarMultipartApi em lib/api.ts e XHR same-origin autorizados
+M4-04,sem_loop,neon,01:55,04:40,165,,21,236,1,0,inicio aproximado
+M4-07,sem_loop,hydrogen,01:55,04:40,165,,19,239,1,1,inicio aproximado; teste instavel sob carga corrigido pela M4-FIX-01
+M4-09,sem_loop,neon,02:10,04:40,150,,13,218,1,0,inicio aproximado
+M4-05,com_loop,neon,02:17,04:40,143,,19,235,1,0,inicio aproximado
+M4-11,sem_loop,hydrogen,02:17,04:40,143,,28,239,1,0,inicio aproximado
+M4-10,sem_loop,neon,02:24,04:40,136,,25,220,1,0,inicio aproximado
+M4-12,sem_loop,neon,02:24,04:40,136,,20,226,1,0,inicio aproximado
+M4-13,sem_loop,hydrogen,02:46,04:40,114,,14,240,1,0,inicio aproximado; brief precisou de 2 Enter
+M4-14,sem_loop,hydrogen,02:46,04:40,114,,22,236,1,0,inicio aproximado
+M4-15,sem_loop,neon,02:46,04:40,114,,17,213,1,0,inicio aproximado
+M4-16,sem_loop,neon,03:00,04:40,100,,15,238,1,0,inicio aproximado
+M4-FIX-01,sem_loop,hydrogen,03:05,04:40,95,,15,9,1,0,correcao do flaky admin-produtos-lista (10/10 isolado)
+M4-17,com_loop,neon,03:00,04:40,100,3,24,225,1,0,voltas: node_modules + LOC 243/240; TS18048 + regex ampla senha|hash
+M4-18,com_loop,neon,03:20,04:40,80,3,22,242,1,0,voltas: node_modules + LOC 337; LOC 292; P-43 estendido para resolucao de ocorrencia
+M4-22,sem_loop,hydrogen,03:20,04:40,80,,24,225,1,0,
+M4-19,com_loop,neon,03:27,04:40,73,4,19,240,1,0,voltas: node_modules + LOC 363; LOC 282; LOC 253
+M4-20,com_loop,neon,03:28,04:40,72,3,20,245,1,0,voltas: node_modules + LOC 293; LOC 256; contagem de estornos com falha le campos fora do contrato (curadoria)
+M4-S2,sem_loop,hydrogen,03:31,04:40,69,,10,0,1,0,so docs (8 specs; 240 linhas)
+M4-21,com_loop,neon,03:42,04:40,58,2,17,249,1,0,voltas: node_modules + LOC 289; defeito (alerta 409 efemero) achado na M4-24 e corrigido pela M4-FIX-02
+M4-25,com_loop,neon,03:44,04:40,56,2,14,213,1,0,voltas: node_modules + LOC 275/230
+M4-23,com_loop,neon,03:45,04:40,55,3,19,230,1,0,voltas: LOC 279 e 252; 6/6 desktop+mobile
+M4-26,sem_loop,hydrogen,03:48,04:40,52,,18,226,1,0,LHCI Home 184.834 B (margem 166 B); rodape so em (loja) (default ate resposta do dono)
+M4-24,com_loop,neon,04:01,04:40,39,2,17,223,1,0,6/6; revelou o defeito do 409 efemero da M4-21 (mascarado por MutationObserver)
+M4-28,sem_loop,hydrogen,04:08,04:40,32,,14,183,1,0,6/6
+M4-FIX-02,sem_loop,neon,04:21,04:40,19,,8,45,1,0,alerta 409 persistente via ?conflito=ja-resolvida; E2E sem MutationObserver
