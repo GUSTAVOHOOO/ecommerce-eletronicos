@@ -99,7 +99,7 @@ test.describe('CSP imposta com nonce e ausência de violações (PROD-03, RNF-SE
     await expect(page.getByRole('dialog', { name: 'Notificações recentes' })).toBeVisible();
     await coletor.checarSemViolacoes('/conta');
 
-    await page.getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await habilitarAdmin(request);
     await page.goto('/admin');

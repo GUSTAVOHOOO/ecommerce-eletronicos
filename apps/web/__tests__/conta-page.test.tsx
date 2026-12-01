@@ -35,7 +35,9 @@ describe('página /conta', () => {
     expect(within(menu).getByRole('link', { name: 'Meus dados' })).toHaveAttribute('href', '/conta#meus-dados');
     expect(within(menu).getByRole('link', { name: 'Segurança' })).toHaveAttribute('href', '/conta#seguranca');
     expect(within(menu).getByRole('link', { name: /^Endereços$/i })).toHaveAttribute('href', '/enderecos');
-    expect(within(menu).queryByRole('link', { name: /Pedidos|Desejos|Privacidade/i })).not.toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
+    expect(within(menu).getByRole('link', { name: 'Lista de desejos' })).toHaveAttribute('href', '/lista-desejos');
+    expect(within(menu).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/conta#privacidade');
 
     const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
     expect(secaoDados).toHaveAttribute('id', 'meus-dados');
@@ -50,6 +52,9 @@ describe('página /conta', () => {
     expect(within(secaoSeguranca).getByRole('link', { name: 'Esqueci minha senha' })).toHaveAttribute('href', '/recuperar-senha');
     expect(within(secaoSeguranca).getByRole('heading', { level: 3, name: 'Sessão neste navegador' })).toBeInTheDocument();
     expect(within(secaoSeguranca).getByRole('button', { name: 'Sair da conta' })).toBeInTheDocument();
+
+    const secaoPrivacidade = screen.getByRole('region', { name: 'Privacidade e LGPD' });
+    expect(secaoPrivacidade).toHaveAttribute('id', 'privacidade');
 
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
   });
@@ -82,6 +87,8 @@ describe('página /conta', () => {
     expect(screen.getByText('Conta Administrador')).toBeInTheDocument();
     expect(screen.getByText('Use de 12 a 64 caracteres.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Endereços/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Meus pedidos|Lista de desejos|Privacidade/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Privacidade e LGPD' })).not.toBeInTheDocument();
 
     const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
     expect(within(secaoDados).getByText('admin@example.com')).toBeInTheDocument();

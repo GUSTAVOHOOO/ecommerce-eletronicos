@@ -76,6 +76,7 @@ test.describe('Tela /enderecos — visual do protótipo, fluxos e WCAG 2.2 AA', 
     // 1. Novo endereço via ViaCEP (3/5)
     await page.getByRole('button', { name: 'Novo endereço' }).click();
     await expect(page.getByLabel('Logradouro')).toBeDisabled();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await executarAuditoriaA11y(page, testInfo, 'enderecos-formulario-claro');
     await verificarAlvosMinimos(page);
 

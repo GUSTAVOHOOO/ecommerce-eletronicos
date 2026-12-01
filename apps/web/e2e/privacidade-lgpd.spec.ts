@@ -131,8 +131,8 @@ test.describe('M4-29: TC-LEG-05 e Fluxo LGPD (exportação e exclusão)', () => 
 
     await page.reload();
     await expect(page).toHaveURL(/\/conta$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-    await expect(page.getByText('helena.lgpd@loja-eletronicos.local')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Helena Costa' })).toBeVisible();
+    await expect(page.getByText('helena.lgpd@loja-eletronicos.local').first()).toBeVisible();
     await expect(page.locator('#lgpd-marketing')).not.toBeChecked();
   });
 

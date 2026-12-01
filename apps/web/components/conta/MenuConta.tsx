@@ -3,29 +3,47 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Lock, MapPin, User } from 'lucide-react';
+import { Heart, Lock, MapPin, Package, Shield, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { PapelConta } from '@/lib/schemas/conta';
 import { cn } from '@/lib/utils';
 
 const LIMITE_ENDERECOS = 5;
 
+type SecaoConta = 'meus-dados' | 'seguranca' | 'privacidade';
+type RotaMenuConta = '/conta' | '/enderecos' | '/pedidos' | '/lista-desejos';
+
 export interface ItemMenuConta {
-  id: 'meus-dados' | 'seguranca' | 'enderecos';
+  id: SecaoConta | 'enderecos' | 'meus-pedidos' | 'lista-desejos';
   rotulo: string;
   href: string;
-  rota: '/conta' | '/enderecos';
+  rota: RotaMenuConta;
   somenteCliente?: boolean;
 }
 
-// Itens futuros entram nos Marcos 3 (Meus Pedidos, Lista de Desejos) e 4 (Privacidade).
 export const ITENS_MENU_CONTA: readonly ItemMenuConta[] = [
   { id: 'meus-dados', rotulo: 'Meus dados', href: '/conta#meus-dados', rota: '/conta' },
   { id: 'seguranca', rotulo: 'Segurança', href: '/conta#seguranca', rota: '/conta' },
   { id: 'enderecos', rotulo: 'Endereços', href: '/enderecos', rota: '/enderecos', somenteCliente: true },
+  { id: 'meus-pedidos', rotulo: 'Meus pedidos', href: '/pedidos', rota: '/pedidos', somenteCliente: true },
+  { id: 'lista-desejos', rotulo: 'Lista de desejos', href: '/lista-desejos', rota: '/lista-desejos', somenteCliente: true },
+  { id: 'privacidade', rotulo: 'Privacidade', href: '/conta#privacidade', rota: '/conta', somenteCliente: true },
 ] as const;
 
-const ICONES_ITEM = { 'meus-dados': User, seguranca: Lock, enderecos: MapPin } as const;
+const ICONES_ITEM = {
+  'meus-dados': User,
+  seguranca: Lock,
+  enderecos: MapPin,
+  'meus-pedidos': Package,
+  'lista-desejos': Heart,
+  privacidade: Shield,
+} as const;
+
+function secaoPorHash(hash: string): SecaoConta {
+  if (hash === '#seguranca') return 'seguranca';
+  if (hash === '#privacidade') return 'privacidade';
+  return 'meus-dados';
+}
 
 export function MenuConta({
   papel,
@@ -33,16 +51,16 @@ export function MenuConta({
   totalEnderecos,
 }: {
   papel: PapelConta;
-  rotaInicial: '/conta' | '/enderecos';
+  rotaInicial: RotaMenuConta;
   totalEnderecos?: number;
 }) {
   // [ROTA-13] [ROTA-17] Destaque ativo sincronizado com a rota e seção corrente.
   const pathname = usePathname() || rotaInicial;
-  const [secaoConta, setSecaoConta] = useState<'meus-dados' | 'seguranca'>('meus-dados');
+  const [secaoConta, setSecaoConta] = useState<SecaoConta>('meus-dados');
 
   useEffect(() => {
     if (pathname !== '/conta') return;
-    const atualizar = () => setSecaoConta(window.location.hash === '#seguranca' ? 'seguranca' : 'meus-dados');
+    const atualizar = () => setSecaoConta(secaoPorHash(window.location.hash));
     atualizar();
     window.addEventListener('hashchange', atualizar);
     return () => window.removeEventListener('hashchange', atualizar);
@@ -54,14 +72,15 @@ export function MenuConta({
     <nav aria-label="Menu da conta" className="flex flex-wrap gap-2 lg:flex-col">
       {itens.map((item) => {
         const Icone = ICONES_ITEM[item.id];
-        const ativo = item.rota === '/enderecos' ? pathname === '/enderecos' : pathname === '/conta' && secaoConta === item.id;
+        const ehSecaoConta = item.rota === '/conta';
+        const ativo = ehSecaoConta ? pathname === '/conta' && secaoConta === item.id : pathname === item.rota;
         return (
           <Link
             key={item.id}
             href={item.href}
             prefetch={false}
-            aria-current={ativo ? (item.rota === '/enderecos' ? 'page' : 'location') : undefined}
-            onClick={item.rota === '/conta' ? () => setSecaoConta(item.id === 'seguranca' ? 'seguranca' : 'meus-dados') : undefined}
+            aria-current={ativo ? (ehSecaoConta ? 'location' : 'page') : undefined}
+            onClick={ehSecaoConta ? () => setSecaoConta(secaoPorHash(`#${item.id}`)) : undefined}
             className={cn(
               'tap inline-flex items-center justify-between gap-2 rounded-lg border px-3 text-sm transition-colors duration-[120ms] ease-snappy lg:w-full',
               ativo

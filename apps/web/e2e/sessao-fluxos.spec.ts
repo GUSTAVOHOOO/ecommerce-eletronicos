@@ -198,6 +198,11 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await executarAuditoriaA11y(page, testInfo, 'login-claro');
     await verificarSemOverflowHorizontal(page);
     await verificarAlvosMinimos(page);
+    await page.evaluate(() => {
+      document.body.setAttribute('tabindex', '-1');
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
+    });
     await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
 
     await definirTema(page, 'dark');
@@ -245,6 +250,11 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-claro');
     await verificarSemOverflowHorizontal(page);
     await verificarAlvosMinimos(page);
+    await page.evaluate(() => {
+      document.body.setAttribute('tabindex', '-1');
+      document.body.focus();
+      document.body.removeAttribute('tabindex');
+    });
     await verificarNavegacaoTecladoEFocoVisivel(page, { maxPassos: 20, minimoFocaveis: 6 });
 
     await definirTema(page, 'dark');
