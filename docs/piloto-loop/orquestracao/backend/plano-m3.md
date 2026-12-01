@@ -98,3 +98,13 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - Verificação com L1 + W1 + A1: 484 unitários passaram, mas 14 e2e falharam (`saude`, `cep`, `catalogo-produtos`) e o `test:rate-limit` também.
   - Causa: `LogisticaModule` estava no `AppCoreModule` desde o Marco 1 e ganhou `OperacaoPedidosService` (DataSource) na L1.
   - A correção foi pedida à L2 como commit separado. A regra entrou na spec comum.
+- 01/12: L2 integrada (`2f5106b` com o fix do núcleo e `8713351` com as ações). Verificação: 524 unitários e 68 de 69 e2e.
+  - Falhou o TC-SIS-08: o teste insere um `OCORRENCIA_ABERTA` falso (Ocorrência inexistente), que agora notifica Administradores. A FK recusa, o evento nunca publica e o laço do teste esgota.
+  - O relay está certo; o conserto do teste ficou com a X2.
+- Decisões do dono (01/12):
+  - (1) Guardar a revisão no servidor e preencher `alteracoes`: R2.
+  - (2) `revisaoHash` sem Estoque, só "insuficiente" barra: R2. Avisar o Gustavo da leitura nova da RN-PED-06.
+  - (3) Gateway fora da transação em `criarPagamento` e timestamp de 10 a 13 dígitos: G4.
+  - (4) Evento `PEDIDO_CRIADO` e evento próprio de expiração: exigem mudança de contrato (`TipoEventoOutbox`/`TipoNotificacao`) e ficam para uma fatia de contrato K1 no fim, com a aprovação dos dois.
+  - (5) Bloqueio de `apps/api`: seguir liberando nas worktrees.
+- X1 (`ctx_e5421b5a37c8`) e X2 (`ctx_c817beeb4a85`) disparadas no Opus. Depois: R2 e G4, e por fim a X3.
