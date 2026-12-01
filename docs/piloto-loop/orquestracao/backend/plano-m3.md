@@ -1,0 +1,59 @@
+# Marco 3 no back-end (fatias)
+
+Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo worker usa `--base-branch feat/backend-marco3`; as fatias entram por cherry-pick. No fim, um PR só para a `main`. Referência: `docs/plano-de-implementacao.md` §8.3 (backlog), §8.4 (18 operações), §8.5 (casos) e §8.6 (gate).
+
+## Decisões de desenho (valem para todas as fatias)
+
+1. **Transição de Status num lugar só.**
+   - A T1 cria `transicionarPedido` em `src/modules/pedidos/transicao-pedido.ts`. Ela trava o Pedido com `FOR UPDATE`, confere a matriz da RN-PED-08 por papel, grava os carimbos (`pago_em`, `cancelado_em`, `enviado_em`, `entregue_em`), escreve o `historico_pedido` e grava o outbox `PEDIDO_STATUS_ALTERADO`.
+   - Cancelamento, logística e a matriz das 36 transições usam esse helper.
+   - A S1 põe no banco o gatilho `tg_pedidos_transicao` como defesa em profundidade, no mesmo padrão de `tg_pagamentos_transicao`.
+2. **Devolução de reservas num lugar só.** A T1 extrai do job de expiração a devolução de Estoque (`DEVOLUCAO`) e do Cupom (`devolvido_em`). O job e o cancelamento passam a chamar a mesma função.
+3. **Estorno.**
+   - O teto do valor é estrutural: há FK em `(pagamento_id, valor_centavos)` e UNIQUE em `pagamento_id`. O estorno é sempre integral, e `soma ≤ pago` vale pelo esquema (RNF-CON-09).
+   - A solicitação grava `estornos` em `SOLICITADO` na transação do cancelamento, com `ON CONFLICT (pagamento_id) DO NOTHING`, o que a torna idempotente. **O Gateway não é chamado dentro da transação.**
+   - O envio ao Gateway (`solicitarEstorno`) acontece depois do commit e por um job que roda a cada 1 min com `FOR UPDATE SKIP LOCKED` (D-57). O job pega `FALHOU` e `SOLICITADO` sem `referencia_externa`.
+   - A conclusão chega sempre por webhook (D-46): `ESTORNO_CONCLUIDO` ou `ESTORNO_FALHOU`.
+   - No simulador, o valor `99907` falha na 1ª tentativa de cada `estorno.id` e conclui na 2ª. O simulador guarda isso num conjunto em memória.
+4. **Eventos.**
+   - Toda transição grava `PEDIDO_STATUS_ALTERADO`. A regra existente já notifica o Cliente e, em `PAGO`, os Operadores (`NOVO_PEDIDO_PAGO`).
+   - O Estorno concluído grava `ESTORNO_CONCLUIDO`.
+   - A Ocorrência grava `OCORRENCIA_ABERTA`, cuja regra para Administradores entra na L2. A S1 libera o CHECK `ck_notificacoes_ocorrencia_pendente`.
+5. **Dias úteis** (RN-LOG-06): função pura em `src/common/tempo/dias-uteis.ts`, no fuso `America/Sao_Paulo`, de segunda a sexta. A Administração (M4) vai reusar.
+6. **Fora do Marco 3:** resolução de Ocorrência pelo Administrador (RN-LOG-04) e moderação de Avaliações ficam para o M4. O cancelamento administrativo com Ocorrência aberta só cancela; quem resolve a Ocorrência é o M4.
+
+## Fatias
+
+| # | Fatia | Entrega | Modelo | Depende de | Estado |
+|---|---|---|---|---|---|
+| S1 | Migração `PosVendaELogistica`: `itens_lista_desejos`, `ocorrencias`, FK de `notificacoes.ocorrencia_id` sem o CHECK temporário, gatilho `tg_pedidos_transicao` | base | Opus | — | |
+| T1 | `transicionarPedido` (matriz RN-PED-08 por papel) e devolução de reservas compartilhada com o job de expiração | base | Opus | — | |
+| N1 | Notificações REST: listar, marcar lida, marcar todas | M3-BE-05 | Sonnet | — | |
+| E1 | Estorno, parte 1: `solicitarEstorno` no Gateway e no simulador (sentinela `99907`), `EstornosService.solicitar`, job de envio e reintento | M3-BE-02 | Opus | — | |
+| E2 | Estorno, parte 2: webhook `ESTORNO_CONCLUIDO`/`ESTORNO_FALHOU` e Estorno automático na aprovação tardia ou duplicada (D-54, D-55) | M3-BE-02 | Opus | E1 | |
+| C1 | Cancelamento pelo Cliente e pelo Administrador | M3-BE-01 | Opus | T1, E1 | |
+| P1 | `GET /v1/pedidos` (Meus Pedidos) | M3-BE-01 | Sonnet | — | |
+| W1 | Lista de Desejos | M3-BE-03 | Sonnet | S1 | |
+| A1 | Avaliações do Cliente e recálculo de `nota_media` | M3-BE-04 | Sonnet | — | |
+| L1 | Logística, leitura: fila FIFO com `atrasado`, detalhe e `dias-uteis` | M3-BE-06 | Sonnet | S1 | |
+| L2 | Logística, ações: separação, Ocorrência, expedição, entrega e regra `OCORRENCIA_ABERTA` | M3-BE-06 | Opus | S1, T1, L1 | |
+| X1 | e2e: `TC-CAN-02..05`, `TC-PAG-06/07`, `TC-SIS-06`, `TC-NOT-03` | aceite | Opus | C1, E2 | |
+| X2 | e2e: `TC-LOG-02..05`, `TC-AVA-01/02`, `TC-CAR-06`, `TC-NOT-02` | aceite | Opus | L2, A1, W1, N1 | |
+| X3 | e2e: matriz das 36 transições (`TC-SEG-03`, passo 2) e a suíte de contrato estendida às 18 operações | aceite | Opus | tudo | |
+
+**Levas** (até 2 workers em paralelo):
+
+1. S1 + T1
+2. N1 + E1
+3. E2 + C1
+4. P1 + W1
+5. A1 + L1
+6. L2
+7. X1 + X2
+8. X3
+
+**Regras:**
+- A S1 é verificada sozinha (`migration:run` e `migration:revert` no banco local) antes da leva 2.
+- As fatias de leitura (P1, A1, N1) podem adiantar se sobrar um slot livre.
+
+## Registro
