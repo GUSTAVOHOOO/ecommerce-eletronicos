@@ -16,6 +16,10 @@ type Pedido = {
   falha?: boolean;
 };
 
+/** Como o PostgresQueryRunner do TypeORM: UPDATE/DELETE fora de CTE devolvem [linhas, contagem], mesmo com RETURNING. */
+const comoTypeorm = (sql: string, linhas: unknown[]): unknown[] =>
+  /^\s*(UPDATE|DELETE)\b/i.test(sql) ? [linhas, linhas.length] : linhas;
+
 function fixture(pedidos: Pedido[], opcoes: { lote?: string[][] } = {}) {
   const chamadas: Chamada[] = [];
   const selecoes: Array<{ sql: string; params: unknown[] }> = [];
@@ -34,8 +38,7 @@ function fixture(pedidos: Pedido[], opcoes: { lote?: string[][] } = {}) {
   const transaction = jest.fn(
     async (_iso: string, cb: (m: EntityManager) => Promise<unknown>): Promise<unknown> => {
       let atual: Pedido | undefined;
-      const m = {
-        query: jest.fn(async (sql: string, params: unknown[] = []) => {
+      const responder = (sql: string, params: unknown[]): unknown[] => {
           if (sql.includes('FROM pedidos') && sql.includes('FOR UPDATE')) {
             atual = porId.get(params[0] as string);
             if (!atual || atual.vencido === false) return [];
@@ -45,15 +48,17 @@ function fixture(pedidos: Pedido[], opcoes: { lote?: string[][] } = {}) {
           chamadas.push({ pedidoId: atual.id, sql, params });
           if (atual.falha && sql.startsWith('UPDATE pedidos')) throw new Error('falha simulada');
           if (sql.includes('FROM itens_pedido')) return atual.itens ?? [];
-          if (sql.startsWith('UPDATE produtos')) {
+          if (sql.includes('UPDATE produtos')) {
             const novo = (estoque.get(params[0] as string) ?? 10) + (params[1] as number);
             estoque.set(params[0] as string, novo);
             return [{ estoque: novo }];
           }
-          if (sql.startsWith('UPDATE usos_cupom'))
+          if (sql.includes('UPDATE usos_cupom'))
             return atual.cupomId ? [{ cupom_id: atual.cupomId }] : [];
           return [];
-        }),
+      };
+      const m = {
+        query: jest.fn(async (sql: string, params: unknown[] = []) => comoTypeorm(sql, responder(sql, params))),
       } as unknown as EntityManager;
       return cb(m);
     },
@@ -156,12 +161,36 @@ describe('job de expiração do Prazo de Pagamento (UC-SIS-02)', () => {
     await f.job.processarLote();
     const ordem = f
       .de('p1')
-      .filter((c) => c.sql.startsWith('UPDATE produtos'))
+      .filter((c) => c.sql.includes('UPDATE produtos'))
       .map((c) => c.params[0]);
     expect(ordem).toEqual(['prod-a', 'prod-b', 'prod-c']);
     expect(f.de('p1').find((c) => c.sql.includes('FROM itens_pedido'))?.sql).toContain(
       'ORDER BY produto_id',
     );
+  });
+
+  it('lê Estoque resultante e Cupom do RETURNING via CTE, não do [linhas, contagem] do UPDATE', async () => {
+    const f = fixture([
+      {
+        id: 'p1',
+        numero: '100001',
+        itens: [
+          { produto_id: 'prod-a', quantidade: 1 },
+          { produto_id: 'prod-b', quantidade: 4 },
+        ],
+        cupomId: 'cupom-9',
+      },
+    ]);
+    await expect(f.job.processarLote()).resolves.toBe(1);
+    const de = f.de('p1');
+    for (const trecho of ['UPDATE produtos', 'UPDATE usos_cupom'])
+      expect(de.find((c) => c.sql.includes(trecho))?.sql).toMatch(/^WITH \w+ AS \(UPDATE .* RETURNING .*\) SELECT .* FROM \w+$/);
+    const movs = de.filter((c) => c.sql.includes('INSERT INTO movimentacoes_estoque')).map((c) => c.params);
+    expect(movs).toEqual([
+      ['prod-a', 1, 11, 'p1'],
+      ['prod-b', 4, 14, 'p1'],
+    ]);
+    expect(de.filter((c) => c.sql.startsWith('UPDATE cupons')).map((c) => c.params)).toEqual([['cupom-9']]);
   });
 
   it('sem Cupom no Pedido não mexe no limite do Cupom', async () => {

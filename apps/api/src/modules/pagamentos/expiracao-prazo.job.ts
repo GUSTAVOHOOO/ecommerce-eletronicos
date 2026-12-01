@@ -101,7 +101,7 @@ export class ExpiracaoPrazoJob implements OnModuleInit, OnModuleDestroy {
     )) as Item[];
     for (const item of [...itens].sort((a, b) => (a.produto_id < b.produto_id ? -1 : 1))) {
       const [produto] = (await m.query(
-        'UPDATE produtos SET estoque = estoque + $2 WHERE id = $1 RETURNING estoque',
+        'WITH atualizados AS (UPDATE produtos SET estoque = estoque + $2 WHERE id = $1 RETURNING estoque) SELECT estoque FROM atualizados',
         [item.produto_id, item.quantidade],
       )) as Array<{ estoque: number }>;
       if (!produto) throw new Error('Produto do Pedido não encontrado.');
@@ -111,7 +111,7 @@ export class ExpiracaoPrazoJob implements OnModuleInit, OnModuleDestroy {
       );
     }
     const [uso] = (await m.query(
-      'UPDATE usos_cupom SET devolvido_em = now() WHERE pedido_id = $1 AND devolvido_em IS NULL RETURNING cupom_id',
+      'WITH devolvidos AS (UPDATE usos_cupom SET devolvido_em = now() WHERE pedido_id = $1 AND devolvido_em IS NULL RETURNING cupom_id) SELECT cupom_id FROM devolvidos',
       [pedidoId],
     )) as Array<{ cupom_id: string }>;
     // RN-PRC-14: o uso volta a contar para o limite total; a criação incrementa os dois juntos.
