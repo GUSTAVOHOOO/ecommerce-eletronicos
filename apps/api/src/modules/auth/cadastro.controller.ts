@@ -1,3 +1,4 @@
+import { tamanhoSenhaValido } from './senha-validacao.js';
 import { Publico, Papeis } from '../../common/auth/acesso.js';
 import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
 import type { components } from '@loja/contrato';
@@ -18,7 +19,7 @@ const cadastroSchema = z.strictObject({
     .refine(cpfValido),
   email: z.email().max(254),
   telefone: z.string().regex(/^[0-9]{10,11}$/),
-  senha: z.string().refine((v) => tamanho(v, 8, 64)),
+  senha: z.string().refine((v) => tamanhoSenhaValido(v, 8)),
   consentimentoMarketing: z.boolean().default(false),
 });
 const verificacaoSchema = z.strictObject({ token: z.string().min(16).max(256) });

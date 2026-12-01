@@ -1,3 +1,4 @@
+import { tamanhoSenhaValido } from './senha-validacao.js';
 import { Publico, Papeis, PermitirTrocaSenhaObrigatoria } from '../../common/auth/acesso.js';
 import { Body, Controller, Headers, HttpCode, Inject, Post } from '@nestjs/common';
 import { z } from 'zod';
@@ -5,7 +6,10 @@ import type { components } from '@loja/contrato';
 import { AuthService } from './auth.service.js';
 import { validarEntrada } from './validar-entrada.js';
 
-const loginSchema = z.strictObject({ email: z.email().max(254), senha: z.string().min(1).max(64) });
+const loginSchema = z.strictObject({
+  email: z.email().max(254),
+  senha: z.string().refine((senha) => tamanhoSenhaValido(senha, 1)),
+});
 const tokenSchema = z.strictObject({ refreshToken: z.string().min(16).max(256) });
 
 @Controller('auth')

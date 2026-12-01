@@ -21,7 +21,7 @@ function apiError(
 
 describe('resultadoDeErro', () => {
   it('mantém dicionário cobrindo o CodigoErro completo do contrato', () => {
-    expect(Object.keys(ERROS_API)).toHaveLength(63);
+    expect(Object.keys(ERROS_API)).toHaveLength(64);
   });
 
   it('usa mensagem genérica no login sem revelar detail', () => {

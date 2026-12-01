@@ -57,6 +57,16 @@ const TITULOS_PADRAO_POR_STATUS: Record<number, { codigo: CodigoErro; title: str
   },
 };
 
+/**
+ * 503 deliberados do contrato que o cliente precisa enxergar em produção
+ * (TC-PAG-04/ADR-0007: repetir com a mesma Idempotency-Key; D-24: CEP manual).
+ * Todo outro 5xx segue mascarado como ERRO_INTERNO (RNF-COM-02, RNF-SEG-24).
+ */
+const CODIGOS_5XX_DE_DOMINIO: readonly CodigoErro[] = [
+  'SERVICO_CEP_INDISPONIVEL',
+  'GATEWAY_PAGAMENTO_INDISPONIVEL',
+];
+
 export function construirTypeUri(codigo: CodigoErro): string {
   const slug = codigo.toLowerCase().replace(/_/g, '-');
   return `${BASE_URI_PROBLEMA}/${slug}`;
@@ -115,7 +125,11 @@ export class ProblemDetailsExceptionFilter implements ExceptionFilter {
       const status = excecao.getStatus();
       const emProducao = this.configService.get('NODE_ENV', { infer: true }) === 'production';
 
-      if (status >= HttpStatus.INTERNAL_SERVER_ERROR && emProducao) {
+      if (
+        status >= HttpStatus.INTERNAL_SERVER_ERROR &&
+        emProducao &&
+        !(status === HttpStatus.SERVICE_UNAVAILABLE && CODIGOS_5XX_DE_DOMINIO.includes(excecao.codigo))
+      ) {
         return this.criarErroInterno(instance, correlationId);
       }
 

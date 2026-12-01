@@ -1,10 +1,10 @@
 // [API-01] [API-06] [API-17] [AUTH-12] [DEC-01] Cliente HTTP único do BFF sobre fetch nativo.
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { isIP } from 'node:net';
 import type { paths } from '@loja/contrato';
 import { ApiError, type ErroCampoApi } from '@/lib/api-error';
 import { obterEnv } from '@/lib/env';
+import { obterIpIngress } from '@/lib/ip-bff';
 
 export type CaminhoContrato = keyof paths;
 export type MetodoHttp = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -254,8 +254,8 @@ async function abrirRespostaApi<Caminho extends CaminhoContrato, Metodo extends 
     }
   }
   const headers = extras;
-  const ip = opcoes.cabecalhosEntrada?.get('x-ingress-client-ip');
-  if (env.BFF_TRUST_INGRESS_CLIENT_IP && ip && isIP(ip)) {
+  const ip = obterIpIngress(env.BFF_TRUST_INGRESS_CLIENT_IP, opcoes.cabecalhosEntrada);
+  if (ip) {
     headers.set('X-Forwarded-For', ip);
     headers.set('X-BFF-Proxy-Secret', env.BFF_PROXY_SHARED_SECRET);
   }
