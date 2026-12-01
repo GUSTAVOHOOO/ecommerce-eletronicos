@@ -472,10 +472,12 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
     };
     servidor.on('request', encerrarStream);
     try {
+      // 401 antes do 200: o stream encerrado à força deixa a conexão keep-alive do Prism com o upstream
+      // inutilizável, e a requisição seguinte nela recebe 400 do parser HTTP do Node (não da API).
+      conferir('assinarFluxoNotificacoes', await abrir(BEARER_INVALIDO), 401);
       const aberto = await abrir(auth);
       conferir('assinarFluxoNotificacoes', aberto, 200);
       expect(String(aberto.headers['content-type'])).toMatch(/^text\/event-stream/);
-      conferir('assinarFluxoNotificacoes', await abrir(BEARER_INVALIDO), 401);
     } finally {
       servidor.off('request', encerrarStream);
       for (const relogio of relogios) clearInterval(relogio);
