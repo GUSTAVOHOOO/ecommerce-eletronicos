@@ -95,3 +95,6 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - A1 integrada (`a7d13a1`). `AVALIACAO_NAO_PERMITIDA` é 403. Recalcula `nota_media` e `total_avaliacoes` só sobre as visíveis.
 - W1 e A1 foram rebaseadas na worktree delas para resolver o `app.module.ts`.
 - L2 disparada no Opus (`be-l2`, `ctx_2487084aec84`).
+- Verificação com L1 + W1 + A1: 484 unitários passaram, mas 14 e2e falharam (`saude`, `cep`, `catalogo-produtos`) e o `test:rate-limit` também.
+  - Causa: `LogisticaModule` estava no `AppCoreModule` desde o Marco 1 e ganhou `OperacaoPedidosService` (DataSource) na L1.
+  - A correção foi pedida à L2 como commit separado. A regra entrou na spec comum.
