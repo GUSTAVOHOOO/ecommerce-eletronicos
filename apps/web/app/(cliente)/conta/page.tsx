@@ -5,6 +5,7 @@ import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { verificarSessao } from '@/lib/dal';
 import { sair } from '@/lib/sair';
 import { PerfilForm } from './perfil-form';
+import { PrivacidadeLgpd } from './privacidade-lgpd';
 import { SenhaForm } from './senha-form';
 
 export default async function Conta() {
@@ -53,6 +54,12 @@ export default async function Conta() {
               <h2 id="titulo-senha" className="mb-4 text-lg font-semibold">Alterar senha</h2>
               <SenhaForm papel={usuario.papel} />
             </section>
+            {usuario.papel === 'CLIENTE' && (
+              <section aria-labelledby="titulo-privacidade" className="border-t border-border pt-5">
+                <h2 id="titulo-privacidade" className="mb-4 text-lg font-semibold">Privacidade e LGPD</h2>
+                <PrivacidadeLgpd consentimentoMarketingInicial={Boolean(usuario.consentimentoMarketing)} />
+              </section>
+            )}
             <form action={sair} className="border-t border-border pt-5">
               <Button type="submit" variant="outline">
                 Sair
