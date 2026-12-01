@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
+import { AtualizadorPedidoAoVivo } from '@/components/pedido/AtualizadorPedidoAoVivo';
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
 import { LinhaDoTempo } from '@/components/pedido/LinhaDoTempo';
 import { exigirPapel } from '@/lib/dal';
@@ -88,7 +89,7 @@ export default async function DetalhePedidoPage({ params }: { params: Promise<{ 
             )}
             <section aria-labelledby="titulo-historico" className="rounded-xl bg-card p-5 shadow-hairline">
               <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-historico" className="text-lg font-semibold text-foreground">Linha do Tempo do Histórico do Pedido</h2><span className="text-xs text-muted-foreground">Fuso: America/Sao_Paulo</span></div>
-              {/* M3-09: atualizacao ao vivo da Linha do Tempo */}
+              <AtualizadorPedidoAoVivo pedidoId={pedido.id} />
               <LinhaDoTempo historico={pedido.historico} />
             </section>
           </div>
