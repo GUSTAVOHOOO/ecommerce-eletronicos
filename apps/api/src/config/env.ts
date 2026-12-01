@@ -51,6 +51,12 @@ const apiEnvBaseSchema = z.object({
     .min(32, { error: 'WEBHOOK_HMAC_SECRET exige no mínimo 32 bytes (256 bits)' }),
   WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(1).max(600).default(300),
 
+  /** Liga os jobs periódicos (relay do outbox, expiração do Prazo de Pagamento). Os e2e desligam e chamam o lote direto. */
+  JOBS_HABILITADOS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((valor) => valor === 'true'),
+
   BFF_PROXY_SHARED_SECRET: z
     .string()
     .min(32, { error: 'BFF_PROXY_SHARED_SECRET exige no mínimo 32 bytes (256 bits)' }),
