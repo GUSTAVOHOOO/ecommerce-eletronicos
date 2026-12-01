@@ -81,6 +81,9 @@ export const ERROS_API = {
   SERVICO_CEP_INDISPONIVEL: {
     mensagem: 'Não foi possível consultar o CEP agora. Preencha o endereço manualmente.',
   },
+  GATEWAY_PAGAMENTO_INDISPONIVEL: {
+    mensagem: 'Não foi possível confirmar o pagamento agora. Tente novamente.',
+  },
   SENHA_VAZADA: {
     mensagem: 'Não foi possível usar esta senha.',
     usarDetail: true,
