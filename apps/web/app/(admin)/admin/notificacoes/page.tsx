@@ -12,5 +12,5 @@ export default async function AdminNotificacoesPage({ searchParams }: { searchPa
   const params = await searchParams, pageNum = Number(primeiro(params.page)), page = Number.isInteger(pageNum) && pageNum >= 1 ? pageNum : 1;
   const apenasNaoLidas = primeiro(params.apenasNaoLidas) === '1' || primeiro(params.apenasNaoLidas) === 'true';
   const dados = await listarNotificacoes({ page, apenasNaoLidas, retorno: '/admin/notificacoes' });
-  return <div className="mx-auto max-w-4xl"><ListaNotificacoes itens={dados.itens} page={dados.page} size={dados.size} total={dados.total} totalNaoLidas={dados.totalNaoLidas} caminhoBase="/admin/notificacoes" apenasNaoLidas={apenasNaoLidas} aoMarcarLida={marcarNotificacaoLida} aoMarcarTodas={marcarTodasNotificacoesLidas} /></div>;
+  return <ListaNotificacoes itens={dados.itens} page={dados.page} size={dados.size} total={dados.total} totalNaoLidas={dados.totalNaoLidas} caminhoBase="/admin/notificacoes" apenasNaoLidas={apenasNaoLidas} aoMarcarLida={marcarNotificacaoLida} aoMarcarTodas={marcarTodasNotificacoesLidas} />;
 }
