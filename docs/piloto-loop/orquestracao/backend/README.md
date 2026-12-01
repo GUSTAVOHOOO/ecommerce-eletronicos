@@ -39,6 +39,17 @@ Set-Content "$env:TEMP/tarefa.md" ((Get-Content "$base/tarefas/<id>.md" -Raw) + 
 orca orchestration worker-start --environment local --spec-file "$env:TEMP/tarefa.md" --worktree new-child --name be-xxx --base-branch feat/backend-marco3 --agent claude --model claude-opus-5-5 --task-title "..." --json
 ```
 
+**Logo depois do `worker-start`, libere `apps/api` na worktree do worker.**
+- A `main` traz o bloqueio do loop do front (commit `d6d1bb1`): `deny Edit(/apps/api/**)` no `.claude/settings.json` e o prefixo `apps/api` no `.claude/hooks/guard-flags.mjs`.
+- O ajuste é local e não vai para commit. Contrato e infra continuam bloqueados.
+
+```bash
+cd <worktree>
+sed -i '/"Edit(\/apps\/api\/\*\*)",/d' .claude/settings.json
+sed -i "/^  'apps\/api',$/d" .claude/hooks/guard-flags.mjs
+git update-index --skip-worktree .claude/settings.json .claude/hooks/guard-flags.mjs
+```
+
 Quando chegar o `worker_done`: ler o relatório, revisar o diff (`git -C <worktree> show <hash>`), rodar `verificar-backend.ps1` e então:
 
 ```powershell
