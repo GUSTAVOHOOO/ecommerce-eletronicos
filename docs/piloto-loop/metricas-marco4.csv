@@ -31,3 +31,6 @@ M4-28,sem_loop,hydrogen,04:08,04:40,32,,14,183,1,0,6/6
 M4-FIX-02,sem_loop,neon,04:21,04:40,19,,8,45,1,0,alerta 409 persistente via ?conflito=ja-resolvida; E2E sem MutationObserver
 M4-30,com_loop,neon,04:41,05:11,30,5,19,225,1,0,CSP imposta com nonce + strict-dynamic; 1 pergunta (Zod jitless); voltas 1-2 so aviso de LOC; Home JS caiu para 181.311 B
 M4-31,com_loop,neon,05:11,05:37,26,1,13,45,1,0,LHCI 5 runs mobile x 4 rotas (299 s); LCP 0,81-0,91 s; CLS 0; sem ajuste de codigo
+M4-27,com_loop,neon,12:52,13:43,51,3,20,230,1,0,secao LGPD em /conta (OK do dono); volta 1 node_modules+LOC 249; volta 2 aviso LOC 243
+M4-32,sem_loop,neon,12:52,13:43,51,,31,80,1,0,projeto firefox (55/55); contorno Mozilla Bug 2090055 no axe so no Firefox; route.abort connectionreset; WebKit pendente (nao autorizado)
+M4-29,sem_loop,neon,13:14,13:43,29,,14,233,1,0,E2E TC-LEG-05 + exportacao/exclusao LGPD 4/4 desktop e mobile; passa tambem no Firefox no verify

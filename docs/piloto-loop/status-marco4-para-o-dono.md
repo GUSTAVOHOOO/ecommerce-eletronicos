@@ -1,6 +1,23 @@
-# Marco 4: o que ficou pronto na noite de 01/12/2026
+# Marco 4: status em 01/12/2026
 
-Escrito às 05:40 pelo 5º orquestrador dos Marcos 3 e 4.
+Atualizado às 13:45 pelo 5º orquestrador dos Marcos 3 e 4, depois das decisões do dono.
+
+## Atualização das 13:45: Marco 4 COMPLETO no front
+
+- **32 de 32 tarefas integradas.** Depois do OK do dono entraram:
+  - M4-27 (`20023bf`): seção Privacidade e LGPD em `/conta`;
+  - M4-32 (`9611b4a`): projeto Firefox no Playwright;
+  - M4-29 (`cb32fa1`): E2E do fluxo LGPD.
+- **`verify:main` m4-final2 VERDE** às 13:43 em `cb32fa1`:
+  - 471/471 unitários;
+  - **177 E2E** com axe (Chromium desktop, Chromium mobile e Firefox);
+  - LHCI com a Home em 181.323 B e LCP de ~0,8 s em todas as rotas.
+- **Pendente:**
+  - **WebKit (Safari):** não foi autorizado baixar. O projeto entra no `playwright.config.ts` quando o binário for instalado.
+  - **Recados ao Caio:** P-45, P-43 e P-44 estão em `docs/mensagens-para-o-caio.md`, com aviso no topo do `README.md`, do `AGENTS.md` e do `CLAUDE.md`. Só chegam a ele depois do merge e do push.
+  - **Merge e push:** decisão do dono.
+
+## Histórico: o que ficou pronto de madrugada (05:40)
 
 ## Pronto e verificado
 
