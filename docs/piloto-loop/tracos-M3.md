@@ -16,3 +16,11 @@ Aprendizados relatados pelos agentes no `worker_done` (seção "traço"). A cura
 | M3-T3 | `M3-05`, `M3-06`, `M3-08` | Volta 1 do `verify:tarefa` perdida em worktree filha sem `node_modules`. | Conferir `node_modules` (e rodar `pnpm install --frozen-lockfile`) antes da 1ª volta; sugestão: o `cadencia1-check.mjs` detectar e avisar. |
 | M3-T4 | `M3-05`, `M3-06`, `M3-08` | Primeira escrita acima do teto (266/250, 278/250, 346/240): voltas extras só para compactar (mesmo padrão do M2-T2). | Medir LOC antes da 1ª volta; tetos ≤ 240 exigem planejar o corte já no desenho. |
 | M3-T5 | `M3-06` | Teste de `tratarRota` falhou porque o handler usa `Date.now()` e o token do teste expirava numa data fixa anterior ao relógio real. | Em `web-testes-vitest.md`: em testes de `tratarRota` de stubs, `expiraEmMs = Math.max(AGORA_MS, Date.now()) + TTL`. |
+
+## Leva 2–4
+
+| # | Tarefa | Erro | Regra sugerida pelo agente |
+|---|---|---|---|
+| M3-T6 | orquestração (`m3-errosbff`, `M3-20`) | Brief digitado pelo Orca ficou parado no prompt do Antigravity (`start-unconfirmed`, `activity` vazia) até o orquestrador mandar `orca terminal send --terminal <t> --enter`; em `M3-11`, `M3-17`, `M3-18` o mesmo aviso era falso (agente já trabalhando). | Ao receber `start-unconfirmed`: `worker-show` → se `activity` estiver vazia/`idle` e o brief aparecer no `worker-read`, mandar um `--enter`; se `working`, ignorar. |
+| M3-T7 | `M3-17` | Mock de `useRouter` criando objeto novo a cada render reabria o `EventSource` quando o `router` estava nas dependências do efeito. | Em ilhas SSE: guardar `router` numa ref e assinar o SSE num efeito com dependências vazias. |
+| M3-T8 | verify:main leva 2 | `e2e/erros-bff.spec.ts` (Marco 1) falhou 2× seguidas sob carga (2 agentes rodando): falha `vezes: 1` em `GET /conta` consumida por outra requisição antes do `goto`. | Em aberto: tarefa `m3-e2e-erros-bff`. |
