@@ -14,7 +14,6 @@ import { criarValidationPipeGlobal } from './common/pipes/validacao-global.pipe.
 import { SaudeController } from './health/saude.controller.js';
 import { AdministracaoModule } from './modules/administracao/administracao.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
-import { LogisticaModule } from './modules/logistica/logistica.module.js';
 
 /**
  * Núcleo da aplicação sem conexão obrigatória ao banco de dados, permitindo
@@ -28,7 +27,6 @@ import { LogisticaModule } from './modules/logistica/logistica.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    LogisticaModule,
     AdministracaoModule,
     IntegracoesModule,
   ],
