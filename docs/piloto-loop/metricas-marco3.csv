@@ -3,3 +3,7 @@ M3-01,sem_loop,neon,21:40,22:12,32,,16,221,1,0,lead inclui ~4 min de pnpm instal
 M3-02,sem_loop,neon,21:40,22:12,32,,16,198,1,0,idem; test:run do agente teve timeout do Prism em stub-pedidos.test.ts sob carga (passou isolado)
 M3-03,sem_loop,neon,21:41,22:12,31,,22,229,0,0,defeito de rotulo (paginacao mostrava 'produtos' em /pedidos) achado na revisao do orquestrador; fix 81d45b6 (+10/-3)
 M3-04,sem_loop,neon,21:41,22:12,31,,18,238,1,0,idem M3-01
+M3-05,com_loop,neon,22:13,22:41,28,2,16,245,1,0,volta 1 perdida (sem node_modules + 266/250 LOC); verify:main leva 1 PASS 380s (319 unit, 62 E2E)
+M3-06,com_loop,neon,22:14,22:41,27,3,16,250,1,0,voltas: sem node_modules/278 LOC; teste tratarRota com token expirado vs Date.now()
+M3-07,sem_loop,neon,22:15,22:41,26,,17,216,1,0,
+M3-08,com_loop,neon,22:16,22:41,25,3,16,240,1,0,voltas: sem node_modules/346 LOC; aviso 256/240
