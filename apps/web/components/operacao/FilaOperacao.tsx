@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { AlertTriangle, PackageOpen, ShieldAlert } from 'lucide-react';
 import { PaginacaoExplicita } from '@/components/PaginacaoExplicita';
+import { AtualizadorFilaAoVivo } from '@/components/operacao/AtualizadorFilaAoVivo';
+import { BotaoIniciarSeparacao } from '@/components/operacao/BotaoIniciarSeparacao';
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
 import type { PedidoOperacaoResumoSaida, StatusOperacao, Transportadora } from '@/lib/operacao';
 
@@ -19,7 +21,7 @@ export function FilaOperacao({ pedidos, statusAtivo, paginaAtual, totalItens, it
         <p aria-live="polite" aria-atomic="true" className="num text-sm text-muted-foreground">Mostrando {pedidos.length} de {totalItens} {totalItens === 1 ? 'pedido' : 'pedidos'}</p>
         <nav aria-label="Filtrar fila por Status do Pedido" className="flex flex-wrap gap-2">{FILTROS.map((f) => <Link key={f.rotulo} href={f.valor ? `/operacao/pedidos?status=${f.valor}` : '/operacao/pedidos'} prefetch={false} aria-current={statusAtivo === f.valor ? 'page' : undefined} className={statusAtivo === f.valor ? PILL_ON : PILL_OFF}>{f.rotulo}</Link>)}</nav>
       </section>
-      {/* M3-17: atualizacao ao vivo da fila + iniciar separacao */}
+      <AtualizadorFilaAoVivo />
       {pedidos.length === 0 ? (
         <section role="status" className="rounded-xl bg-card p-8 text-center shadow-hairline">
           <PackageOpen aria-hidden="true" className="mx-auto size-6 text-muted-foreground" strokeWidth={1.75} />
@@ -39,7 +41,7 @@ export function FilaOperacao({ pedidos, statusAtivo, paginaAtual, totalItens, it
                     {p.temOcorrenciaAberta && <p className="inline-flex items-center gap-1.5 rounded-lg border border-destructive bg-destructive-soft px-3 py-1.5 text-xs font-semibold text-destructive"><ShieldAlert aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} /><span>Ocorrência aberta — separação bloqueada</span></p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3 sm:shrink-0 sm:border-t-0 sm:pt-0">
-                    {/* M3-17: acao iniciar separacao */}
+                    <BotaoIniciarSeparacao pedidoId={p.id} numeroPedido={p.numero} status={p.status} temOcorrenciaAberta={p.temOcorrenciaAberta} />
                     <Link href={`/operacao/pedidos/${p.id}`} prefetch={false} aria-label={`Abrir Pedido #${p.numero}`} className={BTN_SEC}>Ver pedido</Link>
                   </div>
                 </div>
