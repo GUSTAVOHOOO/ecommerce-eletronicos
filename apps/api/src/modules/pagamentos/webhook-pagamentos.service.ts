@@ -1,8 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import type { EntityManager } from 'typeorm';
 import { obterCorrelationIdAtual } from '../../common/context/correlation-id.context.js';
 import { transicionarPedido } from '../pedidos/transicao-pedido.js';
+import { EstornosService } from './estornos.service.js';
 
 export type WebhookPagamentoEntrada = components['schemas']['WebhookPagamentoEntrada'];
 type Entrada = WebhookPagamentoEntrada;
@@ -10,14 +11,18 @@ type Saida = components['schemas']['WebhookRecebidoSaida'];
 type Pedido = { id: string; numero: string; status: string };
 type Pagamento = { id: string; status: string; valor_centavos: string };
 type Alvo = { pedido: Pedido; pagamento: Pagamento };
+type EstornoTravado = { id: string; pagamento_id: string; status: string; valor_centavos: string };
+/** Saída do contrato e os Estornos que o controller envia ao Gateway depois do commit. */
+export type ResultadoWebhook = { saida: Saida; estornos: string[] };
 
-const OK: Saida = { recebido: true, duplicado: false };
-const DUPLICADO: Saida = { recebido: true, duplicado: true };
+const OK: ResultadoWebhook = { saida: { recebido: true, duplicado: false }, estornos: [] };
+const DUPLICADO: ResultadoWebhook = { saida: { recebido: true, duplicado: true }, estornos: [] };
+const MOTIVO_ESTORNO_AUTOMATICO = 'Pagamento aprovado após o encerramento do Pedido (RN-PAG-08).';
 /** Origens que o gatilho tg_pagamentos_transicao aceita para APROVADO (UC-SIS-01, fluxo Q). */
 const APROVAVEIS = new Set(['PENDENTE', 'EXPIRADO', 'CANCELADO']);
 
 /**
- * UC-SIS-01: aplica eventos PAGAMENTO_* do gateway. O chamador abre a transação
+ * UC-SIS-01 e UC-SIS-03: aplica eventos PAGAMENTO_* e ESTORNO_* do gateway. O chamador abre a transação
  * READ COMMITTED; o evento é deduplicado pelo UNIQUE (provedor, evento_id) na
  * mesma transação do efeito (RN-PAG-06, ADR-0008).
  */
@@ -25,7 +30,9 @@ const APROVAVEIS = new Set(['PENDENTE', 'EXPIRADO', 'CANCELADO']);
 export class WebhookPagamentosService {
   private readonly logger = new Logger(WebhookPagamentosService.name);
 
-  async processar(m: EntityManager, e: Entrada): Promise<Saida> {
+  constructor(@Inject(EstornosService) private readonly estornos: EstornosService) {}
+
+  async processar(m: EntityManager, e: Entrada): Promise<ResultadoWebhook> {
     if (e.tipo === 'ESTORNO_CONCLUIDO' || e.tipo === 'ESTORNO_FALHOU')
       return this.tratarEventoEstorno(m, e);
 
@@ -55,29 +62,96 @@ export class WebhookPagamentosService {
       );
       return OK;
     }
-    if (e.tipo === 'PAGAMENTO_APROVADO') await this.aprovar(m, e, { pedido, pagamento });
-    else await this.recusar(m, e, { pedido, pagamento });
-    return OK;
+    if (e.tipo !== 'PAGAMENTO_APROVADO') {
+      await this.recusar(m, e, { pedido, pagamento });
+      return OK;
+    }
+    const estorno = await this.aprovar(m, e, { pedido, pagamento });
+    return estorno ? { ...OK, estornos: [estorno] } : OK;
   }
 
-  /** Ponto de extensão da P5 (UC-SIS-03, eventos ESTORNO_*): hoje só registra o evento. */
-  async tratarEventoEstorno(m: EntityManager, e: Entrada): Promise<Saida> {
-    if (!(await this.registrarEvento(m, e, null))) return DUPLICADO;
-    this.logger.warn(this.log('WEBHOOK_ESTORNO_PENDENTE', e));
+  /** UC-SIS-03 passos 5-6 e extensão 3a: conclusão ou falha do Estorno informada pelo Gateway (D-46). */
+  async tratarEventoEstorno(m: EntityManager, e: Entrada): Promise<ResultadoWebhook> {
+    // Mesma ordem de travas do resto: Pedido, Pagamento e só então o Estorno.
+    const [pedido] = (await m.query(
+      'SELECT pd.id, pd.numero, pd.status FROM pedidos pd JOIN pagamentos pg ON pg.pedido_id = pd.id JOIN estornos es ON es.pagamento_id = pg.id WHERE es.referencia_externa = $1 FOR UPDATE OF pd',
+      [e.referenciaExterna],
+    )) as Pedido[];
+    const [pagamento] = (await m.query(
+      'SELECT pg.id, pg.status, pg.valor_centavos FROM pagamentos pg JOIN estornos es ON es.pagamento_id = pg.id WHERE es.referencia_externa = $1 FOR UPDATE OF pg',
+      [e.referenciaExterna],
+    )) as Pagamento[];
+    const [estorno] = (await m.query(
+      'SELECT id, pagamento_id, status, valor_centavos FROM estornos WHERE referencia_externa = $1 FOR UPDATE',
+      [e.referenciaExterna],
+    )) as EstornoTravado[];
+    if (!(await this.registrarEvento(m, e, estorno?.pagamento_id ?? null))) return DUPLICADO;
+
+    if (!estorno || !pagamento || !pedido) {
+      // Pode ser o webhook chegando antes do commit da referência pelo job; o reenvio dele cobre (D-57).
+      this.logger.error(this.log('WEBHOOK_ESTORNO_NAO_ENCONTRADO', e));
+      return OK;
+    }
+    const valorEstorno = Number(estorno.valor_centavos); // bigint chega como texto
+    if (valorEstorno !== e.valorCentavos) {
+      const extra = { estornoId: estorno.id, valorEvento: e.valorCentavos, valorEstorno };
+      this.logger.error(this.log('WEBHOOK_VALOR_DIVERGENTE', e, extra));
+      return OK;
+    }
+    if (e.tipo === 'ESTORNO_FALHOU') {
+      // Um FALHOU atrasado não desfaz a conclusão; o painel do Administrador é do M4.
+      if (estorno.status !== 'SOLICITADO') return this.ignorarEstorno(e, estorno);
+      await m.query("UPDATE estornos SET status = 'FALHOU' WHERE id = $1", [estorno.id]);
+      return OK;
+    }
+    if (estorno.status === 'CONCLUIDO') return this.ignorarEstorno(e, estorno);
+    await m.query("UPDATE estornos SET status = 'CONCLUIDO', concluido_em = now() WHERE id = $1", [
+      estorno.id,
+    ]);
+    // O gatilho só aceita APROVADO -> ESTORNADO; forçar outro estado faria o gateway reentregar sem fim.
+    if (pagamento.status === 'APROVADO')
+      await m.query("UPDATE pagamentos SET status = 'ESTORNADO' WHERE id = $1", [pagamento.id]);
+    await this.publicar(m, 'ESTORNO_CONCLUIDO', pedido, {
+      pagamentoId: pagamento.id,
+      estornoId: estorno.id,
+      valorCentavos: valorEstorno,
+    });
     return OK;
   }
 
   /**
-   * Ponto de extensão da P5 (RN-PAG-08, D-54, D-55): aprovação para Pedido já
-   * Cancelado ou já Pago deve aprovar o Pagamento e pedir Estorno automático.
+   * UC-SIS-01 6a e 6b (RN-PAG-08, D-15, D-54, D-55): o dinheiro entrou num Pedido já encerrado.
+   * O Pagamento passa a APROVADO sem mudar o Pedido e o Estorno automático é gravado na mesma
+   * transação; o controller o envia ao Gateway depois do commit. Devolve o id do Estorno.
    */
-  async tratarAprovacaoComPedidoEncerrado(_m: EntityManager, e: Entrada, alvo: Alvo) {
-    this.logger.warn(this.log('WEBHOOK_APROVACAO_PEDIDO_ENCERRADO', e, this.estado(alvo)));
+  async tratarAprovacaoComPedidoEncerrado(
+    m: EntityManager,
+    e: Entrada,
+    alvo: Alvo,
+  ): Promise<string | null> {
+    // Fora de uq_pagamentos_aprovado: o Pedido pode já ter outro Pagamento APROVADO (D-54).
+    await m.query(
+      "UPDATE pagamentos SET status = 'APROVADO', aprovado_em = now(), duplicado_para_estorno = true WHERE id = $1",
+      [alvo.pagamento.id],
+    );
+    const estorno = await this.estornos.solicitar(m, {
+      pagamentoId: alvo.pagamento.id,
+      motivo: MOTIVO_ESTORNO_AUTOMATICO,
+      solicitadoPorId: null,
+    });
+    const estornoId = estorno?.id ?? null;
+    this.logger.warn(
+      this.log('WEBHOOK_APROVACAO_PEDIDO_ENCERRADO', e, { ...this.estado(alvo), estornoId }),
+    );
+    return estornoId;
   }
 
-  private async aprovar(m: EntityManager, e: Entrada, alvo: Alvo): Promise<void> {
+  private async aprovar(m: EntityManager, e: Entrada, alvo: Alvo): Promise<string | null> {
     const { pedido, pagamento } = alvo;
-    if (!APROVAVEIS.has(pagamento.status)) return this.ignorar(e, alvo);
+    if (!APROVAVEIS.has(pagamento.status)) {
+      this.ignorar(e, alvo);
+      return null;
+    }
     if (pedido.status !== 'AGUARDANDO_PAGAMENTO')
       return this.tratarAprovacaoComPedidoEncerrado(m, e, alvo);
 
@@ -90,6 +164,7 @@ export class WebhookPagamentosService {
       ator: { papel: 'SISTEMA', usuarioId: null },
       evento: { pagamentoId: pagamento.id },
     });
+    return null;
   }
 
   /** UC-SIS-01 5b: Pedido segue Aguardando Pagamento; o Cliente pode tentar de novo no prazo. */
@@ -117,6 +192,12 @@ export class WebhookPagamentosService {
   /** RN-PAG-07: evento fora de ordem não regride o Pagamento; o evento já está gravado. */
   private ignorar(e: Entrada, alvo: Alvo): void {
     this.logger.log(this.log('WEBHOOK_EVENTO_SEM_EFEITO', e, this.estado(alvo)));
+  }
+
+  private ignorarEstorno(e: Entrada, estorno: EstornoTravado): ResultadoWebhook {
+    const extra = { estornoId: estorno.id, statusEstorno: estorno.status };
+    this.logger.log(this.log('WEBHOOK_EVENTO_SEM_EFEITO', e, extra));
+    return OK;
   }
 
   private async registrarEvento(m: EntityManager, e: Entrada, pagamentoId: string | null) {

@@ -8,6 +8,7 @@ import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { validarWebhook } from '../../common/webhook/hmac-webhook.js';
 import type { ApiEnv } from '../../config/env.js';
 import { validarEntrada } from '../auth/validar-entrada.js';
+import { EnvioEstornosJob } from './envio-estornos.job.js';
 import {
   WebhookPagamentosService,
   type WebhookPagamentoEntrada,
@@ -40,6 +41,7 @@ export class WebhookPagamentosController {
     @Inject(DataSource) private readonly banco: DataSource,
     @Inject(WebhookPagamentosService) private readonly servico: WebhookPagamentosService,
     @Inject(ConfigService) private readonly config: ConfigService<ApiEnv, true>,
+    @Inject(EnvioEstornosJob) private readonly envioEstornos: EnvioEstornosJob,
   ) {}
 
   /** UC-SIS-01: a assinatura é conferida sobre os bytes brutos antes de interpretar o JSON. */
@@ -64,6 +66,11 @@ export class WebhookPagamentosController {
       throw new ProblemaException({ status: verificacao.status, codigo: verificacao.codigo, title, detail });
     }
     const entrada = validarEntrada(webhookPagamentoSchema, req.body);
-    return this.banco.transaction('READ COMMITTED', (m) => this.servico.processar(m, entrada));
+    const { saida, estornos } = await this.banco.transaction('READ COMMITTED', (m) =>
+      this.servico.processar(m, entrada),
+    );
+    // Só depois do commit e sem aguardar: o Gateway nunca é chamado dentro da transação (RN-PAG-08).
+    for (const id of estornos) void this.envioEstornos.enviar(id);
+    return saida;
   }
 }
