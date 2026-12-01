@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
+import { AvaliacoesPedido } from '@/components/avaliacoes/AvaliacoesPedido';
 import { AtualizadorPedidoAoVivo } from '@/components/pedido/AtualizadorPedidoAoVivo';
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
 import { BotaoCancelarPedido } from '@/components/pedido/BotaoCancelarPedido';
 import { LinhaDoTempo } from '@/components/pedido/LinhaDoTempo';
+import { listarMinhasAvaliacoes, type AvaliacaoClienteSaida } from '@/lib/avaliacoes';
 import { exigirPapel } from '@/lib/dal';
 import { formatarCentavosBrl } from '@/lib/dinheiro';
 import { detalharMeuPedido, type PedidoDetalheSaida } from '@/lib/pedidos';
@@ -34,6 +36,8 @@ export default async function DetalhePedidoPage({ params }: { params: Promise<{ 
   const { id } = await params, retorno = `/pedidos/${id}`;
   await exigirPapel('CLIENTE', { retorno });
   const pedido = await detalharMeuPedido(id, retorno), end = pedido.enderecoEntrega;
+  let minhasAvaliacoes: AvaliacaoClienteSaida[] = [];
+  if (pedido.status === 'ENTREGUE') { try { minhasAvaliacoes = (await listarMinhasAvaliacoes({ page: 1, size: 50, retorno })).itens; } catch { /* mantém detalhe acessível sem avaliações */ } }
   const mostrarArrependimento = pedido.status === 'ENVIADO' || pedido.status === 'ENTREGUE';
   const freteGratis = pedido.freteGratis || pedido.freteCentavos === 0;
   return (
@@ -93,6 +97,7 @@ export default async function DetalhePedidoPage({ params }: { params: Promise<{ 
               <AtualizadorPedidoAoVivo pedidoId={pedido.id} />
               <LinhaDoTempo historico={pedido.historico} />
             </section>
+            {pedido.status === 'ENTREGUE' && <AvaliacoesPedido pedidoId={pedido.id} status={pedido.status} itens={pedido.itens.map((it) => ({ id: it.id, produtoId: it.produtoId, produtoNome: it.produtoNome }))} avaliacoesExistentes={minhasAvaliacoes} />}
           </div>
           <aside aria-label="Dados congelados do Pedido" className="min-w-0 space-y-4 lg:col-span-5">
             <section aria-labelledby="titulo-itens" className="rounded-xl bg-card p-5 shadow-hairline">

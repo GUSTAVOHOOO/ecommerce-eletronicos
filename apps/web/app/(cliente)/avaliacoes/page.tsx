@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { editarAvaliacao } from '@/app/(cliente)/avaliacoes/actions';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { ListaAvaliacoesCliente } from '@/components/avaliacoes/ListaAvaliacoesCliente';
 import { listarMinhasAvaliacoes, mapearSlugsProdutos } from '@/lib/avaliacoes';
@@ -12,5 +13,5 @@ export default async function MinhasAvaliacoesPage({ searchParams }: { searchPar
   await exigirPapel('CLIENTE', { retorno: '/avaliacoes' });
   const lista = await listarMinhasAvaliacoes({ page: parsePagina(primeiro((await searchParams).page)), retorno: '/avaliacoes' });
   const slugs = await mapearSlugsProdutos(lista.itens.map((a) => a.produtoId));
-  return (<><CabecalhoVitrine rotaAtiva="conta" clienteLogado /><main id="conteudo" className="mx-auto max-w-4xl space-y-5 px-3 py-6 sm:px-4"><header><h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Minhas Avaliações</h1><p className="mt-1 text-sm text-muted-foreground">Veja as notas e opiniões publicadas sobre produtos de pedidos entregues.</p></header>{/* M3-19: passar aoEditar={editarAvaliacao} */}<ListaAvaliacoesCliente avaliacoes={lista.itens} slugsPorProdutoId={slugs} paginaAtual={lista.page} totalItens={lista.total} itensPorPagina={lista.size} /></main></>);
+  return (<><CabecalhoVitrine rotaAtiva="conta" clienteLogado /><main id="conteudo" className="mx-auto max-w-4xl space-y-5 px-3 py-6 sm:px-4"><header><h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">Minhas Avaliações</h1><p className="mt-1 text-sm text-muted-foreground">Veja as notas e opiniões publicadas sobre produtos de pedidos entregues.</p></header><ListaAvaliacoesCliente avaliacoes={lista.itens} slugsPorProdutoId={slugs} paginaAtual={lista.page} totalItens={lista.total} itensPorPagina={lista.size} aoEditar={editarAvaliacao} /></main></>);
 }
