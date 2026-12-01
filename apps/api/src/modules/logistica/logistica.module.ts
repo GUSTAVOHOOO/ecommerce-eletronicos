@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PedidosModule } from '../pedidos/pedidos.module.js';
+import { AcoesLogisticasController } from './acoes-logisticas.controller.js';
+import { AcoesLogisticasService } from './acoes-logisticas.service.js';
 import { OperacaoPedidosController } from './operacao-pedidos.controller.js';
 import { OperacaoPedidosService } from './operacao-pedidos.service.js';
 
@@ -10,7 +12,7 @@ import { OperacaoPedidosService } from './operacao-pedidos.service.js';
  */
 @Module({
   imports: [PedidosModule],
-  controllers: [OperacaoPedidosController],
-  providers: [OperacaoPedidosService],
+  controllers: [OperacaoPedidosController, AcoesLogisticasController],
+  providers: [OperacaoPedidosService, AcoesLogisticasService],
 })
 export class LogisticaModule {}

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { components } from '@loja/contrato';
-import { DataSource } from 'typeorm';
+import { DataSource, type EntityManager } from 'typeorm';
 import { inicioDoAtraso } from '../../common/tempo/dias-uteis.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { ConsultaPedidosService, ENDERECO_ENTREGA_SQL } from '../pedidos/consulta-pedidos.service.js';
@@ -33,6 +33,13 @@ const ATRASADO = `(p.status IN ('PAGO', 'EM_SEPARACAO') AND p.pago_em < $1::time
 const OCORRENCIA_ABERTA = `EXISTS (SELECT 1 FROM ocorrencias o WHERE o.pedido_id = p.id AND o.status = 'ABERTA')`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const naoEncontrado = () =>
+  new ProblemaException({
+    status: 404,
+    codigo: 'RECURSO_NAO_ENCONTRADO',
+    title: 'Recurso não encontrado',
+    detail: 'Pedido não encontrado.',
+  });
 const iso = (v: DataBanco) => new Date(v).toISOString();
 const isoOuNulo = (v: DataBanco | null) => (v === null ? null : iso(v));
 
@@ -77,39 +84,42 @@ export class OperacaoPedidosService {
   }
 
   async detalhar(pedidoId: string, agora = new Date()): Promise<S['PedidoOperacaoDetalheSaida']> {
-    const naoEncontrado = () =>
-      new ProblemaException({
-        status: 404,
-        codigo: 'RECURSO_NAO_ENCONTRADO',
-        title: 'Recurso não encontrado',
-        detail: 'Pedido não encontrado.',
-      });
     if (!UUID.test(pedidoId)) throw naoEncontrado();
     return this.banco.transaction('REPEATABLE READ', async (m) => {
       await m.query('SET TRANSACTION READ ONLY');
-      const [p] = (await m.query(
-        `SELECT p.id, p.numero, p.status, ${ATRASADO} AS atrasado, p.pago_em AS "pagoEm", p.enviado_em AS "enviadoEm",
-        p.entregue_em AS "entregueEm", p.prazo_entrega_dias_uteis AS "prazoEntregaDiasUteis", p.transportadora,
-        p.codigo_rastreio AS "codigoRastreio", ${ENDERECO_ENTREGA_SQL} AS "enderecoEntrega"
-        FROM pedidos p WHERE p.id = $2 AND ${OPERACIONAIS}`,
-        [inicioDoAtraso(agora), pedidoId],
-      )) as Detalhe[];
-      if (!p) throw naoEncontrado();
-      const [itens, historico, ocorrencias] = await Promise.all([
-        this.consulta.obterItens(m, p.id),
-        this.consulta.obterHistorico(m, p.id),
-        listarOcorrenciasDoPedido(m, p.id),
-      ]);
-      return {
-        ...p,
-        numero: Number(p.numero),
-        pagoEm: isoOuNulo(p.pagoEm),
-        enviadoEm: isoOuNulo(p.enviadoEm),
-        entregueEm: isoOuNulo(p.entregueEm),
-        itens,
-        historico,
-        ocorrencias: ocorrencias.reverse(), // mais recente primeiro
-      };
+      return this.montarDetalhe(m, pedidoId, agora, true);
     });
+  }
+
+  /** Detalhe na transação do chamador; as ações do Operador o remontam após a mudança, inclusive já Entregue. */
+  async montarDetalhe(
+    m: EntityManager,
+    pedidoId: string,
+    agora = new Date(),
+    soOperacionais = false,
+  ): Promise<S['PedidoOperacaoDetalheSaida']> {
+    const [p] = (await m.query(
+      `SELECT p.id, p.numero, p.status, ${ATRASADO} AS atrasado, p.pago_em AS "pagoEm", p.enviado_em AS "enviadoEm",
+      p.entregue_em AS "entregueEm", p.prazo_entrega_dias_uteis AS "prazoEntregaDiasUteis", p.transportadora,
+      p.codigo_rastreio AS "codigoRastreio", ${ENDERECO_ENTREGA_SQL} AS "enderecoEntrega"
+      FROM pedidos p WHERE p.id = $2${soOperacionais ? ` AND ${OPERACIONAIS}` : ''}`,
+      [inicioDoAtraso(agora), pedidoId],
+    )) as Detalhe[];
+    if (!p) throw naoEncontrado();
+    const [itens, historico, ocorrencias] = await Promise.all([
+      this.consulta.obterItens(m, p.id),
+      this.consulta.obterHistorico(m, p.id),
+      listarOcorrenciasDoPedido(m, p.id),
+    ]);
+    return {
+      ...p,
+      numero: Number(p.numero),
+      pagoEm: isoOuNulo(p.pagoEm),
+      enviadoEm: isoOuNulo(p.enviadoEm),
+      entregueEm: isoOuNulo(p.entregueEm),
+      itens,
+      historico,
+      ocorrencias: ocorrencias.reverse(), // mais recente primeiro
+    };
   }
 }

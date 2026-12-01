@@ -13,10 +13,10 @@ export const MAX_TENTATIVAS_OUTBOX = 10;
 // O filtro extra em `tentativas` mantém o índice parcial ix_outbox_pendentes (publicado_em IS NULL).
 const PENDENTES = `SELECT id, sequencia, tipo, agregado_tipo, agregado_id, payload, tentativas, criado_em FROM outbox_eventos
   WHERE publicado_em IS NULL AND tentativas < $1 ORDER BY sequencia LIMIT 50 FOR UPDATE SKIP LOCKED`;
-const INSERIR = `INSERT INTO notificacoes (evento_id, tipo, titulo, texto, pedido_id, produto_id, usuario_id)
-  SELECT $1::uuid, $2::text, $3::text, $4::text, $5::uuid, $6::uuid, `;
+const INSERIR = `INSERT INTO notificacoes (evento_id, tipo, titulo, texto, pedido_id, produto_id, ocorrencia_id, usuario_id)
+  SELECT $1::uuid, $2::text, $3::text, $4::text, $5::uuid, $6::uuid, $7::uuid, `;
 const ORIGEM_CLIENTE = 'p.cliente_id FROM pedidos p WHERE p.id = $5::uuid';
-const ORIGEM_PAPEL = 'u.id FROM usuarios u WHERE u.papel = $7::papel_usuario AND u.ativo';
+const ORIGEM_PAPEL = 'u.id FROM usuarios u WHERE u.papel = $8::papel_usuario AND u.ativo';
 const SEM_DUPLICAR = ' ON CONFLICT (evento_id, usuario_id) DO NOTHING RETURNING id, usuario_id AS "usuarioId"';
 // D-45: o Last-Event-ID só precisa dos eventos publicados nas últimas 24 h.
 const RETENCAO = `DELETE FROM outbox_eventos WHERE id IN (SELECT id FROM outbox_eventos
@@ -139,7 +139,7 @@ export class RelayOutboxJob implements OnModuleInit, OnModuleDestroy {
   }
 
   private async notificar(m: EntityManager, eventoId: string, r: RegraNotificacao): Promise<DestinatarioEvento[]> {
-    const base = [eventoId, r.tipo, r.titulo, r.texto, r.pedidoId, r.produtoId];
+    const base = [eventoId, r.tipo, r.titulo, r.texto, r.pedidoId, r.produtoId, r.ocorrenciaId];
     const criadas = (await (r.alvo === 'CLIENTE_DO_PEDIDO'
       ? m.query(INSERIR + ORIGEM_CLIENTE + SEM_DUPLICAR, base)
       : m.query(INSERIR + ORIGEM_PAPEL + SEM_DUPLICAR, [...base, r.alvo]))) as Array<{ id: string; usuarioId: string }>;

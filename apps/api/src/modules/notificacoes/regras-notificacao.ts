@@ -20,21 +20,23 @@ export interface RegraNotificacao {
   texto: string;
   pedidoId: string | null;
   produtoId: string | null;
+  ocorrenciaId: string | null;
 }
 
 const ROTULO_STATUS: Record<StatusPedido, string> = { AGUARDANDO_PAGAMENTO: 'aguardando pagamento', PAGO: 'pago',
   EM_SEPARACAO: 'em separação', ENVIADO: 'enviado', ENTREGUE: 'entregue', CANCELADO: 'cancelado' };
+const ROTULO_OCORRENCIA: Record<components['schemas']['TipoOcorrencia'], string> = {
+  ESTOQUE_DIVERGENTE: 'estoque divergente', AVARIA: 'avaria', ENDERECO_INVALIDO: 'endereço inválido' };
 
 const corte = (valor: string, limite: number) => (valor.length > limite ? `${valor.slice(0, limite - 1)}…` : valor);
 
 function regra(alvo: AlvoNotificacao, tipo: TipoNotificacao, titulo: string, texto: string, ids: Partial<RegraNotificacao>) {
-  return { alvo, tipo, titulo: corte(titulo, 120), texto: corte(texto, 500), pedidoId: null, produtoId: null, ...ids };
+  return { alvo, tipo, titulo: corte(titulo, 120), texto: corte(texto, 500), pedidoId: null, produtoId: null, ocorrenciaId: null, ...ids };
 }
 
 /**
  * Destinatários e textos de cada evento do outbox (RN-NOT-01 a RN-NOT-03, D-59, UC-SIS-04 passo 3).
- * `OCORRENCIA_ABERTA` fica sem regra no Marco 2: `ck_notificacoes_ocorrencia_pendente` só aceita
- * `ocorrencia_id` nulo até a migração de logística, e o tipo exige o contrário.
+ * `OCORRENCIA_ABERTA` tem a Ocorrência como agregado e o Pedido no payload (ck_notificacoes_tipo exige os dois).
  */
 export function regrasDoEvento({ tipo, agregadoId, payload }: EventoOutbox): RegraNotificacao[] {
   const pedido = { pedidoId: agregadoId };
@@ -66,6 +68,13 @@ export function regrasDoEvento({ tipo, agregadoId, payload }: EventoOutbox): Reg
       const nome = typeof payload.nomeProduto === 'string' ? `"${payload.nomeProduto}"` : 'um Produto';
       return [
         regra('ADMINISTRADOR', 'ESTOQUE_MINIMO', 'Estoque mínimo atingido', `O estoque de ${nome} chegou ao Estoque Mínimo.`, { produtoId: agregadoId }),
+      ];
+    }
+    case 'OCORRENCIA_ABERTA': {
+      const rotulo = ROTULO_OCORRENCIA[payload.tipo as keyof typeof ROTULO_OCORRENCIA] ?? 'problema';
+      const ids = { ocorrenciaId: agregadoId, pedidoId: typeof payload.pedidoId === 'string' ? payload.pedidoId : null };
+      return [
+        regra('ADMINISTRADOR', 'OCORRENCIA_ABERTA', `Ocorrência no Pedido ${numero}`, `Foi aberta uma Ocorrência de ${rotulo} no Pedido ${numero}.`, ids),
       ];
     }
     default:

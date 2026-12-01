@@ -43,8 +43,21 @@ describe('regras de Notificação por tipo de evento (RN-NOT-01..03, D-59)', () 
     expect(regras[0]?.texto).toContain('Mouse');
   });
 
-  it('Ocorrência aberta não gera Notificação no Marco 2 (ck_notificacoes_ocorrencia_pendente)', () => {
-    expect(regrasDoEvento(evento('OCORRENCIA_ABERTA'))).toEqual([]);
+  it('Ocorrência aberta notifica os Administradores com a Ocorrência do agregado e o Pedido do payload (RN-NOT-03)', () => {
+    const regras = regrasDoEvento({
+      tipo: 'OCORRENCIA_ABERTA',
+      agregadoId: 'oc-1',
+      payload: { pedidoId: PEDIDO, numeroPedido: 1042, ocorrenciaId: 'oc-1', tipo: 'AVARIA' },
+    });
+    expect(regras).toEqual([
+      expect.objectContaining({ alvo: 'ADMINISTRADOR', tipo: 'OCORRENCIA_ABERTA', ocorrenciaId: 'oc-1', pedidoId: PEDIDO, produtoId: null }),
+    ]);
+    expect(regras[0]?.titulo).toContain('1042');
+    expect(regras[0]?.texto).toContain('avaria');
+  });
+
+  it('as demais regras não levam Ocorrência', () => {
+    expect(regrasDoEvento(evento('PEDIDO_STATUS_ALTERADO', { statusNovo: 'PAGO' })).map((r) => r.ocorrenciaId)).toEqual([null, null]);
   });
 
   it('respeita os limites do esquema: título 120 e texto 500', () => {
