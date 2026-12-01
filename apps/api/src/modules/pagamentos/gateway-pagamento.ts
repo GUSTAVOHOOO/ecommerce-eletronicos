@@ -1,0 +1,44 @@
+/** Dados efêmeros: o chamador não deve armazenar nem registrar este objeto. */
+export interface DadosCartaoGateway {
+  numero: string;
+  nomeTitular: string;
+  validadeMes: number;
+  validadeAno: number;
+  cvv: string;
+}
+
+interface TentativaBase {
+  pedidoId: string;
+  idempotencyKey: string;
+  valorCentavos: number;
+  /** Instante absoluto já definido pelo Pedido; nunca recalculado pelo gateway. */
+  prazoPagamentoEm: Date;
+}
+
+export type EntradaGatewayPagamento = TentativaBase & (
+  | { forma: 'CARTAO_CREDITO'; parcelas: number; cartao: DadosCartaoGateway }
+  | { forma: 'PIX' | 'BOLETO' }
+);
+
+interface ResultadoBase {
+  referenciaExterna: string;
+}
+
+export type ResultadoGatewayPagamento = ResultadoBase & (
+  | { forma: 'CARTAO_CREDITO'; status: 'APROVADO'; cartaoBandeira: string; cartaoUltimos4: string; aprovadoEm: Date }
+  | { forma: 'CARTAO_CREDITO'; status: 'RECUSADO'; cartaoBandeira: string; cartaoUltimos4: string; motivoRecusa: string }
+  | { forma: 'PIX'; status: 'PENDENTE'; pixCopiaECola: string; expiraEm: Date }
+  | { forma: 'BOLETO'; status: 'PENDENTE'; boletoLinhaDigitavel: string; expiraEm: Date }
+);
+
+export interface GatewayPagamento {
+  criarTentativa(entrada: EntradaGatewayPagamento): ResultadoGatewayPagamento;
+}
+
+/** Erros sem eco dos dados recebidos, apropriados para tradução na camada de API. */
+export class ErroGatewayPagamento extends Error {
+  constructor(public readonly codigo: 'VALIDACAO_ENTRADA' | 'GATEWAY_TIMEOUT') {
+    super(codigo);
+    this.name = 'ErroGatewayPagamento';
+  }
+}
