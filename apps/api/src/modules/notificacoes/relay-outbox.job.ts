@@ -22,7 +22,7 @@ const SEM_DUPLICAR = ' ON CONFLICT (evento_id, usuario_id) DO NOTHING RETURNING 
 const RETENCAO = `DELETE FROM outbox_eventos WHERE id IN (SELECT id FROM outbox_eventos
   WHERE publicado_em < now() - interval '24 hours' ORDER BY sequencia LIMIT 1000 FOR UPDATE SKIP LOCKED)`;
 
-interface LinhaOutbox {
+export interface LinhaOutbox {
   id: string;
   sequencia: string | number;
   tipo: TipoEventoOutbox;
@@ -31,6 +31,23 @@ interface LinhaOutbox {
   payload: Record<string, unknown>;
   tentativas: number;
   criado_em: Date | string;
+}
+
+/** Campos de `EventoSseSaida` comuns a todos os destinatários; o relay e o replay do SSE usam o mesmo mapeamento. */
+export function camposDoEvento(linha: Omit<LinhaOutbox, 'id' | 'tentativas'>): Omit<EventoPublicado, 'destinatarios'> {
+  const { payload } = linha;
+  const agregado = (tipo: LinhaOutbox['agregado_tipo']) => (linha.agregado_tipo === tipo ? linha.agregado_id : null);
+  const pedidoId = agregado('PEDIDO') ?? (typeof payload.pedidoId === 'string' ? payload.pedidoId : null);
+  return {
+    sequencia: Number(linha.sequencia),
+    tipo: linha.tipo,
+    pedidoId,
+    numeroPedido: typeof payload.numeroPedido === 'number' ? payload.numeroPedido : null,
+    statusNovo: (payload.statusNovo as EventoPublicado['statusNovo']) ?? null,
+    produtoId: agregado('PRODUTO'),
+    ocorrenciaId: agregado('OCORRENCIA'),
+    criadoEm: new Date(linha.criado_em).toISOString(),
+  };
 }
 
 const mensagem = (erro: unknown) => (erro instanceof Error ? erro.message : 'erro desconhecido').slice(0, 300);
@@ -106,7 +123,7 @@ export class RelayOutboxJob implements OnModuleInit, OnModuleDestroy {
       for (const regra of regras) destinatarios.push(...(await this.notificar(m, linha.id, regra)));
       await m.query('UPDATE outbox_eventos SET publicado_em = now() WHERE id = $1', [linha.id]);
       await m.query('RELEASE SAVEPOINT relay_evento');
-      return this.paraBarramento(linha, destinatarios);
+      return { ...camposDoEvento(linha), destinatarios };
     } catch (erro: unknown) {
       // Primeiro desfaz o evento; só então a transação aceita registrar a falha.
       await m.query('ROLLBACK TO SAVEPOINT relay_evento');
@@ -127,22 +144,5 @@ export class RelayOutboxJob implements OnModuleInit, OnModuleDestroy {
       ? m.query(INSERIR + ORIGEM_CLIENTE + SEM_DUPLICAR, base)
       : m.query(INSERIR + ORIGEM_PAPEL + SEM_DUPLICAR, [...base, r.alvo]))) as Array<{ id: string; usuarioId: string }>;
     return criadas.map((c) => ({ usuarioId: c.usuarioId, notificacaoId: c.id, titulo: r.titulo, texto: r.texto }));
-  }
-
-  private paraBarramento(linha: LinhaOutbox, destinatarios: DestinatarioEvento[]): EventoPublicado {
-    const { payload } = linha;
-    const agregado = (tipo: LinhaOutbox['agregado_tipo']) => (linha.agregado_tipo === tipo ? linha.agregado_id : null);
-    const pedidoId = agregado('PEDIDO') ?? (typeof payload.pedidoId === 'string' ? payload.pedidoId : null);
-    return {
-      sequencia: Number(linha.sequencia),
-      tipo: linha.tipo,
-      pedidoId,
-      numeroPedido: typeof payload.numeroPedido === 'number' ? payload.numeroPedido : null,
-      statusNovo: (payload.statusNovo as EventoPublicado['statusNovo']) ?? null,
-      produtoId: agregado('PRODUTO'),
-      ocorrenciaId: agregado('OCORRENCIA'),
-      criadoEm: new Date(linha.criado_em).toISOString(),
-      destinatarios,
-    };
   }
 }
