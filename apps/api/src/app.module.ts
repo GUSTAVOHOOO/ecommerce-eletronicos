@@ -9,6 +9,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
 import { ContaModule } from './modules/conta/conta.module.js';
+import { PagamentosModule } from './modules/pagamentos/pagamentos.module.js';
 import { PedidosModule } from './modules/pedidos/pedidos.module.js';
 
 /**
@@ -24,6 +25,7 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
     ContaModule,
     CarrinhoModule,
     PedidosModule,
+    PagamentosModule,
   ],
   providers: [
     ThrottlerStorageService,

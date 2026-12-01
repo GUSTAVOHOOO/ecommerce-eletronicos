@@ -16,7 +16,6 @@ import { AdministracaoModule } from './modules/administracao/administracao.modul
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
 import { LogisticaModule } from './modules/logistica/logistica.module.js';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
-import { PagamentosModule } from './modules/pagamentos/pagamentos.module.js';
 
 /**
  * Núcleo da aplicação sem conexão obrigatória ao banco de dados, permitindo
@@ -30,7 +29,6 @@ import { PagamentosModule } from './modules/pagamentos/pagamentos.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    PagamentosModule,
     LogisticaModule,
     NotificacoesModule,
     AdministracaoModule,

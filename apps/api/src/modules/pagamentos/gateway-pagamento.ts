@@ -42,3 +42,6 @@ export class ErroGatewayPagamento extends Error {
     this.name = 'ErroGatewayPagamento';
   }
 }
+
+/** Token de injeção do provedor de pagamento: troca de provedor sem mudar os serviços (RNF-FLX-03). */
+export const GATEWAY_PAGAMENTO = Symbol('GATEWAY_PAGAMENTO');

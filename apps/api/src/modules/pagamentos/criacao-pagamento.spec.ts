@@ -1,0 +1,236 @@
+import { describe, expect, it, jest } from '@jest/globals';
+import type { Response } from 'express';
+import type { DataSource, EntityManager } from 'typeorm';
+import type { SessaoAutenticada } from '../../common/auth/acesso.js';
+import { ProblemaException } from '../../common/errors/problema.exception.js';
+import { CriacaoPagamentoController } from './criacao-pagamento.controller.js';
+import { CriacaoPagamentoService } from './criacao-pagamento.service.js';
+import { GatewayPagamentoSimulado } from './gateway-simulado.js';
+
+const clienteId = '0190aaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa';
+const pedidoId = '0190bbbb-bbbb-7bbb-8bbb-bbbbbbbbbbbb';
+const chave1 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const chave2 = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const CVV = '7319';
+const sessao = { usuarioId: clienteId, sessaoId: 's', papel: 'CLIENTE', trocaSenhaObrigatoria: false } as SessaoAutenticada;
+const cartao = (numero: string, extra: Record<string, unknown> = {}) => ({
+  forma: 'CARTAO_CREDITO',
+  parcelas: 3,
+  cartao: { numero, nomeTitular: 'MARIA SILVA', validadeMes: 12, validadeAno: 2030, cvv: CVV, ...extra },
+});
+
+type Linha = Record<string, unknown>;
+type Pedido = { status: string; forma_pagamento: string; no_prazo: boolean } | null;
+
+function setup(opcoes: { pedido?: Partial<NonNullable<Pedido>> | null; pagamentos?: Linha[] } = {}) {
+  const pedido: Pedido =
+    opcoes.pedido === null
+      ? null
+      : { status: 'AGUARDANDO_PAGAMENTO', forma_pagamento: 'CARTAO_CREDITO', no_prazo: true, ...opcoes.pedido };
+  let pagamentos: Linha[] = [...(opcoes.pagamentos ?? [])];
+  let idempotencia = new Map<unknown, Linha>();
+  const persistido: unknown[] = [];
+  const query = jest.fn(async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
+    persistido.push(params);
+    if (sql.startsWith('SHOW')) return [{ transaction_isolation: 'read committed' }];
+    if (sql.includes('pg_try_advisory')) return [{ adquirida: true }];
+    if (sql.startsWith('DELETE FROM idempotency_keys')) return [];
+    if (sql.startsWith('SELECT corpo_hash')) return idempotencia.has(params[1]) ? [idempotencia.get(params[1])] : [];
+    if (sql.includes('INSERT INTO idempotency_keys')) {
+      idempotencia.set(params[1], {
+        corpo_hash: params[3],
+        resposta_status: params[4],
+        resposta_corpo: JSON.parse(params[5] as string) as unknown,
+        recurso_id: params[6],
+      });
+      return [];
+    }
+    if (sql.includes('FROM pedidos'))
+      return pedido
+        ? [{ ...pedido, id: pedidoId, numero: '100042', total_centavos: '30000', prazo_pagamento_em: new Date('2099-01-01T00:00:00Z') }]
+        : [];
+    if (sql.includes('FROM configuracoes_loja')) return [{ parcela_minima_centavos: '5000' }];
+    if (sql.includes('FROM pagamentos')) return pagamentos.filter((p) => p.status === 'PENDENTE');
+    if (sql.includes('INSERT INTO pagamentos')) {
+      const [pid, forma, status, valor, parcelas, ref, bandeira, ultimos4, pix, boleto, expira, motivo, aprovado] = params;
+      const linha = {
+        id: `0190eeee-eeee-7eee-8eee-00000000000${pagamentos.length}`,
+        pedidoId: pid, forma, status, valorCentavos: String(valor), parcelas, referenciaExterna: ref,
+        cartaoBandeira: bandeira, cartaoUltimos4: ultimos4, pixCopiaECola: pix, boletoLinhaDigitavel: boleto,
+        expiraEm: expira, motivoRecusa: motivo, aprovadoEm: aprovado, criadoEm: new Date('2026-11-30T12:00:00Z'),
+      };
+      pagamentos.push(linha);
+      return [linha];
+    }
+    if (sql.startsWith('UPDATE pedidos')) return pedido?.status === 'AGUARDANDO_PAGAMENTO' ? [{ id: pedidoId }] : [];
+    if (sql.startsWith('INSERT INTO historico_pedido') || sql.startsWith('INSERT INTO outbox_eventos')) return [];
+    throw new Error(`SQL inesperado: ${sql}`);
+  });
+  const manager = { query, queryRunner: { isTransactionActive: true } } as unknown as EntityManager;
+  const banco = {
+    transaction: async (_nivel: string, fn: (m: EntityManager) => Promise<unknown>) => {
+      const antes = { pagamentos: [...pagamentos], idempotencia: new Map(idempotencia) };
+      try {
+        return await fn(manager);
+      } catch (e) {
+        ({ pagamentos, idempotencia } = antes); // rollback simulado
+        throw e;
+      }
+    },
+  } as unknown as DataSource;
+  const gateway = new GatewayPagamentoSimulado();
+  const criarTentativa = jest.spyOn(gateway, 'criarTentativa');
+  const controller = new CriacaoPagamentoController(banco, new CriacaoPagamentoService(gateway));
+  const chamar = async (body: unknown, chave = chave1, id = pedidoId) => {
+    const headers: Record<string, string> = {};
+    const res = { status: jest.fn(), setHeader: (k: string, v: string) => (headers[k] = v) };
+    res.status.mockReturnValue(res);
+    try {
+      const corpo = await controller.criar(sessao, id, chave, body, res as unknown as Response);
+      persistido.push(corpo);
+      return { status: res.status.mock.calls[0]?.[0], corpo: corpo as Linha, headers };
+    } catch (e) {
+      persistido.push(e, e instanceof ProblemaException ? e.getResponse() : null);
+      throw e;
+    }
+  };
+  const sqls = () => query.mock.calls.map(([sql]) => sql);
+  const conta = (trecho: string) => sqls().filter((s) => s.includes(trecho)).length;
+  const outbox = () => query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO outbox_eventos')).map(([, p]) => p?.[0]);
+  return { chamar, query, sqls, conta, outbox, criarTentativa, persistido, pagamentos: () => pagamentos };
+}
+
+async function problema(p: Promise<unknown>) {
+  const e = await p.then(() => null, (erro: unknown) => erro);
+  expect(e).toBeInstanceOf(ProblemaException);
+  const ex = e as ProblemaException;
+  return { status: ex.getStatus(), codigo: ex.codigo, corpo: JSON.stringify(ex.getResponse()) };
+}
+
+describe('POST /pedidos/:pedidoId/pagamentos', () => {
+  it('responde 404 para Pedido inexistente, de outro Cliente ou id inválido, sem gravar', async () => {
+    const f = setup({ pedido: null });
+    expect(await problema(f.chamar({ forma: 'PIX' }))).toMatchObject({ status: 404, codigo: 'RECURSO_NAO_ENCONTRADO' });
+    expect(await problema(f.chamar({ forma: 'PIX' }, chave1, 'nao-uuid'))).toMatchObject({ status: 404 });
+    expect(f.sqls().find((s) => s.includes('FROM pedidos'))).toContain('cliente_id = $2');
+    expect(f.conta('INSERT')).toBe(0);
+  });
+
+  it('responde 409 fora de AGUARDANDO_PAGAMENTO e com prazo vencido', async () => {
+    expect(await problema(setup({ pedido: { status: 'PAGO' } }).chamar({ forma: 'PIX' }))).toMatchObject({
+      status: 409, codigo: 'TRANSICAO_INVALIDA' });
+    expect(await problema(setup({ pedido: { no_prazo: false } }).chamar({ forma: 'PIX' }))).toMatchObject({
+      status: 409, codigo: 'PRAZO_PAGAMENTO_EXPIRADO' });
+  });
+
+  it('trava BOLETO nos dois sentidos e permite cartão -> PIX sem mexer no Pedido', async () => {
+    expect(await problema(setup({ pedido: { forma_pagamento: 'BOLETO' } }).chamar({ forma: 'PIX' }))).toMatchObject({
+      status: 409, codigo: 'FORMA_PAGAMENTO_NAO_PERMITIDA' });
+    expect(await problema(setup({ pedido: { forma_pagamento: 'BOLETO' } }).chamar(cartao('4242424242424242')))).toMatchObject({
+      status: 409, codigo: 'FORMA_PAGAMENTO_NAO_PERMITIDA' });
+    expect(await problema(setup().chamar({ forma: 'BOLETO' }))).toMatchObject({ status: 409, codigo: 'FORMA_PAGAMENTO_NAO_PERMITIDA' });
+    const f = setup();
+    const r = await f.chamar({ forma: 'PIX' });
+    expect(r).toMatchObject({ status: 201, corpo: { forma: 'PIX', status: 'PENDENTE', parcelas: 1, expiraEm: '2099-01-01T00:00:00.000Z' } });
+    expect(f.conta('UPDATE pedidos')).toBe(0);
+    const b = await setup({ pedido: { forma_pagamento: 'BOLETO' } }).chamar({ forma: 'BOLETO' });
+    expect(b.corpo).toMatchObject({ forma: 'BOLETO', status: 'PENDENTE', boletoLinhaDigitavel: expect.stringContaining('sandbox_') });
+  });
+
+  it('reutiliza o PIX pendente e recusa cartão enquanto ele existir', async () => {
+    const pendente = {
+      id: '0190ffff-ffff-7fff-8fff-ffffffffffff', pedidoId, forma: 'PIX', status: 'PENDENTE', valorCentavos: '30000', parcelas: 1,
+      cartaoBandeira: null, cartaoUltimos4: null, pixCopiaECola: 'sandbox_pix_x', boletoLinhaDigitavel: null,
+      expiraEm: new Date('2099-01-01T00:00:00Z'), motivoRecusa: null, aprovadoEm: null, criadoEm: new Date('2026-11-30T11:00:00Z'),
+    };
+    const f = setup({ pedido: { forma_pagamento: 'PIX' }, pagamentos: [pendente] });
+    const r = await f.chamar({ forma: 'PIX' });
+    expect(r).toMatchObject({ status: 201, corpo: { id: pendente.id, valorCentavos: 30000, pixCopiaECola: 'sandbox_pix_x' } });
+    expect(f.criarTentativa).not.toHaveBeenCalled();
+    expect(f.conta('INSERT INTO pagamentos')).toBe(0);
+    expect(await problema(f.chamar(cartao('4242424242424242'), chave2))).toMatchObject({
+      status: 409, codigo: 'PAGAMENTO_PENDENTE_EXISTENTE' });
+  });
+
+  it('valida parcelas pela parcela mínima e PIX/BOLETO à vista', async () => {
+    expect(await problema(setup().chamar({ ...cartao('4242424242424242'), parcelas: 7 }))).toMatchObject({
+      status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
+    expect(await problema(setup().chamar({ forma: 'PIX', parcelas: 2 }))).toMatchObject({ status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
+    expect((await setup().chamar({ ...cartao('4242424242424242'), parcelas: 6 })).corpo).toMatchObject({ parcelas: 6 });
+  });
+
+  it('recusa formato inválido com 400 sem ecoar o cartão', async () => {
+    for (const body of [
+      { forma: 'PIX', cartao: cartao('4242424242424242').cartao },
+      { forma: 'CARTAO_CREDITO', parcelas: 1 },
+      cartao('4242424242424242', { cvv: '12345' }),
+      { ...cartao('4242424242424242'), valorCentavos: 1 },
+    ]) {
+      const p = await problema(setup().chamar(body));
+      expect(p).toMatchObject({ status: 400, codigo: 'VALIDACAO_ENTRADA' });
+      expect(p.corpo).not.toContain('4242424242424242');
+    }
+    const vencido = await problema(setup().chamar(cartao('4242424242424242', { validadeMes: 1, validadeAno: 2026 })));
+    expect(vencido).toMatchObject({ status: 400, codigo: 'VALIDACAO_ENTRADA' });
+    expect(vencido.corpo).not.toContain(CVV);
+  });
+
+  it('cartão aprovado: Pagamento APROVADO, Pedido PAGO, histórico SISTEMA e outbox na mesma transação', async () => {
+    const f = setup();
+    const r = await f.chamar(cartao('4242424242424242'));
+    expect(r).toMatchObject({ status: 201, headers: { 'Idempotency-Key': chave1 } });
+    expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoBandeira: 'VISA', cartaoUltimos4: '4242', parcelas: 3, valorCentavos: 30000 });
+    const ordem = f.sqls().map((s) => s.trim().split(/\s+/).slice(0, 3).join(' '));
+    expect(ordem.slice(-5)).toEqual([
+      'INSERT INTO pagamentos', 'UPDATE pedidos SET', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos', 'INSERT INTO idempotency_keys',
+    ]);
+    const historico = f.sqls().find((s) => s.includes('INSERT INTO historico_pedido'));
+    expect(historico).toContain("'SISTEMA'");
+    expect(f.outbox()).toEqual(['PEDIDO_STATUS_ALTERADO']);
+    const replay = await f.chamar(cartao('4242424242424242'));
+    expect(replay.corpo).toEqual(r.corpo);
+    expect(f.conta('INSERT INTO pagamentos')).toBe(1);
+  });
+
+  it('cartão recusado: grava RECUSADO com motivo e outbox, sem tocar no Pedido', async () => {
+    const f = setup();
+    const r = await f.chamar(cartao('4000000000000002'));
+    expect(r).toMatchObject({ status: 201, corpo: { status: 'RECUSADO', motivoRecusa: 'Saldo insuficiente', cartaoUltimos4: '0002' } });
+    expect(f.conta('UPDATE pedidos')).toBe(0);
+    expect(f.conta('historico_pedido')).toBe(0);
+    expect(f.outbox()).toEqual(['PAGAMENTO_RECUSADO']);
+    expect((await f.chamar(cartao('4242424242424242'), chave2)).corpo).toMatchObject({ status: 'APROVADO' });
+  });
+
+  it('timeout do gateway: 503 sem gravar nada; repetição com a mesma chave aprova uma vez só (TC-PAG-04)', async () => {
+    const f = setup();
+    const p = await problema(f.chamar(cartao('4000000000000069')));
+    expect(p).toMatchObject({ status: 503, codigo: 'GATEWAY_PAGAMENTO_INDISPONIVEL' });
+    expect(f.pagamentos()).toHaveLength(0);
+    expect(f.conta('INSERT INTO idempotency_keys')).toBe(0);
+    const r = await f.chamar(cartao('4000000000000069'));
+    expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoUltimos4: '0069' });
+    await f.chamar(cartao('4000000000000069'));
+    expect(f.pagamentos()).toHaveLength(1);
+    expect(f.criarTentativa).toHaveBeenCalledTimes(2);
+  });
+
+  it('número completo e CVV não aparecem em nada persistido, respondido ou lançado', async () => {
+    const numeros = ['4242424242424242', '4000000000000002', '4000000000000069', '4000000000009995'];
+    const f = setup();
+    await f.chamar(cartao('4000000000000002'), chave1);
+    await problema(f.chamar(cartao('4000000000000069'), chave2));
+    await f.chamar(cartao('4000000000000069'), chave2);
+    const outro = setup();
+    await outro.chamar(cartao('4242424242424242'));
+    await problema(outro.chamar(cartao('4000000000009995', { validadeAno: 2026, validadeMes: 1 }), chave2));
+    const tudo = JSON.stringify([f.persistido, outro.persistido], (_k, v: unknown) =>
+      // O hash é coberto pelo replay abaixo; em hex ele poderia conter "7319" por acaso.
+      (v as { type?: string })?.type === 'Buffer' ? '<hash>' : v instanceof Error ? `${v.name}:${v.message}` : v);
+    for (const segredo of [...numeros, CVV]) expect(tudo).not.toContain(segredo);
+    // Hash idempotente não depende do número completo nem do CVV: outro cartão com mesmos 4 últimos e validade é replay.
+    const replay = await outro.chamar(cartao('5555555555554242', { cvv: '9999' }));
+    expect(replay.corpo).toMatchObject({ status: 'APROVADO', cartaoUltimos4: '4242' });
+    expect(outro.conta('INSERT INTO pagamentos')).toBe(1);
+  });
+});
