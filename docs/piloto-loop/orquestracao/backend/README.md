@@ -80,3 +80,5 @@ O coordenador usa `orchestration` (Orca) e, para revisar o diff de cada worker, 
 - **Worktree nova vem sem `node_modules`:** o worker roda `npx -y pnpm@10.19.0 install --frozen-lockfile` antes do ciclo de teste (2–4 min).
 - **Máquina carregada gera timeout falso** (ex.: `app.setup.spec.ts` com a suíte em 136 s). Repita uma vez antes de tratar como defeito.
 - **Python no Windows** grava CRLF em modo texto e o heredoc sem string raw estraga barras invertidas como `\b` (vira backspace) e o `$`: use o Edit ou `newline=''` com r-string.
+- **Mudança de contrato mexe no front:** além do `typecheck` de `apps/web`, rode `npx -y pnpm@10.19.0 --filter web test`. O `__tests__/erros-api.test.ts` conta os códigos de `CodigoErro` e quebrou o CI do #29.
+- **CI pode quebrar por fora:** um advisory novo no `pnpm audit` barra todos os PRs antes do lint. Corrija com `pnpm.overrides` num PR próprio para a `main` (foi o #31) e traga para a stack por merge.
