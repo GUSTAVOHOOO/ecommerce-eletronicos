@@ -15,7 +15,6 @@ import { SaudeController } from './health/saude.controller.js';
 import { AdministracaoModule } from './modules/administracao/administracao.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
 import { LogisticaModule } from './modules/logistica/logistica.module.js';
-import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
 
 /**
  * Núcleo da aplicação sem conexão obrigatória ao banco de dados, permitindo
@@ -30,7 +29,6 @@ import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.j
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
     LogisticaModule,
-    NotificacoesModule,
     AdministracaoModule,
     IntegracoesModule,
   ],
