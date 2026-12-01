@@ -1,0 +1,21 @@
+# M2-BE-06 — Outbox relay, SSE e job de expiração (fatias)
+
+Branch da entrega: `feat/eventos-sse-marco2`, a criar a partir de `feat/pagamentos-marco2` **só depois que o e2e do M2-BE-05 passar no PostgreSQL**. Quase tudo aqui é semântica de banco (`SKIP LOCKED`, duas instâncias, `Last-Event-ID`): unitário com fake prova pouco, e as fatias dependem das linhas de outbox que P2/P4 gravam.
+
+Linha do plano: `docs/plano-de-implementacao.md` §7.3 (`M2-BE-06`). Casos: `TC-SIS-07`, `TC-SIS-08` e a parte de API do `TC-PED-10`.
+
+## Decisão de projeto já tomada
+
+- **Tipos de outbox:** nenhuma migração nova. O job de expiração cancela o Pedido e grava `PEDIDO_STATUS_ALTERADO` (`AGUARDANDO_PAGAMENTO` → `CANCELADO`), tipo que `ck_outbox_tipo` e `TipoEventoOutbox` do contrato já aceitam. O `PAGAMENTO_EXPIRADO` do webhook dentro do prazo continua como `PAGAMENTO_RECUSADO` (decisão da P4). Se o dono quiser um tipo próprio de expiração, isso é mudança de contrato (§3.2) e de migração, numa fatia separada.
+
+## Fatias
+
+| # | Fatia | Modelo | Teto LOC | Depende de |
+|---|---|---|---|---|
+| Q1 | Relay do outbox: job a cada 1 s, lotes de até 50 com `FOR UPDATE SKIP LOCKED`, `publicado_em`/`tentativas`/`ultimo_erro`, geração das Notificações (`RN-NOT-01`..`03`, `D-59`) e publicação num barramento em memória para o SSE; retenção de 24 h (`D-45`, `D-60`) | Opus | 250 | e2e do M2-BE-05 verde |
+| Q3 | Job de expiração do Prazo de Pagamento a cada 1 min com `SKIP LOCKED`: Pedido `CANCELADO`, Pagamento pendente `EXPIRADO`, devolução de Estoque (`DEVOLUCAO`) e Cupom (`devolvido_em`), Histórico `SISTEMA` e outbox na mesma transação (`ADR-0009`, `D-56`, `RN-PAG-03`, `RN-EST-04`, `RN-PRC-14`) | Opus | 200 | idem (paralelo com Q1) |
+| Q2 | `GET /v1/notificacoes/stream` (`assinarFluxoNotificacoes`): reprodução por `Last-Event-ID` a partir do outbox, limite de 5 conexões por Usuário (`429 LIMITE_CONEXOES_SSE`, `D-52`), heartbeat e cabeçalhos do `ADR-0006` | Opus | 200 | Q1 |
+| Q4 | E2E: `TC-SIS-07` (2 instâncias, 100 Pedidos vencidos em ≤ 1 min) e `TC-SIS-08` (relay, queda e `Last-Event-ID`) | Opus | 0 (só `apps/api/test`) | Q1–Q3 |
+
+- Q1 e Q3 rodam em paralelo (arquivos disjuntos; os jobs moram em módulos diferentes).
+- Antes de disparar, conferir como o `LimpezaCarrinhosJob` do carrinho agenda jobs e seguir o mesmo mecanismo.
