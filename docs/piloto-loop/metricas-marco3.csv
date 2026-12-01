@@ -7,3 +7,13 @@ M3-05,com_loop,neon,22:13,22:41,28,2,16,245,1,0,volta 1 perdida (sem node_module
 M3-06,com_loop,neon,22:14,22:41,27,3,16,250,1,0,voltas: sem node_modules/278 LOC; teste tratarRota com token expirado vs Date.now()
 M3-07,sem_loop,neon,22:15,22:41,26,,17,216,1,0,
 M3-08,com_loop,neon,22:16,22:41,25,3,16,240,1,0,voltas: sem node_modules/346 LOC; aviso 256/240
+M3-09,com_loop,neon,22:42,23:57,75,1,10,171,1,0,lead inflado: verify:main da leva 2 falhou 2x no erros-bff (flaky do M1) ate o fix a815396; verify vm-leva234 PASS 461s (362 unit, 62 E2E)
+M3-10,com_loop,neon,22:43,23:57,74,2,12,212,1,0,idem; volta extra so por LOC 233/230
+M3-11,com_loop,neon,22:44,23:57,73,2,14,237,1,0,idem; volta 1 sem node_modules; P-43 nao precisou de contorno
+M3-12,sem_loop,neon,22:45,23:57,72,,14,237,1,0,idem
+M3-13,com_loop,neon,22:55,23:57,62,3,14,229,1,0,idem; voltas por LOC 302/249
+M3-15,sem_loop,neon,22:58,23:57,59,,17,235,1,0,contorno de slug -> pendencia P-44
+M3-E2E-ERROS-BFF,com_loop,neon,23:15,23:57,42,1,31,15,1,0,correcao do flaky (prefetch de Link / -> GET /conta extra); 420/420 sob carga
+M3-14,sem_loop,neon,23:17,23:57,40,,19,175,1,0,Home JS 176.421 B gzip (+530)
+M3-17,com_loop,neon,23:19,23:57,38,3,13,199,1,0,voltas: sem node_modules/LOC 233 e 205
+M3-19,sem_loop,neon,23:27,23:57,30,,20,212,1,0,
