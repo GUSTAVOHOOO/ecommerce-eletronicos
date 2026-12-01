@@ -37,7 +37,7 @@ function autenticar(headers, estado, ms, somenteCliente) {
     : u.trocaSenhaObrigatoria ? { falha: erro(403, 'TROCA_SENHA_OBRIGATORIA', 'Troca obrigatória', 'Altere sua senha temporária.') }
       : somenteCliente && u.papel !== 'CLIENTE' ? { falha: erro(403, 'ACESSO_NEGADO', 'Acesso negado', 'Operação restrita a clientes.') } : { usuario: u };
 }
-function publicarEventoSse(estado, destinatarios, dados, agoraMs) {
+export function publicarEventoSse(estado, destinatarios, dados, agoraMs) {
   const sequencia = ++estado.sseSeq, evento = { sequencia, tipo: dados.tipo, pedidoId: dados.pedidoId ?? null, numeroPedido: dados.numeroPedido ?? null, statusNovo: dados.statusNovo ?? null, produtoId: null, ocorrenciaId: null, notificacaoId: proximoUuid(estado), titulo: dados.titulo, texto: dados.texto, criadoEm: dados.criadoEm };
   estado.eventosSse = estado.eventosSse.filter((x) => agoraMs - x.criadoEmMs <= TTL_MS);
   estado.eventosSse.push({ destinatarios: new Set(destinatarios), criadoEmMs: agoraMs, evento });

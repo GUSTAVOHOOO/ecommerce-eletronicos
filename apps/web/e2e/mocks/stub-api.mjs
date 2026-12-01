@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CEPS_CONHECIDOS,
   CONFIGURACAO_LOJA_INICIAL,
@@ -20,7 +20,18 @@ import {
 import { aplicarCenarioCarrinho, obterEstadoEstoque, tratarRotaCarrinho } from './stub-carrinho.mjs';
 import { aplicarCenarioPedidos, tratarRotaPedidos } from './stub-pedidos.mjs';
 import { aplicarCenarioPagamentos, tratarRotaPagamentos } from './stub-pagamentos.mjs';
-const MODULOS_CENARIO = [aplicarCenarioCarrinho, aplicarCenarioPedidos, aplicarCenarioPagamentos], MODULOS_ROTAS = [tratarRotaCarrinho, tratarRotaPagamentos, tratarRotaPedidos];
+const dirMocks = path.dirname(fileURLToPath(import.meta.url));
+const MODULOS_CENARIO = [aplicarCenarioCarrinho, aplicarCenarioPedidos, aplicarCenarioPagamentos];
+const MODULOS_ROTAS = [tratarRotaCarrinho, tratarRotaPagamentos, tratarRotaPedidos];
+const cenariosM3 = [];
+const rotasM3 = [];
+for (const arquivo of fs.readdirSync(dirMocks).filter((f) => /^stub-m3-.*\.mjs$/.test(f)).sort()) {
+  const mod = await import(pathToFileURL(path.join(dirMocks, arquivo)).href);
+  if (typeof mod.tratarRota === 'function') rotasM3.push(mod.tratarRota);
+  if (typeof mod.aplicarCenario === 'function') cenariosM3.push(mod.aplicarCenario);
+}
+MODULOS_ROTAS.unshift(...rotasM3);
+MODULOS_CENARIO.unshift(...cenariosM3);
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
