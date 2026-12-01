@@ -18,4 +18,4 @@ Rode `pnpm --filter web run front:stub` e entre com `cliente.a@loja-eletronicos.
 3. Em outro terminal, dê baixa:
    - Aprovar: `pnpm --filter web run pagamento:baixa -- <entrada>` (ex.: `pnpm --filter web run pagamento:baixa -- #100001`)
    - Recusar / Expirar: adicione `--recusar "Motivo"` ou `--expirar`.
-4. **Na tela (tempo real via SSE):** o pedido muda para **Pago**, o sino do cliente recebe a notificação e o sino/fila do operador (`operacao@loja-eletronicos.local`) recebe o pedido pronto para separação.
+4. **Na tela (tempo real via SSE):** o pedido muda para **Pago**, o sino do cliente recebe a notificação e o sino/fila do operador (`operador@loja-eletronicos.local` / `OperadorDev2026!`) recebe o pedido pronto para separação.
