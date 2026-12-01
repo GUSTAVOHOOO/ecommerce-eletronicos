@@ -116,7 +116,7 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     await banco.destroy();
   });
 
-  it('persiste só o hash, serializa inclusões simultâneas e não reserva estoque', async () => {
+  it('TC-CAR-01 TC-CAR-02 persiste só o hash, serializa inclusões simultâneas e não reserva estoque', async () => {
     const { token, carrinho } = await visitante();
     const [persistido] = (await banco.query('SELECT token_visitante_hash FROM carrinhos WHERE id = $1', [
       carrinho,
@@ -161,7 +161,7 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     ).toEqual([]);
   });
 
-  it('simula cupom sem consumir uso nem desconto sobre o frete e mostra mudança de preço', async () => {
+  it('TC-CAR-04 simula cupom sem consumir uso nem desconto sobre o frete e mostra mudança de preço', async () => {
     const { token } = await visitante();
     try {
       await banco.query('UPDATE produtos SET preco_centavos = 30500 WHERE id = $1', [produto]);
@@ -192,7 +192,7 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     }
   });
 
-  it('aplica a expiração e limpa visitantes sem afetar o carrinho de Cliente', async () => {
+  it('TC-CAR-02 aplica a expiração e limpa visitantes sem afetar o carrinho de Cliente', async () => {
     const { token, carrinho } = await visitante();
     const authorization = await login();
     const resposta = await http()
@@ -214,6 +214,135 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       1,
     );
     await banco.query('DELETE FROM carrinhos WHERE id = $1', [carrinhoCliente]);
+  });
+
+  it('TC-CAR-01 soma quantidades repetidas sem reservar Estoque e recusa acima do Estoque, do limite por Produto e Produto Desativado', async () => {
+    // A API recusa com 409 (em vez de limitar a quantidade com aviso): o item fica como estava.
+    const produtoB = await id(
+      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, ativo) VALUES ($1, 'Produto B', $2, 'Marca', 'Descricao', 5000, 100, 20, true) RETURNING id",
+      [subcategoria, `car01-b-${sufixo}`],
+    );
+    const { token, carrinho } = await visitante(produto, 1);
+    const adicionar = (produtoId: string, quantidade: number) =>
+      http().post('/v1/carrinho/itens').set('X-Carrinho-Id', token).send({ produtoId, quantidade });
+    try {
+      const somado = await adicionar(produto, 1).expect(200);
+      expect(somado.body.itens).toMatchObject([{ produtoId: produto, quantidade: 2 }]);
+      expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([{ estoque: 2 }]);
+      const acimaDoEstoque = await adicionar(produto, 1).expect(409);
+      expect(acimaDoEstoque.body.codigo).toBe('ESTOQUE_INSUFICIENTE');
+      const acimaDoLimite = await adicionar(produtoB, 6).expect(409);
+      expect(acimaDoLimite.body.codigo).toBe('LIMITE_QUANTIDADE_PRODUTO');
+      await adicionar(produtoB, 5).expect(200);
+      expect((await adicionar(produtoB, 1).expect(409)).body.codigo).toBe('LIMITE_QUANTIDADE_PRODUTO');
+      await banco.query('UPDATE produtos SET ativo = false WHERE id = $1', [produtoDesativavel]);
+      const desativado = await adicionar(produtoDesativavel, 1).expect(409);
+      expect(desativado.body.codigo).toBe('PRODUTO_INDISPONIVEL');
+      const leitura = await http().get('/v1/carrinho').set('X-Carrinho-Id', token).expect(200);
+      expect(
+        (leitura.body.itens as Array<{ produtoId: string; quantidade: number }>)
+          .map((i) => ({ produtoId: i.produtoId, quantidade: i.quantidade }))
+          .sort((a, b) => (a.produtoId < b.produtoId ? -1 : 1)),
+      ).toEqual(
+        [
+          { produtoId: produto, quantidade: 2 },
+          { produtoId: produtoB, quantidade: 5 },
+        ].sort((a, b) => (a.produtoId < b.produtoId ? -1 : 1)),
+      );
+      expect(
+        await banco.query('SELECT id FROM movimentacoes_estoque WHERE produto_id = ANY($1::uuid[])', [
+          [produto, produtoB],
+        ]),
+      ).toEqual([]);
+      expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produtoB])).toEqual([{ estoque: 20 }]);
+    } finally {
+      await banco.query('UPDATE produtos SET ativo = true WHERE id = $1', [produtoDesativavel]);
+      await banco.query('DELETE FROM carrinhos WHERE id = $1', [carrinho]);
+      await banco.query('DELETE FROM produtos WHERE id = $1', [produtoB]);
+    }
+  });
+
+  it('TC-CAR-04 aplica percentual com teto só a itens elegíveis e informa o motivo de cada recusa', async () => {
+    await banco.query('DELETE FROM carrinhos WHERE cliente_id = $1', [cliente]);
+    const auth = await login();
+    const sql = (tipo: string) =>
+      `INSERT INTO cupons (codigo, tipo, valor_centavos, percentual, teto_desconto_centavos, valor_minimo_pedido_centavos, um_uso_por_cliente, acumula_com_promocao, valido_de, valido_ate, criado_por_id)
+       VALUES ($1, '${tipo}', $2, $3, $4, $5, $6, $7, now() - interval '2 days', $8, $9) RETURNING id`;
+    const vigente = new Date(Date.now() + 86_400_000);
+    const codigos = {
+      perc: `PERC20TETO30-${sufixo}`,
+      min: `MIN500-${sufixo}`,
+      vencido: `VENCIDO-${sufixo}`,
+      usado: `USADO-${sufixo}`,
+    };
+    const promovido = await id(
+      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, ativo) VALUES ($1, 'Produto B', $2, 'Marca', 'Descricao', 20000, 100, 5, true) RETURNING id",
+      [subcategoria, `car04-b-${sufixo}`],
+    );
+    const semPromocao = await id(
+      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, ativo) VALUES ($1, 'Produto A', $2, 'Marca', 'Descricao', 20000, 100, 5, true) RETURNING id",
+      [subcategoria, `car04-a-${sufixo}`],
+    );
+    const promocao = await id(
+      "INSERT INTO promocoes (produto_id, preco_promocional_centavos, inicio_em, fim_em, criado_por_id) VALUES ($1, 15000, now() - interval '1 day', now() + interval '1 day', $2) RETURNING id",
+      [promovido, admin],
+    );
+    const cupomPerc = await id(sql('PERCENTUAL'), [codigos.perc, null, 20, 3000, null, false, false, vigente, admin]);
+    await id(sql('VALOR_FIXO'), [codigos.min, 1000, null, null, 50000, false, true, vigente, admin]);
+    await id(sql('VALOR_FIXO'), [codigos.vencido, 1000, null, null, null, false, true, new Date(Date.now() - 86_400_000), admin]);
+    const cupomUsado = await id(sql('VALOR_FIXO'), [codigos.usado, 1000, null, null, null, true, true, vigente, admin]);
+    let pedidoUso: string | undefined;
+    try {
+      pedidoUso = await id(
+        `INSERT INTO pedidos (
+          cliente_id, forma_pagamento, subtotal_centavos, desconto_cupom_centavos, cupom_codigo,
+          frete_centavos, total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
+          entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
+          entrega_cidade, entrega_uf, prazo_pagamento_em
+        ) VALUES (
+          $1, 'PIX', 10000, 1000, $2, 0, 9000, 100, '6', 2,
+          'Cliente', $3, 'Rua', '1', 'Centro', 'Fortaleza', 'CE', now() + interval '30 minutes'
+        ) RETURNING id`,
+        [cliente, codigos.usado, cep],
+      );
+      await banco.query(
+        'INSERT INTO usos_cupom (cupom_id, cliente_id, pedido_id, exclusivo_por_cliente, desconto_centavos) VALUES ($1, $2, $3, true, 1000)',
+        [cupomUsado, cliente, pedidoUso],
+      );
+      const simular = (cupomCodigo: string) =>
+        http().get('/v1/carrinho').set('Authorization', auth).query({ cupomCodigo, cep });
+
+      // Passo 1: A sem Promoção e B em Promoção; 20% de A (R$ 40,00) limitado ao teto de R$ 30,00.
+      for (const produtoId of [semPromocao, promovido]) {
+        await http().post('/v1/carrinho/itens').set('Authorization', auth).send({ produtoId, quantidade: 1 }).expect(200);
+      }
+      const percentual = await simular(codigos.perc).expect(200);
+      expect(percentual.body).toMatchObject({ subtotalCentavos: 35000, descontoCupomCentavos: 3000 });
+      expect(percentual.body.totalEstimadoCentavos).toBe(
+        35000 - 3000 + percentual.body.freteSimulado.valorCentavos,
+      );
+
+      // Passo 2: só B (em Promoção) no Carrinho; cada recusa traz o motivo.
+      await http().delete(`/v1/carrinho/itens/${semPromocao}`).set('Authorization', auth).expect(200);
+      const motivos: Array<[string, string]> = [
+        [codigos.min, 'O valor mínimo do Cupom não foi atingido.'],
+        [codigos.vencido, 'Cupom fora da validade.'],
+        [codigos.usado, 'Este Cupom já foi utilizado pelo Cliente.'],
+        [codigos.perc, 'Nenhum item do Carrinho é elegível para este Cupom.'],
+      ];
+      for (const [codigo, motivo] of motivos) {
+        const recusa = await simular(codigo).expect(422);
+        expect(recusa.body).toMatchObject({ codigo: 'CUPOM_INVALIDO', detail: motivo });
+      }
+      expect(await banco.query('SELECT usos FROM cupons WHERE id = $1', [cupomPerc])).toEqual([{ usos: 0 }]);
+    } finally {
+      await banco.query('DELETE FROM carrinhos WHERE cliente_id = $1', [cliente]);
+      await banco.query('DELETE FROM usos_cupom WHERE cupom_id = $1', [cupomUsado]);
+      if (pedidoUso) await banco.query('DELETE FROM pedidos WHERE id = $1', [pedidoUso]);
+      await banco.query('DELETE FROM cupons WHERE codigo = ANY($1::citext[])', [Object.values(codigos)]);
+      await banco.query('DELETE FROM promocoes WHERE id = $1', [promocao]);
+      await banco.query('DELETE FROM produtos WHERE id = ANY($1::uuid[])', [[promovido, semPromocao]]);
+    }
   });
 
   it('isola o acesso e une os carrinhos com limites e avisos', async () => {
