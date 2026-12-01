@@ -62,3 +62,12 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - S1: `ix_ocorrencias_abertas` fica como índice comum, seguindo o modelo à risca. O limite de 1 Ocorrência aberta é da aplicação: a L2 trava o Pedido com `FOR UPDATE` (modelo de dados §5).
   - T1: a matriz tem 11 triplas `(de, para, papel)`, as mesmas do `ck_historico_transicao`. A `criacao-pagamento.service.ts` também passa a usar `transicionarPedido`, com carimbo opcional `pagoEm` para manter o `aprovadoEm` do Gateway.
 - Specs da leva 2 prontas: N1 e E1.
+- 01/12: S1 (`87ed5d7`) e T1 (`fe982cf`) integradas.
+  - Verificação completa: lint, typecheck, build, `test:rate-limit` e migrações ok; 69 e2e. O `app.setup.spec` estourou o tempo sob carga e passou isolado.
+  - A migração foi revertida e reaplicada sem erro.
+- 01/12: N1 integrada (`b164177`). P1 disparada no Sonnet (`be-p1`, `ctx_44d5a669dee5`).
+- E1 entregue (`643e877`) e devolvida para um ajuste.
+  - Problema: a corrida entre o webhook do simulador (~200 ms) e o commit do job podia deixar o Estorno `SOLICITADO` com uma referência que nunca concluiria.
+  - Ajuste: o job também reenvia `SOLICITADO` parado há mais de 2 min (D-57). A E2 responde 200 e só registra log quando não acha a referência.
+- Pendência do coordenador: incluir `GATEWAY_SIMULADO_EMITIR_WEBHOOKS=true` e `# GATEWAY_SIMULADO_WEBHOOK_URL=...` no `apps/api/.env.example`. O deny `Read(./.env*)` bloqueia agentes, então quem inclui é o dono.
+- Specs da leva 3 prontas: E2 e C1.
