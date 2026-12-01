@@ -47,6 +47,12 @@ type Item = Omit<
   descontoCupomCentavos: string;
   totalCentavos: string;
 };
+type Resumo = Omit<S['PedidoResumoSaida'], 'numero' | 'totalCentavos' | 'prazoPagamentoEm' | 'criadoEm'> & {
+  numero: string;
+  totalCentavos: string;
+  prazoPagamentoEm: DataBanco;
+  criadoEm: DataBanco;
+};
 type Historico = Omit<S['HistoricoPedidoSaida'], 'criadoEm'> & { criadoEm: DataBanco };
 type Pagamento = Omit<S['PagamentoSaida'], 'valorCentavos' | 'expiraEm' | 'aprovadoEm' | 'criadoEm'> & {
   valorCentavos: string;
@@ -94,6 +100,40 @@ export class ConsultaPedidosService {
     return this.banco.transaction('REPEATABLE READ', async (m) => {
       await m.query('SET TRANSACTION READ ONLY');
       return this.obterDetalhe(m, clienteId, pedidoId);
+    });
+  }
+
+  async listar(
+    clienteId: string,
+    f: { status?: Detalhe['status']; page: number; size: number },
+  ): Promise<S['PedidosPaginadosSaida']> {
+    return this.banco.transaction('REPEATABLE READ', async (m) => {
+      await m.query('SET TRANSACTION READ ONLY');
+      const status = f.status ?? null;
+      const linhas = (await m.query(
+        `SELECT p.id, p.numero, p.status, p.forma_pagamento AS "formaPagamento", p.total_centavos AS "totalCentavos",
+        (SELECT COALESCE(SUM(i.quantidade), 0)::int FROM itens_pedido i WHERE i.pedido_id = p.id) AS "totalItens",
+        p.prazo_pagamento_em AS "prazoPagamentoEm", p.criado_em AS "criadoEm"
+        FROM pedidos p WHERE p.cliente_id = $1 AND ($2::text IS NULL OR p.status = $2::text)
+        ORDER BY p.criado_em DESC, p.id DESC LIMIT $3::int OFFSET $4::int`,
+        [clienteId, status, f.size, (f.page - 1) * f.size],
+      )) as Resumo[];
+      const [contagem] = (await m.query(
+        'SELECT count(*)::int AS total FROM pedidos WHERE cliente_id = $1 AND ($2::text IS NULL OR status = $2::text)',
+        [clienteId, status],
+      )) as Array<{ total: number }>;
+      return {
+        itens: linhas.map((l) => ({
+          ...l,
+          numero: numero(l.numero),
+          totalCentavos: numero(l.totalCentavos),
+          prazoPagamentoEm: data(l.prazoPagamentoEm),
+          criadoEm: data(l.criadoEm),
+        })),
+        page: f.page,
+        size: f.size,
+        total: contagem?.total ?? 0,
+      };
     });
   }
 
