@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { ArrowRight, CheckCircle2, PackageOpen, ShieldCheck, Truck, Zap } from 'lucide-react';
 import type { components } from '@loja/contrato';
+import { alternarListaDesejos } from '@/app/(cliente)/lista-desejos/actions';
 import { CardProduto } from '@/components/CardProduto';
 import { Badge } from '@/components/ui/badge';
 import { requisitarApi } from '@/lib/api';
+import { idsNaListaDesejos } from '@/lib/lista-desejos';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type CategoriaPublica = components['schemas']['CategoriaPublicaSaida'];
@@ -31,7 +33,7 @@ async function carregarCatalogoHome(): Promise<{ categorias: CategoriaPublica[];
 }
 
 export default async function PaginaInicialLoja() {
-  const { categorias, produtos } = await carregarCatalogoHome();
+  const [{ categorias, produtos }, idsDesejos] = await Promise.all([carregarCatalogoHome(), idsNaListaDesejos()]);
   const destaque = produtos.find((item) => item.emPromocao && item.emEstoque) ?? produtos.find((item) => item.emEstoque) ?? produtos[0] ?? null;
 
   return (
@@ -125,7 +127,7 @@ export default async function PaginaInicialLoja() {
         </div>
         {produtos.length > 0 ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {produtos.map((produto) => <CardProduto key={produto.id} produto={produto} />)}
+            {produtos.map((produto) => <CardProduto key={produto.id} produto={produto} naListaDesejos={idsDesejos.has(produto.id)} acaoAlternarDesejos={alternarListaDesejos} />)}
           </div>
         ) : (
           <div role="status" className="mt-4 flex flex-col items-center rounded-xl bg-card p-8 text-center shadow-hairline">

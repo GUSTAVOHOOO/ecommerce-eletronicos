@@ -1,10 +1,12 @@
 // [API-01] [API-04] [API-06] [AUTH-12] [UC-CAR-02] Leituras da Lista de Desejos no BFF.
 import 'server-only';
+import { cache } from 'react';
 import type { components } from '@loja/contrato';
 import { cookies, headers } from 'next/headers';
 import { z } from 'zod';
 import { requisitarApi } from '@/lib/api';
 import { lerCookie } from '@/lib/cookie';
+import { obterUsuarioOpcional } from '@/lib/dal';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 export type ItemListaDesejosSaida = components['schemas']['ItemListaDesejosSaida'];
@@ -18,3 +20,16 @@ export async function listarListaDesejos(opcoes: { page?: number; size?: number;
   const size = typeof opcoes.size === 'number' && Number.isInteger(opcoes.size) && opcoes.size >= 1 && opcoes.size <= 50 ? opcoes.size : undefined;
   try { return listaDesejosPaginadaSchema.parse((await requisitarApi({ metodo: 'get', caminho: '/lista-desejos', consulta: { page, size }, cache: 'no-store', tokenAcesso: lerCookie(await cookies(), 'acesso'), cabecalhosEntrada: await headers() })).dados); } catch (erro) { tratarErroDeLeitura(erro, opcoes.retorno ?? '/lista-desejos'); }
 }
+
+export const idsNaListaDesejos = cache(async (): Promise<ReadonlySet<string>> => {
+  try {
+    if ((await obterUsuarioOpcional({ permitirTrocaSenhaObrigatoria: true }))?.papel !== 'CLIENTE') return new Set();
+    const [tokenAcesso, cabecalhosEntrada] = [lerCookie(await cookies(), 'acesso'), await headers()];
+    if (!tokenAcesso) return new Set();
+    const pagina = async (page: number) => listaDesejosPaginadaSchema.parse((await requisitarApi({ metodo: 'get', caminho: '/lista-desejos', consulta: { page, size: 50 }, cache: 'no-store', tokenAcesso, cabecalhosEntrada })).dados);
+    const p1 = await pagina(1);
+    const ids = new Set(p1.itens.map((i) => i.produtoId));
+    if (p1.total > p1.itens.length && p1.itens.length > 0) for (const i of (await pagina(2)).itens) ids.add(i.produtoId);
+    return ids;
+  } catch { return new Set(); }
+});

@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ImageOff, Star } from 'lucide-react';
-import { AcoesCardProduto, BotaoDesejosCard } from '@/components/AcoesCardProduto';
+import { AcoesCardProduto, BotaoDesejosCard, type AcaoAlternarDesejos } from '@/components/AcoesCardProduto';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
@@ -22,13 +22,14 @@ export interface CardProdutoProps {
   carregandoAcao?: boolean;
   onAdicionarCarrinho?: (produtoId: string) => void;
   onAlternarListaDesejos?: (produtoId: string) => void;
+  acaoAlternarDesejos?: AcaoAlternarDesejos;
   onAlternarComparacao?: (produtoId: string) => void;
 }
 
 export function CardProduto({
   produto, variante = 'grade', naListaDesejos = false, selecionadoParaComparar = false,
   comparacaoBloqueada = false, carregandoAcao = false,
-  onAdicionarCarrinho, onAlternarListaDesejos, onAlternarComparacao,
+  onAdicionarCarrinho, onAlternarListaDesejos, acaoAlternarDesejos, onAlternarComparacao,
 }: CardProdutoProps) {
   const disponivel = produto.emEstoque && !produto.produtoDesativado;
   const descontoPct = produto.emPromocao && produto.precoOriginalCentavos > produto.precoAtualCentavos
@@ -60,6 +61,7 @@ export function CardProduto({
             naListaDesejos={naListaDesejos}
             carregandoAcao={carregandoAcao}
             onAlternarListaDesejos={onAlternarListaDesejos}
+            acaoAlternarDesejos={acaoAlternarDesejos}
           />
         )}
       </div>

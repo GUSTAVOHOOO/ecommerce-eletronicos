@@ -9,9 +9,11 @@ import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
 import { lerSessao } from '@/lib/cookie';
 import { MENSAGEM_ERRO_GERAL, resultadoDeErro } from '@/lib/erros-api';
+import { retornoSeguro } from '@/lib/retorno';
 import { executarAcaoComSessao } from '@/lib/sessao-action';
 
 export type ResultadoAcaoListaDesejos = { ok: true } | { ok: false; erro: string; naoEncontrado?: boolean };
+export type ResultadoAlternarListaDesejos = { ok: true; naListaDesejos: boolean } | { ok: false; erro: string; exigeLogin?: boolean; retorno?: string };
 export interface EstadoMovimentoDesejo { produtoDesativado?: boolean; emEstoque?: boolean; }
 const idSchema = z.uuid('Produto inválido.');
 
@@ -41,4 +43,18 @@ export async function moverParaCarrinho(produtoId: unknown, estado?: EstadoMovim
   const removido = await removerDaListaDesejos(idValido.data);
   if (!removido.ok && !removido.naoEncontrado) { revalidatePath('/lista-desejos'); return { ok: false, erro: 'Produto adicionado ao carrinho, mas não foi possível removê-lo da Lista de Desejos.' }; }
   return { ok: true };
+}
+
+export async function alternarListaDesejos(produtoId: unknown, adicionar: boolean, retorno?: string): Promise<ResultadoAlternarListaDesejos> {
+  const idValido = idSchema.safeParse(produtoId);
+  if (!idValido.success) return { ok: false, erro: 'Produto inválido.' };
+  const retornoValidado = retornoSeguro(retorno), sessao = lerSessao(await cookies());
+  if (!sessao.accessToken && !sessao.refreshToken) return { ok: false, exigeLogin: true, retorno: retornoValidado, erro: 'Entre na sua conta para usar a Lista de Desejos.' };
+  if (!adicionar) { const rem = await removerDaListaDesejos(idValido.data); return rem.ok || rem.naoEncontrado ? { ok: true, naListaDesejos: false } : rem; }
+  const exec = await executarAcaoComSessao({ acao: 'alternarListaDesejos', retorno: retornoValidado }, async ({ tokenAcesso, cabecalhosEntrada }) => {
+    await requisitarApi({ metodo: 'post', caminho: '/lista-desejos/itens', corpo: { produtoId: idValido.data }, cache: 'no-store', tokenAcesso, cabecalhosEntrada });
+  });
+  if (!exec.ok && !(ehApiError(exec.erro) && exec.erro.codigo === 'ITEM_JA_NA_LISTA_DESEJOS')) return { ok: false, erro: resultadoDeErro(exec.erro).erro ?? MENSAGEM_ERRO_GERAL };
+  revalidatePath('/lista-desejos');
+  return { ok: true, naListaDesejos: true };
 }

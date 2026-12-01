@@ -2,14 +2,15 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), headers: vi.fn(), fetch: vi.fn(), revalidatePath: vi.fn(), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }) }));
+const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), headers: vi.fn(), fetch: vi.fn(), revalidatePath: vi.fn(), push: vi.fn(), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }) }));
 vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined), set: (n: string, v: string) => { if (v) mocks.jar.set(n, v); else mocks.jar.delete(n); }, delete: (n: string) => { mocks.jar.delete(n); } }), headers: mocks.headers }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: mocks.notFound }));
-import { moverParaCarrinho, removerDaListaDesejos } from '@/app/(cliente)/lista-desejos/actions';
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect, notFound: mocks.notFound, useRouter: () => ({ push: mocks.push }) }));
+import { alternarListaDesejos, moverParaCarrinho, removerDaListaDesejos } from '@/app/(cliente)/lista-desejos/actions';
+import { BotaoDesejosCard } from '@/components/AcoesCardProduto';
 import { GradeListaDesejos } from '@/components/lista-desejos/GradeListaDesejos';
-import { listarListaDesejos, type ItemListaDesejosSaida } from '@/lib/lista-desejos';
+import { idsNaListaDesejos, listarListaDesejos, type ItemListaDesejosSaida } from '@/lib/lista-desejos';
 
 const [ID_1, ID_2, ID_3] = ['123e4567-e89b-42d3-a456-426614174001', '123e4567-e89b-42d3-a456-426614174002', '123e4567-e89b-42d3-a456-426614174003'];
 const [P_1, P_2, P_3] = ['223e4567-e89b-42d3-a456-426614174001', '223e4567-e89b-42d3-a456-426614174002', '223e4567-e89b-42d3-a456-426614174003'];
@@ -90,5 +91,57 @@ describe('Lista de Desejos BFF, Actions e Grade (M3-12)', () => {
     expect(screen.getByText('0 de 100')).toBeInTheDocument();
     expect(screen.getByText('Sua Lista de Desejos está vazia')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explorar vitrine' })).toHaveAttribute('href', '/');
+  });
+});
+
+const conta = (papel: 'CLIENTE' | 'ADMINISTRADOR') => ({ id: ID_1, papel, nome: 'Ana', email: 'ana@test.com', cpf: null, telefone: null, emailVerificado: true, consentimentoMarketing: false, trocaSenhaObrigatoria: false, criadoEm: '2026-01-01T00:00:00Z' });
+describe('Botão de Lista de Desejos, helper e action (M3-14)', () => {
+  it('idsNaListaDesejos devolve vazio sem API para visitante/outro papel, junta 2 páginas e absorve erro', async () => {
+    expect((await idsNaListaDesejos()).size).toBe(0);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    mocks.jar.set('__Host-acesso', 'jwt-adm');
+    mocks.fetch.mockResolvedValueOnce(jsonRes(conta('ADMINISTRADOR')));
+    expect((await idsNaListaDesejos()).size).toBe(0);
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    mocks.fetch.mockReset().mockResolvedValueOnce(jsonRes(conta('CLIENTE'))).mockResolvedValueOnce(jsonRes({ itens: [ATIVO], page: 1, size: 50, total: 51 })).mockResolvedValueOnce(jsonRes({ itens: [ESGOTADO], page: 2, size: 50, total: 51 }));
+    expect([...(await idsNaListaDesejos())]).toEqual([P_1, P_3]);
+    expect(mocks.fetch.mock.calls[1]![0]).toBe('http://api.test/v1/lista-desejos?page=1&size=50');
+    expect(mocks.fetch.mock.calls[1]![1].cache).toBe('no-store');
+    expect(mocks.fetch.mock.calls[2]![0]).toBe('http://api.test/v1/lista-desejos?page=2&size=50');
+    mocks.fetch.mockResolvedValueOnce(jsonRes(conta('CLIENTE'))).mockResolvedValueOnce(jsonRes({ codigo: 'ERRO_INTERNO', title: '500', detail: 'Falha' }, 500));
+    expect((await idsNaListaDesejos()).size).toBe(0);
+  });
+  it('alternarListaDesejos trata visitante, adicionar, duplicata, teto 100 e remover', async () => {
+    expect(await alternarListaDesejos(P_1, true, '/produtos/nb')).toMatchObject({ ok: false, exigeLogin: true, retorno: '/produtos/nb' });
+    expect(await alternarListaDesejos(P_1, true, '//evil.test')).toMatchObject({ ok: false, exigeLogin: true, retorno: '/' });
+    expect(mocks.fetch).not.toHaveBeenCalled();
+    mocks.jar.set('__Host-acesso', 'jwt-cli');
+    mocks.fetch.mockResolvedValueOnce(jsonRes(ATIVO, 201)).mockResolvedValueOnce(jsonRes({ codigo: 'ITEM_JA_NA_LISTA_DESEJOS', title: '409', detail: 'Já existe' }, 409)).mockResolvedValueOnce(jsonRes({ codigo: 'LIMITE_LISTA_DESEJOS_ATINGIDO', title: '409', detail: 'Limite' }, 409)).mockResolvedValueOnce(jsonRes(null, 204));
+    expect(await alternarListaDesejos(P_1, true)).toEqual({ ok: true, naListaDesejos: true });
+    expect(mocks.fetch.mock.calls[0]![0]).toBe('http://api.test/v1/lista-desejos/itens');
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/lista-desejos');
+    expect(await alternarListaDesejos(P_1, true)).toEqual({ ok: true, naListaDesejos: true });
+    expect(await alternarListaDesejos(P_2, true)).toEqual({ ok: false, erro: 'Sua lista atingiu o limite de 100 produtos. Remova um item para salvar outro.' });
+    expect(await alternarListaDesejos(P_1, false)).toEqual({ ok: true, naListaDesejos: false });
+    expect(mocks.fetch.mock.calls[3]![1].method).toBe('DELETE');
+  });
+  it('BotaoDesejosCard alterna aria-pressed otimisticamente, reverte em erro com aria-live e redireciona visitante', async () => {
+    const u = userEvent.setup();
+    let resolverErro!: (v: { ok: false; erro: string }) => void;
+    const acao = vi.fn().mockImplementationOnce(() => new Promise((r) => { resolverErro = r; })).mockResolvedValueOnce({ ok: true as const, naListaDesejos: true }).mockResolvedValueOnce({ ok: false as const, erro: 'Entre.', exigeLogin: true, retorno: '/produtos/nb' });
+    render(<BotaoDesejosCard produtoId={P_1} produtoNome="Notebook ProBook" naListaDesejos={false} variante="rotulo" acaoAlternarDesejos={acao} />);
+    const btn = screen.getByRole('button', { name: 'Adicionar à Lista de Desejos' });
+    await u.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+    resolverErro({ ok: false, erro: 'Sua lista atingiu o limite de 100 produtos.' });
+    const alerta = await screen.findByRole('alert');
+    expect(btn).toHaveAttribute('aria-pressed', 'false');
+    expect(alerta).toHaveTextContent('limite de 100 produtos');
+    expect(alerta.parentElement).toHaveAttribute('aria-live', 'polite');
+    await u.click(btn);
+    expect(btn).toHaveAttribute('aria-pressed', 'true');
+    expect(btn).toHaveTextContent('Na Lista de Desejos');
+    await u.click(btn);
+    expect(mocks.push).toHaveBeenCalledWith('/login?retorno=%2Fprodutos%2Fnb');
   });
 });
