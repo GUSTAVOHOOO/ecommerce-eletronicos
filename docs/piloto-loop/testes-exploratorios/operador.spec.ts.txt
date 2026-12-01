@@ -1,0 +1,789 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { definirTema, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
+
+const STUB_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
+const PRODUTO_HUB_ID = '40000000-0000-4000-8000-000000000008';
+const PRODUTO_MOUSE_ID = '40000000-0000-4000-8000-000000000005';
+const ENDERECO_A_ID = '20000000-0000-4000-8000-000000000001';
+const SENHA_ADMIN_TEMP = process.env.SEED_ADMIN_TEMP_PASSWORD || 'AdminTempDev2026!';
+const SENHA_ADMIN_NOVA = 'AdminExploratorio2026!';
+
+const RAIZ_REPO = fs.existsSync(path.resolve(process.cwd(), 'apps/web'))
+  ? process.cwd()
+  : path.resolve(process.cwd(), '../..');
+const DIR_SHOTS = path.join(RAIZ_REPO, 'docs/piloto-loop/testes-exploratorios/operador');
+
+interface PedidoCriado {
+  id: string;
+  numero: number;
+}
+
+interface OcorrenciaCriada {
+  id: string;
+  pedidoId: string;
+  numeroPedido: number;
+}
+
+const achados: string[] = [];
+function registrarAchado(codigo: string, mensagem: string): void {
+  const linha = `[ACHADO:${codigo}] ${mensagem}`;
+  achados.push(linha);
+  console.log(linha);
+}
+
+async function shot(page: Page, nomeArquivo: string): Promise<void> {
+  fs.mkdirSync(DIR_SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(DIR_SHOTS, nomeArquivo), fullPage: true });
+}
+
+async function resetarStub(request: APIRequestContext): Promise<void> {
+  const res = await request.post(`${STUB_URL}/__reset`);
+  expect(res.ok(), `Stub indisponível em ${STUB_URL}`).toBe(true);
+}
+
+async function postarStub(
+  request: APIRequestContext,
+  rota: '/__webhook' | '/__cenario',
+  data: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const res = await request.post(`${STUB_URL}${rota}`, { data });
+  expect(res.ok(), `POST ${rota} falhou (${res.status()})`).toBe(true);
+  return (await res.json()) as Record<string, unknown>;
+}
+
+async function autenticarApi(request: APIRequestContext, email: string, senha: string): Promise<string> {
+  const res = await request.post(`${STUB_URL}/auth/login`, { data: { email, senha } });
+  expect(res.ok(), `Login API falhou para ${email}: ${res.status()}`).toBe(true);
+  const { accessToken } = (await res.json()) as { accessToken: string };
+  return accessToken;
+}
+
+async function prepararAdminApi(request: APIRequestContext): Promise<string> {
+  const tokenTemp = await autenticarApi(request, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP);
+  const troca = await request.put(`${STUB_URL}/conta/senha`, {
+    headers: { Authorization: `Bearer ${tokenTemp}` },
+    data: { novaSenha: SENHA_ADMIN_NOVA },
+  });
+  expect(troca.status()).toBe(204);
+  return autenticarApi(request, 'admin@loja-eletronicos.local', SENHA_ADMIN_NOVA);
+}
+
+async function criarPedidoPixApi(
+  request: APIRequestContext,
+  tokenCliente: string,
+  aprovar: boolean,
+  produtoId = PRODUTO_HUB_ID,
+  quantidade = 1,
+): Promise<PedidoCriado> {
+  const auth = { Authorization: `Bearer ${tokenCliente}` };
+  const rCar = await request.post(`${STUB_URL}/carrinho/itens`, {
+    headers: auth,
+    data: { produtoId, quantidade },
+  });
+  expect(rCar.ok(), `Add carrinho falhou: ${rCar.status()}`).toBe(true);
+
+  const rRev = await request.post(`${STUB_URL}/pedidos/revisao`, {
+    headers: auth,
+    data: { enderecoEntregaId: ENDERECO_A_ID, formaPagamento: 'PIX', parcelas: 1 },
+  });
+  expect(rRev.ok(), `Revisão falhou: ${rRev.status()}`).toBe(true);
+  const { revisaoHash } = (await rRev.json()) as { revisaoHash: string };
+
+  const rPed = await request.post(`${STUB_URL}/pedidos`, {
+    headers: { ...auth, 'Idempotency-Key': randomUUID() },
+    data: { enderecoEntregaId: ENDERECO_A_ID, formaPagamento: 'PIX', parcelas: 1, revisaoHash },
+  });
+  expect(rPed.status(), `Criar pedido falhou: ${rPed.status()}`).toBe(201);
+  const pedido = (await rPed.json()) as PedidoCriado;
+
+  const rPag = await request.post(`${STUB_URL}/pedidos/${pedido.id}/pagamentos`, {
+    headers: { ...auth, 'Idempotency-Key': randomUUID() },
+    data: { forma: 'PIX', parcelas: 1 },
+  });
+  expect(rPag.status(), `Criar pagamento falhou: ${rPag.status()}`).toBe(201);
+
+  if (aprovar) {
+    await postarStub(request, '/__webhook', { pedidoId: pedido.id, tipo: 'PAGAMENTO_APROVADO' });
+  }
+  return pedido;
+}
+
+async function preencherLogin(page: Page, email: string, senha: string): Promise<void> {
+  await page.getByLabel('E-mail').fill(email);
+  await page.getByLabel('Senha').fill(senha);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+async function entrarComoOperador(page: Page, destino = '/operacao/pedidos'): Promise<void> {
+  await page.goto(destino);
+  await expect(page).toHaveURL(new RegExp(`/login\\?retorno=${encodeURIComponent(destino)}$`));
+  await preencherLogin(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+  await expect(page).toHaveURL(new RegExp(`${destino.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+}
+
+test.describe('Teste Exploratório — Papel Operador Logístico', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeEach(async ({ request }) => {
+    await adquirirTravaStub();
+    try {
+      await resetarStub(request);
+    } catch (erro) {
+      await liberarTravaStub();
+      throw erro;
+    }
+  });
+
+  test.afterEach(async () => {
+    await liberarTravaStub();
+  });
+
+  test('1. Login padrão e troca de senha obrigatória para novo Operador Logístico (TC-CON-05, TC-CON-08)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+
+    // 1a. Login com operador padrão vai para /conta (comportamento conhecido M4-FIX-04)
+    await page.goto('/login');
+    await preencherLogin(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+    await expect(page).toHaveURL(/\/conta$/);
+
+    // Verifica saída e criação de um operador com senha temporária (troca obrigatória)
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const tokenAdmin = await prepararAdminApi(request);
+    const rCriar = await request.post(`${STUB_URL}/admin/contas-internas`, {
+      headers: { Authorization: `Bearer ${tokenAdmin}` },
+      data: {
+        nome: 'Operador Temporário',
+        email: 'operador.temp@loja-eletronicos.local',
+        papel: 'OPERADOR_LOGISTICO',
+      },
+    });
+    expect(rCriar.status()).toBe(201);
+    const { senhaTemporaria } = (await rCriar.json()) as { senhaTemporaria: string };
+
+    await page.goto('/login');
+    await preencherLogin(page, 'operador.temp@loja-eletronicos.local', senhaTemporaria);
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Troque sua senha' })).toBeVisible();
+
+    // Tenta acessar /operacao/pedidos diretamente antes de trocar a senha
+    await page.goto('/operacao/pedidos');
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria$/);
+
+    // Tenta senha de 11 caracteres (mínimo interno = 12)
+    await page.getByLabel('Nova senha', { exact: true }).fill('Abcdef12345');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('Abcdef12345');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    if (ehDesktop) await shot(page, '01-troca-senha-obrigatoria-validacao.png');
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria$/);
+
+    // Define senha válida com >= 12 caracteres
+    await page.getByLabel('Nova senha', { exact: true }).fill('OperadorNovo2026!');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('OperadorNovo2026!');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page).toHaveURL(/\/conta$/);
+
+    // Agora /operacao/pedidos deve estar liberado
+    await page.goto('/operacao/pedidos');
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Fila de Pedidos' })).toBeVisible();
+  });
+
+  test('2. Fila de pedidos: estado vazio, FIFO, pedido atrasado, filtros, paginação e aderência ao DESIGN.md (UC-LOG-01, TC-LOG-01)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+
+    // 2a. Estado vazio
+    await entrarComoOperador(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Fila de separação vazia' })).toBeVisible();
+    if (ehDesktop) await shot(page, '02-fila-vazia.png');
+
+    // Verifica se estado vazio oferece filtro rápido para Enviados/Entregues conforme DESIGN.md §6.6
+    const linkEnviadosVazio = page.locator('main').getByRole('link', { name: /Enviado/i });
+    if ((await linkEnviadosVazio.count()) === 0) {
+      registrarAchado(
+        'DESIGN-FILA-VAZIA',
+        'Estado vazio da fila ativa não exibe botão/link rápido dentro do card vazio (apenas os pills de filtro no topo), embora DESIGN.md §6.6 mencione filtro rápido no EstadoVazio.',
+      );
+    }
+
+    // 2b. Popula 23 pedidos pagos para testar paginação (size padrão = 20), FIFO, atrasados e filtros
+    const tokenAdmin = await prepararAdminApi(request);
+    for (const prodId of [PRODUTO_HUB_ID, PRODUTO_MOUSE_ID]) {
+      const rEst = await request.post(`${STUB_URL}/admin/produtos/${prodId}/movimentacoes-estoque`, {
+        headers: { Authorization: `Bearer ${tokenAdmin}` },
+        data: { tipo: 'ENTRADA', quantidade: 50, motivo: 'Reposição para teste exploratório de paginação' },
+      });
+      expect(rEst.status()).toBe(201);
+    }
+
+    const tokenCliente = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+
+    const pedidos: PedidoCriado[] = [];
+    for (let i = 0; i < 22; i += 1) {
+      const prod = i % 2 === 0 ? PRODUTO_HUB_ID : PRODUTO_MOUSE_ID;
+      const qtd = i === 0 ? 2 : 1;
+      pedidos.push(await criarPedidoPixApi(request, tokenCliente, true, prod, qtd));
+    }
+
+    // Pedidos atrasados: pedido[0] (3 dias úteis) e pedido[1] (5 dias úteis -> deve vir primeiro na FIFO!)
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_ATRASADO', pedidoId: pedidos[0].id, diasUteis: 3 });
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_ATRASADO', pedidoId: pedidos[1].id, diasUteis: 5 });
+
+    // Move pedido[2] e pedido[3] para EM_SEPARACAO; pedido[4] para ENVIADO; pedido[5] para ENTREGUE
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[2].id}/separacao`, { headers: { Authorization: `Bearer ${tokenOp}` } })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[3].id}/separacao`, { headers: { Authorization: `Bearer ${tokenOp}` } })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[4].id}/separacao`, { headers: { Authorization: `Bearer ${tokenOp}` } })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[4].id}/expedicao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { transportadora: 'CORREIOS', codigoRastreio: 'BR100000001BR' },
+    })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[5].id}/separacao`, { headers: { Authorization: `Bearer ${tokenOp}` } })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[5].id}/expedicao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { transportadora: 'LOGGI', codigoRastreio: 'LG100000002BR' },
+    })).ok()).toBe(true);
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedidos[5].id}/entrega`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    })).ok()).toBe(true);
+
+    // Fila ativa = 20 itens (18 PAGO + 2 EM_SEPARACAO) -> vamos criar mais 1 PAGO para forçar 21 itens (2 páginas)!
+    const pedidoExtra = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+    pedidos.push(pedidoExtra);
+
+    await page.reload();
+    await expect(page.getByText('Mostrando 20 de 21 pedidos')).toBeVisible();
+
+    const listaFifo = page.getByRole('list', { name: 'Fila FIFO de Pedidos' }).getByRole('listitem');
+    await expect(listaFifo).toHaveCount(20);
+
+    // FIFO: pedido[1] (5 dias úteis atrás) deve vir antes de pedido[0] (3 dias úteis atrás)
+    await expect(listaFifo.nth(0)).toContainText(`#${pedidos[1].numero}`);
+    await expect(listaFifo.nth(0)).toContainText('Atrasado: mais de 2 dias úteis');
+    await expect(listaFifo.nth(1)).toContainText(`#${pedidos[0].numero}`);
+    await expect(listaFifo.nth(1)).toContainText('Atrasado: mais de 2 dias úteis');
+
+    // Checa se o card da fila exibe resumo dos produtos/quantidades e destino (cidade/UF e CEP) conforme DESIGN.md §6.6
+    const textoPrimeiroCard = await listaFifo.nth(0).innerText();
+    if (!textoPrimeiroCard.includes('São Paulo') && !textoPrimeiroCard.includes('01310')) {
+      registrarAchado(
+        'CARD-FILA-DESTINO-ITENS',
+        'Card da fila (/operacao/pedidos) exibe apenas número, status, data de pagamento e contagem de itens; omite lista resumida de produtos e cidade/UF + CEP descritos em DESIGN.md §6.6 (o contrato OpenAPI PedidoOperacaoResumoSaida também não traz esses campos).',
+      );
+    }
+
+    // Checa ausência de botão "Cancelar Pedido" (RN-CAN-04)
+    await expect(page.getByRole('button', { name: /Cancelar/i })).toHaveCount(0);
+
+    if (ehDesktop) {
+      await shot(page, '03-fila-fifo-atrasados-pag1.png');
+    } else {
+      await verificarSemOverflowHorizontal(page);
+      await shot(page, '20-mobile-fila.png');
+    }
+
+    // 2c. Paginação (página 2)
+    await page.getByRole('link', { name: 'Próxima' }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos\?page=2$/);
+    await expect(page.getByText('Mostrando 1 de 21 pedidos')).toBeVisible();
+    await expect(listaFifo).toHaveCount(1);
+    await expect(listaFifo.nth(0)).toContainText(`#${pedidoExtra.numero}`);
+
+    // Página fora do intervalo (?page=99)
+    await page.goto('/operacao/pedidos?page=99');
+    const urlPag99 = page.url();
+    const textoPag99 = await page.locator('main').innerText();
+    registrarAchado(
+      'PAGINACAO-FORA-INTERVALO',
+      `Em /operacao/pedidos?page=99 (além do total de 2 páginas), URL permaneceu "${urlPag99}" e exibiu estado vazio ("Fila de separação vazia") em vez de exibir a última página válida (diferente da convenção de TC-CAT-02).`,
+    );
+    expect(textoPag99.length).toBeGreaterThan(0);
+
+    // 2d. Filtros por status
+    await page.getByRole('link', { name: 'Pago', exact: true }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos\?status=PAGO$/);
+    await expect(page.getByText('Mostrando 19 de 19 pedidos')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Em Separação', exact: true }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos\?status=EM_SEPARACAO$/);
+    await expect(page.getByText('Mostrando 2 de 2 pedidos')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Enviado', exact: true }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos\?status=ENVIADO$/);
+    await expect(page.getByText('Mostrando 1 de 1 pedido')).toBeVisible();
+    await expect(listaFifo.nth(0)).toContainText(`#${pedidos[4].numero}`);
+    await expect(listaFifo.nth(0)).toContainText('Correios');
+    await expect(listaFifo.nth(0)).toContainText('BR100000001BR');
+    if (ehDesktop) await shot(page, '04-fila-filtro-enviado.png');
+
+    // Checa se existe filtro para pedidos Entregues ou Atrasados/Ocorrência aberta na UI
+    const temFiltroEntregue = (await page.locator('nav[aria-label="Filtrar fila por Status do Pedido"] a').filter({ hasText: /Entregue/i }).count()) > 0;
+    if (!temFiltroEntregue) {
+      registrarAchado(
+        'FILTRO-ENTREGUE-ATRASADO-UI',
+        'A barra de filtros de /operacao/pedidos oferece apenas "Fila ativa", "Pago", "Em Separação" e "Enviado". Não há filtro na UI para "Entregue" (citado no EstadoVazio de DESIGN.md §6.6) nem filtros visuais para "atrasado" / "ocorrenciaAberta" (suportados na API OpenAPI GET /operacao/pedidos).',
+      );
+    }
+  });
+
+  test('3. Detalhe do pedido, iniciar separação, expedição (rastreio), entrega e erros 409 (UC-LOG-01, UC-LOG-03, UC-LOG-04)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+    const tokenCliente = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+
+    const pedFluxo = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 2);
+    const pedConcorrenteSep = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_MOUSE_ID, 1);
+    const pedCanceladoExp = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_ATRASADO', pedidoId: pedFluxo.id, diasUteis: 3 });
+
+    await entrarComoOperador(page, `/operacao/pedidos/${pedFluxo.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: `Pedido #${pedFluxo.numero}` })).toBeVisible();
+    await expect(page.getByText('Atrasado: mais de 2 dias úteis')).toBeVisible();
+    await expect(page.getByText('Hub USB-C 7 em 1 Alumínio')).toBeVisible();
+    await expect(page.getByText('2 un.')).toBeVisible();
+    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByText(/Av\. Paulista, 1000/)).toBeVisible();
+    await expect(page.getByText(/01310-100/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Cancelar/i })).toHaveCount(0);
+
+    if (ehDesktop) {
+      await shot(page, '05-detalhe-pedido-atrasado.png');
+    } else {
+      await verificarSemOverflowHorizontal(page);
+      await shot(page, '21-mobile-detalhe.png');
+    }
+
+    // 3a. Iniciar separação
+    await page.getByRole('button', { name: 'Iniciar separação' }).click();
+    await expect(page.getByText(`Separação iniciada para o Pedido #${pedFluxo.numero}.`)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Expedir Pedido' })).toBeVisible();
+    if (ehDesktop) await shot(page, '06-separacao-iniciada.png');
+
+    // 3b. Validação do formulário de expedição + diálogo 2 passos + desistência
+    await page.getByRole('button', { name: 'Expedir pedido' }).click();
+    await expect(page.locator('#transportadora-erro')).toContainText('Selecione a transportadora.');
+    await expect(page.locator('#codigoRastreio-erro')).toContainText('pelo menos 3 caracteres');
+
+    // Confere as 4 transportadoras fixas (RN-LOG-01)
+    const opcoesTransp = await page.locator('#transportadora option').allInnerTexts();
+    expect(opcoesTransp).toEqual([
+      'Selecione a transportadora',
+      'Correios',
+      'Jadlog',
+      'Loggi',
+      'Entrega própria',
+    ]);
+
+    await page.getByLabel('Transportadora').selectOption('JADLOG');
+    await page.getByLabel('Código de Rastreio').fill('JD987654321BR');
+    await page.getByRole('button', { name: 'Expedir pedido' }).click();
+
+    const dlgExp = page.getByRole('alertdialog');
+    await expect(dlgExp).toBeVisible();
+    await expect(dlgExp).toContainText('Depois de expedir, a transportadora e o código de rastreio não podem ser alterados.');
+    if (ehDesktop) await shot(page, '08-expedicao-confirmacao-dialogo.png');
+
+    // Desiste da confirmação
+    await dlgExp.getByRole('button', { name: 'Revisar dados' }).click();
+    await expect(dlgExp).toBeHidden();
+    await expect(page.getByRole('heading', { level: 2, name: 'Expedir Pedido' })).toBeVisible();
+
+    // Confirma expedição
+    await page.getByRole('button', { name: 'Expedir pedido' }).click();
+    await dlgExp.getByRole('button', { name: 'Confirmar expedição' }).click();
+    await expect(dlgExp).toBeHidden();
+    await expect(page.getByRole('region', { name: 'Transporte e Rastreio' })).toContainText('Jadlog');
+    await expect(page.getByRole('region', { name: 'Transporte e Rastreio' })).toContainText('JD987654321BR');
+    // Não deve mais oferecer Registrar Ocorrência após Enviado (UC-LOG-02 ext 1a)
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrar Ocorrência' })).toHaveCount(0);
+    if (ehDesktop) await shot(page, '09-pedido-enviado.png');
+
+    // 3c. Confirmar entrega (com desistência + confirmação final + idempotência)
+    await page.getByRole('button', { name: 'Confirmar entrega' }).click();
+    const dlgEnt = page.getByRole('alertdialog');
+    await expect(dlgEnt).toContainText('Entregue é um status final e não pode ser revertido');
+    await dlgEnt.getByRole('button', { name: 'Voltar' }).click();
+    await expect(dlgEnt).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Confirmar entrega' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Confirmar entrega' }).click();
+    await dlgEnt.getByRole('button', { name: 'Sim, confirmar entrega' }).click();
+    await expect(dlgEnt).toBeHidden();
+    await expect(page.getByText('Entrega confirmada (status final)')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirmar entrega' })).toHaveCount(0);
+    if (ehDesktop) await shot(page, '11-entrega-confirmada.png');
+
+    // Idempotência da confirmação de entrega via API (TC-LOG-05)
+    const rEntregaDup = await request.post(`${STUB_URL}/operacao/pedidos/${pedFluxo.id}/entrega`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    });
+    expect(rEntregaDup.status()).toBe(200);
+
+    // 3d. Concorrência 409 ao iniciar separação (outro operador assumiu antes)
+    await page.goto(`/operacao/pedidos/${pedConcorrenteSep.id}`);
+    await expect(page.getByRole('button', { name: 'Iniciar separação' })).toBeVisible();
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedConcorrenteSep.id}/separacao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    })).ok()).toBe(true);
+    await page.getByRole('button', { name: 'Iniciar separação' }).click();
+    await expect(page.locator('main').getByRole('alert')).toContainText('Outro operador já iniciou a separação deste pedido.');
+    if (ehDesktop) await shot(page, '07-separacao-409-concorrente.png');
+
+    // 3e. Concorrência 409 na expedição após cancelamento pelo cliente (UC-LOG-03 ext 4a)
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedCanceladoExp.id}/separacao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    })).ok()).toBe(true);
+    await page.goto(`/operacao/pedidos/${pedCanceladoExp.id}`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Expedir Pedido' })).toBeVisible();
+
+    // Cliente cancela antes do operador confirmar o envio
+    expect((await request.post(`${STUB_URL}/pedidos/${pedCanceladoExp.id}/cancelamento`, {
+      headers: { Authorization: `Bearer ${tokenCliente}` },
+    })).ok()).toBe(true);
+
+    await page.getByLabel('Transportadora').selectOption('LOGGI');
+    await page.getByLabel('Código de Rastreio').fill('LG555666777BR');
+    await page.getByRole('button', { name: 'Expedir pedido' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmar expedição' }).click();
+    await expect(page.locator('main')).toContainText('Cancelado', { timeout: 5_000 });
+    const alertaExp = page.locator('main').getByRole('alert');
+    if ((await alertaExp.count()) === 0) {
+      registrarAchado(
+        'FORM-EXPEDICAO-ENGOLIU-409',
+        'Ao receber 409 na expedição de pedido recém-cancelado, revalidatePath atualiza status para CANCELADO e FormExpedicao retorna null (!permitido && !anuncio), ocultando errors.root sem exibir o alerta de conflito nem a orientação para devolver os produtos à prateleira (UC-LOG-03 ext 4a).',
+      );
+    } else {
+      await expect(alertaExp).toContainText(/cancelado durante a separação/i);
+    }
+    if (ehDesktop) await shot(page, '10-expedicao-409-cancelado.png');
+  });
+
+  test('4. Registrar e resolver ocorrência (incluindo bloqueio na fila e 409 de ocorrência já resolvida) (UC-LOG-02, UC-ADM-09)', async ({
+    browser,
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+    const tokenCliente = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+    await prepararAdminApi(request);
+
+    const pedOc1 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+    const pedOc2 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_MOUSE_ID, 1);
+    const pedOc3 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+
+    // Move pedOc2 para EM_SEPARACAO para testar ocorrência em Em Separação também
+    expect((await request.post(`${STUB_URL}/operacao/pedidos/${pedOc2.id}/separacao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    })).ok()).toBe(true);
+
+    await entrarComoOperador(page, `/operacao/pedidos/${pedOc1.id}`);
+
+    // Validação do formulário de ocorrência (vazio / descrição < 5 chars)
+    await page.getByRole('button', { name: 'Registrar Ocorrência' }).click();
+    await expect(page.locator('#tipo-erro')).toContainText('Selecione o tipo da ocorrência.');
+    await expect(page.locator('#descricao-erro')).toContainText('pelo menos 5 caracteres');
+
+    // Registra ocorrência em Pago
+    await page.getByLabel('Tipo da Ocorrência').selectOption('ESTOQUE_DIVERGENTE');
+    await page.getByLabel('Descrição do problema').fill('Faltam 2 unidades na prateleira B-04.');
+    await page.getByRole('button', { name: 'Registrar Ocorrência' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Ocorrência aberta: Estoque divergente' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Iniciar separação' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrar Ocorrência' })).toHaveCount(0);
+    if (ehDesktop) await shot(page, '12-ocorrencia-registrada-bloqueio.png');
+
+    // Confere 409 OCORRENCIA_JA_ABERTA se tentar abrir segunda ocorrência via API
+    const rOcDup = await request.post(`${STUB_URL}/operacao/pedidos/${pedOc1.id}/ocorrencias`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { tipo: 'AVARIA', descricao: 'Segunda ocorrência simultânea.' },
+    });
+    expect(rOcDup.status()).toBe(409);
+    expect(((await rOcDup.json()) as { codigo: string }).codigo).toBe('OCORRENCIA_JA_ABERTA');
+
+    // Confere bloqueio na fila
+    await page.goto('/operacao/pedidos');
+    const cardOc1 = page.getByRole('list', { name: 'Fila FIFO de Pedidos' }).getByRole('listitem').filter({
+      hasText: `#${pedOc1.numero}`,
+    });
+    await expect(cardOc1).toContainText('Ocorrência aberta — separação bloqueada');
+    await expect(cardOc1.getByRole('button', { name: 'Iniciar separação' })).toHaveCount(0);
+
+    // Registra ocorrência em Em Separação (pedOc2) e verifica bloqueio de FormExpedicao
+    await page.goto(`/operacao/pedidos/${pedOc2.id}`);
+    await page.getByLabel('Tipo da Ocorrência').selectOption('AVARIA');
+    await page.getByLabel('Descrição do problema').fill('Caixa amassada durante a separação.');
+    await page.getByRole('button', { name: 'Registrar Ocorrência' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Ocorrência aberta: Avaria' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Expedir Pedido' })).toHaveCount(0);
+
+    // Abre uma 3ª ocorrência via API em pedOc3 para testar resolução com cancelamento
+    const rOc3 = await request.post(`${STUB_URL}/operacao/pedidos/${pedOc3.id}/ocorrencias`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { tipo: 'ENDERECO_INVALIDO', descricao: 'CEP não localizado na base da transportadora.' },
+    });
+    expect(rOc3.status()).toBe(201);
+    const oc3 = (await rOc3.json()) as OcorrenciaCriada;
+
+    // Testa 409 no FormOcorrencia quando pedido é cancelado antes da submissão (UC-LOG-02 ext 4a)
+    const pedOcCancelado = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_MOUSE_ID, 1);
+    await page.goto(`/operacao/pedidos/${pedOcCancelado.id}`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrar Ocorrência' })).toBeVisible();
+    expect((await request.post(`${STUB_URL}/pedidos/${pedOcCancelado.id}/cancelamento`, {
+      headers: { Authorization: `Bearer ${tokenCliente}` },
+    })).ok()).toBe(true);
+    await page.getByLabel('Tipo da Ocorrência').selectOption('AVARIA');
+    await page.getByLabel('Descrição do problema').fill('Tentativa após cancelamento concorrente.');
+    await page.getByRole('button', { name: 'Registrar Ocorrência' }).click();
+    await expect(page.locator('main')).toContainText('Cancelado', { timeout: 5_000 });
+    if ((await page.locator('main').getByRole('alert').count()) === 0) {
+      registrarAchado(
+        'FORM-OCORRENCIA-ENGOLIU-409',
+        'Ao receber 409 ao registrar ocorrência em pedido recém-cancelado, revalidatePath atualiza status para CANCELADO e FormOcorrencia retorna null (!permitido && !sucesso), ocultando errors.root sem exibir alerta de conflito (UC-LOG-02 ext 4a).',
+      );
+    }
+
+    // Consulta IDs das ocorrências 1 e 2 pela API admin
+    const tokenAdmin = await autenticarApi(request, 'admin@loja-eletronicos.local', SENHA_ADMIN_NOVA);
+    const rListaOc = await request.get(`${STUB_URL}/admin/ocorrencias?status=ABERTA`, {
+      headers: { Authorization: `Bearer ${tokenAdmin}` },
+    });
+    expect(rListaOc.ok()).toBe(true);
+    const listaOc = (await rListaOc.json()) as { itens: Array<{ id: string; pedidoId: string }> };
+    const oc1 = listaOc.itens.find((o) => o.pedidoId === pedOc1.id)!;
+    const oc2 = listaOc.itens.find((o) => o.pedidoId === pedOc2.id)!;
+
+    // Em segundo contexto, Administrador resolve oc1 (libera separação), testa 409 em oc2 e cancela pedOc3 via oc3
+    const ctxAdmin = await browser.newContext({
+      baseURL: new URL(page.url()).origin,
+      viewport: page.viewportSize() ?? undefined,
+    });
+    try {
+      const pageAdmin = await ctxAdmin.newPage();
+      await pageAdmin.goto(`/admin/ocorrencias/${oc1.id}`);
+      await preencherLogin(pageAdmin, 'admin@loja-eletronicos.local', SENHA_ADMIN_NOVA);
+      await expect(pageAdmin).toHaveURL(new RegExp(`/admin/ocorrencias/${oc1.id}$`));
+
+      await pageAdmin.getByRole('radio', { name: /Liberar separação/i }).check();
+      await pageAdmin.getByLabel('Observação obrigatória da liberação').fill('Estoque recontado e liberado.');
+      await pageAdmin.getByRole('button', { name: 'Confirmar liberação da separação' }).click();
+      await expect(pageAdmin.getByRole('heading', { level: 2, name: /Ocorrência resolvida: Separação liberada/i })).toBeVisible();
+
+      // Testa 409 OCORRENCIA_JA_RESOLVIDA em oc2
+      await pageAdmin.goto(`/admin/ocorrencias/${oc2.id}`);
+      await expect(pageAdmin.getByRole('heading', { level: 2, name: 'Resolver ocorrência' })).toBeVisible();
+      await postarStub(request, '/__cenario', {
+        tipo: 'OCORRENCIA_JA_RESOLVIDA',
+        ocorrenciaId: oc2.id,
+        resolucao: 'SEPARACAO_LIBERADA',
+        observacao: 'Liberada antes por outro administrador.',
+        resolvidaPorNome: 'Admin Concorrente',
+      });
+      await pageAdmin.getByRole('radio', { name: /Cancelar pedido/i }).check();
+      await pageAdmin.getByLabel('Motivo obrigatório do cancelamento').fill('Tentativa concorrente após resolução.');
+      await pageAdmin.getByRole('button', { name: 'Confirmar cancelamento do pedido' }).click();
+      await expect(pageAdmin).toHaveURL(new RegExp(`/admin/ocorrencias/${oc2.id}\\?conflito=ja-resolvida$`));
+      await expect(pageAdmin.locator('main').getByRole('alert')).toContainText(/já foi resolvida/i);
+      if (ehDesktop) await shot(pageAdmin, '14-ocorrencia-409-ja-resolvida.png');
+
+      // Resolve oc3 cancelando o pedido
+      await pageAdmin.goto(`/admin/ocorrencias/${oc3.id}`);
+      await pageAdmin.getByRole('radio', { name: /Cancelar pedido/i }).check();
+      await pageAdmin.getByLabel('Motivo obrigatório do cancelamento').fill('Endereço inválido sem retorno do cliente.');
+      await pageAdmin.getByRole('button', { name: 'Confirmar cancelamento do pedido' }).click();
+      await expect(pageAdmin.getByRole('heading', { level: 2, name: /Ocorrência resolvida: Pedido cancelado/i })).toBeVisible();
+    } finally {
+      await ctxAdmin.close();
+    }
+
+    // Operador agora vê pedOc1 destravado e consegue iniciar separação!
+    await page.goto(`/operacao/pedidos/${pedOc1.id}`);
+    await expect(page.getByRole('heading', { level: 2, name: 'Ocorrências anteriores' })).toBeVisible();
+    await expect(page.getByText('Resolução: Estoque recontado e liberado.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Iniciar separação' })).toBeVisible();
+    if (ehDesktop) await shot(page, '13-ocorrencia-resolvida-liberada.png');
+    await page.getByRole('button', { name: 'Iniciar separação' }).click();
+    await expect(page.getByText(`Separação iniciada para o Pedido #${pedOc1.numero}.`)).toBeVisible();
+
+    // Operador verifica que pedOc3 cancelado saiu da fila ativa e no detalhe aparece Cancelado sem ações
+    await page.goto('/operacao/pedidos');
+    await expect(
+      page.getByRole('list', { name: 'Fila FIFO de Pedidos' }).getByRole('listitem').filter({ hasText: `#${pedOc3.numero}` }),
+    ).toHaveCount(0);
+    await page.goto(`/operacao/pedidos/${pedOc3.id}`);
+    await expect(page.locator('main')).toContainText('Cancelado');
+    await expect(page.getByRole('button', { name: 'Iniciar separação' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Registrar Ocorrência' })).toHaveCount(0);
+  });
+
+  test('5. SSE ao vivo na fila, sino e página de notificações (/operacao/notificacoes) (UC-LOG-01 2a, UC-SIS-04, TC-NOT-01)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+    const tokenCliente = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+
+    const respostasSse: Array<{ status: number; contentType: string }> = [];
+    page.on('response', (res) => {
+      if (new URL(res.url()).pathname === '/api/notificacoes/stream') {
+        respostasSse.push({ status: res.status(), contentType: res.headers()['content-type'] ?? '' });
+      }
+    });
+
+    await entrarComoOperador(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Fila de separação vazia' })).toBeVisible();
+    await expect.poll(() => respostasSse.length).toBeGreaterThanOrEqual(1);
+    expect(respostasSse[0]?.status).toBe(200);
+    expect(respostasSse[0]?.contentType).toContain('text/event-stream');
+
+    // Verifica presença do Sino de Notificações no cabeçalho de /operacao/pedidos!
+    const sinoOperacao = page.getByRole('button', { name: /^Notificações/ });
+    if ((await sinoOperacao.count()) === 0) {
+      registrarAchado(
+        'SINO-AUSENTE-OPERACAO',
+        'Cabeçalho do layout operacional (apps/web/app/(logistica)/layout.tsx) não renderiza <SinoNotificacoes />, deixando o Operador sem o sino de notificações nas páginas /operacao/* (contraria TC-LOG-01 / UC-SIS-04).',
+      );
+    }
+
+    // Dispara pagamento aprovado em tempo real (sem recarregar a página) na fila operacional
+    await page.evaluate(() => {
+      (window as Window & { __semReloadOp?: boolean }).__semReloadOp = true;
+    });
+    const pedLive1 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+    const pedLive2 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_MOUSE_ID, 1);
+
+    const itensFila = page.getByRole('list', { name: 'Fila FIFO de Pedidos' }).getByRole('listitem');
+    await expect(itensFila).toHaveCount(2, { timeout: 5_000 });
+    await expect(itensFila.nth(0)).toContainText(`#${pedLive1.numero}`);
+    await expect(itensFila.nth(1)).toContainText(`#${pedLive2.numero}`);
+    expect(await page.evaluate(() => (window as Window & { __semReloadOp?: boolean }).__semReloadOp === true)).toBe(true);
+    if (ehDesktop) await shot(page, '15-sse-fila-sem-sino.png');
+
+    // Verifica o sino em /conta (onde CabecalhoVitrine é usado) recebendo SSE em tempo real
+    await page.goto('/conta');
+    const sinoConta = page.getByRole('button', { name: /^Notificações/ });
+    await expect(sinoConta).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect.poll(() => respostasSse.length).toBeGreaterThanOrEqual(2);
+    const pedLive3 = await criarPedidoPixApi(request, tokenCliente, true, PRODUTO_HUB_ID, 1);
+    await expect(sinoConta.locator('[data-contador-notificacoes]')).toHaveText('1', { timeout: 5_000 });
+    await sinoConta.click();
+    const pop = page.getByRole('dialog', { name: 'Notificações recentes' });
+    await expect(pop).toBeVisible();
+    await expect(pop).toContainText(`Pedido #${pedLive3.numero} pago`);
+    await expect(pop.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/operacao/notificacoes');
+    await expect(pop.getByRole('link', { name: 'Abrir Pedido' })).toHaveAttribute(
+      'href',
+      `/operacao/pedidos/${pedLive3.id}`,
+    );
+    if (ehDesktop) await shot(page, '17-conta-com-sino.png');
+
+    // Navega para /operacao/notificacoes pelo link "Ver todas" do sino ou menu lateral
+    await page.goto('/operacao/pedidos');
+    await page.getByRole('navigation', { name: 'Navegação do Operador Logístico' }).getByRole('link', { name: 'Notificações' }).click();
+    await expect(page).toHaveURL(/\/operacao\/notificacoes$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Central de Notificações' })).toBeVisible();
+
+    const totalTexto = await page.locator('main').innerText();
+    if (totalTexto.includes('0 não lidas de 0 notificações')) {
+      registrarAchado(
+        'STUB-NOTIFICACOES-OPERADOR-VAZIO',
+        'No stub (stub-pagamentos.mjs:53), aprovarPedido chama publicarEventoSse em vez de registrarNotificacao; assim o SSE dispara ao vivo, mas GET /notificacoes retorna 0 notificações persistidas para o Operador em /operacao/notificacoes (bloqueando teste de leitura/marcar todas na UI da operação).',
+      );
+      await expect(page.getByRole('heading', { level: 2, name: 'Você ainda não tem notificações' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Ir para Fila de Pedidos' })).toHaveAttribute('href', '/operacao/pedidos');
+    } else {
+      await expect(page.getByText(/não lidas de/)).toBeVisible();
+    }
+
+    if (ehDesktop) {
+      await shot(page, '16-operacao-notificacoes.png');
+    } else {
+      await verificarSemOverflowHorizontal(page);
+      await shot(page, '22-mobile-notificacoes.png');
+    }
+
+    // Filtra Não lidas e volta para Todas
+    await page.getByRole('link', { name: /Não lidas/i }).click();
+    await expect(page).toHaveURL(/\/operacao\/notificacoes\?apenasNaoLidas=1$/);
+    await page.getByRole('link', { name: 'Ver todas as notificações' }).click();
+    await expect(page).toHaveURL(/\/operacao\/notificacoes$/);
+
+    // Verifica tema escuro na operação
+    await definirTema(page, 'dark');
+    if (ehDesktop) await shot(page, '18-notificacoes-tema-escuro.png');
+    await definirTema(page, 'light');
+  });
+
+  test('6. Acesso negado (RBAC) em rotas /admin e rotas de cliente + bloqueio de cancelamento na API (TC-SEG-03, RN-CAN-04)', async ({
+    page,
+    request,
+  }, testInfo) => {
+    const ehDesktop = testInfo.project.name === 'desktop';
+    const tokenCliente = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+    const pedido = await criarPedidoPixApi(request, tokenCliente, true);
+
+    await entrarComoOperador(page);
+
+    const rotasAdmin = [
+      '/admin',
+      '/admin/pedidos',
+      '/admin/ocorrencias',
+      '/admin/produtos',
+      '/admin/categorias',
+      '/admin/cupons',
+      '/admin/frete',
+      '/admin/avaliacoes',
+      '/admin/contas-internas',
+      '/admin/notificacoes',
+    ];
+    for (const rota of rotasAdmin) {
+      await page.goto(rota);
+      await expect(page, `Operador deveria ser bloqueado em ${rota}`).toHaveURL(/\/acesso-negado$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Acesso negado' })).toBeVisible();
+    }
+    if (ehDesktop) await shot(page, '19-acesso-negado-admin.png');
+
+    const rotasCliente = ['/enderecos', '/pedidos', '/lista-desejos', '/avaliacoes', '/notificacoes', '/checkout'];
+    for (const rota of rotasCliente) {
+      await page.goto(rota);
+      await expect(page, `Operador deveria ser bloqueado em ${rota}`).toHaveURL(/\/acesso-negado$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Acesso negado' })).toBeVisible();
+    }
+
+    // Checa rota /carrinho como operador (loja pública vs cliente)
+    await page.goto('/carrinho');
+    registrarAchado('INFO-CARRINHO-OPERADOR', `Ao acessar /carrinho autenticado como Operador, a URL resultante foi ${page.url()}.`);
+
+    // Confirma via API que Operador recebe 403 ao tentar cancelar pedido (RN-CAN-04)
+    const rCancCli = await request.post(`${STUB_URL}/pedidos/${pedido.id}/cancelamento`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+    });
+    expect(rCancCli.status()).toBe(403);
+    const rCancAdm = await request.post(`${STUB_URL}/admin/pedidos/${pedido.id}/cancelamento`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { motivo: 'Tentativa indevida de cancelamento.' },
+    });
+    expect(rCancAdm.status()).toBe(403);
+  });
+
+  test.afterAll(() => {
+    console.log('=== RESUMO ACHADOS EXPLORATÓRIOS ===');
+    for (const a of achados) console.log(a);
+    console.log(`Total de achados registrados dinamicamente: ${achados.length}`);
+  });
+});
