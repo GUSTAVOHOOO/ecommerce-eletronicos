@@ -35,7 +35,7 @@ export interface PedidoTeste {
   totalCentavos: number;
 }
 
-const SENHA = 'Senha segura para teste 1';
+export const SENHA = 'Senha segura para teste 1';
 /** CEP da região 6, como no e2e de Carrinho. */
 const CEP = '60000000';
 
