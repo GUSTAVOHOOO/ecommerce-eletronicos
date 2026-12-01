@@ -57,3 +57,8 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - As fatias de leitura (P1, A1, N1) podem adiantar se sobrar um slot livre.
 
 ## Registro
+
+- 01/12: leva 1 disparada: S1 (`be-s1`, `ctx_836f841d27e6`) e T1 (`be-t1`, `ctx_4ab310108192`), as duas no Opus.
+  - S1: `ix_ocorrencias_abertas` fica como índice comum, seguindo o modelo à risca. O limite de 1 Ocorrência aberta é da aplicação: a L2 trava o Pedido com `FOR UPDATE` (modelo de dados §5).
+  - T1: a matriz tem 11 triplas `(de, para, papel)`, as mesmas do `ck_historico_transicao`. A `criacao-pagamento.service.ts` também passa a usar `transicionarPedido`, com carimbo opcional `pagoEm` para manter o `aprovadoEm` do Gateway.
+- Specs da leva 2 prontas: N1 e E1.
