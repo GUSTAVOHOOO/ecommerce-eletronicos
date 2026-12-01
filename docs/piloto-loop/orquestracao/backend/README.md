@@ -50,6 +50,10 @@ sed -i "/^  'apps\/api',$/d" .claude/hooks/guard-flags.mjs
 git update-index --skip-worktree .claude/settings.json .claude/hooks/guard-flags.mjs
 ```
 
+- Para tarefas de e2e, o mesmo hook barra o literal do gate padrão das suítes com banco (`describe` ponto `skip` no ternário de `AUTH_E2E_DATABASE`).
+  - O worker pode ajustar o hook localmente, só para escrever essa linha idêntica à das suítes existentes.
+  - Atenção: até mensagens de `orca` enviadas pelo coordenador com esse literal são barradas.
+
 Quando chegar o `worker_done`: ler o relatório, revisar o diff (`git -C <worktree> show <hash>`), rodar `verificar-backend.ps1` e então:
 
 ```powershell
