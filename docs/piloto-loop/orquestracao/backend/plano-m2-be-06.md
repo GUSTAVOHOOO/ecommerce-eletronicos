@@ -12,7 +12,7 @@ Linha do plano: `docs/plano-de-implementacao.md` §7.3 (`M2-BE-06`). Casos: `TC-
 
 | # | Fatia | Modelo | Teto LOC | Depende de |
 |---|---|---|---|---|
-| Q1 | Relay do outbox: job a cada 1 s, lotes de até 50 com `FOR UPDATE SKIP LOCKED`, `publicado_em`/`tentativas`/`ultimo_erro`, geração das Notificações (`RN-NOT-01`..`03`, `D-59`) e publicação num barramento em memória para o SSE; retenção de 24 h (`D-45`, `D-60`) | Opus | 250 | e2e do M2-BE-05 verde |
+| Q1 | Relay do outbox: job a cada 1 s, lotes de até 50 com `FOR UPDATE SKIP LOCKED`, `publicado_em`/`tentativas`/`ultimo_erro`, geração das Notificações (`RN-NOT-01`..`03`, `D-59`) e publicação num barramento em memória para o SSE; retenção de 24 h (`D-45`, `D-60`) | Opus | 250 | feito `17a72cb` |
 | Q3 | Job de expiração do Prazo de Pagamento a cada 1 min com `SKIP LOCKED`: Pedido `CANCELADO`, Pagamento pendente `EXPIRADO`, devolução de Estoque (`DEVOLUCAO`) e Cupom (`devolvido_em`), Histórico `SISTEMA` e outbox na mesma transação (`ADR-0009`, `D-56`, `RN-PAG-03`, `RN-EST-04`, `RN-PRC-14`) | Opus | 200 | feito `aaf7ccc` |
 | Q2 | `GET /v1/notificacoes/stream` (`assinarFluxoNotificacoes`): reprodução por `Last-Event-ID` a partir do outbox, limite de 5 conexões por Usuário (`429 LIMITE_CONEXOES_SSE`, `D-52`), heartbeat e cabeçalhos do `ADR-0006` | Opus | 200 | Q1 |
 | Q4 | E2E: `TC-SIS-07` (2 instâncias, 100 Pedidos vencidos em ≤ 1 min) e `TC-SIS-08` (relay, queda e `Last-Event-ID`) | Opus | 0 (só `apps/api/test`) | Q1–Q3 |
@@ -21,3 +21,4 @@ Linha do plano: `docs/plano-de-implementacao.md` §7.3 (`M2-BE-06`). Casos: `TC-
 - Jobs seguem o `LimpezaCarrinhosJob` (setInterval + trava de reentrada) e a flag `JOBS_HABILITADOS` (`5520494`); os e2e desligam e chamam `processarLote()`.
 - Q1 e Q3 disparadas em 30/11/2026.
 - Instável por carga (30/11): `src/app.setup.spec.ts` estourou o timeout de 5 s com a suíte levando 136 s enquanto um worker testava em paralelo; passou na repetição (14 s). Se repetir, dar timeout maior ou mover para e2e.
+- R1 (correção): `UPDATE/DELETE ... RETURNING` via `m.query` devolve `[linhas, contagem]` no TypeORM 1.1.3; quebrava a devolução de estoque/cupom da Q3 e a guarda da P2. Corrigido no padrão CTE + regra de ESLint (Camada 0).
