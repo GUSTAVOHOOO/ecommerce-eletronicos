@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
+import { BotaoConfirmarEntrega } from '@/components/operacao/BotaoConfirmarEntrega';
 import { BotaoIniciarSeparacao } from '@/components/operacao/BotaoIniciarSeparacao';
+import { FormExpedicao } from '@/components/operacao/FormExpedicao';
 import { FormOcorrencia } from '@/components/operacao/FormOcorrencia';
 import { SecaoOcorrencias } from '@/components/operacao/SecaoOcorrencias';
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
@@ -31,7 +33,8 @@ export default async function DetalhePedidoOperacaoPage({ params }: { params: Pr
           <div className="flex flex-wrap items-center gap-2">
             <BotaoIniciarSeparacao pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} />
             {temOcorrenciaAberta && <span className="inline-flex min-h-12 items-center text-xs font-semibold text-destructive">Aguardando resolução do Administrador</span>}
-            {/* M3-21: expedir e confirmar entrega */}
+            <FormExpedicao pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} />
+            <BotaoConfirmarEntrega pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} />
           </div>
         </div>
       </section>

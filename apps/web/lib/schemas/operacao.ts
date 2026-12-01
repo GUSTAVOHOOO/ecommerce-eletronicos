@@ -11,3 +11,13 @@ export const registrarOcorrenciaSchema = z.object({
 });
 export type RegistrarOcorrenciaForm = z.input<typeof registrarOcorrenciaSchema>;
 export type RegistrarOcorrenciaDados = z.output<typeof registrarOcorrenciaSchema>;
+
+export const TRANSPORTADORAS = ['CORREIOS', 'JADLOG', 'LOGGI', 'ENTREGA_PROPRIA'] as const;
+export type TransportadoraOp = (typeof TRANSPORTADORAS)[number];
+export const ROTULO_TRANSPORTADORA: Record<TransportadoraOp, string> = { CORREIOS: 'Correios', JADLOG: 'Jadlog', LOGGI: 'Loggi', ENTREGA_PROPRIA: 'Entrega própria' };
+export const expedirPedidoSchema = z.object({
+  transportadora: z.string({ error: 'Selecione a transportadora.' }).pipe(z.enum(TRANSPORTADORAS, { error: 'Selecione a transportadora.' })),
+  codigoRastreio: z.string({ error: 'Informe o código de rastreio.' }).trim().min(3, 'O código de rastreio deve ter pelo menos 3 caracteres.').max(50, 'O código de rastreio deve ter no máximo 50 caracteres.'),
+});
+export type ExpedirPedidoForm = z.input<typeof expedirPedidoSchema>;
+export type ExpedirPedidoDados = z.output<typeof expedirPedidoSchema>;

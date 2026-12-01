@@ -1,0 +1,86 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
+vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined), set: (n: string, v: string) => { if (v) mocks.jar.set(n, v); else mocks.jar.delete(n); } }), headers: async () => new Headers() }));
+vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect }));
+import DetalhePedidoOperacaoPage from '@/app/(logistica)/operacao/pedidos/[id]/page';
+import { confirmarEntrega, expedirPedido, type ResultadoConfirmarEntrega, type ResultadoExpedirPedido } from '@/app/(logistica)/operacao/pedidos/actions';
+import { BotaoConfirmarEntrega } from '@/components/operacao/BotaoConfirmarEntrega';
+import { FormExpedicao } from '@/components/operacao/FormExpedicao';
+
+const [ID, ID2, ID3] = ['123e4567-e89b-42d3-a456-426614174021', '123e4567-e89b-42d3-a456-426614174022', '123e4567-e89b-42d3-a456-426614174023'];
+const operador = { id: ID, papel: 'OPERADOR_LOGISTICO', nome: 'Rafael Souza', email: 'op@exemplo.com', cpf: null, telefone: null, emailVerificado: true, consentimentoMarketing: false, trocaSenhaObrigatoria: false, criadoEm: '2026-01-01T00:00:00Z' };
+const pedidoBase = { id: ID, numero: 411, status: 'ENVIADO' as const, atrasado: false, pagoEm: '2026-11-27T13:12:00Z', enviadoEm: '2026-11-28T15:00:00Z', entregueEm: null, prazoEntregaDiasUteis: 4, transportadora: 'JADLOG' as const, codigoRastreio: 'JD20268841209BR', enderecoEntrega: { destinatario: 'Lucas Ferreira', cep: '22041001', logradouro: 'Av Copacabana', numero: '780', complemento: null, bairro: 'Copacabana', cidade: 'Rio de Janeiro', uf: 'RJ' }, itens: [{ id: ID2, produtoId: ID3, produtoNome: 'Webcam 4K', produtoMarca: 'Volt', quantidade: 1, precoUnitarioOriginalCentavos: 74900, precoUnitarioCentavos: 74900, promocaoId: null, descontoCupomCentavos: 0, totalCentavos: 74900, pesoUnitarioGramas: 490 }], historico: [{ id: ID3, statusAnterior: 'EM_SEPARACAO', statusNovo: 'ENVIADO', autorPapel: 'OPERADOR_LOGISTICO', observacao: 'Expedido.', criadoEm: '2026-11-28T15:00:00Z' }], ocorrencias: [] };
+const resJson = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
+beforeEach(() => { vi.clearAllMocks(); mocks.jar.clear(); vi.stubGlobal('fetch', mocks.fetch); vi.stubEnv('NODE_ENV', 'production'); vi.stubEnv('APP_BASE_URL', 'https://loja.exemplo.test'); });
+afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+describe('Expedir pedido e confirmar entrega (M3-21)', () => {
+  it('action expedirPedido: ok, 409 ocorrência/cancelado/já expedido, 422 rastreio curto e 403', async () => {
+    expect(await expedirPedido('nao-uuid', { transportadora: 'CORREIOS', codigoRastreio: 'BR12345' })).toEqual({ ok: false, erro: 'Pedido inválido.' });
+    expect(await expedirPedido(ID, { transportadora: 'CORREIOS', codigoRastreio: '12' })).toEqual({ ok: false, errors: { codigoRastreio: ['O código de rastreio deve ter pelo menos 3 caracteres.'] } });
+    expect(mocks.fetch).not.toHaveBeenCalled(); mocks.jar.set('__Host-acesso', 'jwt-op');
+    mocks.fetch.mockResolvedValueOnce(resJson({ id: ID, status: 'ENVIADO', transportadora: 'CORREIOS', codigoRastreio: 'BR999888777BR' })).mockResolvedValueOnce(resJson({ status: 409, codigo: 'PEDIDO_COM_OCORRENCIA_ABERTA', title: '409', detail: 'Ocorrência' }, 409)).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Cancelado' }, 409)).mockResolvedValueOnce(resJson({ id: ID, status: 'CANCELADO' })).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Enviado' }, 409)).mockResolvedValueOnce(resJson({ id: ID, status: 'ENVIADO' })).mockResolvedValueOnce(resJson({ status: 422, codigo: 'VALIDACAO_ENTRADA', title: '422', detail: 'Curto', erros: [{ campo: 'codigoRastreio', mensagem: 'Código de rastreio curto demais.' }] }, 422)).mockResolvedValueOnce(resJson({ status: 403, codigo: 'ACESSO_NEGADO', title: '403', detail: 'Restrito' }, 403));
+    expect(await expedirPedido(ID, { transportadora: 'CORREIOS', codigoRastreio: '  BR999888777BR  ' })).toEqual({ ok: true, transportadora: 'CORREIOS', codigoRastreio: 'BR999888777BR' });
+    expect(mocks.fetch.mock.calls[0]![0]).toBe(`http://api.test/v1/operacao/pedidos/${ID}/expedicao`);
+    expect(await expedirPedido(ID, { transportadora: 'LOGGI', codigoRastreio: 'LG12345' })).toEqual({ ok: false, erro: expect.stringMatching(/ocorrência aberta/i) });
+    expect(await expedirPedido(ID, { transportadora: 'LOGGI', codigoRastreio: 'LG12345' })).toEqual({ ok: false, erro: expect.stringMatching(/cancelado durante a separação/i) });
+    expect(await expedirPedido(ID, { transportadora: 'LOGGI', codigoRastreio: 'LG12345' })).toEqual({ ok: false, erro: expect.stringMatching(/rastreio não podem ser alterados/i) });
+    expect(await expedirPedido(ID, { transportadora: 'LOGGI', codigoRastreio: 'LG123' })).toEqual({ ok: false, errors: { codigoRastreio: ['Código de rastreio curto demais.'] } });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith('/operacao/pedidos'); expect(mocks.revalidatePath).toHaveBeenCalledWith(`/operacao/pedidos/${ID}`);
+    await expect(expedirPedido(ID, { transportadora: 'JADLOG', codigoRastreio: 'JD12345' })).rejects.toThrow('REDIRECT:/acesso-negado');
+  });
+  it('action confirmarEntrega: entrega ok, repetida ok, 409 fora de ENVIADO e 404', async () => {
+    expect(await confirmarEntrega('nao-uuid')).toEqual({ ok: false, erro: 'Pedido inválido.' }); mocks.jar.set('__Host-acesso', 'jwt-op');
+    mocks.fetch.mockResolvedValueOnce(resJson({ id: ID, status: 'ENTREGUE' })).mockResolvedValueOnce(resJson({ id: ID, status: 'ENTREGUE' })).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Fora' }, 409)).mockResolvedValueOnce(resJson({ status: 404, codigo: 'RECURSO_NAO_ENCONTRADO', title: '404', detail: 'Ausente' }, 404));
+    expect(await confirmarEntrega(ID)).toEqual({ ok: true }); expect(mocks.fetch.mock.calls[0]![0]).toBe(`http://api.test/v1/operacao/pedidos/${ID}/entrega`);
+    expect(await confirmarEntrega(ID)).toEqual({ ok: true });
+    expect(await confirmarEntrega(ID)).toEqual({ ok: false, erro: 'Somente pedidos Enviados podem ter a entrega confirmada.' });
+    expect(await confirmarEntrega(ID)).toEqual({ ok: false, erro: 'Pedido não encontrado.' });
+  });
+  it('FormExpedicao: só em EM_SEPARACAO sem ocorrência, aviso imutabilidade visível, 2 passos com foco seguro chamam action 1x', async () => {
+    const u = userEvent.setup();
+    const { rerender } = render(<FormExpedicao pedidoId={ID} numeroPedido={411} status="PAGO" temOcorrenciaAberta={false} />);
+    expect(screen.queryByLabelText('Transportadora')).not.toBeInTheDocument();
+    rerender(<FormExpedicao pedidoId={ID} numeroPedido={411} status="EM_SEPARACAO" temOcorrenciaAberta={true} />);
+    expect(screen.queryByLabelText('Transportadora')).not.toBeInTheDocument();
+    let resolver!: (r: ResultadoExpedirPedido) => void;
+    const aoExpedir = vi.fn(() => new Promise<ResultadoExpedirPedido>((r) => { resolver = r; }));
+    rerender(<FormExpedicao pedidoId={ID} numeroPedido={411} status="EM_SEPARACAO" temOcorrenciaAberta={false} aoExpedir={aoExpedir} />);
+    expect(screen.getByText('Depois de expedir, a transportadora e o código de rastreio não podem ser alterados.')).toBeVisible();
+    await u.click(screen.getByRole('button', { name: 'Expedir pedido' })); expect((await screen.findAllByRole('alert')).length).toBeGreaterThanOrEqual(2);
+    await u.selectOptions(screen.getByLabelText('Transportadora'), 'ENTREGA_PROPRIA'); await u.type(screen.getByLabelText('Código de Rastreio'), 'EP-2026-01');
+    await u.click(screen.getByRole('button', { name: 'Expedir pedido' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/Entrega própria.*EP-2026-01/);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Revisar dados' })).toHaveFocus());
+    await u.click(screen.getByRole('button', { name: 'Confirmar expedição' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Expedindo...' })).toHaveAttribute('aria-busy', 'true'));
+    await u.click(screen.getByRole('button', { name: 'Expedindo...' }));
+    expect(aoExpedir).toHaveBeenCalledTimes(1); expect(aoExpedir).toHaveBeenCalledWith(ID, { transportadora: 'ENTREGA_PROPRIA', codigoRastreio: 'EP-2026-01' });
+    resolver({ ok: true, transportadora: 'ENTREGA_PROPRIA', codigoRastreio: 'EP-2026-01' });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Pedido #411 expedido via Entrega própria \(EP-2026-01\)/));
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+  });
+  it('BotaoConfirmarEntrega só em ENVIADO com aria-busy/aria-live, estado final em ENTREGUE e detalhe somente leitura', async () => {
+    const u = userEvent.setup();
+    const { rerender } = render(<BotaoConfirmarEntrega pedidoId={ID} numeroPedido={411} status="EM_SEPARACAO" />);
+    expect(screen.queryByRole('button', { name: 'Confirmar entrega' })).not.toBeInTheDocument();
+    let resolver!: (r: ResultadoConfirmarEntrega) => void;
+    const aoConfirmar = vi.fn(() => new Promise<ResultadoConfirmarEntrega>((r) => { resolver = r; }));
+    rerender(<BotaoConfirmarEntrega pedidoId={ID} numeroPedido={411} status="ENVIADO" aoConfirmar={aoConfirmar} />);
+    await u.click(screen.getByRole('button', { name: 'Confirmar entrega' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(/status final/i);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Voltar' })).toHaveFocus());
+    await u.click(screen.getByRole('button', { name: 'Sim, confirmar entrega' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmando...' })).toHaveAttribute('aria-busy', 'true'));
+    expect(aoConfirmar).toHaveBeenCalledTimes(1); resolver({ ok: true });
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Entrega confirmada para o Pedido #411/));
+    mocks.jar.set('__Host-acesso', 'jwt-op'); mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ ...pedidoBase, status: 'ENTREGUE', entregueEm: '2026-11-29T18:00:00Z' }));
+    const { container } = render(await DetalhePedidoOperacaoPage({ params: Promise.resolve({ id: ID }) }));
+    expect(container).toHaveTextContent(/Jadlog.*JD20268841209BR/);
+    expect(screen.getByText('Entrega confirmada (status final)')).toBeInTheDocument(); expect(screen.queryByLabelText('Transportadora')).not.toBeInTheDocument();
+  });
+});
