@@ -1,3 +1,4 @@
+import { tamanhoSenhaValido } from './senha-validacao.js';
 import { createHash } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -17,9 +18,8 @@ export class SenhaService {
 
   async gerarHash(senha: string, papel: components['schemas']['PapelUsuario']): Promise<string> {
     const normalizada = senha.normalize('NFC');
-    const tamanho = [...normalizada].length;
     const minimo = papel === 'CLIENTE' ? 8 : 12;
-    if (tamanho < minimo || tamanho > 64) {
+    if (!tamanhoSenhaValido(normalizada, minimo)) {
       throw problemaPoliticaSenha(`A senha deve ter entre ${minimo} e 64 caracteres.`);
     }
 
@@ -49,7 +49,8 @@ export class SenhaService {
       // Não propagar erros de transporte: podem conter URL ou prefixo do digest.
       throw new Error('Falha ao verificar senha.');
     }
-    if (vazada) throw problemaPoliticaSenha('Esta senha consta em uma lista de vazamentos. Escolha outra.');
+    if (vazada)
+      throw problemaPoliticaSenha('Esta senha consta em uma lista de vazamentos. Escolha outra.');
     return argon2.hash(normalizada, {
       type: argon2.argon2id,
       memoryCost: 19456,

@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
+import { CarrinhoController } from './carrinho.controller.js';
+import { CarrinhoService } from './carrinho.service.js';
+import { LimpezaCarrinhosJob } from './limpeza-carrinhos.job.js';
 
-/**
- * Módulo de Carrinho (D-68 — implementado no Marco 2; Lista de Desejos no Marco 3).
- * Responsável por Carrinho de Visitante e Cliente, união no login, Cupom e Lista de Desejos.
- */
-@Module({})
+@Module({
+  controllers: [CarrinhoController],
+  providers: [CarrinhoService, LimpezaCarrinhosJob],
+  exports: [CarrinhoService],
+})
 export class CarrinhoModule {}

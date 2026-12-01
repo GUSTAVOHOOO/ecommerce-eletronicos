@@ -172,6 +172,78 @@ describe('ProblemDetailsExceptionFilter (RFC 9457)', () => {
     );
   });
 
+  describe('mascaramento de 5xx em produção', () => {
+    it.each([
+      ['GATEWAY_PAGAMENTO_INDISPONIVEL', 'Gateway de pagamento indisponível', 'Tente novamente com a mesma Idempotency-Key.'],
+      ['SERVICO_CEP_INDISPONIVEL', 'Serviço de CEP indisponível', 'Preencha o endereço manualmente.'],
+    ] as const)('deixa passar o 503 de domínio %s', (codigo, title, detail) => {
+      const { filtro } = criarFiltro('production');
+      const { host, response } = criarHostMock();
+
+      filtro.catch(
+        new ProblemaException({ status: HttpStatus.SERVICE_UNAVAILABLE, codigo, title, detail }),
+        host,
+      );
+
+      expect(response.status).toHaveBeenCalledWith(503);
+      expect(response.json).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 503, codigo, title, detail }),
+      );
+    });
+
+    it('mascara ProblemaException 500 como ERRO_INTERNO', () => {
+      const { filtro } = criarFiltro('production');
+      const { host, response } = criarHostMock();
+
+      filtro.catch(
+        new ProblemaException({
+          status: HttpStatus.INTERNAL_SERVER_ERROR,
+          codigo: 'ERRO_INTERNO',
+          title: 'Falha com SQL',
+          detail: 'SELECT * FROM usuarios',
+        }),
+        host,
+      );
+
+      expect(response.status).toHaveBeenCalledWith(500);
+      const corpo = response.json.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(corpo).toEqual(expect.objectContaining({ codigo: 'ERRO_INTERNO', status: 500 }));
+      expect(JSON.stringify(corpo)).not.toContain('SELECT');
+    });
+
+    it('mascara ProblemaException 503 com código fora da lista', () => {
+      const { filtro } = criarFiltro('production');
+      const { host, response } = criarHostMock();
+
+      filtro.catch(
+        new ProblemaException({
+          status: HttpStatus.SERVICE_UNAVAILABLE,
+          codigo: 'ERRO_INTERNO',
+          title: 'Detalhe interno',
+          detail: 'conexão com 10.0.0.5 recusada',
+        }),
+        host,
+      );
+
+      expect(response.status).toHaveBeenCalledWith(500);
+      const corpo = response.json.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(corpo).toEqual(expect.objectContaining({ codigo: 'ERRO_INTERNO', status: 500 }));
+      expect(JSON.stringify(corpo)).not.toContain('10.0.0.5');
+    });
+
+    it('mantém erro não tratado como 500 ERRO_INTERNO sem detalhes', () => {
+      const { filtro } = criarFiltro('production');
+      const { host, response } = criarHostMock();
+
+      filtro.catch(new Error('falha secreta'), host);
+
+      expect(response.status).toHaveBeenCalledWith(500);
+      const corpo = response.json.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(corpo).toEqual(expect.objectContaining({ codigo: 'ERRO_INTERNO', erros: [] }));
+      expect(JSON.stringify(corpo)).not.toContain('secreta');
+    });
+  });
+
   it('registra apenas o código de falha do PostgreSQL, sem a consulta nem seus parâmetros', () => {
     const { filtro, logger } = criarFiltro();
     const { host, response } = criarHostMock({ url: '/v1/auth/cadastro' });

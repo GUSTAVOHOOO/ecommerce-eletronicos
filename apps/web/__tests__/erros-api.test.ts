@@ -21,7 +21,7 @@ function apiError(
 
 describe('resultadoDeErro', () => {
   it('mantém dicionário cobrindo o CodigoErro completo do contrato', () => {
-    expect(Object.keys(ERROS_API)).toHaveLength(63);
+    expect(Object.keys(ERROS_API)).toHaveLength(64);
   });
 
   it('usa mensagem genérica no login sem revelar detail', () => {
@@ -95,11 +95,11 @@ describe('resultadoDeErro', () => {
     });
   });
 
-  it('retorna resultado determinístico para todos os 63 códigos RFC 9457, incluindo 503 de CEP', () => {
+  it('retorna resultado determinístico para todos os 64 códigos RFC 9457, incluindo os 503 de CEP e do Gateway', () => {
     const codigos = Object.keys(ERROS_API);
-    expect(codigos).toHaveLength(63);
+    expect(codigos).toHaveLength(64);
     for (const codigo of codigos) {
-      const status = codigo === 'SERVICO_CEP_INDISPONIVEL' ? 503 : codigo === 'ERRO_INTERNO' ? 500 : 422;
+      const status = codigo === 'SERVICO_CEP_INDISPONIVEL' || codigo === 'GATEWAY_PAGAMENTO_INDISPONIVEL' ? 503 : codigo === 'ERRO_INTERNO' ? 500 : 422;
       const res = resultadoDeErro(apiError(status, codigo, 'Error: stack interna'));
       expect(res.ok).toBe(false);
       const mensagens = res.erro ? [res.erro] : Object.values(res.errors ?? {}).flat();

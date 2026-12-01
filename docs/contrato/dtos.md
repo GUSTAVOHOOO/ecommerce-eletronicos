@@ -597,6 +597,7 @@ Todas as respostas `4xx` e `5xx` utilizam `Content-Type: application/problem+jso
 | `LIMITE_CONEXOES_SSE` | `429` | Usuário atingiu o limite de 5 conexões SSE simultâneas em `GET /v1/notificacoes/stream`. | RNF-SEG-14 |
 | `ERRO_INTERNO` | `500` | Falha inesperada da API; resposta genérica sem stack trace nem SQL, acompanhada de `correlationId`. | RNF-COM-02, RNF-SEG-24 |
 | `SERVICO_CEP_INDISPONIVEL` | `503` | ViaCEP não respondeu em 3 s ou retornou erro; interface libera preenchimento manual. | D-24, RNF-CON-10, UC-CON-06 3a |
+| `GATEWAY_PAGAMENTO_INDISPONIVEL` | `503` | Gateway de pagamento não respondeu ao criar a tentativa; nada é gravado e a repetição com a mesma `Idempotency-Key` conclui sem duplicar o Pagamento. | RN-PAG-05, ADR-0007, TC-PAG-04 |
 
 Todos os status HTTP e códigos de erro da tabela acima estão fixados no enum `CodigoErro` e nas respostas de [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml) (ADR-0001).
 
