@@ -1,0 +1,801 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { definirTema, verificarSemOverflowHorizontal } from './helpers/a11y';
+import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
+
+const STUB_API_URL = process.env.STUB_API_URL ?? `http://127.0.0.1:${process.env.STUB_API_PORT ?? '4011'}`;
+const RAIZ_REPO = fs.existsSync(path.join(process.cwd(), 'docs'))
+  ? process.cwd()
+  : path.resolve(process.cwd(), '..', '..');
+const DIR_SCREENSHOTS = path.join(RAIZ_REPO, 'docs', 'piloto-loop', 'testes-exploratorios', 'cliente');
+
+const EMAIL_A = 'cliente.a@loja-eletronicos.local';
+const SENHA_A = 'ClienteADev2026!';
+const EMAIL_B = 'cliente.b@loja-eletronicos.local';
+const SENHA_B = 'ClienteBDev2026!';
+const EMAIL_PENDENTE = 'cliente.pendente@loja-eletronicos.local';
+const SENHA_PENDENTE = 'ClienteCDev2026!';
+
+const PRODUTO_HUB_ID = '40000000-0000-4000-8000-000000000008';
+const PRODUTO_FONE_ID = '40000000-0000-4000-8000-000000000009';
+const PRODUTO_NOTEBOOK_PRO_ID = '40000000-0000-4000-8000-000000000001';
+const ENDERECO_A_ID = '20000000-0000-4000-8000-000000000001';
+
+fs.mkdirSync(DIR_SCREENSHOTS, { recursive: true });
+
+async function tirarScreenshot(page: Page, testInfo: TestInfo, nomeArquivo: string, fullPage = false): Promise<void> {
+  const prefixo = testInfo.project.name === 'mobile' ? 'mobile-' : '';
+  await page.screenshot({ path: path.join(DIR_SCREENSHOTS, `${prefixo}${nomeArquivo}`), fullPage });
+}
+
+async function resetarStub(request: APIRequestContext): Promise<void> {
+  const res = await request.post(`${STUB_API_URL}/__reset`);
+  expect(res.ok(), `POST ${STUB_API_URL}/__reset falhou (${res.status()})`).toBe(true);
+}
+
+async function loginStub(request: APIRequestContext, email: string, senha: string): Promise<string> {
+  const res = await request.post(`${STUB_API_URL}/auth/login`, { data: { email, senha } });
+  expect(res.ok(), `Login stub falhou para ${email}: ${res.status()}`).toBe(true);
+  return ((await res.json()) as { accessToken: string }).accessToken;
+}
+
+async function entrarPelaUi(page: Page, email: string, senha: string): Promise<void> {
+  await page.goto('/login');
+  await page.getByLabel('E-mail', { exact: true }).fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(senha);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+}
+
+async function criarPedidoPixApi(
+  request: APIRequestContext,
+  tokenCliente: string,
+  produtoId = PRODUTO_HUB_ID,
+  pagar = false,
+): Promise<{ id: string; numero: number }> {
+  const auth = { Authorization: `Bearer ${tokenCliente}` };
+  expect((await request.post(`${STUB_API_URL}/carrinho/itens`, { headers: auth, data: { produtoId, quantidade: 1 } })).ok()).toBe(true);
+  const rev = await request.post(`${STUB_API_URL}/pedidos/revisao`, {
+    headers: auth,
+    data: { enderecoEntregaId: ENDERECO_A_ID, formaPagamento: 'PIX', parcelas: 1 },
+  });
+  expect(rev.ok()).toBe(true);
+  const { revisaoHash } = (await rev.json()) as { revisaoHash: string };
+  const ped = await request.post(`${STUB_API_URL}/pedidos`, {
+    headers: { ...auth, 'Idempotency-Key': randomUUID() },
+    data: { enderecoEntregaId: ENDERECO_A_ID, formaPagamento: 'PIX', parcelas: 1, revisaoHash },
+  });
+  expect(ped.status()).toBe(201);
+  const pedido = (await ped.json()) as { id: string; numero: number };
+  expect(
+    (
+      await request.post(`${STUB_API_URL}/pedidos/${pedido.id}/pagamentos`, {
+        headers: { ...auth, 'Idempotency-Key': randomUUID() },
+        data: { forma: 'PIX', parcelas: 1 },
+      })
+    ).status(),
+  ).toBe(201);
+  if (pagar) {
+    expect((await request.post(`${STUB_API_URL}/__webhook`, { data: { pedidoId: pedido.id, tipo: 'PAGAMENTO_APROVADO' } })).ok()).toBe(true);
+  }
+  return pedido;
+}
+
+function registrarCicloStub() {
+  test.describe.configure({ mode: 'serial' });
+  test.beforeEach(async ({ request }) => {
+    await adquirirTravaStub();
+    try {
+      await resetarStub(request);
+    } catch (erro) {
+      await liberarTravaStub();
+      throw erro;
+    }
+  });
+  test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status !== testInfo.expectedStatus) {
+      const slug = testInfo.title
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48);
+      await page.screenshot({ path: path.join(DIR_SCREENSHOTS, `falha-${testInfo.project.name}-${slug}.png`), fullPage: true }).catch(() => {});
+    }
+    await liberarTravaStub();
+  });
+}
+
+test.describe('Fluxo 01 — Visitante: Home, /contato, categorias, busca, filtros e paginação', () => {
+  registrarCicloStub();
+
+  test('01. Visitante: Home, rodapé legal, /contato, categorias, busca, filtros e paginação', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Categorias em destaque' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Produtos em destaque' })).toBeVisible();
+    await expect(page.locator('footer')).toContainText('12.345.678/0001-99');
+    await verificarSemOverflowHorizontal(page);
+
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '01-home-visitante.png');
+    } else {
+      await tirarScreenshot(page, testInfo, 'home-visitante.png');
+    }
+
+    await page.locator('footer').getByRole('link', { name: /contato/i }).click();
+    await expect(page).toHaveURL(/\/contato$/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.locator('main')).toContainText('atendimento@volteletronicos.exemplo');
+    await expect(page.locator('main form')).toHaveCount(0);
+
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Categorias principais' }).getByRole('link', { name: 'Informática' }).click();
+    await expect(page).toHaveURL(/\/categorias\/informatica$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Informática' })).toBeVisible();
+
+    const campoBusca = page.getByRole('search', { name: 'Buscar produtos' }).getByRole('searchbox');
+    await campoBusca.fill('Notebooks');
+    await page.getByRole('search', { name: 'Buscar produtos' }).getByRole('button', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/\/categorias\/notebooks$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Notebooks' })).toBeVisible();
+
+    await campoBusca.fill('notbook');
+    await page.getByRole('search', { name: 'Buscar produtos' }).getByRole('button', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/\/busca\?q=notbook/);
+    await expect(page.getByText('Notebook Eletrônico Pro 14" 16GB')).toBeVisible();
+
+    await campoBusca.fill('xyzproduto999');
+    await page.getByRole('search', { name: 'Buscar produtos' }).getByRole('button', { name: 'Buscar' }).click();
+    await expect(page).toHaveURL(/\/busca\?q=xyzproduto999/);
+    await expect(page.getByRole('heading', { level: 2, name: /Nenhum produto encontrado/i })).toBeVisible();
+    await expect(page.getByText('Categorias principais')).toBeVisible();
+
+    await page.goto('/busca');
+    await page.locator('#filtro-ordenacao').selectOption('MENOR_PRECO');
+    await expect(page).toHaveURL(/ordenacao=MENOR_PRECO/);
+    await page.locator('#filtro-marca').fill('VoltCore');
+    await page.locator('#filtro-preco-max').fill('5000');
+    await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+    await expect(page).toHaveURL(/marca=VoltCore/);
+    await expect(page).toHaveURL(/precoMax=5000/);
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '02-busca-filtros.png');
+    }
+
+    const urlFiltrada = page.url();
+    await page.reload();
+    expect(page.url()).toBe(urlFiltrada);
+    await expect(page.locator('#filtro-marca')).toHaveValue('VoltCore');
+
+    await page.goto('/busca?page=999');
+    await expect(page).toHaveURL(/\/busca\?page=2/, { timeout: 5_000 });
+  });
+});
+
+test.describe('Fluxo 02 — Visitante: Página de Produto', () => {
+  registrarCicloStub();
+
+  test('02. Visitante: Página de Produto (promoção, frete CEP, esgotado, indisponível)', async ({ page }, testInfo) => {
+    await page.goto('/produtos/fone-bluetooth-anc-studio');
+    await expect(page.getByRole('heading', { level: 1, name: 'Fone Bluetooth ANC Studio' })).toBeVisible();
+    await expect(page.getByText(/R\$\s*1\.000,00/).first()).toBeVisible();
+    await expect(page.getByText(/R\$\s*1\.200,00/).first()).toBeVisible();
+    await expect(page.getByText(/Garantia legal:.*90 dias/i)).toBeVisible();
+    await expect(page.getByText(/Garantia contratual:.*12 meses/i)).toBeVisible();
+    await expect(page.getByText('Avaliação oculta por moderação')).toHaveCount(0);
+    await expect(page.getByText('Cancelamento de ruído muito eficiente')).toBeVisible();
+
+    await page.locator('#cep-frete').fill('1234');
+    await page.getByRole('button', { name: 'Calcular' }).click();
+    await expect(page.locator('#cep-frete-erro')).toBeVisible();
+
+    await page.locator('#cep-frete').fill('01310-100');
+    await page.getByRole('button', { name: 'Calcular' }).click();
+    await expect(page.getByRole('main').getByText('Frete grátis').first()).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '03-pdp-promocao-frete.png');
+    }
+
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.locator('#cep-frete').fill('01310100');
+    await page.getByRole('button', { name: 'Calcular' }).click();
+    await expect(page.getByText(/R\$\s*14,90/).first()).toBeVisible();
+
+    await page.goto('/produtos/hd-externo-4tb-usb-3-2');
+    await expect(page.getByRole('heading', { level: 1, name: 'HD Externo 4TB USB 3.2' })).toBeVisible();
+    await expect(page.getByText('Esgotado').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Adicionar ao Carrinho' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Lista de Desejos/i })).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '04-pdp-esgotado.png');
+    }
+
+    await page.goto('/produtos/notebook-legado-2022-8gb');
+    await expect(page.getByText(/Produto indisponível/i).first()).toBeVisible();
+    await page.goto('/produtos/slug-inexistente-teste-exploratorio');
+    await expect(page.getByText(/Produto indisponível/i).first()).toBeVisible();
+  });
+});
+
+test.describe('Fluxo 03 — Visitante: Comparar Produtos', () => {
+  registrarCicloStub();
+
+  test('03. Visitante: Comparar Produtos (mesma categoria, categoria diferente, limite 4, desativado)', async ({ page }, testInfo) => {
+    await page.goto('/busca?categoria=informatica');
+    const botoesComparar = page.getByRole('button', { name: /^Comparar$/i });
+    await expect(botoesComparar.first()).toBeVisible();
+
+    await botoesComparar.nth(0).click();
+    const barraComparacao = page.getByRole('complementary', { name: 'Barra de comparação de Produtos' });
+    await expect(barraComparacao).toContainText('Comparar (1/4)');
+    await expect(barraComparacao.getByRole('button', { name: 'Comparar (1)' })).toBeDisabled();
+
+    // Tenta produto de outra categoria (Áudio)
+    await page.goto('/produtos/fone-bluetooth-anc-studio');
+    await page.getByRole('button', { name: 'Comparar' }).click();
+    await expect(barraComparacao.getByRole('alert')).toBeVisible();
+    await expect(barraComparacao.getByRole('button', { name: 'Iniciar nova comparação' })).toBeVisible();
+    await barraComparacao.getByRole('button', { name: 'Manter atual' }).click();
+
+    // Seleciona mais 3 produtos de Informática (total 4) e tenta o 5º
+    await page.goto('/busca?categoria=informatica');
+    const cards = page.locator('article').filter({ has: page.getByRole('button', { name: /^Comparar$/i }) });
+    await expect(cards.first().getByRole('button', { name: /^Comparar$/i })).toHaveAttribute('aria-pressed', 'true');
+    const qtdCards = await cards.count();
+    for (let i = 0; i < qtdCards; i += 1) {
+      const countAtual = await barraComparacao.locator('button[aria-label^="Remover "]').count();
+      if (countAtual >= 4) break;
+      const btn = cards.nth(i).getByRole('button', { name: /^Comparar$/i });
+      if ((await btn.getAttribute('aria-pressed')) !== 'true') {
+        await btn.click();
+      }
+    }
+    await expect(barraComparacao).toContainText('Comparar (4/4)');
+
+    for (let i = 0; i < qtdCards; i += 1) {
+      const btn = cards.nth(i).getByRole('button', { name: /^Comparar$/i });
+      if ((await btn.getAttribute('aria-pressed')) !== 'true') {
+        await btn.click();
+        break;
+      }
+    }
+    await expect(barraComparacao.getByRole('alert')).toBeVisible();
+
+    await barraComparacao.getByRole('link', { name: 'Comparar (4)' }).click();
+    await expect(page).toHaveURL(/\/comparar\?ids=/);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('table')).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '05-comparar-produtos.png');
+    }
+
+    await page.goto(`/comparar?ids=${PRODUTO_NOTEBOOK_PRO_ID},40000000-0000-4000-8000-000000000002,40000000-0000-4000-8000-000000000014`);
+    await expect(page.getByRole('table')).toBeVisible();
+    await expect(page.getByText(/indisponível|removido|desativado/i).first()).toBeVisible();
+  });
+});
+
+test.describe('Fluxo 04 — Visitante: Carrinho e União no Login', () => {
+  registrarCicloStub();
+
+  test('04. Visitante: Carrinho (alteração imediata, cupom, CEP) e união no login (D-42)', async ({ page, context }, testInfo) => {
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+
+    await page.getByRole('link', { name: 'Ver Carrinho' }).click();
+    await expect(page).toHaveURL(/\/carrinho$/);
+
+    await page.getByRole('button', { name: 'Aumentar quantidade de Hub USB-C 7 em 1 Alumínio' }).click();
+    await expect(page.getByRole('spinbutton', { name: 'Alterar quantidade de Hub USB-C 7 em 1 Alumínio' })).toHaveValue('2');
+
+    const campoCupom = page.locator('#cupom-codigo');
+    await campoCupom.fill('MIN500');
+    await page.getByRole('button', { name: /Aplicar/i }).click();
+    await expect(page.getByText(/mínimo/i).first()).toBeVisible();
+
+    await campoCupom.fill('VENCIDO');
+    await page.getByRole('button', { name: /Aplicar/i }).click();
+    await expect(page.getByText(/inválido|expirado|inativo/i).first()).toBeVisible();
+
+    await campoCupom.fill('FIXO50');
+    await page.getByRole('button', { name: /Aplicar/i }).click();
+    await expect(page.getByText(/R\$\s*50,00/).first()).toBeVisible();
+
+    const campoCep = page.locator('#cep-carrinho').or(page.getByLabel(/CEP/i)).first();
+    await campoCep.fill('01310100');
+    await page.getByRole('button', { name: /Calcular/i }).first().click();
+    await expect(page.getByRole('main').getByText(/Frete grátis/i).first()).toBeVisible();
+
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '06-carrinho-cupom-frete.png');
+    }
+
+    await page.getByRole('link', { name: 'Finalizar compra' }).click();
+    await expect(page).toHaveURL(/\/login\?retorno=%2Fcheckout$/);
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_A);
+    await page.getByLabel('Senha', { exact: true }).fill(SENHA_A);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page).toHaveURL(/\/checkout\?etapa=endereco$/);
+    const cookies = await context.cookies();
+    expect(cookies.find((c) => c.name.endsWith('carrinho'))).toBeUndefined();
+  });
+});
+
+test.describe('Fluxo 05 — Conta: Cadastro e Verificação de E-mail', () => {
+  registrarCicloStub();
+
+  test('05. Conta: Cadastro, verificação de e-mail e bloqueio para e-mail não verificado', async ({ page }, testInfo) => {
+    await page.goto('/cadastro');
+    await expect(page.locator('#consentimentoMarketing')).not.toBeChecked();
+
+    await page.getByLabel('Nome completo', { exact: true }).fill('Lucas Pereira');
+    await page.getByLabel('CPF', { exact: true }).fill('12345678900');
+    await page.getByLabel('E-mail', { exact: true }).fill('lucas.novo@loja-eletronicos.local');
+    await page.getByLabel('Telefone', { exact: true }).fill('11999998888');
+    await page.getByLabel('Senha', { exact: true }).fill('12345678');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.getByText(/CPF/i).first()).toBeVisible();
+
+    await page.getByLabel('CPF', { exact: true }).fill('52998224725');
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_A);
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaForte2026!');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.getByText(/não foi possível concluir o cadastro/i)).toBeVisible();
+
+    await page.getByLabel('CPF', { exact: true }).fill('47829163022');
+    await page.getByLabel('E-mail', { exact: true }).fill('lucas.novo@loja-eletronicos.local');
+    await page.getByLabel('Senha', { exact: true }).fill('SenhaForte2026!');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page).toHaveURL(/\/conta$/);
+    await expect(page.getByText('Confirme seu e-mail para liberar a criação de pedidos.')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+
+    await entrarPelaUi(page, EMAIL_PENDENTE, SENHA_PENDENTE);
+    await expect(page).toHaveURL(/\/conta$/);
+    await expect(page.getByText('Confirme seu e-mail para liberar a criação de pedidos.')).toBeVisible();
+
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+    await page.goto('/checkout');
+    await expect(page.getByText(/Verifique seu e-mail antes de continuar/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Informar código de verificação' })).toBeVisible();
+
+    await page.goto('/verificar-email?token=token-verificacao-expirado-marco1-0002');
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    await page.locator('#token').fill('token-verificacao-valido-marco1-0001');
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
+    await expect(page.getByText('E-mail verificado com sucesso.')).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '07-verificacao-email.png');
+    }
+  });
+});
+
+test.describe('Fluxo 06 — Conta: Login, Recuperar Senha, Perfil, Troca de Senha e Logout', () => {
+  registrarCicloStub();
+
+  test('06. Conta: Login (erro genérico), Recuperar senha, Perfil, Troca de senha e Logout', async ({ page }, testInfo) => {
+    await entrarPelaUi(page, EMAIL_A, 'SenhaErrada123!');
+    await expect(page.locator('main').getByRole('alert')).toContainText('E-mail ou senha incorretos.');
+
+    await page.goto('/recuperar-senha');
+    await page.getByLabel('E-mail', { exact: true }).fill(EMAIL_A);
+    await page.getByRole('button', { name: 'Enviar link de recuperação' }).click();
+    await expect(page.getByRole('status')).toContainText(/Se houver uma conta/i);
+
+    await page.goto('/recuperar-senha?token=token-recuperacao-expirado-marco1-0002');
+    await page.getByLabel('Nova senha', { exact: true }).fill('NovaSenhaA2026!');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('NovaSenhaA2026!');
+    await page.getByRole('button', { name: 'Redefinir senha' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+
+    await page.goto('/recuperar-senha?token=token-recuperacao-valido-marco1-0001');
+    await page.getByLabel('Nova senha', { exact: true }).fill('NovaSenhaA2026!');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('NovaSenhaA2026!');
+    await page.getByRole('button', { name: 'Redefinir senha' }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    await entrarPelaUi(page, EMAIL_A, 'NovaSenhaA2026!');
+    await expect(page).toHaveURL(/\/conta$/);
+
+    await expect(page.getByText(EMAIL_A)).toBeVisible();
+    await page.getByLabel('Nome', { exact: true }).fill('Ana Oliveira Atualizada');
+    await page.getByLabel('Telefone', { exact: true }).fill('11999887766');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByText(/atualizados com sucesso/i).first()).toBeVisible();
+
+    await page.getByLabel('Senha atual', { exact: true }).fill('Errada2026!');
+    await page.getByLabel('Nova senha', { exact: true }).fill('ClienteADev2026!');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('ClienteADev2026!');
+    await page.getByRole('button', { name: 'Alterar senha' }).click();
+    await expect(page.getByText(/incorreta/i).first()).toBeVisible();
+
+    await page.getByLabel('Senha atual', { exact: true }).fill('NovaSenhaA2026!');
+    await page.getByLabel('Nova senha', { exact: true }).fill('ClienteADev2026!');
+    await page.getByLabel('Confirmar nova senha', { exact: true }).fill('ClienteADev2026!');
+    await page.getByRole('button', { name: 'Alterar senha' }).click();
+    await expect(page.getByText(/alterada/i).first()).toBeVisible();
+
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '08-conta-perfil-senha.png');
+    }
+
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+  });
+});
+
+test.describe('Fluxo 07 — Conta: Endereços de Entrega', () => {
+  registrarCicloStub();
+
+  test('07. Conta: Endereços (ViaCEP, fallback manual 88888888, limite 5, padrão e exclusão)', async ({ page, request }, testInfo) => {
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+    await expect(page).toHaveURL(/\/conta$/);
+    await page.getByRole('link', { name: 'Endereços de Entrega' }).click();
+    await expect(page).toHaveURL(/\/enderecos$/);
+    console.log('[DIAG-07] apos click link /enderecos:', await page.getByText(/\d+ de 5 endereços cadastrados/).textContent());
+    await page.reload();
+    console.log('[DIAG-07] apos reload /enderecos:', await page.getByText(/\d+ de 5 endereços cadastrados/).textContent());
+
+    const tokenA = await loginStub(request, EMAIL_A, SENHA_A);
+    const respEndStub = await request.get(`${STUB_API_URL}/conta/enderecos`, { headers: { Authorization: `Bearer ${tokenA}` } });
+    const dadosEndStub = (await respEndStub.json()) as { itens: unknown[] };
+    console.log('[DIAG-07] stub /conta/enderecos count:', dadosEndStub.itens.length);
+
+    await expect.soft(page.getByText('2 de 5 endereços cadastrados')).toBeVisible();
+
+    // Garante 5 endereços cadastrados para testar o limite (respeitando contagem real no stub)
+    let criadosNoTeste = 0;
+    while (true) {
+      const textoContador = (await page.getByText(/\d+ de 5 endereços cadastrados/).textContent()) ?? '0';
+      const qtdAtual = Number(textoContador.match(/(\d+)\s+de\s+5/)?.[1] ?? '0');
+      if (qtdAtual >= 5 || dadosEndStub.itens.length + criadosNoTeste >= 5) break;
+      await page.getByRole('button', { name: 'Novo endereço' }).click();
+      if (criadosNoTeste === 0) {
+        // ViaCEP (13010111 -> Campinas/SP)
+        await page.getByLabel('CEP', { exact: true }).fill('13010111');
+        await page.getByRole('button', { name: 'Buscar CEP' }).click();
+        await expect(page.getByLabel('Cidade', { exact: true })).toHaveValue('Campinas', { timeout: 5_000 });
+        await page.getByLabel('Apelido', { exact: true }).fill(`ViaCEP ${criadosNoTeste + 1}`);
+        await page.getByLabel('Destinatário', { exact: true }).fill('Ana Oliveira');
+        await page.getByLabel('Número', { exact: true }).fill('300');
+      } else if (criadosNoTeste === 1) {
+        // Fallback manual (CEP 88888888 -> 503 no stub)
+        await page.getByLabel('CEP', { exact: true }).fill('88888888');
+        await page.getByRole('button', { name: 'Buscar CEP' }).click();
+        await expect(page.getByLabel('Logradouro', { exact: true })).toBeEnabled({ timeout: 5_000 });
+        await page.getByLabel('Apelido', { exact: true }).fill(`Manual ${criadosNoTeste + 1}`);
+        await page.getByLabel('Destinatário', { exact: true }).fill('Ana Oliveira');
+        await page.getByLabel('Logradouro', { exact: true }).fill('Rua Teste Manual');
+        await page.getByLabel('Número', { exact: true }).fill('400');
+        await page.getByLabel('Bairro', { exact: true }).fill('Centro');
+        await page.getByLabel('Cidade', { exact: true }).fill('Florianópolis');
+        await page.getByLabel('UF', { exact: true }).selectOption('SC');
+      } else {
+        await page.getByLabel('CEP', { exact: true }).fill('30130010');
+        await page.getByRole('button', { name: 'Buscar CEP' }).click();
+        await expect(page.getByLabel('Cidade', { exact: true })).toHaveValue('Belo Horizonte', { timeout: 5_000 });
+        await page.getByLabel('Apelido', { exact: true }).fill('BH');
+        await page.getByLabel('Destinatário', { exact: true }).fill('Ana Oliveira');
+        await page.getByLabel('Número', { exact: true }).fill('500');
+      }
+      await page.getByRole('button', { name: 'Salvar endereço' }).click();
+      await expect(page.getByText(`${qtdAtual + 1} de 5 endereços cadastrados`)).toBeVisible();
+      criadosNoTeste += 1;
+    }
+
+    await expect.soft(page.getByText('5 de 5 endereços cadastrados')).toBeVisible();
+    await expect.soft(page.getByRole('button', { name: 'Novo endereço' })).toBeDisabled();
+
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '09-enderecos-limite5.png');
+    }
+
+    await page.getByRole('button', { name: 'Definir como padrão' }).first().click();
+    await expect(page.getByText('Endereço padrão', { exact: true })).toBeVisible();
+
+    const itemPadrao = page.locator('li').filter({ hasText: 'Endereço padrão' });
+    await itemPadrao.getByRole('button', { name: 'Excluir' }).click();
+    await itemPadrao.getByRole('button', { name: 'Confirmar exclusão' }).click();
+    await expect(page.getByText('Endereço padrão', { exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Fluxo 08 — Compra: Checkout (PIX, Cartão, Boleto, 409)', () => {
+  registrarCicloStub();
+
+  test('08. Compra: Checkout (PIX, Cartão recusado/aprovado, Boleto) e conflito 409', async ({ page, request }, testInfo) => {
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+    await expect(page).toHaveURL(/\/conta$/);
+
+    // 1) PIX
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+    await page.goto('/checkout');
+    await page.getByRole('link', { name: 'Continuar para Endereço' }).click();
+    await page.getByRole('button', { name: 'Continuar para Pagamento' }).click();
+    await page.getByRole('button', { name: 'Continuar para Revisão' }).click();
+    await expect(page.getByRole('heading', { name: 'Endereço de Entrega' })).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '10-checkout-revisao.png');
+    }
+    await page.getByRole('button', { name: 'Confirmar Pedido' }).click();
+    await expect(page).toHaveURL(/\/checkout\/([0-9a-f-]+)\/pagamento$/i);
+    const pedidoPixId = page.url().match(/\/checkout\/([0-9a-f-]+)\/pagamento$/i)![1];
+    await expect(page.getByLabel('Pix Copia e Cola')).toHaveValue(/^000201/);
+    await request.post(`${STUB_API_URL}/__webhook`, { data: { pedidoId: pedidoPixId, tipo: 'PAGAMENTO_APROVADO' } });
+    await expect(page.getByRole('region', { name: 'Tudo certo! Seu Pedido está Pago' })).toBeVisible({ timeout: 5_000 });
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '11-pagamento-pix-aprovado.png');
+    }
+
+    // 2) Cartão (recusa -> aprovado)
+    await page.goto('/produtos/teclado-mecanico-abnt2-switch-tatil');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+    await page.goto('/checkout');
+    await page.getByRole('link', { name: 'Continuar para Endereço' }).click();
+    await page.getByRole('button', { name: 'Continuar para Pagamento' }).click();
+    await page.locator('input[name="forma-pagamento"][value="CARTAO_CREDITO"]').check();
+    await page.locator('#cc-numero').fill('4000000000000002');
+    await page.locator('#cc-nome').fill('ANA OLIVEIRA');
+    await page.locator('#cc-validade').fill('12/30');
+    await page.locator('#cc-cvv').fill('123');
+    await page.locator('#cc-parcelas').selectOption('3');
+    await page.getByRole('button', { name: 'Continuar para Revisão' }).click();
+    await expect(page.getByRole('heading', { name: 'Endereço de Entrega' })).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar Pedido' }).click();
+    await expect(page).toHaveURL(/\/checkout\/([0-9a-f-]+)\/pagamento$/i);
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Saldo insuficiente');
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '12-pagamento-cartao-recusa.png');
+    }
+    await page.locator('#cc-numero').fill('4242424242424242');
+    await page.locator('#cc-nome').fill('ANA OLIVEIRA');
+    await page.locator('#cc-validade').fill('12/30');
+    await page.locator('#cc-cvv').fill('789');
+    await page.getByRole('button', { name: 'Tentar com outro cartão' }).click();
+    await expect(page.getByRole('region', { name: 'Tudo certo! Seu Pedido está Pago' })).toBeVisible();
+
+    // 3) Boleto
+    await page.goto('/produtos/teclado-mecanico-abnt2-switch-tatil');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+    await page.goto('/checkout');
+    await page.getByRole('link', { name: 'Continuar para Endereço' }).click();
+    await page.getByRole('button', { name: 'Continuar para Pagamento' }).click();
+    await page.locator('input[name="forma-pagamento"][value="BOLETO"]').check();
+    await page.getByRole('button', { name: 'Continuar para Revisão' }).click();
+    await expect(page.getByRole('heading', { name: 'Endereço de Entrega' })).toBeVisible();
+    await page.getByRole('button', { name: 'Confirmar Pedido' }).click();
+    await expect(page).toHaveURL(/\/checkout\/([0-9a-f-]+)\/pagamento$/i);
+    await expect(page.locator('#boleto-linha-digitavel')).toHaveValue(/^34191/);
+    await expect(page.getByText(/3 dias corridos/i).first()).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '13-pagamento-boleto.png');
+    }
+
+    // 4) Conflito 409 VALORES_ALTERADOS
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.getByRole('button', { name: 'Adicionar ao Carrinho' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Produto adicionado ao Carrinho.' })).toBeVisible();
+    await page.goto('/checkout');
+    await page.getByRole('link', { name: 'Continuar para Endereço' }).click();
+    await page.getByRole('button', { name: 'Continuar para Pagamento' }).click();
+    await page.getByRole('button', { name: 'Continuar para Revisão' }).click();
+    await expect(page.getByRole('heading', { name: 'Endereço de Entrega' })).toBeVisible();
+    await request.post(`${STUB_API_URL}/__cenario`, { data: { tipo: 'VALORES_ALTERADOS' } });
+    await page.getByRole('button', { name: 'Confirmar Pedido' }).click();
+    await expect(page.getByRole('alert')).toBeVisible();
+    await expect(page).toHaveURL(/\/checkout/);
+  });
+});
+
+test.describe('Fluxo 09 — Pós-venda: Meus Pedidos, Linha do Tempo SSE, Cancelamento e Estorno', () => {
+  registrarCicloStub();
+
+  test('09. Pós-venda: Meus Pedidos, detalhe, linha do tempo SSE, cancelamento e estorno', async ({ page, request }, testInfo) => {
+    const tokenA = await loginStub(request, EMAIL_A, SENHA_A);
+    const tokenOp = await loginStub(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+    const pedidoParaCancelar = await criarPedidoPixApi(request, tokenA, PRODUTO_HUB_ID, true);
+    const pedidoParaEntrega = await criarPedidoPixApi(request, tokenA, PRODUTO_FONE_ID, true);
+
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+    await expect(page).toHaveURL(/\/conta$/);
+    await page.goto('/pedidos');
+    await expect(page.getByRole('heading', { level: 1, name: 'Meus Pedidos' })).toBeVisible();
+    await expect(page.getByText(`#${pedidoParaEntrega.numero}`)).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '14-meus-pedidos.png');
+    }
+
+    await page.goto(`/pedidos/${pedidoParaCancelar.id}`);
+    await expect(page.getByRole('heading', { level: 1, name: `Pedido #${pedidoParaCancelar.numero}` })).toBeVisible();
+    await page.getByRole('link', { name: 'Ver comprovante' }).click();
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${pedidoParaCancelar.id}/comprovante$`));
+    await expect(page.getByRole('heading', { level: 1, name: new RegExp(`Comprovante do Pedido #${pedidoParaCancelar.numero}`) })).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar para o Pedido' }).click();
+    await expect(page).toHaveURL(new RegExp(`/pedidos/${pedidoParaCancelar.id}$`));
+    await page.getByRole('button', { name: 'Cancelar Pedido' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirmar cancelamento' }).click();
+    await expect(page.getByRole('region', { name: 'Estorno do Pagamento' })).toContainText('Solicitado');
+    await request.post(`${STUB_API_URL}/__cenario`, { data: { tipo: 'ESTORNO_CONCLUIDO', pedidoId: pedidoParaCancelar.id } });
+    await expect(page.getByRole('region', { name: 'Estorno do Pagamento' })).toContainText('Concluído', { timeout: 5_000 });
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '15-pedido-detalhe-estorno.png');
+    }
+
+    let sseConectado = false;
+    page.on('response', (res) => {
+      if (new URL(res.url()).pathname === '/api/notificacoes/stream' && res.status() === 200) {
+        sseConectado = true;
+      }
+    });
+    await page.goto(`/pedidos/${pedidoParaEntrega.id}`);
+    await expect.poll(() => sseConectado, { timeout: 5_000 }).toBe(true);
+    await request.post(`${STUB_API_URL}/operacao/pedidos/${pedidoParaEntrega.id}/separacao`, { headers: { Authorization: `Bearer ${tokenOp}` } });
+    await expect(page.getByRole('list', { name: 'Linha do Tempo do Histórico do Pedido' })).toContainText('Em Separação', { timeout: 5_000 });
+    await request.post(`${STUB_API_URL}/operacao/pedidos/${pedidoParaEntrega.id}/expedicao`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { transportadora: 'CORREIOS', codigoRastreio: 'BR112233445SP' },
+    });
+    await expect(page.getByText('BR112233445SP', { exact: true })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('heading', { name: 'Política de arrependimento (7 dias)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Cancelar Pedido' })).toHaveCount(0);
+    await request.post(`${STUB_API_URL}/operacao/pedidos/${pedidoParaEntrega.id}/entrega`, { headers: { Authorization: `Bearer ${tokenOp}` } });
+    await expect(page.getByRole('heading', { name: 'Avaliar Produtos recebidos' })).toBeVisible({ timeout: 5_000 });
+  });
+});
+
+test.describe('Fluxo 10 — Pós-venda: Avaliações', () => {
+  registrarCicloStub();
+
+  test('10. Pós-venda: Avaliações (criar em pedido entregue, editar, Minhas Avaliações, oculta)', async ({ page, request }, testInfo) => {
+    const tokenA = await loginStub(request, EMAIL_A, SENHA_A);
+    const pedido = await criarPedidoPixApi(request, tokenA, PRODUTO_HUB_ID, true);
+    await request.post(`${STUB_API_URL}/__cenario`, { data: { tipo: 'PEDIDO_STATUS', pedidoId: pedido.id, status: 'ENTREGUE' } });
+
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+    await expect(page).toHaveURL(/\/conta$/);
+    await page.goto(`/pedidos/${pedido.id}`);
+    const secaoAvaliacoes = page.getByRole('region', { name: 'Avaliar Produtos recebidos' });
+    await expect(secaoAvaliacoes).toBeVisible();
+    await secaoAvaliacoes.getByRole('button', { name: 'Avaliar' }).click();
+    await secaoAvaliacoes.locator('label').filter({ hasText: '5 estrelas' }).click();
+    await secaoAvaliacoes.getByLabel(/Comentário/i).fill('Produto muito bem construído, recomendo.');
+    await secaoAvaliacoes.getByRole('button', { name: 'Publicar Avaliação' }).click();
+    await expect(secaoAvaliacoes.getByText(/Avaliação publicada/i).first()).toBeVisible();
+
+    await page.goto('/avaliacoes');
+    await expect(page.getByRole('heading', { level: 1, name: 'Minhas Avaliações' })).toBeVisible();
+    await expect(page.getByText('Produto muito bem construído, recomendo.')).toBeVisible();
+
+    await request.post(`${STUB_API_URL}/__cenario`, {
+      data: { tipo: 'AVALIACAO_OCULTA', avaliacaoId: '70000000-0000-4000-8000-000000000003', motivo: 'Linguagem inadequada no teste' },
+    });
+    await page.reload();
+    await expect(page.getByText('Linguagem inadequada no teste')).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '16-avaliacoes-cliente.png');
+    }
+  });
+});
+
+test.describe('Fluxo 11 — Pós-venda: Lista de Desejos e Notificações', () => {
+  registrarCicloStub();
+
+  test('11. Pós-venda: Lista de Desejos e Notificações (sino SSE e /notificacoes)', async ({ page, request }, testInfo) => {
+    const tokenA = await loginStub(request, EMAIL_A, SENHA_A);
+    const pedido = await criarPedidoPixApi(request, tokenA, PRODUTO_HUB_ID, true);
+
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+
+    await page.goto('/produtos/hub-usb-c-7-em-1-aluminio');
+    await page.getByRole('button', { name: /Lista de Desejos/i }).click();
+    await page.goto('/produtos/hd-externo-4tb-usb-3-2');
+    await page.getByRole('button', { name: /Lista de Desejos/i }).click();
+
+    let sseNotifConectado = false;
+    page.on('response', (res) => {
+      if (new URL(res.url()).pathname === '/api/notificacoes/stream' && res.status() === 200) {
+        sseNotifConectado = true;
+      }
+    });
+    await page.goto('/lista-desejos');
+    await expect(page.getByRole('heading', { level: 1, name: 'Lista de Desejos' })).toBeVisible();
+    await expect.poll(() => sseNotifConectado, { timeout: 5_000 }).toBe(true);
+    await expect(page.getByText('Hub USB-C 7 em 1 Alumínio')).toBeVisible();
+    await expect(page.getByText('HD Externo 4TB USB 3.2')).toBeVisible();
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '17-lista-desejos.png');
+    }
+
+    const cardHub = page.locator('article').filter({ hasText: 'Hub USB-C 7 em 1 Alumínio' });
+    await cardHub.getByRole('button', { name: /Mover para o Carrinho|Adicionar ao Carrinho/i }).click();
+    await expect(page.getByText(/movido para o Carrinho/i).first()).toBeVisible();
+    await expect(cardHub).toHaveCount(0);
+
+    const sino = page.getByRole('button', { name: /^Notificações/ });
+    await request.post(`${STUB_API_URL}/pedidos/${pedido.id}/cancelamento`, { headers: { Authorization: `Bearer ${tokenA}` } });
+    await expect(sino.locator('[data-contador-notificacoes]')).toHaveText('1', { timeout: 3_000 });
+    await request.post(`${STUB_API_URL}/__cenario`, { data: { tipo: 'ESTORNO_CONCLUIDO', pedidoId: pedido.id } });
+    await expect(sino.locator('[data-contador-notificacoes]')).toHaveText('2', { timeout: 3_000 });
+
+    await sino.click();
+    await expect(page.getByRole('dialog', { name: 'Notificações recentes' })).toBeVisible();
+    await page.getByRole('dialog', { name: 'Notificações recentes' }).getByRole('link', { name: 'Ver todas' }).click();
+    await expect(page).toHaveURL(/\/notificacoes$/);
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '18-notificacoes-central.png');
+    }
+    await page.getByRole('button', { name: 'Marcar todas como lidas' }).click();
+    await expect(sino.locator('[data-contador-notificacoes]')).toHaveText('0');
+  });
+});
+
+test.describe('Fluxo 12 — LGPD e Acessibilidade (Tema Claro/Escuro)', () => {
+  registrarCicloStub();
+
+  test('12. LGPD e Acessibilidade: Consentimento, Exportação, Exclusão (com/sem pedido) e Tema Claro/Escuro', async ({ page, context, request }, testInfo) => {
+    const tokenA = await loginStub(request, EMAIL_A, SENHA_A);
+    const pedidoAtivo = await criarPedidoPixApi(request, tokenA, PRODUTO_HUB_ID, false);
+
+    await entrarPelaUi(page, EMAIL_A, SENHA_A);
+    await expect(page).toHaveURL(/\/conta$/);
+
+    const secaoLgpd = page.getByRole('region', { name: 'Privacidade e LGPD' });
+    await secaoLgpd.locator('#lgpd-marketing').check();
+    await secaoLgpd.getByRole('button', { name: 'Salvar preferência' }).click();
+    await expect(secaoLgpd.getByRole('status')).toBeVisible();
+
+    await secaoLgpd.getByLabel('Senha atual para exportação').fill(SENHA_A);
+    await secaoLgpd.getByRole('button', { name: 'Exportar dados em JSON' }).click();
+    await expect(secaoLgpd.getByRole('link', { name: 'Baixar arquivo JSON' })).toBeVisible();
+
+    await secaoLgpd.getByLabel('Senha atual para exclusão').fill(SENHA_A);
+    await secaoLgpd.locator('#lgpd-excluir-confirmacao').check();
+    await secaoLgpd.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await expect(secaoLgpd.getByRole('alert')).toContainText(`Pedido #${pedidoAtivo.numero}`);
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '19-lgpd-bloqueio-exportacao.png');
+    }
+
+    await context.clearCookies();
+    await entrarPelaUi(page, EMAIL_B, SENHA_B);
+    await expect(page).toHaveURL(/\/conta$/);
+    await secaoLgpd.getByLabel('Senha atual para exclusão').fill(SENHA_B);
+    await secaoLgpd.locator('#lgpd-excluir-confirmacao').check();
+    await secaoLgpd.getByRole('button', { name: 'Excluir minha conta' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+
+    await page.goto('/');
+    await definirTema(page, 'dark');
+    await verificarSemOverflowHorizontal(page);
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '20-tema-escuro-home.png');
+    } else {
+      await tirarScreenshot(page, testInfo, 'tema-escuro-home.png');
+    }
+
+    await page.goto('/produtos/fone-bluetooth-anc-studio');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await verificarSemOverflowHorizontal(page);
+    if (testInfo.project.name === 'desktop') {
+      await tirarScreenshot(page, testInfo, '21-tema-escuro-pdp.png');
+    }
+
+    await page.goto('/carrinho');
+    await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+    await verificarSemOverflowHorizontal(page);
+    await definirTema(page, 'light');
+    await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
+  });
+});
