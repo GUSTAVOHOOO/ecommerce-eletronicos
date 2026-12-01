@@ -73,7 +73,7 @@ export function ListaPedidos({ pedidos, statusAtivo, paginaAtual, totalItens, it
               </li>
             ))}
           </ul>
-          <PaginacaoExplicita paginaAtual={paginaAtual} totalItens={totalItens} itensPorPagina={itensPorPagina} caminhoBase="/pedidos" parametros={{ status: statusAtivo }} />
+          <PaginacaoExplicita paginaAtual={paginaAtual} totalItens={totalItens} itensPorPagina={itensPorPagina} caminhoBase="/pedidos" parametros={{ status: statusAtivo }} rotulo={{ singular: 'pedido', plural: 'pedidos' }} />
         </>
       )}
     </div>

@@ -50,6 +50,12 @@ describe('Tela /pedidos e ListaPedidos (M3-03)', () => {
     expect(screen.getByRole('link', { name: 'Anterior' })).toHaveAttribute('href', '/pedidos?status=PAGO&page=1');
     expect(screen.getByRole('link', { name: 'Página 2' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: 'Próxima' })).toHaveAttribute('href', '/pedidos?status=PAGO&page=3');
+    expect(screen.getByText('Página 2 de 3 · 30 pedidos')).toBeInTheDocument();
+  });
+
+  it('usa rótulo singular "pedido" na paginação quando há 1 item', () => {
+    render(<ListaPedidos pedidos={[pedidoNovo]} paginaAtual={1} totalItens={1} itensPorPagina={20} />);
+    expect(screen.getByText('Página 1 de 1 · 1 pedido')).toBeInTheDocument();
   });
 
   it('exibe estado vazio com CTA para vitrine sem filtro e limpar filtro quando filtrado', () => {
