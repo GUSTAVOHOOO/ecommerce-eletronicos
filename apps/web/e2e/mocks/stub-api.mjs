@@ -360,7 +360,8 @@ function normalizarCaminho(pathname) {
   return pathname;
 }
 
-const TTL_409_MS = 30_000, ROTAS_POST_PEDIDOS_P43 = new Set(['/pedidos', '/v1/pedidos', '/pedidos/revisao', '/v1/pedidos/revisao']);
+const TTL_409_MS = 30_000, ROTAS_POST_PEDIDOS_P43 = new Set(['/pedidos', '/v1/pedidos', '/pedidos/revisao', '/v1/pedidos/revisao']), RE_OCORRENCIA_RESOLUCAO_P43 = /^(\/v1)?\/admin\/ocorrencias\/[^/]+\/resolucao$/;
+const ehRotaPostP43 = (pathname) => ROTAS_POST_PEDIDOS_P43.has(pathname) || RE_OCORRENCIA_RESOLUCAO_P43.test(pathname);
 const registrar409 = (mapa, corrId, status, headers, corpoSerializado) => {
   if (!mapa || status !== 409) return;
   const agora = Date.now();
@@ -877,7 +878,7 @@ export function criarServidorStub(opcoes = {}) {
       return;
     }
 
-    const aoEnviar = metodo === 'POST' && (caminho === '/pedidos' || caminho === '/pedidos/revisao')
+    const aoEnviar = metodo === 'POST' && ehRotaPostP43(caminho)
       ? (st, hdr, pay) => registrar409(respostas409Pedidos, correlationId, st, hdr, pay)
       : null;
 
@@ -886,8 +887,9 @@ export function criarServidorStub(opcoes = {}) {
       return;
     }
     const enviarJsonRota = aoEnviar ? (r, st, cp, corrId, hx = {}) => escreverJson(r, st, cp, corrId, hx, aoEnviar) : enviarJson;
+    const enviarProblemaRota = aoEnviar ? (r, op) => enviarProblema(r, { ...op, aoEnviar }) : enviarProblema;
     for (const tratar of MODULOS_ROTAS) {
-      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson: enviarJsonRota, enviarProblema, lerCorpoJson })) return;
+      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson: enviarJsonRota, enviarProblema: enviarProblemaRota, lerCorpoJson })) return;
     }
 
     // =========================================================================
@@ -2647,7 +2649,7 @@ function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stu
     const metodo = (req.method ?? 'GET').toUpperCase();
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     const ehSse = metodo === 'GET' && (pathname === '/notificacoes/stream' || pathname === '/v1/notificacoes/stream');
-    const ehPostPedidosP43 = metodo === 'POST' && ROTAS_POST_PEDIDOS_P43.has(pathname);
+    const ehPostPedidosP43 = metodo === 'POST' && ehRotaPostP43(pathname);
     const hostAlvo = ehSse ? stubHost : prismHost;
     const portAlvo = ehSse ? stubPort : obterPortaPrism();
     if (!portAlvo) {
