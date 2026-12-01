@@ -6,28 +6,47 @@ import { BotaoIniciarSeparacao } from '@/components/operacao/BotaoIniciarSeparac
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
 import type { PedidoOperacaoResumoSaida, StatusOperacao, Transportadora } from '@/lib/operacao';
 
-export interface FilaOperacaoProps { pedidos: readonly PedidoOperacaoResumoSaida[]; statusAtivo?: StatusOperacao; paginaAtual: number; totalItens: number; itensPorPagina: number; }
+export interface FilaOperacaoProps { pedidos: readonly PedidoOperacaoResumoSaida[]; statusAtivo?: StatusOperacao; atrasadoAtivo?: boolean; ocorrenciaAbertaAtiva?: boolean; paginaAtual: number; totalItens: number; itensPorPagina: number; }
 const DATA_BR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 const FILTROS: ReadonlyArray<{ valor?: StatusOperacao; rotulo: string }> = [{ rotulo: 'Fila ativa' }, { valor: 'PAGO', rotulo: 'Pago' }, { valor: 'EM_SEPARACAO', rotulo: 'Em Separação' }, { valor: 'ENVIADO', rotulo: 'Enviado' }];
 const TRANSP: Record<Transportadora, string> = { CORREIOS: 'Correios', JADLOG: 'Jadlog', LOGGI: 'Loggi', ENTREGA_PROPRIA: 'Entrega própria' };
 const PILL_ON = 'tap inline-flex items-center justify-center rounded-full border border-primary bg-primary-soft px-3.5 text-xs font-semibold text-primary-text transition-colors duration-[120ms] ease-snappy';
 const PILL_OFF = 'tap inline-flex items-center justify-center rounded-full border border-border-strong bg-card px-3.5 text-xs font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted';
 const BTN_SEC = 'tap inline-flex items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted';
+const hrefFila = ({ status, atrasado, ocorrenciaAberta }: { status?: StatusOperacao; atrasado?: boolean; ocorrenciaAberta?: boolean }) => {
+  const qs = new URLSearchParams();
+  if (status) qs.set('status', status);
+  if (atrasado) qs.set('atrasado', 'true');
+  if (ocorrenciaAberta) qs.set('ocorrenciaAberta', 'true');
+  const s = qs.toString();
+  return s ? `/operacao/pedidos?${s}` : '/operacao/pedidos';
+};
 
-export function FilaOperacao({ pedidos, statusAtivo, paginaAtual, totalItens, itensPorPagina }: FilaOperacaoProps) {
+export function FilaOperacao({ pedidos, statusAtivo, atrasadoAtivo = false, ocorrenciaAbertaAtiva = false, paginaAtual, totalItens, itensPorPagina }: FilaOperacaoProps) {
+  const temFiltro = Boolean(statusAtivo || atrasadoAtivo || ocorrenciaAbertaAtiva);
+  const statusBase = statusAtivo === 'ENVIADO' ? undefined : statusAtivo;
   return (
     <div className="space-y-4">
       <section aria-label="Filtros da fila operacional" className="space-y-3 rounded-xl bg-card p-4 shadow-hairline">
         <p aria-live="polite" aria-atomic="true" className="num text-sm text-muted-foreground">Mostrando {pedidos.length} de {totalItens} {totalItens === 1 ? 'pedido' : 'pedidos'}</p>
-        <nav aria-label="Filtrar fila por Status do Pedido" className="flex flex-wrap gap-2">{FILTROS.map((f) => <Link key={f.rotulo} href={f.valor ? `/operacao/pedidos?status=${f.valor}` : '/operacao/pedidos'} prefetch={false} aria-current={statusAtivo === f.valor ? 'page' : undefined} className={statusAtivo === f.valor ? PILL_ON : PILL_OFF}>{f.rotulo}</Link>)}</nav>
+        <nav aria-label="Filtrar fila por Status do Pedido" className="flex flex-wrap gap-2">
+          {FILTROS.map((f) => {
+            const ativo = f.valor ? statusAtivo === f.valor : !temFiltro;
+            return <Link key={f.rotulo} href={hrefFila({ status: f.valor })} prefetch={false} aria-current={ativo ? 'page' : undefined} className={ativo ? PILL_ON : PILL_OFF}>{f.rotulo}</Link>;
+          })}
+          <Link href={hrefFila({ status: statusBase, atrasado: !atrasadoAtivo, ocorrenciaAberta: ocorrenciaAbertaAtiva })} prefetch={false} aria-current={atrasadoAtivo ? 'page' : undefined} className={atrasadoAtivo ? PILL_ON : PILL_OFF}>Atrasados</Link>
+          <Link href={hrefFila({ status: statusBase, atrasado: atrasadoAtivo, ocorrenciaAberta: !ocorrenciaAbertaAtiva })} prefetch={false} aria-current={ocorrenciaAbertaAtiva ? 'page' : undefined} className={ocorrenciaAbertaAtiva ? PILL_ON : PILL_OFF}>Com ocorrência aberta</Link>
+        </nav>
       </section>
       <AtualizadorFilaAoVivo />
       {pedidos.length === 0 ? (
         <section role="status" className="rounded-xl bg-card p-8 text-center shadow-hairline">
           <PackageOpen aria-hidden="true" className="mx-auto size-6 text-muted-foreground" strokeWidth={1.75} />
-          <h2 className="mt-3 text-lg font-semibold text-foreground">{statusAtivo ? 'Nenhum Pedido encontrado para este filtro' : 'Fila de separação vazia'}</h2>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{statusAtivo ? 'Ajuste o filtro de status para visualizar outros Pedidos da operação.' : 'Não há Pedidos Pagos ou Em Separação no momento. Novos Pedidos Pagos entram automaticamente na fila.'}</p>
-          {statusAtivo && <div className="mt-5 flex justify-center"><Link href="/operacao/pedidos" prefetch={false} className={BTN_SEC}>Mostrar fila ativa</Link></div>}
+          <h2 className="mt-3 text-lg font-semibold text-foreground">{temFiltro ? 'Nenhum Pedido encontrado para este filtro' : 'Fila de separação vazia'}</h2>
+          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">{temFiltro ? 'Ajuste os filtros para visualizar outros Pedidos da operação.' : 'Não há Pedidos Pagos ou Em Separação no momento. Novos Pedidos Pagos entram automaticamente na fila.'}</p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            {temFiltro ? <Link href="/operacao/pedidos" prefetch={false} className={BTN_SEC}>Mostrar fila ativa</Link> : <Link href="/operacao/pedidos?status=ENVIADO" prefetch={false} className={BTN_SEC}>Ver pedidos Enviados</Link>}
+          </div>
         </section>
       ) : (
         <>
@@ -48,7 +67,7 @@ export function FilaOperacao({ pedidos, statusAtivo, paginaAtual, totalItens, it
               </li>
             ))}
           </ul>
-          <PaginacaoExplicita paginaAtual={paginaAtual} totalItens={totalItens} itensPorPagina={itensPorPagina} caminhoBase="/operacao/pedidos" parametros={{ status: statusAtivo }} rotulo={{ singular: 'pedido', plural: 'pedidos' }} />
+          <PaginacaoExplicita paginaAtual={paginaAtual} totalItens={totalItens} itensPorPagina={itensPorPagina} caminhoBase="/operacao/pedidos" parametros={{ status: statusAtivo, atrasado: atrasadoAtivo ? 'true' : undefined, ocorrenciaAberta: ocorrenciaAbertaAtiva ? 'true' : undefined }} rotulo={{ singular: 'pedido', plural: 'pedidos' }} />
         </>
       )}
     </div>

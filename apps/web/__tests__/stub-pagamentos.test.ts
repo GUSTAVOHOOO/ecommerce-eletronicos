@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { components } from '@loja/contrato';
 import { FIXTURE_IDS, criarEstadoInicialMarco1 } from '@/e2e/mocks/fixtures-marco1.mjs';
 import { manipularCarrinho } from '@/e2e/mocks/stub-carrinho.mjs';
+import { manipularNotificacoes } from '@/e2e/mocks/stub-m3-notificacoes.mjs';
 import { manipularPedidos } from '@/e2e/mocks/stub-pedidos.mjs';
 import { abrirStreamSse, manipularPagamentos } from '@/e2e/mocks/stub-pagamentos.mjs';
 
@@ -66,12 +67,15 @@ describe('stub-pagamentos', () => {
       expect([live.foiFlushed(), live.chunks]).toEqual([true, [': ok\n\n']]);
       const wh1 = pagar<{ statusPagamento: string; statusPedido: string }>({ metodo: 'POST', caminho: '/__webhook', corpo: { pedidoId: p1.id, tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
       expect([live.getStatus(), live.getHeaders()['Content-Type'], wh1?.status, wh1?.corpo.statusPagamento, wh1?.corpo.statusPedido, p1.status]).toEqual([200, 'text/event-stream; charset=utf-8', 200, 'APROVADO', 'PAGO', 'PAGO']);
+      const op = auth(estado, U.operador, 'op');
+      const notifsOp = manipularNotificacoes({ metodo: 'GET', caminho: '/notificacoes', headers: op, estado, agoraMs: BASE_MS }) as { status: number; corpo: S['NotificacoesPaginadasSaida'] };
+      expect([notifsOp.status, notifsOp.corpo.total, notifsOp.corpo.itens[0]?.tipo, notifsOp.corpo.itens[0]?.pedidoId]).toEqual([200, 1, 'PEDIDO_PAGO', p1.id]);
       vi.advanceTimersByTime(15_000);
       expect([live.chunks[1]?.startsWith('id: 1\nevent: PEDIDO_STATUS_ALTERADO\n'), live.chunks.at(-1)]).toEqual([true, ': ping\n\n']);
       live.req.emit('close'); expect(live.res.writableEnded).toBe(true);
       pagar({ metodo: 'POST', caminho: '/__webhook', corpo: { pedidoId: p2.id, tipo: 'PAGAMENTO_EXPIRADO' }, estado, agoraMs: BASE_MS });
       const recon = criarMockSse({ ...a, 'Last-Event-ID': '1' }); abrirStreamSse({ req: recon.req, res: recon.res, estado, agoraMs: BASE_MS });
-      expect([p2.status, recon.foiFlushed(), recon.chunks.length, recon.chunks[0], recon.chunks[1]?.startsWith('id: 2\nevent: PEDIDO_STATUS_ALTERADO\n'), (JSON.parse(recon.chunks[1]?.split('data: ')[1] ?? '{}') as S['EventoSseSaida']).statusNovo]).toEqual(['CANCELADO', true, 2, ': ok\n\n', true, 'CANCELADO']);
+      expect([p2.status, recon.foiFlushed(), recon.chunks.length, recon.chunks[0], recon.chunks[1]?.startsWith('id: 3\nevent: PEDIDO_STATUS_ALTERADO\n'), (JSON.parse(recon.chunks[1]?.split('data: ')[1] ?? '{}') as S['EventoSseSaida']).statusNovo]).toEqual(['CANCELADO', true, 2, ': ok\n\n', true, 'CANCELADO']);
       recon.req.emit('close');
     } finally { vi.useRealTimers(); }
   });

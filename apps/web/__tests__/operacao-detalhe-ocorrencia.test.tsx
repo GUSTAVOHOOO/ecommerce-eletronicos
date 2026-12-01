@@ -2,11 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
+const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), replace: vi.fn(), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
 vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined), set: (n: string, v: string) => { if (v) mocks.jar.set(n, v); else mocks.jar.delete(n); } }), headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect }));
+vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect, useRouter: () => ({ replace: mocks.replace }) }));
 import DetalhePedidoOperacaoPage from '@/app/(logistica)/operacao/pedidos/[id]/page';
 import { registrarOcorrencia } from '@/app/(logistica)/operacao/pedidos/actions';
 import { FormOcorrencia } from '@/components/operacao/FormOcorrencia';
@@ -66,20 +66,40 @@ describe('Detalhe do pedido do operador e registrar ocorrência (M3-18)', () => 
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Ocorrência registrada/));
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
   });
-  it('action registrarOcorrencia valida curta/longa, trata 201, 409 ja aberta, 409 status, 422 por campo e 403', async () => {
+  it('action registrarOcorrencia valida curta/longa, trata 201, 409 ja aberta, 409 cancelado/status, 422 por campo e 403', async () => {
     expect(await registrarOcorrencia('nao-uuid', { tipo: 'AVARIA', descricao: 'Texto válido' })).toEqual({ ok: false, erro: 'Pedido inválido.' });
     expect((await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'curt' })).ok).toBe(false);
     expect((await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'a'.repeat(1001) })).ok).toBe(false);
     expect(mocks.fetch).not.toHaveBeenCalled();
     mocks.jar.set('__Host-acesso', 'jwt-op');
-    mocks.fetch.mockResolvedValueOnce(resJson(occAberta, 201)).mockResolvedValueOnce(resJson({ status: 409, codigo: 'OCORRENCIA_JA_ABERTA', title: '409', detail: 'Já aberta' }, 409)).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Cancelado' }, 409)).mockResolvedValueOnce(resJson({ status: 422, codigo: 'VALIDACAO_ENTRADA', title: '422', detail: 'Inválido', erros: [{ campo: 'descricao', mensagem: 'Descrição inválida.' }] }, 422)).mockResolvedValueOnce(resJson({ status: 403, codigo: 'ACESSO_NEGADO', title: '403', detail: 'Restrito' }, 403));
+    mocks.fetch.mockResolvedValueOnce(resJson(occAberta, 201)).mockResolvedValueOnce(resJson({ status: 409, codigo: 'OCORRENCIA_JA_ABERTA', title: '409', detail: 'Já aberta' }, 409)).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Cancelado' }, 409)).mockResolvedValueOnce(resJson({ id: ID, status: 'CANCELADO' })).mockResolvedValueOnce(resJson({ status: 409, codigo: 'TRANSICAO_INVALIDA', title: '409', detail: 'Enviado' }, 409)).mockResolvedValueOnce(resJson({ id: ID, status: 'ENVIADO' })).mockResolvedValueOnce(resJson({ status: 422, codigo: 'VALIDACAO_ENTRADA', title: '422', detail: 'Inválido', erros: [{ campo: 'descricao', mensagem: 'Descrição inválida.' }] }, 422)).mockResolvedValueOnce(resJson({ status: 403, codigo: 'ACESSO_NEGADO', title: '403', detail: 'Restrito' }, 403));
     expect(await registrarOcorrencia(ID, { tipo: 'ESTOQUE_DIVERGENTE', descricao: 'Falta 1 unidade na prateleira.' })).toEqual({ ok: true, ocorrencia: occAberta });
     expect(mocks.fetch.mock.calls[0]![0]).toBe(`http://api.test/v1/operacao/pedidos/${ID}/ocorrencias`);
-    expect(await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).toEqual({ ok: false, erro: 'Já existe uma ocorrência aberta para este pedido.' });
+    expect(await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).toEqual({ ok: false, erro: 'Já existe uma ocorrência aberta para este pedido.', conflito: 'ocorrencia-aberta' });
+    expect(await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).toEqual({ ok: false, erro: 'Este pedido foi cancelado e a ocorrência não foi gravada.', conflito: 'ocorrencia-cancelado' });
     expect(await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).toEqual({ ok: false, erro: 'Somente pedidos em Pago ou Em Separação podem registrar ocorrência.' });
     expect(await registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).toEqual({ ok: false, errors: { descricao: ['Descrição inválida.'] } });
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/operacao/pedidos');
     expect(mocks.revalidatePath).toHaveBeenCalledWith(`/operacao/pedidos/${ID}`);
     await expect(registrarOcorrencia(ID, { tipo: 'AVARIA', descricao: 'Caixa avariada.' })).rejects.toThrow('REDIRECT:/acesso-negado');
+  });
+  it('FormOcorrencia mantém alerta 409 visível quando status muda para CANCELADO e persiste via ?conflito=ocorrencia-cancelado', async () => {
+    const u = userEvent.setup();
+    const msg = 'Este pedido foi cancelado e a ocorrência não foi gravada.';
+    const aoRegistrar = vi.fn().mockResolvedValueOnce({ ok: false, erro: msg, conflito: 'ocorrencia-cancelado' });
+    const { rerender, unmount } = render(<FormOcorrencia pedidoId={ID} status="PAGO" temOcorrenciaAberta={false} aoRegistrar={aoRegistrar} />);
+    await u.selectOptions(screen.getByLabelText('Tipo da Ocorrência'), 'AVARIA');
+    await u.type(screen.getByLabelText('Descrição do problema'), 'Embalagem rasgada.');
+    await u.click(screen.getByRole('button', { name: 'Registrar Ocorrência' }));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(msg));
+    expect(mocks.replace).toHaveBeenCalledWith(`/operacao/pedidos/${ID}?conflito=ocorrencia-cancelado`, { scroll: false });
+    rerender(<FormOcorrencia pedidoId={ID} status="CANCELADO" temOcorrenciaAberta={false} aoRegistrar={aoRegistrar} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(msg);
+    expect(screen.queryByLabelText('Tipo da Ocorrência')).not.toBeInTheDocument();
+    unmount();
+    mocks.jar.set('__Host-acesso', 'jwt-op');
+    mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ ...pedidoBase, status: 'CANCELADO', ocorrencias: [] }));
+    render(await DetalhePedidoOperacaoPage({ params: Promise.resolve({ id: ID }), searchParams: Promise.resolve({ conflito: 'ocorrencia-cancelado' }) }));
+    expect(screen.getByRole('alert')).toHaveTextContent(msg);
   });
 });

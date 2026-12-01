@@ -15,12 +15,26 @@ export const metadata: Metadata = { title: 'Detalhe do Pedido — Operação Log
 const DATA_BR = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 const TRANSP: Record<Transportadora, string> = { CORREIOS: 'Correios', JADLOG: 'Jadlog', LOGGI: 'Loggi', ENTREGA_PROPRIA: 'Entrega própria' };
 const cepBr = (cep: string) => cep.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim();
+const resolverConflitoExpedicao = (conflito: string | undefined, status: string, temOcorrenciaAberta: boolean): string | null =>
+  conflito === 'expedicao-cancelado' && status === 'CANCELADO' ? 'Este pedido foi cancelado durante a separação e não pode ser expedido. Não despache o pacote e devolva os produtos à prateleira.'
+    : conflito === 'expedicao-ocorrencia' && temOcorrenciaAberta ? 'Pedido com ocorrência aberta: aguarde a resolução do Administrador antes de expedir.'
+      : conflito === 'expedicao-ja-expedido' && (status === 'ENVIADO' || status === 'ENTREGUE') ? 'Este pedido já foi expedido. A transportadora e o código de rastreio não podem ser alterados.'
+        : null;
+const resolverConflitoOcorrencia = (conflito: string | undefined, status: string, temOcorrenciaAberta: boolean): string | null =>
+  conflito === 'ocorrencia-cancelado' && status === 'CANCELADO' ? 'Este pedido foi cancelado e a ocorrência não foi gravada.'
+    : conflito === 'ocorrencia-aberta' && temOcorrenciaAberta ? 'Já existe uma ocorrência aberta para este pedido.'
+      : null;
 
-export default async function DetalhePedidoOperacaoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DetalhePedidoOperacaoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params, retorno = `/operacao/pedidos/${id}`;
   await exigirPapel('OPERADOR_LOGISTICO', { retorno });
-  const pedido = await detalharPedidoOperacao(id, retorno), end = pedido.enderecoEntrega;
+  const [pedido, busca] = await Promise.all([detalharPedidoOperacao(id, retorno), searchParams ?? Promise.resolve<Record<string, string | string[] | undefined>>({})]);
+  const end = pedido.enderecoEntrega;
   const temOcorrenciaAberta = pedido.ocorrencias.some((o) => o.status === 'ABERTA');
+  const conflito = primeiro(busca.conflito);
+  const erroExpedicao = resolverConflitoExpedicao(conflito, pedido.status, temOcorrenciaAberta);
+  const erroOcorrencia = resolverConflitoOcorrencia(conflito, pedido.status, temOcorrenciaAberta);
   return (
     <div className="space-y-5">
       <nav aria-label="Voltar para a fila"><Link href="/operacao/pedidos" prefetch={false} className="tap inline-flex items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"><ArrowLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} /><span>Voltar para a fila</span></Link></nav>
@@ -33,7 +47,7 @@ export default async function DetalhePedidoOperacaoPage({ params }: { params: Pr
           <div className="flex flex-wrap items-center gap-2">
             <BotaoIniciarSeparacao pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} />
             {temOcorrenciaAberta && <span className="inline-flex min-h-12 items-center text-xs font-semibold text-destructive">Aguardando resolução do Administrador</span>}
-            <FormExpedicao pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} />
+            <FormExpedicao pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} erroInicial={erroExpedicao} />
             <BotaoConfirmarEntrega pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} />
           </div>
         </div>
@@ -42,7 +56,7 @@ export default async function DetalhePedidoOperacaoPage({ params }: { params: Pr
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="min-w-0 space-y-5 lg:col-span-7">
           {(pedido.transportadora || pedido.codigoRastreio) && (<section aria-labelledby="titulo-rastreio-op" className="rounded-xl bg-card p-5 shadow-hairline"><h2 id="titulo-rastreio-op" className="text-base font-semibold text-foreground">Transporte e Rastreio</h2><p className="mt-2 text-sm text-foreground">{pedido.transportadora ? TRANSP[pedido.transportadora] : '—'}{pedido.codigoRastreio ? <> · <span className="code font-semibold">{pedido.codigoRastreio}</span></> : null}</p></section>)}
-          <FormOcorrencia pedidoId={pedido.id} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} />
+          <FormOcorrencia pedidoId={pedido.id} status={pedido.status} temOcorrenciaAberta={temOcorrenciaAberta} erroInicial={erroOcorrencia} />
           <section aria-labelledby="titulo-historico-op" className="rounded-xl bg-card p-5 shadow-hairline"><h2 id="titulo-historico-op" className="text-base font-semibold text-foreground">Linha do Tempo do Pedido</h2><LinhaDoTempo historico={pedido.historico} /></section>
         </div>
         <aside className="min-w-0 space-y-5 lg:col-span-5">

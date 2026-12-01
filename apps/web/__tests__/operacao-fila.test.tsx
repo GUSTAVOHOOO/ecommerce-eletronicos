@@ -6,6 +6,7 @@ vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined) }), headers: async () => new Headers() }));
 vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect, usePathname: () => mocks.pathname, useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/components/AlternadorTema', () => ({ AlternadorTema: () => <div data-testid="alternador-tema" /> }));
+vi.mock('@/components/notificacoes/SinoNotificacoes', () => ({ SinoNotificacoes: () => <div data-testid="sino-notificacoes" /> }));
 import LayoutLogistica from '@/app/(logistica)/layout';
 import FilaOperacaoPage from '@/app/(logistica)/operacao/pedidos/page';
 import { FilaOperacao } from '@/components/operacao/FilaOperacao';
@@ -49,10 +50,14 @@ describe('Operação Logística BFF, Fila e RBAC (M3-13)', () => {
     expect(screen.getByText('Página 1 de 2 · 25 pedidos')).toBeInTheDocument();
     rerender(<FilaOperacao pedidos={[]} paginaAtual={1} totalItens={0} itensPorPagina={20} />);
     expect(screen.getByRole('heading', { name: 'Fila de separação vazia' })).toBeInTheDocument();
-    rerender(<FilaOperacao pedidos={[atrasado]} statusAtivo="PAGO" paginaAtual={1} totalItens={1} itensPorPagina={20} />);
+    expect(screen.getByRole('link', { name: 'Ver pedidos Enviados' })).toHaveAttribute('href', '/operacao/pedidos?status=ENVIADO');
+    expect(screen.getByRole('link', { name: 'Atrasados' })).toHaveAttribute('href', '/operacao/pedidos?atrasado=true');
+    expect(screen.getByRole('link', { name: 'Com ocorrência aberta' })).toHaveAttribute('href', '/operacao/pedidos?ocorrenciaAberta=true');
+    rerender(<FilaOperacao pedidos={[atrasado]} statusAtivo="PAGO" atrasadoAtivo paginaAtual={1} totalItens={1} itensPorPagina={20} />);
     expect(screen.getByText('Página 1 de 1 · 1 pedido')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Atrasados' })).toHaveAttribute('aria-current', 'page');
   });
-  it('RBAC do layout e página barra visitante/cliente/admin e libera operador na área própria', async () => {
+  it('RBAC do layout e página barra visitante/cliente/admin, renderiza sino e redireciona página fora do intervalo', async () => {
     await expect(LayoutLogistica({ children: <p>ok</p> })).rejects.toThrow('REDIRECT:/login?retorno=%2Foperacao%2Fpedidos');
     mocks.jar.set('__Host-acesso', 'jwt-cli');
     mocks.fetch.mockResolvedValueOnce(resJson({ ...operador, papel: 'CLIENTE' })).mockResolvedValueOnce(resJson({ ...operador, papel: 'ADMINISTRADOR' }));
@@ -61,13 +66,21 @@ describe('Operação Logística BFF, Fila e RBAC (M3-13)', () => {
     mocks.jar.set('__Host-acesso', 'jwt-op');
     mocks.fetch.mockResolvedValueOnce(resJson(operador));
     render(await LayoutLogistica({ children: <p>Conteúdo fila</p> }));
+    expect(screen.getByTestId('sino-notificacoes')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Navegação do Operador Logístico' });
     expect(within(nav).getByRole('link', { name: 'Fila de Pedidos' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Notificações' })).toHaveAttribute('href', '/operacao/notificacoes');
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ itens: [atrasado], page: 1, size: 20, total: 1 }));
-    render(await FilaOperacaoPage({ searchParams: Promise.resolve({ status: 'INVALIDO', page: '1' }) }));
+    render(await FilaOperacaoPage({ searchParams: Promise.resolve({ status: 'INVALIDO', atrasado: 'true', ocorrenciaAberta: 'true', page: '1' }) }));
     expect(screen.getByRole('heading', { name: 'Fila de Pedidos' })).toBeInTheDocument();
+    expect(mocks.fetch.mock.calls.at(-1)?.[0]).toBe('http://api.test/v1/operacao/pedidos?atrasado=true&ocorrenciaAberta=true&page=1');
+    mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ itens: [], page: 99, size: 20, total: 21 }));
+    await expect(FilaOperacaoPage({ searchParams: Promise.resolve({ page: '99' }) })).rejects.toThrow('REDIRECT:/operacao/pedidos?page=2');
+    mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ itens: [], page: 99, size: 20, total: 21 }));
+    await expect(FilaOperacaoPage({ searchParams: Promise.resolve({ status: 'PAGO', atrasado: 'true', page: '99' }) })).rejects.toThrow('REDIRECT:/operacao/pedidos?status=PAGO&atrasado=true&page=2');
+    mocks.fetch.mockResolvedValueOnce(resJson(operador)).mockResolvedValueOnce(resJson({ itens: [], page: 99, size: 20, total: 0 }));
+    await expect(FilaOperacaoPage({ searchParams: Promise.resolve({ page: '99' }) })).resolves.toBeTruthy();
   });
 });

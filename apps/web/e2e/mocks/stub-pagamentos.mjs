@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { CONFIGURACAO_LOJA_INICIAL } from './fixtures-marco1.mjs';
 import { obterEstadoEstoque } from './stub-carrinho.mjs';
+import { registrarNotificacao } from './stub-m3-notificacoes.mjs';
 import { garantirEstadoPedidos } from './stub-pedidos.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,7 +51,9 @@ function aprovarPedido(estado, reg, observacao, agoraIso, agoraMs) {
   p.status = 'PAGO'; p.pagoEm = agoraIso;
   p.historico.push({ id: proximoUuid(estado), statusAnterior: 'AGUARDANDO_PAGAMENTO', statusNovo: 'PAGO', autorPapel: 'SISTEMA', observacao, criadoEm: agoraIso });
   const ops = estado.usuarios.filter((u) => u.ativo && u.papel === 'OPERADOR_LOGISTICO').map((u) => u.id);
-  return publicarEventoSse(estado, [reg.usuarioId, ...ops], { tipo: 'PEDIDO_STATUS_ALTERADO', pedidoId: p.id, numeroPedido: p.numero, statusNovo: 'PAGO', titulo: `Pedido #${p.numero} pago`, texto: 'Seu Pagamento foi aprovado e o Pedido seguiu para separação.', criadoEm: agoraIso }, agoraMs);
+  const evCliente = publicarEventoSse(estado, [reg.usuarioId], { tipo: 'PEDIDO_STATUS_ALTERADO', pedidoId: p.id, numeroPedido: p.numero, statusNovo: 'PAGO', titulo: `Pedido #${p.numero} pago`, texto: 'Seu Pagamento foi aprovado e o Pedido seguiu para separação.', criadoEm: agoraIso }, agoraMs);
+  registrarNotificacao(estado, ops, { tipo: 'PEDIDO_PAGO', pedidoId: p.id, numeroPedido: p.numero, statusNovo: 'PAGO', titulo: `Novo pedido pago #${p.numero}`, texto: 'Pedido pago pronto para separação.', criadoEm: agoraIso }, agoraMs);
+  return evCliente;
 }
 function validarEntradaPagamento(corpo, pedido, agoraMs) {
   if (!semExtras(corpo, new Set(['forma', 'parcelas', 'cartao'])) || !FORMAS.has(corpo?.forma)) return { falha: erro(400, 'VALIDACAO_ENTRADA', 'Dados inválidos', 'Informe forma de pagamento válida.') };
