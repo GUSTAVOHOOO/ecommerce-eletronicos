@@ -1,17 +1,16 @@
 'use client';
-// [UC-COM-08] [ADR-0006] [RNF-DES-04] [RNF-INT-07] Ilha SSE do sino com popover carregado sob demanda.
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+// [UC-COM-08] [ADR-0006] [RNF-DES-04] [RNF-INT-07] Ilha SSE do sino com popover sob demanda.
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { PopoverNotificacoes } from '@/components/notificacoes/PopoverNotificacoes';
 import type { NotificacaoSaida } from '@/lib/notificacoes';
 import { assinar, type EventoSseSaida } from '@/lib/sse-cliente';
 
-const PopoverNotificacoes = lazy(() => import('./PopoverNotificacoes').then((m) => ({ default: m.PopoverNotificacoes })));
 const TIPO_NOTIF: Record<EventoSseSaida['tipo'], NotificacaoSaida['tipo']> = {
   PEDIDO_STATUS_ALTERADO: 'STATUS_PEDIDO', PAGAMENTO_RECUSADO: 'PAGAMENTO_RECUSADO', ESTORNO_CONCLUIDO: 'ESTORNO_CONCLUIDO',
   ESTOQUE_MINIMO_ATINGIDO: 'ESTOQUE_MINIMO', OCORRENCIA_ABERTA: 'OCORRENCIA_ABERTA',
 };
 const ITENS_VAZIOS: readonly NotificacaoSaida[] = [];
-const POPOVER_CLS = 'absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border border-border bg-popover p-4 text-sm text-muted-foreground shadow-popover';
 
 export interface SinoAoVivoProps {
   readonly totalInicial: number | null; readonly itensIniciais?: readonly NotificacaoSaida[];
@@ -67,7 +66,8 @@ export function SinoAoVivo({ totalInicial, itensIniciais = ITENS_VAZIOS, caminho
         {icone}
         {total !== null && <span data-contador-notificacoes aria-live="polite" aria-atomic="true" className={`num inline-flex min-w-[1.5rem] items-center justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${total > 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{total}</span>}
       </button>
-      {aberto && <Suspense fallback={<div role="status" aria-busy="true" className={POPOVER_CLS}>Carregando notificações...</div>}><PopoverNotificacoes id={popoverId} itens={itens} caminhoNotificacoes={caminhoNotificacoes} rotaPedido={rotaPedido} aoFechar={fechar} /></Suspense>}
+      {aberto && <PopoverNotificacoes id={popoverId} itens={itens} caminhoNotificacoes={caminhoNotificacoes} rotaPedido={rotaPedido} aoFechar={fechar} />}
     </div>
   );
 }
+export default SinoAoVivo;
