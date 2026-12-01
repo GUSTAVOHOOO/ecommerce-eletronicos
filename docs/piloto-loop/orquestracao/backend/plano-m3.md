@@ -71,3 +71,7 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - Ajuste: o job também reenvia `SOLICITADO` parado há mais de 2 min (D-57). A E2 responde 200 e só registra log quando não acha a referência.
 - Pendência do coordenador: incluir `GATEWAY_SIMULADO_EMITIR_WEBHOOKS=true` e `# GATEWAY_SIMULADO_WEBHOOK_URL=...` no `apps/api/.env.example`. O deny `Read(./.env*)` bloqueia agentes, então quem inclui é o dono.
 - Specs da leva 3 prontas: E2 e C1.
+- E1 integrada (`101cf69` e `1417150`). P1 integrada (`c748eb6`): `totalItens` é a soma das quantidades.
+  - O worker da P1 bateu no limite de uso e foi fechado. O commit já estava pronto, então só limpei a worktree à mão.
+- E2 (`ctx_832568343bff`) parou no limite de uso sem mudanças e foi retomada. C1 disparada no Opus (`be-c1`, `ctx_e15ecb3c97ff`).
+- Specs das levas 4 e 5 prontas: W1, A1 e L1.
