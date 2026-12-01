@@ -183,7 +183,7 @@ test.describe('TC-PED-09: Meus Pedidos, ações por status, SSE ao vivo com reco
         await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform' }, body: `retry: 250\n${quadro}` });
         return;
       }
-      if (bloquearReconexao) { reconexoesAbortadas += 1; await route.abort('failed'); return; }
+      if (bloquearReconexao) { reconexoesAbortadas += 1; await route.abort('connectionreset'); return; }
       reconexoesOk += 1;
       await route.continue();
     });

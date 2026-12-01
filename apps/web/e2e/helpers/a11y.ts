@@ -167,6 +167,64 @@ export async function definirTema(page: Page, modoAlvo: ModoTemaAlvo): Promise<v
   await aguardarTransicoesCss(page);
 }
 
+const PROPS_REFLEXAO_ARIA_FIREFOX = [
+  'ariaActionsElements',
+  'ariaActiveDescendantElement',
+  'ariaControlsElements',
+  'ariaDescribedByElements',
+  'ariaDetailsElements',
+  'ariaErrorMessageElements',
+  'ariaFlowToElements',
+  'ariaLabelledByElements',
+  'ariaOwnsElements',
+] as const;
+
+/**
+ * Contorno para bug de engine no Gecko (Mozilla Bug 2090055 / Playwright #44135):
+ * acessar getters de reflexão ARIA no mundo principal (axe-core) e no mundo utilitário
+ * (locators do Playwright) derruba o processo de conteúdo no Firefox; o axe-core faz
+ * fallback integral para atributos HTML (`aria-labelledby`, `aria-describedby`, etc.).
+ */
+async function executarAnaliseAxe(page: Page, builder: AxeBuilder): Promise<ResultadoAxe> {
+  if (page.context().browser()?.browserType().name() !== 'firefox') {
+    return builder.analyze();
+  }
+
+  await page.evaluate((props) => {
+    const prototipo = Element.prototype as unknown as Record<string, unknown>;
+    const originais = new Map<string, PropertyDescriptor>();
+    for (const prop of props) {
+      const desc = Object.getOwnPropertyDescriptor(prototipo, prop);
+      if (desc?.configurable) {
+        originais.set(prop, desc);
+        Object.defineProperty(prototipo, prop, {
+          configurable: true,
+          enumerable: desc.enumerable ?? true,
+          get: () => undefined,
+        });
+      }
+    }
+    (window as unknown as { __axeAriaOriginais?: Map<string, PropertyDescriptor> }).__axeAriaOriginais = originais;
+  }, [...PROPS_REFLEXAO_ARIA_FIREFOX]);
+
+  try {
+    return await builder.analyze();
+  } finally {
+    await page
+      .evaluate(() => {
+        const w = window as unknown as { __axeAriaOriginais?: Map<string, PropertyDescriptor> };
+        const originais = w.__axeAriaOriginais;
+        if (!originais) return;
+        const prototipo = Element.prototype as unknown as Record<string, unknown>;
+        for (const [prop, desc] of originais) {
+          Object.defineProperty(prototipo, prop, desc);
+        }
+        delete w.__axeAriaOriginais;
+      })
+      .catch(() => {});
+  }
+}
+
 /**
  * Executa auditoria WCAG 2.2 AA com axe-core avaliando os quatro estados da API
  * (passes, violations, incomplete, inapplicable), serializando `incomplete` em
@@ -190,7 +248,7 @@ export async function executarAuditoriaA11y(
 
   await aguardarTransicoesCss(page);
 
-  const resultados = await builder.analyze();
+  const resultados = await executarAnaliseAxe(page, builder);
 
   const resumoQuatroEstados: ResumoQuatroEstadosAxe = {
     violations: resultados.violations.length,

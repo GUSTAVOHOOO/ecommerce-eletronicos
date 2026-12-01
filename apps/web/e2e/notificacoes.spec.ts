@@ -200,7 +200,7 @@ test.describe('TC-NOT-01: Sino de Notificações via SSE em tempo real, isolamen
         await route.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform' }, body: `retry: 250\n${quadro}` });
         return;
       }
-      if (bloquearReconexao) { reconexoesAbortadas += 1; await route.abort('failed'); return; }
+      if (bloquearReconexao) { reconexoesAbortadas += 1; await route.abort('connectionreset'); return; }
       reconexoesOk += 1;
       await route.continue();
     });

@@ -79,6 +79,7 @@ function resolverExecutavelChromium(): string | undefined {
 }
 
 const executablePath = resolverExecutavelChromium();
+const opcoesLancamentoChromium = executablePath ? { launchOptions: { executablePath } } : {};
 
 const PORTA = Number(process.env.PLAYWRIGHT_PORT ?? '3000');
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? `http://127.0.0.1:${PORTA}`;
@@ -130,6 +131,7 @@ const PROJETOS_PADRAO = [
     testIgnore: HOLDOUT_IGNORE,
     use: {
       ...devices['Desktop Chrome'],
+      ...opcoesLancamentoChromium,
       viewport: { width: 375, height: 812 },
       isMobile: true,
       hasTouch: true,
@@ -140,9 +142,19 @@ const PROJETOS_PADRAO = [
     testIgnore: HOLDOUT_IGNORE,
     use: {
       ...devices['Desktop Chrome'],
+      ...opcoesLancamentoChromium,
       viewport: { width: 1280, height: 800 },
     },
   },
+  {
+    name: 'firefox',
+    testIgnore: HOLDOUT_IGNORE,
+    use: {
+      ...devices['Desktop Firefox'],
+      viewport: { width: 1280, height: 800 },
+    },
+  },
+  // WebKit (Desktop Safari) pendente (RNF-COM-01): o projeto webkit entra aqui quando o binário for instalado.
 ];
 
 const PROJETOS_HOLDOUT = [
@@ -151,6 +163,7 @@ const PROJETOS_HOLDOUT = [
     testMatch: HOLDOUT_MATCH,
     use: {
       ...devices['Desktop Chrome'],
+      ...opcoesLancamentoChromium,
       viewport: { width: 375, height: 812 },
       deviceScaleFactor: 1,
       isMobile: true,
@@ -163,6 +176,7 @@ const PROJETOS_HOLDOUT = [
     testMatch: HOLDOUT_MATCH,
     use: {
       ...devices['Desktop Chrome'],
+      ...opcoesLancamentoChromium,
       viewport: { width: 768, height: 1024 },
       deviceScaleFactor: 1,
       hasTouch: true,
@@ -174,6 +188,7 @@ const PROJETOS_HOLDOUT = [
     testMatch: HOLDOUT_MATCH,
     use: {
       ...devices['Desktop Chrome'],
+      ...opcoesLancamentoChromium,
       viewport: { width: 1280, height: 800 },
       deviceScaleFactor: 1,
       reducedMotion: 'reduce' as const,
@@ -234,7 +249,6 @@ export default defineConfig({
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',
-    launchOptions: executablePath ? { executablePath } : undefined,
   },
   projects: EXECUTAR_HOLDOUT ? [...PROJETOS_PADRAO, ...PROJETOS_HOLDOUT] : PROJETOS_PADRAO,
   webServer: USAR_STUB_PRISM ? [servidorStub, servidorNext] : [servidorNext],
