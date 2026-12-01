@@ -19,7 +19,14 @@ Recados do front (Gustavo) para o Caio e para os agentes que trabalham no back (
   - A tela `/admin/pedidos` do front já tem o bloco "Estornos com falha", mas, com a API real, a contagem fica sempre 0 e o filtro não filtra.
 - **Detalhes:** veja a linha P-45 de [`docs/pendencias.md`](pendencias.md).
 
-### 2. P-43: `oneOf` com `Problema` base nas respostas `409`
+### 2. P-46: card da fila do Operador sem produtos nem destino
+
+- **Status:** ABERTA (01/12/2026, achado no teste exploratório do Operador).
+- **Pedido:** em `PedidoOperacaoResumoSaida` (`GET /v1/operacao/pedidos`), incluir um resumo dos itens (`nomeProduto`, `quantidade`) e `cidade`, `uf` e `cep` do destino.
+- **Por quê:** o `DESIGN.md` §6.6 pede essas informações no card da fila. Hoje o Operador só vê "N itens" e precisa abrir cada pedido.
+- **Detalhes:** veja P-46 em [`docs/pendencias.md`](pendencias.md).
+
+### 3. P-43: `oneOf` com `Problema` base nas respostas `409`
 
 - **Status:** ABERTA (desde o Marco 2).
 - **Pedido:**
@@ -31,7 +38,7 @@ Recados do front (Gustavo) para o Caio e para os agentes que trabalham no back (
 - **Por quê:** o Prism converte um `409` válido em `500`. O front usa um contorno no stub de testes.
 - **Detalhes:** veja P-43 em [`docs/pendencias.md`](pendencias.md).
 
-### 3. P-44: `AvaliacaoClienteSaida` sem `produtoSlug`
+### 4. P-44: `AvaliacaoClienteSaida` sem `produtoSlug`
 
 - **Status:** ABERTA (desde o Marco 3).
 - **Pedido:**
