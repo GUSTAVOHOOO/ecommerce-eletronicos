@@ -9,6 +9,7 @@ Vinculos: UC-LOG-01, UC-LOG-04 (com extensoes); RN-LOG-03, RN-LOG-06, RN-PED-08;
 Ja existe (leia antes):
 - src/modules/logistica/logistica.module.ts (vazio) e a tabela `ocorrencias` (migracao 1764374405000, indice ix_ocorrencias_abertas).
 - src/modules/pedidos/consulta-pedidos.service.ts: mapeamento de itens, Endereco de Entrega copiado e Historico; reuse em vez de duplicar.
+- src/modules/pedidos/ocorrencias-saida.ts (vem da C1): leitura e mapeamento de OcorrenciaSaida; reuse no detalhe.
 
 Comportamento exigido:
 1. `src/common/tempo/dias-uteis.ts`, funcao pura sem dependencia nova:
