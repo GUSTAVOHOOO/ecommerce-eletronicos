@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ConsultaPagamentosController } from './consulta-pagamentos.controller.js';
+import { ConsultaPagamentosService } from './consulta-pagamentos.service.js';
 import { CriacaoPagamentoController } from './criacao-pagamento.controller.js';
 import { CriacaoPagamentoService } from './criacao-pagamento.service.js';
 import { GATEWAY_PAGAMENTO } from './gateway-pagamento.js';
@@ -12,11 +14,12 @@ import { WebhookPagamentosService } from './webhook-pagamentos.service.js';
  * job de expiração do Prazo de Pagamento e reintento de Estornos.
  */
 @Module({
-  controllers: [CriacaoPagamentoController, WebhookPagamentosController],
+  controllers: [CriacaoPagamentoController, ConsultaPagamentosController, WebhookPagamentosController],
   providers: [
     // Instância única: o estado de retentativa do simulador (TC-PAG-04) precisa sobreviver entre requisições.
     { provide: GATEWAY_PAGAMENTO, useValue: new GatewayPagamentoSimulado() },
     CriacaoPagamentoService,
+    ConsultaPagamentosService,
     WebhookPagamentosService,
   ],
 })
