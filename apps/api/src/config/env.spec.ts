@@ -35,6 +35,21 @@ describe('Validação de variáveis de ambiente (src/config/env.ts)', () => {
     expect(env.WEBHOOK_TOLERANCE_SECONDS).toBe(300);
     expect(env.SMTP_PORT).toBe(1025);
     expect(env.VIACEP_TIMEOUT_MS).toBe(3000);
+    expect(env.GATEWAY_SIMULADO_EMITIR_WEBHOOKS).toBe(true);
+    expect(env.GATEWAY_SIMULADO_WEBHOOK_URL).toBeUndefined();
+  });
+
+  it('aceita desligar a emissão de webhooks do simulador e valida a URL de destino', () => {
+    const env = parseEnvApi(
+      criarEnvValido({
+        GATEWAY_SIMULADO_EMITIR_WEBHOOKS: 'false',
+        GATEWAY_SIMULADO_WEBHOOK_URL: 'http://127.0.0.1:4000/v1/webhooks/pagamentos',
+      }),
+    );
+    expect(env.GATEWAY_SIMULADO_EMITIR_WEBHOOKS).toBe(false);
+    expect(env.GATEWAY_SIMULADO_WEBHOOK_URL).toBe('http://127.0.0.1:4000/v1/webhooks/pagamentos');
+    expect(() => parseEnvApi(criarEnvValido({ GATEWAY_SIMULADO_WEBHOOK_URL: 'nao-e-url' }))).toThrow(EnvInvalidoError);
+    expect(() => parseEnvApi(criarEnvValido({ GATEWAY_SIMULADO_EMITIR_WEBHOOKS: 'sim' }))).toThrow(EnvInvalidoError);
   });
 
   it('falha nomeando a variável ausente (JWT_SECRET)', () => {

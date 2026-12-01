@@ -1,4 +1,5 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import type { EmissorWebhookSimulado } from './emissor-webhook-simulado.js';
 import { ErroGatewayPagamento } from './gateway-pagamento.js';
 import type { EntradaGatewayPagamento } from './gateway-pagamento.js';
 import { GatewayPagamentoSimulado, TTL_TIMEOUT_SIMULADO_MS } from './gateway-simulado.js';
@@ -69,5 +70,55 @@ describe('GatewayPagamentoSimulado', () => {
     const invalido = cartao('4242424242424243');
     try { g.criarTentativa(invalido); } catch (e) { erro = e; }
     expect(String(erro)).not.toContain('4242424242424243');
+  });
+});
+
+describe('GatewayPagamentoSimulado.solicitarEstorno (D-46, D-57)', () => {
+  const estorno = { estornoId: 'est-1', referenciaPagamento: 'pay_sim_1', forma: 'PIX' as const, valorCentavos: 1234 };
+  const comEmissor = () => {
+    const emitir = jest.fn<EmissorWebhookSimulado['emitir']>(async () => undefined);
+    return { emitir, g: new GatewayPagamentoSimulado(() => agora, { emitir }) };
+  };
+  const tipos = (emitir: ReturnType<typeof comEmissor>['emitir']) => emitir.mock.calls.map(([e]) => e.tipo);
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('aceita com referência nova a cada chamada e emite ESTORNO_CONCLUIDO depois de ~200 ms', async () => {
+    jest.useFakeTimers();
+    const { emitir, g } = comEmissor();
+    const a = g.solicitarEstorno(estorno);
+    const b = g.solicitarEstorno(estorno);
+    expect(a.referenciaExterna).toMatch(/^est_sim_/);
+    expect(b.referenciaExterna).not.toBe(a.referenciaExterna);
+    expect(emitir).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(200);
+    expect(emitir).toHaveBeenCalledWith({ estornoId: 'est-1', tipo: 'ESTORNO_CONCLUIDO', referenciaExterna: a.referenciaExterna, valorCentavos: 1234 });
+    expect(tipos(emitir)).toEqual(['ESTORNO_CONCLUIDO', 'ESTORNO_CONCLUIDO']);
+  });
+
+  it('valor sentinela 99907: 1ª tentativa de cada Estorno falha, a 2ª conclui', async () => {
+    jest.useFakeTimers();
+    const { emitir, g } = comEmissor();
+    const sentinela = { ...estorno, valorCentavos: 99907 };
+    g.solicitarEstorno(sentinela);
+    g.solicitarEstorno(sentinela);
+    g.solicitarEstorno({ ...sentinela, estornoId: 'est-2' });
+    await jest.advanceTimersByTimeAsync(200);
+    expect(tipos(emitir)).toEqual(['ESTORNO_FALHOU', 'ESTORNO_CONCLUIDO', 'ESTORNO_FALHOU']);
+  });
+
+  it('com o emissor desligado aceita sem agendar webhook', () => {
+    jest.useFakeTimers();
+    const g = new GatewayPagamentoSimulado(() => agora, null);
+    expect(g.solicitarEstorno(estorno).referenciaExterna).toMatch(/^est_sim_/);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('recusa entrada inválida com VALIDACAO_ENTRADA', () => {
+    const { g } = comEmissor();
+    for (const alteracao of [{ estornoId: '' }, { referenciaPagamento: '' }, { valorCentavos: 0 }, { valorCentavos: 1.5 }]) {
+      expect(() => g.solicitarEstorno({ ...estorno, ...alteracao })).toThrow('VALIDACAO_ENTRADA');
+    }
   });
 });
