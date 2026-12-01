@@ -6,7 +6,7 @@ import { ApiError } from '@/lib/api-error';
 const mocks = vi.hoisted(() => ({ verificar: vi.fn(), requisitar: vi.fn(), lerSessao: vi.fn(), gravarSessao: vi.fn(), apagarSessao: vi.fn(), renovarSessao: vi.fn(), revalidatePath: vi.fn(), cookieStore: {}, redirect: vi.fn((d: string): never => { throw new Error(`REDIRECT:${d}`); }) }));
 vi.mock('next/headers', () => ({ cookies: vi.fn(async () => mocks.cookieStore), headers: vi.fn(async () => new Headers()) }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect, usePathname: () => '/conta' }));
 vi.mock('@/lib/dal', () => ({ verificarSessao: mocks.verificar }));
 vi.mock('@/lib/cookie', () => ({ lerSessao: mocks.lerSessao, gravarSessao: mocks.gravarSessao, apagarSessao: mocks.apagarSessao }));
 vi.mock('@/lib/auth', () => ({ renovarSessao: mocks.renovarSessao }));

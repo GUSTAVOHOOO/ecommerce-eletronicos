@@ -1,4 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { autenticarClienteA, submeterLoginEAguardarUrl } from './helpers/login';
 import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
 
 const STUB_CONTROL_URL = process.env.STUB_API_URL ?? 'http://127.0.0.1:4011';
@@ -33,7 +34,7 @@ async function configurarCenario(
 }
 
 async function bloquearPrefetchRoteador(page: Page): Promise<void> {
-  // Evita que prefetches automáticos de <Link href="/"> (LayoutLoja -> LinkEnderecosCliente -> GET /conta)
+  // Evita que prefetches automáticos de <Link href="/"> (LayoutLoja -> GET /conta)
   // corram em paralelo após o login e consumam cenários one-shot (vezes: 1) antes do page.goto('/conta').
   await page.route('**/*', (route) => {
     const cabecalhos = route.request().headers();
@@ -43,18 +44,6 @@ async function bloquearPrefetchRoteador(page: Page): Promise<void> {
     return route.continue();
   });
 }
-
-async function autenticarClienteA(page: Page): Promise<void> {
-  await page.goto('/login');
-  await page.getByLabel('E-mail').fill('cliente.a@loja-eletronicos.local');
-  await page.getByLabel('Senha').fill('ClienteADev2026!');
-  await page.getByRole('button', { name: 'Entrar' }).click();
-
-  await expect(page).toHaveURL(/\/conta$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-  await expect(page.getByText('Ana Oliveira')).toBeVisible();
-}
-
 test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', () => {
   // Serializa e sincroniza acesso ao estado em memória do stub único entre projetos/workers.
   test.describe.configure({ mode: 'serial' });
@@ -157,8 +146,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     );
 
     // Próxima tentativa de login volta ao fluxo normal após consumo da falha one-shot (vezes: 1).
-    await page.getByRole('button', { name: 'Entrar' }).click();
-    await expect(page).toHaveURL(/\/conta$/);
+    await submeterLoginEAguardarUrl(page, /\/conta$/);
 
     await configurarCenario(request, {
       rota: '/conta',
@@ -205,8 +193,8 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     await expect(botaoTentarDeNovo).toBeVisible();
     await botaoTentarDeNovo.click();
 
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
   });
 
   test('indisponibilidade (503 e queda de conexão) renderiza error.tsx e prepara teste seguinte de isolamento', async ({
@@ -247,7 +235,7 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
     page,
   }) => {
     await autenticarClienteA(page);
-    await expect(page.getByRole('heading', { level: 1, name: 'Minha conta' })).toBeVisible();
-    await expect(page.getByText('Ana Oliveira')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Olá, Ana Oliveira' })).toBeVisible();
+    await expect(page.getByRole('main').getByText('Ana Oliveira', { exact: true })).toBeVisible();
   });
 });

@@ -112,7 +112,7 @@ test.describe('M4-23: Admin Catálogo, Upload Multipart, Estoque, RBAC e WCAG 2.
     expect(((await upCliente.json()) as { codigo?: string }).codigo).toBe('ACESSO_NEGADO');
 
     await page.goto('/conta');
-    await page.getByRole('button', { name: 'Sair' }).click();
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
     await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
 
     await page.goto('/login');
