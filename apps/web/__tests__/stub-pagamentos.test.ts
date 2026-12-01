@@ -79,4 +79,21 @@ describe('stub-pagamentos', () => {
       recon.req.emit('close');
     } finally { vi.useRealTimers(); }
   });
+
+  it('processa /__webhook por numeroPedido, apenas pagamentoId, 400 sem identificador e 404 inexistente', () => {
+    const estado = criarEstadoInicialMarco1(), a = auth(estado, U.clienteA, 'a');
+    const ped1 = criarPedido(estado, a, 'PIX', K1), ped2 = criarPedido(estado, a, 'PIX', K2);
+    const pag2 = pagar<S['PagamentoSaida']>({ metodo: 'POST', caminho: `/pedidos/${ped2.id}/pagamentos`, headers: { ...a, 'Idempotency-Key': K4 }, corpo: { forma: 'PIX' }, estado, agoraMs: BASE_MS });
+    pagar({ metodo: 'POST', caminho: `/pedidos/${ped1.id}/pagamentos`, headers: { ...a, 'Idempotency-Key': K3 }, corpo: { forma: 'PIX' }, estado, agoraMs: BASE_MS });
+
+    const porNumero = pagar<{ pedidoId: string; statusPagamento: string; statusPedido: string }>({ metodo: 'POST', caminho: '/__webhook', corpo: { numeroPedido: ped1.numero, tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
+    const porPagamento = pagar<{ pedidoId: string; pagamentoId: string; statusPagamento: string; statusPedido: string }>({ metodo: 'POST', caminho: '/__webhook', corpo: { pagamentoId: pag2?.corpo.id, tipo: 'PAGAMENTO_RECUSADO', motivo: 'Recusa teste' }, estado, agoraMs: BASE_MS });
+    const semId = pagar<S['Problema']>({ metodo: 'POST', caminho: '/__webhook', corpo: { tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
+    const numInexistente = pagar<S['Problema']>({ metodo: 'POST', caminho: '/__webhook', corpo: { numeroPedido: 999999, tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
+    const pagInexistente = pagar<S['Problema']>({ metodo: 'POST', caminho: '/__webhook', corpo: { pagamentoId: K5, tipo: 'PAGAMENTO_APROVADO' }, estado, agoraMs: BASE_MS });
+
+    expect([porNumero?.status, porNumero?.corpo.pedidoId, porNumero?.corpo.statusPagamento, porNumero?.corpo.statusPedido]).toEqual([200, ped1.id, 'APROVADO', 'PAGO']);
+    expect([porPagamento?.status, porPagamento?.corpo.pedidoId, porPagamento?.corpo.pagamentoId, porPagamento?.corpo.statusPagamento, porPagamento?.corpo.statusPedido]).toEqual([200, ped2.id, pag2?.corpo.id, 'RECUSADO', 'AGUARDANDO_PAGAMENTO']);
+    expect([semId?.status, numInexistente?.status, pagInexistente?.status]).toEqual([400, 404, 404]);
+  });
 });

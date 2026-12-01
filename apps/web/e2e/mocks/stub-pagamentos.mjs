@@ -105,11 +105,26 @@ function criarPagamento(pedidoId, headers, corpo, estado, agoraMs) {
   estado.idempotenciaPagamentos.set(kIdemp, { hashCorpo, resposta, expiraEmMs: agoraMs + TTL_MS });
   return resposta;
 }
+function localizarPedidoWebhook(corpo, estado) {
+  const porPedidoId = typeof corpo.pedidoId === 'string' && corpo.pedidoId.trim().length > 0;
+  if (porPedidoId || Number.isInteger(corpo.numeroPedido)) {
+    const reg = porPedidoId ? estado.pedidos.get(corpo.pedidoId) : [...estado.pedidos.values()].find((r) => r.pedido.numero === corpo.numeroPedido);
+    if (!reg) return { falha: erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pedido não encontrado', 'Pedido inexistente.') };
+    const pag = corpo.pagamentoId ? reg.pedido.pagamentos.find((p) => p.id === corpo.pagamentoId) : [...reg.pedido.pagamentos].reverse().find((p) => p.status === 'PENDENTE') ?? reg.pedido.pagamentos.at(-1);
+    return pag ? { reg, pag } : { falha: erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pagamento não encontrado', 'Pedido sem pagamento.') };
+  }
+  const alvoId = corpo.pagamentoId.toLowerCase();
+  for (const reg of estado.pedidos.values()) {
+    const pag = reg.pedido.pagamentos.find((p) => p.id.toLowerCase() === alvoId);
+    if (pag) return { reg, pag };
+  }
+  return { falha: erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pagamento não encontrado', 'Pagamento inexistente.') };
+}
 function processarWebhookTeste(corpo, estado, agoraMs) {
-  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo) || typeof corpo.pedidoId !== 'string' || !TIPOS_WEBHOOK.has(corpo.tipo)) return erro(400, 'VALIDACAO_ENTRADA', 'Webhook inválido', 'Informe pedidoId e tipo PAGAMENTO_APROVADO|PAGAMENTO_RECUSADO|PAGAMENTO_EXPIRADO.');
-  const reg = estado.pedidos.get(corpo.pedidoId); if (!reg) return erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pedido não encontrado', 'Pedido inexistente.');
-  const pedido = reg.pedido, pag = corpo.pagamentoId ? pedido.pagamentos.find((p) => p.id === corpo.pagamentoId) : [...pedido.pagamentos].reverse().find((p) => p.status === 'PENDENTE') ?? pedido.pagamentos.at(-1);
-  if (!pag) return erro(404, 'RECURSO_NAO_ENCONTRADO', 'Pagamento não encontrado', 'Pedido sem pagamento.');
+  const temId = Boolean(corpo && typeof corpo === 'object' && !Array.isArray(corpo) && ((typeof corpo.pedidoId === 'string' && corpo.pedidoId.trim().length > 0) || Number.isInteger(corpo.numeroPedido) || (typeof corpo.pagamentoId === 'string' && UUID_RE.test(corpo.pagamentoId))));
+  if (!temId || !TIPOS_WEBHOOK.has(corpo.tipo)) return erro(400, 'VALIDACAO_ENTRADA', 'Webhook inválido', 'Informe pedidoId, numeroPedido ou pagamentoId e tipo PAGAMENTO_APROVADO|PAGAMENTO_RECUSADO|PAGAMENTO_EXPIRADO.');
+  const achado = localizarPedidoWebhook(corpo, estado); if (achado.falha) return achado.falha;
+  const { reg, pag } = achado, pedido = reg.pedido;
   if (pag.status === 'APROVADO' || pag.status === 'ESTORNADO') return { status: 200, corpo: { recebido: true, duplicado: true, pedidoId: pedido.id, pagamentoId: pag.id, statusPagamento: pag.status, statusPedido: pedido.status } };
   const agoraIso = new Date(agoraMs).toISOString(); let evento = null;
   if (corpo.tipo === 'PAGAMENTO_APROVADO') { pag.status = 'APROVADO'; pag.aprovadoEm = agoraIso; evento = aprovarPedido(estado, reg, 'Pagamento aprovado via webhook', agoraIso, agoraMs); }

@@ -20,6 +20,7 @@
     "lhci:autorun": "node ../../scripts/front-loop/rodar-lhci-stub.mjs",
     "test:mutation": "stryker run",
     "front:stub": "node ../../scripts/front-loop/subir-front-stub.mjs",
+    "pagamento:baixa": "node scripts/dar-baixa-pagamento.mjs",
     "check:ids": "node ../../scripts/front-loop/checar-ids.mjs"
   },
   "dependencies": {
