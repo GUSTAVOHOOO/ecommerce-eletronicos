@@ -1,1 +1,5 @@
 tarefa,modo,modelo,inicio,fim_integracao,lead_time_min,voltas_verify_tarefa,duracao_agente_min,loc,aprovado_primeira,testes_instaveis,obs
+M3-01,sem_loop,neon,21:40,22:12,32,,16,221,1,0,lead inclui ~4 min de pnpm install na worktree marco3 (sem node_modules) + verify:main da leva 0 PASS 393s
+M3-02,sem_loop,neon,21:40,22:12,32,,16,198,1,0,idem; test:run do agente teve timeout do Prism em stub-pedidos.test.ts sob carga (passou isolado)
+M3-03,sem_loop,neon,21:41,22:12,31,,22,229,0,0,defeito de rotulo (paginacao mostrava 'produtos' em /pedidos) achado na revisao do orquestrador; fix 81d45b6 (+10/-3)
+M3-04,sem_loop,neon,21:41,22:12,31,,18,238,1,0,idem M3-01
