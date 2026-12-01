@@ -26,7 +26,7 @@ export function FormResolverOcorrencia({ ocorrenciaId, numeroPedido, aoEnviar = 
     iniciar(async () => {
       const res = await aoEnviar(ocorrenciaId, dados);
       if (res.ok) { setSucesso(res.ocorrencia.resolucao === 'PEDIDO_CANCELADO' ? `Ocorrência resolvida: Pedido #${numeroPedido} cancelado.` : `Ocorrência resolvida: separação liberada para o Pedido #${numeroPedido}.`); router.refresh(); return; }
-      if (res.conflitoConcorrente) { setError('root', { type: 'server', message: msgConflito(res) }); router.refresh(); return; }
+      if (res.conflitoConcorrente) { setError('root', { type: 'server', message: msgConflito(res) }); router.replace(`/admin/ocorrencias/${ocorrenciaId}?conflito=ja-resolvida`); return; }
       for (const c of CAMPOS) { const m = res.errors?.[c]?.[0]; if (m) setError(c, { type: 'server', message: m }, { shouldFocus: true }); }
       if (res.erro && !CAMPOS.some((c) => res.errors?.[c]?.[0])) setError('root', { type: 'server', message: res.erro });
       if (res.recarregar) router.refresh();

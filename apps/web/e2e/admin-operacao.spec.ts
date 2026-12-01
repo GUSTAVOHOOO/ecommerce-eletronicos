@@ -204,20 +204,14 @@ test.describe('M4-24: Admin Operação — Contas Internas, Cancelamento com Mot
 
     await page.getByRole('radio', { name: /Cancelar pedido/i }).check();
     await page.getByLabel('Motivo obrigatório do cancelamento').fill('Tentativa concorrente de cancelamento.');
-    const alertasCapturados = page.evaluate(() => new Promise<string[]>((resolve) => {
-      const encontrados: string[] = [];
-      const coletar = () => document.querySelectorAll('main [role="alert"]').forEach((el) => { const t = el.textContent?.trim(); if (t && !encontrados.includes(t)) encontrados.push(t); });
-      const obs = new MutationObserver(() => { coletar(); if (encontrados.some((t) => /já foi resolvida/i.test(t))) { obs.disconnect(); resolve(encontrados); } });
-      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
-      setTimeout(() => { obs.disconnect(); coletar(); resolve(encontrados); }, 4_000);
-    }));
-
     await page.getByRole('button', { name: 'Confirmar cancelamento do pedido' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/ocorrencias/${oc2.id}\\?conflito=ja-resolvida$`));
     await expect(page.getByRole('heading', { level: 2, name: /Ocorrência resolvida: Separação liberada/i })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Resolver ocorrência' })).toHaveCount(0);
+    await expect(page.locator('main').getByRole('alert')).toContainText(/já foi resolvida/i);
+    await expect(page.locator('main').getByRole('alert')).toContainText(/Separação liberada/i);
     await expect(page.getByText('Resolvida antes por outro administrador.')).toBeVisible();
     await expect(page.getByText('Admin Concorrente')).toBeVisible();
-    await expect(page.getByRole('heading', { level: 2, name: 'Resolver ocorrência' })).toHaveCount(0);
-    expect((await alertasCapturados).some((t) => /já foi resolvida/i.test(t))).toBe(true);
     await auditarTemas(page, testInfo, 'admin-ocorrencia-resolvida');
   });
 });

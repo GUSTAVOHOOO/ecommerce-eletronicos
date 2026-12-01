@@ -9,14 +9,21 @@ import { ROTULO_RESOLUCAO_OCORRENCIA, ROTULO_TIPO_OCORRENCIA } from '@/lib/schem
 
 export const metadata: Metadata = { title: 'Detalhe da ocorrência — Painel do Administrador', description: 'Análise e resolução de ocorrência operacional (UC-ADM-09).' };
 const LINK_SEC = 'tap inline-flex items-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground hover:bg-muted';
+const primeiro = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim();
 
-export default async function AdminOcorrenciaDetalhePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AdminOcorrenciaDetalhePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> }) {
   const { id } = await params, retorno = `/admin/ocorrencias/${id}`;
   await exigirPapel('ADMINISTRADOR', { retorno });
-  const o = await detalharOcorrenciaAdmin(id, retorno);
+  const [o, busca] = await Promise.all([detalharOcorrenciaAdmin(id, retorno), searchParams ?? Promise.resolve<Record<string, string | string[] | undefined>>({})]);
+  const conflitoJaResolvida = primeiro(busca.conflito) === 'ja-resolvida' && o.status !== 'ABERTA';
   return (
     <div className="space-y-5">
       <div><Link href="/admin/ocorrencias" prefetch={false} className={LINK_SEC}><ArrowLeft aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} /><span>Voltar para ocorrências</span></Link></div>
+      {conflitoJaResolvida && (
+        <p role="alert" className="rounded-lg border border-destructive bg-destructive-soft p-3 text-sm font-medium text-destructive">
+          Esta ocorrência já foi resolvida por outro administrador.{o.resolucao ? ` Decisão registrada: ${ROTULO_RESOLUCAO_OCORRENCIA[o.resolucao]}.` : ''}{o.resolvidaEm ? ` Resolvida em ${formatarDataOcorrencia(o.resolvidaEm)}.` : ''}
+        </p>
+      )}
       <section aria-labelledby="h-ocorrencia" className={`rounded-xl bg-card p-5 shadow-hairline ${o.status === 'ABERTA' ? 'border-l-4 border-l-warning-strong' : 'border-l-4 border-l-success'}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1"><div className="flex flex-wrap items-center gap-2"><h1 id="h-ocorrencia" className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Ocorrência · Pedido <span className="code">#{o.numeroPedido}</span></h1><Badge variant={o.status === 'ABERTA' ? 'warning' : 'success'}>{o.status === 'ABERTA' ? 'Aberta' : 'Resolvida'}</Badge><Badge variant="secondary">{ROTULO_TIPO_OCORRENCIA[o.tipo]}</Badge></div><p className="text-sm text-muted-foreground">Aberta por <strong>{o.abertaPorNome}</strong> em <time dateTime={o.criadoEm} className="num">{formatarDataOcorrencia(o.criadoEm)}</time></p></div>

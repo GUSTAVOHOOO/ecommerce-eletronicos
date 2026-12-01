@@ -2,11 +2,11 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), refresh: vi.fn(), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
+const mocks = vi.hoisted(() => ({ jar: new Map<string, string>(), fetch: vi.fn(), revalidatePath: vi.fn(), refresh: vi.fn(), replace: vi.fn(), notFound: vi.fn((): never => { throw new Error('NOT_FOUND'); }), redirect: vi.fn((u: string): never => { throw new Error(`REDIRECT:${u}`); }) }));
 vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/v1', BFF_PROXY_SHARED_SECRET: 'segredo', BFF_TRUST_INGRESS_CLIENT_IP: false }) }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined) }), headers: async () => new Headers() }));
 vi.mock('next/cache', () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect, useRouter: () => ({ refresh: mocks.refresh }) }));
+vi.mock('next/navigation', () => ({ notFound: mocks.notFound, redirect: mocks.redirect, useRouter: () => ({ refresh: mocks.refresh, replace: mocks.replace }) }));
 import { resolverOcorrenciaAdmin } from '@/app/(admin)/admin/ocorrencias/[id]/actions';
 import AdminOcorrenciaDetalhePage from '@/app/(admin)/admin/ocorrencias/[id]/page';
 import AdminOcorrenciasPage from '@/app/(admin)/admin/ocorrencias/page';
@@ -47,13 +47,15 @@ describe('Ocorrências Admin /admin/ocorrencias e /[id] (M4-21)', () => {
     mocks.fetch.mockImplementation(async (u: string) => resJson(u.endsWith('/conta') ? adminConta : u.includes(`/admin/ocorrencias/${OCC_1}`) ? occAberta : { itens: [occAberta], page: 1, size: 20, total: 25 }));
     render(await AdminOcorrenciasPage({ searchParams: Promise.resolve({ status: 'ABERTA' }) }));
     expect(screen.getByRole('link', { name: 'Abertas' })).toHaveAttribute('aria-current', 'page'); expect(screen.getByRole('link', { name: 'Próxima' })).toHaveAttribute('href', '/admin/ocorrencias?status=ABERTA&page=2');
-    cleanup(); render(await AdminOcorrenciaDetalhePage({ params: Promise.resolve({ id: OCC_1 }) }));
-    expect(screen.getByRole('link', { name: 'Ver Pedido #402' })).toHaveAttribute('href', `/admin/pedidos/${PED_1}`); expect(screen.getByRole('link', { name: 'Ajustar estoque (Produtos)' })).toHaveAttribute('href', '/admin/produtos'); expect(screen.getByRole('heading', { name: 'Resolver ocorrência' })).toBeInTheDocument();
+    cleanup(); render(await AdminOcorrenciaDetalhePage({ params: Promise.resolve({ id: OCC_1 }), searchParams: Promise.resolve({ conflito: 'ja-resolvida' }) }));
+    expect(screen.getByRole('link', { name: 'Ver Pedido #402' })).toHaveAttribute('href', `/admin/pedidos/${PED_1}`); expect(screen.getByRole('link', { name: 'Ajustar estoque (Produtos)' })).toHaveAttribute('href', '/admin/produtos'); expect(screen.getByRole('heading', { name: 'Resolver ocorrência' })).toBeInTheDocument(); expect(screen.queryByRole('alert')).toBeNull();
     cleanup(); mocks.fetch.mockImplementation(async (u: string) => resJson(u.endsWith('/conta') ? adminConta : occResolvida('SEPARACAO_LIBERADA', 'Estoque conferido.')));
     render(await AdminOcorrenciaDetalhePage({ params: Promise.resolve({ id: OCC_1 }) }));
-    expect(screen.queryByRole('heading', { name: 'Resolver ocorrência' })).toBeNull(); expect(screen.getByText(/Ocorrência resolvida: Separação liberada/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Resolver ocorrência' })).toBeNull(); expect(screen.queryByRole('alert')).toBeNull(); expect(screen.getByText(/Ocorrência resolvida: Separação liberada/i)).toBeInTheDocument();
+    cleanup(); render(await AdminOcorrenciaDetalhePage({ params: Promise.resolve({ id: OCC_1 }), searchParams: Promise.resolve({ conflito: 'ja-resolvida' }) }));
+    expect(screen.queryByRole('heading', { name: 'Resolver ocorrência' })).toBeNull(); expect(screen.getByRole('alert')).toHaveTextContent(/Esta ocorrência já foi resolvida por outro administrador\..*Decisão registrada: Separação liberada/i);
   });
-  it('FormResolverOcorrencia exige campos por decisão e exibe role=alert + router.refresh em 409 concorrente', async () => {
+  it('FormResolverOcorrencia exige campos por decisão e navega com ?conflito=ja-resolvida em 409 concorrente', async () => {
     const u = userEvent.setup(), aoEnviar = vi.fn().mockResolvedValueOnce({ ok: false, erro: 'Esta ocorrência já foi resolvida por outro administrador.', conflitoConcorrente: true, detalheConcorrencia: { resolucao: 'SEPARACAO_LIBERADA', resolvidaEm: '2026-12-01T11:30:00Z' }, recarregar: true }).mockResolvedValueOnce({ ok: true, ocorrencia: occResolvida('PEDIDO_CANCELADO', 'Sem unidade disponível.') });
     render(<FormResolverOcorrencia ocorrenciaId={OCC_1} numeroPedido={402} aoEnviar={aoEnviar} />);
     await u.click(screen.getByRole('radio', { name: /Liberar separação/i })); await u.click(screen.getByRole('button', { name: /Confirmar liberação/i }));
@@ -62,8 +64,8 @@ describe('Ocorrências Admin /admin/ocorrencias e /[id] (M4-21)', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/motivo do cancelamento/i));
     await u.type(screen.getByLabelText('Motivo obrigatório do cancelamento'), 'Sem unidade disponível.');
     await u.click(screen.getByRole('button', { name: /Confirmar cancelamento/i }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/outro administrador.*Separação liberada/i)); expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/outro administrador.*Separação liberada/i)); expect(mocks.replace).toHaveBeenCalledWith(`/admin/ocorrencias/${OCC_1}?conflito=ja-resolvida`); expect(mocks.refresh).not.toHaveBeenCalled();
     await u.click(screen.getByRole('button', { name: /Confirmar cancelamento/i }));
-    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Pedido #402 cancelado/i)); expect(mocks.refresh).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(/Pedido #402 cancelado/i)); expect(mocks.refresh).toHaveBeenCalledTimes(1);
   });
 });
