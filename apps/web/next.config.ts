@@ -2,26 +2,12 @@ import type { NextConfig } from 'next';
 
 const ehProducao = process.env.NODE_ENV === 'production';
 
-// [PROD-03] CSP em modo report-only no Marco 0; imposição com nonce ocorre no Marco 4.
-const politicaCspRelatorio = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${ehProducao ? '' : " 'unsafe-eval'"}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
-
+// [PROD-02] Cabeçalhos globais de segurança HTTP; CSP imposta com nonce fica em proxy.ts (PROD-03).
 const cabecalhosSeguranca = [
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
   { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-  { key: 'Content-Security-Policy-Report-Only', value: politicaCspRelatorio },
   ...(ehProducao
     ? [
         {

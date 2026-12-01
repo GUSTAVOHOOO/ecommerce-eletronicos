@@ -39,7 +39,17 @@ function precisaRenovar(token: string | undefined): boolean {
   }
 }
 
-function login(request: NextRequest, expirou: boolean): NextResponse {
+// [PROD-03] [RNF-SEG-19] CSP imposta por requisição com nonce em script-src; style-src 'unsafe-inline' cobre next/image, barras dinâmicas e portais Base UI.
+function montarPoliticaCsp(nonce: string): string {
+  const evalDev = process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+  return [
+    "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${evalDev}`,
+    "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:", "font-src 'self'",
+    "connect-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  ].join('; ');
+}
+
+function login(request: NextRequest, expirou: boolean, csp: string): NextResponse {
   const url = new URL('/login', process.env.APP_BASE_URL);
   if (expirou) url.searchParams.set('expirou', '1');
   url.searchParams.set(
@@ -49,24 +59,26 @@ function login(request: NextRequest, expirou: boolean): NextResponse {
   const status = request.method === 'GET' || request.method === 'HEAD' ? 307 : 303;
   const response = NextResponse.redirect(url, status);
   response.headers.set('Cache-Control', 'no-store');
+  response.headers.set('Content-Security-Policy', csp);
   if (expirou) apagarSessao(response.cookies);
   return response;
 }
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const csp = montarPoliticaCsp(nonce);
   const sessao = lerSessao(request.cookies);
   let renovada: Awaited<ReturnType<typeof renovarSessao>> | undefined;
 
   if (usaSessao(request.nextUrl.pathname)) {
-    if (!sessao.accessToken && !sessao.refreshToken) return login(request, false);
+    if (!sessao.accessToken && !sessao.refreshToken) return login(request, false, csp);
     if (precisaRenovar(sessao.accessToken) && sessao.refreshToken) {
       try {
         renovada = await renovarSessao(sessao.refreshToken, request.headers);
       } catch (erro) {
-        if (ehApiError(erro) && erro.status === 401) return login(request, true);
+        if (ehApiError(erro) && erro.status === 401) return login(request, true, csp);
         if (ehApiError(erro) && erro.status === 429) {
-          const headers = new Headers({ 'Cache-Control': 'no-store' });
+          const headers = new Headers({ 'Cache-Control': 'no-store', 'Content-Security-Policy': csp });
           if (erro.retryAfterSegundos !== undefined) {
             headers.set('Retry-After', String(erro.retryAfterSegundos));
           }
@@ -77,7 +89,7 @@ export async function proxy(request: NextRequest) {
         }
         return new NextResponse('Não foi possível verificar sua sessão. Tente novamente.', {
           status: 503,
-          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' },
+          headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8', 'Content-Security-Policy': csp },
         });
       }
     }
@@ -90,7 +102,9 @@ export async function proxy(request: NextRequest) {
   }
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set('Content-Security-Policy', csp);
   if (renovada) {
     gravarSessao(response.cookies, renovada);
     response.headers.set('Cache-Control', 'no-store');

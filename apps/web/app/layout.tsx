@@ -30,8 +30,8 @@ export const metadata: Metadata = {
     'Loja virtual própria de eletrônicos com Especificações claras, preço à vista em BRL e entrega transparente.',
 };
 
-// [DESIGN.md §3.3] Única exceção controlada de script inline: evita FOUC antes da 1ª pintura.
-const SCRIPT_TEMA_ANTI_FOUC = `(function(){try{var k="tema-loja";var m=localStorage.getItem(k)||"light";var e=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",e);r.dataset.tema=m;}catch(_){}})();`;
+// [DESIGN.md §3.3] [PROD-03] Única exceção de script inline: ativa jitless do Zod 4 (CSP sem unsafe-eval) e evita FOUC antes da 1ª pintura.
+const SCRIPT_TEMA_ANTI_FOUC = `(function(){try{(globalThis.__zod_globalConfig??={}).jitless=true;var k="tema-loja";var m=localStorage.getItem(k)||"light";var e=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.toggle("dark",e);r.dataset.tema=m;}catch(_){}})();`;
 
 export default async function RootLayout({
   children,
