@@ -25,5 +25,6 @@ import { RevisaoPedidoService } from './revisao-pedido.service.js';
     AdminCancelamentoPedidoController,
   ],
   providers: [RevisaoPedidoService, ConsultaPedidosService, CriacaoPedidoService, CancelamentoPedidoService],
+  exports: [ConsultaPedidosService],
 })
 export class PedidosModule {}

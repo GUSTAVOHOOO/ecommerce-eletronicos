@@ -66,6 +66,10 @@ type Estorno = Omit<S['EstornoSaida'], 'valorCentavos' | 'concluidoEm' | 'criado
   criadoEm: DataBanco;
 };
 
+/** Endereço de Entrega copiado no Pedido (RN-PED-*), reusado pela área logística. */
+export const ENDERECO_ENTREGA_SQL =
+  "json_build_object('destinatario', entrega_destinatario, 'cep', entrega_cep, 'logradouro', entrega_logradouro, 'numero', entrega_numero, 'complemento', entrega_complemento, 'bairro', entrega_bairro, 'cidade', entrega_cidade, 'uf', entrega_uf)";
+
 function numero(valor: string): number {
   const n = BigInt(valor);
   if (n < 0n || n > BigInt(Number.MAX_SAFE_INTEGER))
@@ -145,7 +149,7 @@ export class ConsultaPedidosService {
       subtotal_centavos AS "subtotalCentavos", desconto_cupom_centavos AS "descontoCupomCentavos", cupom_codigo AS "cupomCodigo",
       frete_centavos AS "freteCentavos", frete_gratis AS "freteGratis", total_centavos AS "totalCentavos", peso_total_gramas AS "pesoTotalGramas",
       regiao_frete_digito AS "regiaoFreteDigito", prazo_entrega_dias_uteis AS "prazoEntregaDiasUteis",
-      json_build_object('destinatario', entrega_destinatario, 'cep', entrega_cep, 'logradouro', entrega_logradouro, 'numero', entrega_numero, 'complemento', entrega_complemento, 'bairro', entrega_bairro, 'cidade', entrega_cidade, 'uf', entrega_uf) AS "enderecoEntrega",
+      ${ENDERECO_ENTREGA_SQL} AS "enderecoEntrega",
       prazo_pagamento_em AS "prazoPagamentoEm", pago_em AS "pagoEm", enviado_em AS "enviadoEm", entregue_em AS "entregueEm", cancelado_em AS "canceladoEm", motivo_cancelamento AS "motivoCancelamento", transportadora, codigo_rastreio AS "codigoRastreio", criado_em AS "criadoEm"
       FROM pedidos WHERE id = $1 AND cliente_id = $2`,
       [pedidoId, clienteId],
@@ -153,7 +157,7 @@ export class ConsultaPedidosService {
     return p ?? naoEncontrado();
   }
 
-  private async obterItens(m: EntityManager, pedidoId: string): Promise<S['ItemPedidoSaida'][]> {
+  async obterItens(m: EntityManager, pedidoId: string): Promise<S['ItemPedidoSaida'][]> {
     const itens = (await m.query(
       `SELECT id, produto_id AS "produtoId", produto_nome AS "produtoNome", produto_marca AS "produtoMarca", quantidade, preco_unitario_original_centavos AS "precoUnitarioOriginalCentavos", preco_unitario_centavos AS "precoUnitarioCentavos", promocao_id AS "promocaoId", desconto_cupom_centavos AS "descontoCupomCentavos", total_centavos AS "totalCentavos", peso_unitario_gramas AS "pesoUnitarioGramas" FROM itens_pedido WHERE pedido_id = $1 ORDER BY criado_em ASC, id ASC`,
       [pedidoId],
@@ -167,14 +171,19 @@ export class ConsultaPedidosService {
     }));
   }
 
+  async obterHistorico(m: EntityManager, pedidoId: string): Promise<S['HistoricoPedidoSaida'][]> {
+    const linhas = (await m.query(
+      `SELECT id, status_anterior AS "statusAnterior", status_novo AS "statusNovo", autor_papel AS "autorPapel", observacao, criado_em AS "criadoEm" FROM historico_pedido WHERE pedido_id = $1 ORDER BY criado_em ASC, id ASC`,
+      [pedidoId],
+    )) as Historico[];
+    return linhas.map((h) => ({ ...h, criadoEm: data(h.criadoEm) }));
+  }
+
   /** Usa o manager da transação chamadora, inclusive durante a criação do pedido. */
   async obterDetalhe(m: EntityManager, clienteId: string, pedidoId: string): Promise<Detalhe> {
     const p = await this.obterPedido(m, clienteId, pedidoId);
     const itens = await this.obterItens(m, p.id);
-    const historico = (await m.query(
-      `SELECT id, status_anterior AS "statusAnterior", status_novo AS "statusNovo", autor_papel AS "autorPapel", observacao, criado_em AS "criadoEm" FROM historico_pedido WHERE pedido_id = $1 ORDER BY criado_em ASC, id ASC`,
-      [pedidoId],
-    )) as Historico[];
+    const historico = await this.obterHistorico(m, pedidoId);
     const pagamentos = (await m.query(
       `SELECT id, pedido_id AS "pedidoId", forma, status, valor_centavos AS "valorCentavos", parcelas, cartao_bandeira AS "cartaoBandeira", cartao_ultimos4 AS "cartaoUltimos4", pix_copia_e_cola AS "pixCopiaECola", boleto_linha_digitavel AS "boletoLinhaDigitavel", expira_em AS "expiraEm", motivo_recusa AS "motivoRecusa", aprovado_em AS "aprovadoEm", criado_em AS "criadoEm" FROM pagamentos WHERE pedido_id = $1 ORDER BY criado_em ASC, id ASC`,
       [pedidoId],
@@ -197,7 +206,7 @@ export class ConsultaPedidosService {
       canceladoEm: dataOpcional(p.canceladoEm),
       criadoEm: data(p.criadoEm),
       itens,
-      historico: historico.map((h) => ({ ...h, criadoEm: data(h.criadoEm) })),
+      historico,
       pagamentos: pagamentos.map((pg) => ({
         ...pg,
         valorCentavos: numero(pg.valorCentavos),
