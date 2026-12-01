@@ -32,7 +32,8 @@ try {
   Push-Location $Caminho
   if (-not (Test-Path 'node_modules')) { npx @pnpm install --frozen-lockfile *>> $log }
   $passos = @('lint', 'typecheck', 'test', 'build')
-  if (-not $SemE2E) { $passos += @('migration:run', 'test:e2e') }
+  # test:e2e inclui a suite de contrato sob prism proxy --errors (test/contrato-prism.e2e-spec.ts).
+  if (-not $SemE2E) { $passos += @('test:rate-limit', 'migration:run', 'test:e2e') }
   foreach ($p in $passos) {
     "===== $p =====" | Out-File -Append $log -Encoding utf8
     npx @pnpm --filter api run $p *>> $log
