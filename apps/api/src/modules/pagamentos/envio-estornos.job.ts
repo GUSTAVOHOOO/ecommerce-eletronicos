@@ -7,8 +7,13 @@ import type { EntradaEstornoGateway, GatewayPagamento } from './gateway-pagament
 
 const LOTE = 50;
 const INTERVALO_MS = 60_000;
-/** Falhou, ou ainda não aceito pelo Gateway. SOLICITADO com referência aguarda o webhook (D-46). */
-const PENDENTE_DE_ENVIO = `(e.status = 'FALHOU' OR (e.status = 'SOLICITADO' AND e.referencia_externa IS NULL))`;
+/**
+ * Espera pelo webhook de um Estorno aceito. O simulador emite ~200 ms após o aceite; se chegar antes
+ * do commit da referência nova, não a encontra e se perde. Passado o prazo, reenvia com o mesmo id (D-57).
+ */
+const ESPERA_WEBHOOK_ESTORNO = '2 minutes';
+/** Falhou, não aceito pelo Gateway, ou aceito sem webhook dentro da espera (D-46, D-57). */
+const PENDENTE_DE_ENVIO = `(e.status = 'FALHOU' OR (e.status = 'SOLICITADO' AND (e.referencia_externa IS NULL OR e.atualizado_em < now() - interval '${ESPERA_WEBHOOK_ESTORNO}')))`;
 
 type EstornoParaEnvio = Pick<EntradaEstornoGateway, 'forma'> & { id: string; pagamento_id: string; valor_centavos: string; referencia_pagamento: string };
 
