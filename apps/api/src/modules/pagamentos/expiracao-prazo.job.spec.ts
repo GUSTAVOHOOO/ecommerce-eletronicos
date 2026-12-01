@@ -5,6 +5,8 @@ import type { DataSource, EntityManager } from 'typeorm';
 import type { ApiEnv } from '../../config/env.js';
 import { ExpiracaoPrazoJob } from './expiracao-prazo.job.js';
 
+const EXPIRACAO = 'Devolução por expiração do Prazo de Pagamento';
+
 type Chamada = { pedidoId: string; sql: string; params: unknown[] };
 type Pedido = {
   id: string;
@@ -42,7 +44,7 @@ function fixture(pedidos: Pedido[], opcoes: { lote?: string[][] } = {}) {
           if (sql.includes('FROM pedidos') && sql.includes('FOR UPDATE')) {
             atual = porId.get(params[0] as string);
             if (!atual || atual.vencido === false) return [];
-            return [{ id: atual.id, numero: atual.numero }];
+            return [{ id: atual.id, numero: atual.numero, status: 'AGUARDANDO_PAGAMENTO' }];
           }
           if (!atual) throw new Error('Escrita antes de travar o Pedido.');
           chamadas.push({ pedidoId: atual.id, sql, params });
@@ -117,22 +119,27 @@ describe('job de expiração do Prazo de Pagamento (UC-SIS-02)', () => {
     const achar = (trecho: string) => f.de('p1').find((c) => c.sql.includes(trecho));
 
     const pedido = achar('UPDATE pedidos');
-    expect(pedido?.sql).toContain("status = 'CANCELADO'");
     expect(pedido?.sql).toContain('cancelado_em = now()');
     expect(pedido?.sql).toContain('motivo_cancelamento');
+    expect(pedido?.params).toEqual(['p1', 'CANCELADO', 'Prazo de Pagamento expirado.']);
     expect(achar('UPDATE pagamentos')?.sql).toMatch(
       /status = 'EXPIRADO'.*pedido_id = \$1 AND status = 'PENDENTE'/,
     );
     expect(achar('UPDATE produtos')?.params).toEqual(['prod-a', 2]);
     const mov = achar('INSERT INTO movimentacoes_estoque');
     expect(mov?.sql).toContain("'DEVOLUCAO'");
-    expect(mov?.params).toEqual(['prod-a', 2, 12, 'p1']);
+    expect(mov?.params).toEqual(['prod-a', 2, 12, 'p1', EXPIRACAO]);
     expect(achar('UPDATE usos_cupom')?.sql).toContain('devolvido_em = now()');
     expect(achar('UPDATE cupons')?.params).toEqual(['cupom-1']);
     expect(achar('UPDATE cupons')?.sql).toContain('usos = usos - 1');
-    expect(achar('INSERT INTO historico_pedido')?.sql).toMatch(
-      /'AGUARDANDO_PAGAMENTO', 'CANCELADO', 'SISTEMA'/,
-    );
+    expect(achar('INSERT INTO historico_pedido')?.params).toEqual([
+      'p1',
+      'AGUARDANDO_PAGAMENTO',
+      'CANCELADO',
+      null,
+      'SISTEMA',
+      'Prazo de Pagamento expirado.',
+    ]);
     const outbox = achar('INSERT INTO outbox_eventos');
     expect(outbox?.params[0]).toBe('PEDIDO_STATUS_ALTERADO');
     expect(outbox?.params[1]).toBe('p1');
@@ -187,8 +194,8 @@ describe('job de expiração do Prazo de Pagamento (UC-SIS-02)', () => {
       expect(de.find((c) => c.sql.includes(trecho))?.sql).toMatch(/^WITH \w+ AS \(UPDATE .* RETURNING .*\) SELECT .* FROM \w+$/);
     const movs = de.filter((c) => c.sql.includes('INSERT INTO movimentacoes_estoque')).map((c) => c.params);
     expect(movs).toEqual([
-      ['prod-a', 1, 11, 'p1'],
-      ['prod-b', 4, 14, 'p1'],
+      ['prod-a', 1, 11, 'p1', EXPIRACAO],
+      ['prod-b', 4, 14, 'p1', EXPIRACAO],
     ]);
     expect(de.filter((c) => c.sql.startsWith('UPDATE cupons')).map((c) => c.params)).toEqual([['cupom-9']]);
   });

@@ -197,10 +197,12 @@ describe('serviço do webhook de pagamentos', () => {
     expect(escritas).toHaveLength(5);
     expect(evtRegistrado(escritas[0] ?? '')).toBe(true);
     expect(escritas[1]).toMatch(/UPDATE pagamentos SET status = 'APROVADO', aprovado_em = now\(\)/);
-    expect(escritas[2]).toMatch(/UPDATE pedidos SET status = 'PAGO', pago_em = now\(\)/);
-    expect(escritas[3]).toContain(
-      "INSERT INTO historico_pedido (pedido_id, status_anterior, status_novo, autor_papel) VALUES ($1, 'AGUARDANDO_PAGAMENTO', 'PAGO', 'SISTEMA')",
-    );
+    expect(escritas[2]).toMatch(/^UPDATE pedidos SET status = \$2, pago_em = COALESCE\(\$3::timestamptz, now\(\)\)/);
+    const update = f.query.mock.calls.find(([sql]) => sql.startsWith('UPDATE pedidos'));
+    expect(update?.[1]).toEqual(['ped', 'PAGO', null]);
+    expect(escritas[3]).toContain('INSERT INTO historico_pedido');
+    const historico = f.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO historico_pedido'));
+    expect(historico?.[1]).toEqual(['ped', 'AGUARDANDO_PAGAMENTO', 'PAGO', null, 'SISTEMA', null]);
     expect(escritas[4]).toContain('INSERT INTO outbox_eventos');
     const outbox = f.query.mock.calls.find(([sql]) => sql.includes('INSERT INTO outbox_eventos'));
     expect(outbox?.[1]?.[0]).toBe('PEDIDO_STATUS_ALTERADO');
@@ -217,7 +219,8 @@ describe('serviço do webhook de pagamentos', () => {
   it('aprovação de Pagamento EXPIRADO com Pedido ainda aguardando também paga (UC-SIS-01 passo Q)', async () => {
     const f = fixture({ pagamento: { status: 'EXPIRADO' } });
     await f.service.processar(f.manager, evento());
-    expect(f.escritas().some((s) => s.includes("UPDATE pedidos SET status = 'PAGO'"))).toBe(true);
+    const update = f.query.mock.calls.find(([sql]) => sql.startsWith('UPDATE pedidos'));
+    expect(update?.[1]).toEqual(['ped', 'PAGO', null]);
   });
 
   it.each([

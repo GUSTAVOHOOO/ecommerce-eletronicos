@@ -4,6 +4,7 @@ import type { EntityManager } from 'typeorm';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import type { RespostaIdempotente } from '../../common/idempotencia/idempotencia.js';
 import { opcoesParcelamento } from '../catalogo/parcelamento.js';
+import { transicionarPedido } from '../pedidos/transicao-pedido.js';
 import { ErroGatewayPagamento, GATEWAY_PAGAMENTO } from './gateway-pagamento.js';
 import type { DadosCartaoGateway, GatewayPagamento, ResultadoGatewayPagamento } from './gateway-pagamento.js';
 import { COLUNAS_PAGAMENTO, mapearPagamentoSaida, type PagamentoLinha, type PagamentoSaida } from './pagamento-saida.js';
@@ -124,16 +125,14 @@ export class CriacaoPagamentoService {
 
     const evento = { pedidoId: pedido.id, numeroPedido: Number(pedido.numero), pagamentoId: linha.id };
     if (r.status === 'APROVADO') {
-      const pagos = (await m.query(
-        "WITH pagos AS (UPDATE pedidos SET status = 'PAGO', pago_em = $2 WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO' RETURNING id) SELECT id FROM pagos",
-        [pedido.id, r.aprovadoEm],
-      )) as unknown[];
-      if (!pagos.length) throw new Error('Pedido mudou de Status durante o pagamento.');
-      await m.query(
-        "INSERT INTO historico_pedido (pedido_id, status_anterior, status_novo, autor_id, autor_papel) VALUES ($1, 'AGUARDANDO_PAGAMENTO', 'PAGO', NULL, 'SISTEMA')",
-        [pedido.id],
-      );
-      await this.outbox(m, 'PEDIDO_STATUS_ALTERADO', { ...evento, statusAnterior: 'AGUARDANDO_PAGAMENTO', statusNovo: 'PAGO' });
+      const t = await transicionarPedido(m, {
+        pedidoId: pedido.id,
+        para: 'PAGO',
+        ator: { papel: 'SISTEMA', usuarioId: null },
+        carimbos: { pagoEm: r.aprovadoEm },
+        evento: { pagamentoId: linha.id },
+      });
+      if (!t.mudou) throw new Error('Pedido mudou de Status durante o pagamento.');
     } else if (r.status === 'RECUSADO') {
       // D-08: o Pedido segue aguardando pagamento sem renovar o prazo.
       await this.outbox(m, 'PAGAMENTO_RECUSADO', { ...evento, motivoRecusa: r.motivoRecusa });
@@ -149,7 +148,7 @@ export class CriacaoPagamentoService {
     return opcoesParcelamento(total, Number(config.parcela_minima_centavos)).some((o) => o.parcelas === parcelas);
   }
 
-  private async outbox(m: EntityManager, tipo: 'PEDIDO_STATUS_ALTERADO' | 'PAGAMENTO_RECUSADO', payload: Record<string, unknown>) {
+  private async outbox(m: EntityManager, tipo: 'PAGAMENTO_RECUSADO', payload: Record<string, unknown>) {
     await m.query(
       "INSERT INTO outbox_eventos (tipo, agregado_tipo, agregado_id, payload) VALUES ($1, 'PEDIDO', $2, $3::jsonb)",
       [tipo, payload.pedidoId, JSON.stringify(payload)],

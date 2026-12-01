@@ -30,7 +30,7 @@ function setup(
   opcoes: {
     pedido?: Partial<NonNullable<Pedido>> | null;
     pagamentos?: Linha[];
-    /** Outra transação tirou o Pedido de AGUARDANDO_PAGAMENTO depois da leitura: o UPDATE não acha linha. */
+    /** Outra transação pagou o Pedido depois da leitura: a trava da transição o encontra já PAGO. */
     corrida?: boolean;
   } = {},
 ) {
@@ -55,6 +55,8 @@ function setup(
       });
       return [];
     }
+    if (sql.includes('FROM pedidos') && opcoes.corrida && !sql.includes('cliente_id = $2'))
+      return [{ id: pedidoId, numero: '100042', status: 'PAGO' }];
     if (sql.includes('FROM pedidos'))
       return pedido
         ? [{ ...pedido, id: pedidoId, numero: '100042', total_centavos: '30000', prazo_pagamento_em: new Date('2099-01-01T00:00:00Z') }]
@@ -72,8 +74,7 @@ function setup(
       pagamentos.push(linha);
       return [linha];
     }
-    if (sql.includes('UPDATE pedidos'))
-      return pedido?.status === 'AGUARDANDO_PAGAMENTO' && !opcoes.corrida ? [{ id: pedidoId }] : [];
+    if (sql.startsWith('UPDATE pedidos')) return [];
     if (sql.startsWith('INSERT INTO historico_pedido') || sql.startsWith('INSERT INTO outbox_eventos')) return [];
     throw new Error(`SQL inesperado: ${sql}`);
   };
@@ -196,21 +197,28 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     expect(r).toMatchObject({ status: 201, headers: { 'Idempotency-Key': chave1 } });
     expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoBandeira: 'VISA', cartaoUltimos4: '4242', parcelas: 3, valorCentavos: 30000 });
     const ordem = f.sqls().map((s) => s.trim().split(/\s+/).slice(0, 3).join(' '));
-    expect(ordem.slice(-5)).toEqual([
-      'INSERT INTO pagamentos', 'WITH pagos AS', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos', 'INSERT INTO idempotency_keys',
+    expect(ordem.slice(-6)).toEqual([
+      'INSERT INTO pagamentos', 'SELECT id, numero,', 'UPDATE pedidos SET', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos',
+      'INSERT INTO idempotency_keys',
     ]);
-    const historico = f.sqls().find((s) => s.includes('INSERT INTO historico_pedido'));
-    expect(historico).toContain("'SISTEMA'");
+    const params = (trecho: string) => f.query.mock.calls.find(([sql]) => sql.includes(trecho))?.[1];
+    // pago_em é o instante da aprovação no gateway, o mesmo gravado no Pagamento.
+    expect(params('UPDATE pedidos')).toEqual([pedidoId, 'PAGO', f.pagamentos()[0]?.aprovadoEm]);
+    expect(params('UPDATE pedidos')?.[2]).toBeInstanceOf(Date);
+    expect(params('INSERT INTO historico_pedido')).toEqual([pedidoId, 'AGUARDANDO_PAGAMENTO', 'PAGO', null, 'SISTEMA', null]);
+    expect(JSON.parse(String(params('INSERT INTO outbox_eventos')?.[2]))).toEqual({
+      pedidoId, numeroPedido: 100042, pagamentoId: r.corpo.id, statusAnterior: 'AGUARDANDO_PAGAMENTO', statusNovo: 'PAGO',
+    });
     expect(f.outbox()).toEqual(['PEDIDO_STATUS_ALTERADO']);
     const replay = await f.chamar(cartao('4242424242424242'));
     expect(replay.corpo).toEqual(r.corpo);
     expect(f.conta('INSERT INTO pagamentos')).toBe(1);
   });
 
-  it('cartão aprovado com o Pedido já fora de AGUARDANDO_PAGAMENTO no UPDATE: desfaz tudo sem histórico nem outbox', async () => {
+  it('cartão aprovado com o Pedido já fora de AGUARDANDO_PAGAMENTO na transição: desfaz tudo sem histórico nem outbox', async () => {
     const f = setup({ corrida: true });
     await expect(f.chamar(cartao('4242424242424242'))).rejects.toThrow('Pedido mudou de Status durante o pagamento.');
-    expect(f.sqls().find((s) => s.includes('UPDATE pedidos'))).toMatch(/^WITH pagos AS \(UPDATE pedidos .* RETURNING id\) SELECT id FROM pagos$/);
+    expect(f.conta('UPDATE pedidos')).toBe(0);
     expect(f.conta('INSERT INTO historico_pedido')).toBe(0);
     expect(f.conta('INSERT INTO outbox_eventos')).toBe(0);
     expect(f.conta('INSERT INTO idempotency_keys')).toBe(0);

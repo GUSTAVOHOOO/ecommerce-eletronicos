@@ -2,13 +2,15 @@ import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } f
 import { ConfigService } from '@nestjs/config';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { ApiEnv } from '../../config/env.js';
+import { devolverReservas } from '../pedidos/devolucao-reservas.js';
+import { transicionarPedido } from '../pedidos/transicao-pedido.js';
 
 /** ADR-0009: lotes de até 50, repetidos até não sobrar Pedido vencido livre. */
 const LOTE = 50;
 const INTERVALO_MS = 60_000;
 const MOTIVO = 'Prazo de Pagamento expirado.';
 
-type Item = { produto_id: string; quantidade: number };
+const SISTEMA = { papel: 'SISTEMA', usuarioId: null } as const;
 
 /**
  * UC-SIS-02 (RN-PAG-03, D-56): cancela Pedidos com Prazo de Pagamento vencido, expira o
@@ -81,55 +83,18 @@ export class ExpiracaoPrazoJob implements OnModuleInit, OnModuleDestroy {
   private async cancelar(m: EntityManager, pedidoId: string): Promise<boolean> {
     // Revalida sob trava: um webhook de aprovação pode ter chegado depois da seleção.
     const [pedido] = (await m.query(
-      `SELECT id, numero FROM pedidos WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO' AND prazo_pagamento_em <= now() FOR UPDATE SKIP LOCKED`,
+      `SELECT id FROM pedidos WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO' AND prazo_pagamento_em <= now() FOR UPDATE SKIP LOCKED`,
       [pedidoId],
-    )) as Array<{ id: string; numero: string }>;
+    )) as Array<{ id: string }>;
     if (!pedido) return false;
 
     // Ordem de travas: Pedido, Pagamento, Produtos (crescente) e Cupom, como criação e webhook.
-    await m.query(
-      `UPDATE pedidos SET status = 'CANCELADO', cancelado_em = now(), motivo_cancelamento = $2 WHERE id = $1`,
-      [pedidoId, MOTIVO],
-    );
+    await transicionarPedido(m, { pedidoId, para: 'CANCELADO', ator: SISTEMA, observacao: MOTIVO });
     await m.query(
       `UPDATE pagamentos SET status = 'EXPIRADO' WHERE pedido_id = $1 AND status = 'PENDENTE'`,
       [pedidoId],
     );
-    const itens = (await m.query(
-      'SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = $1 ORDER BY produto_id',
-      [pedidoId],
-    )) as Item[];
-    for (const item of [...itens].sort((a, b) => (a.produto_id < b.produto_id ? -1 : 1))) {
-      const [produto] = (await m.query(
-        'WITH atualizados AS (UPDATE produtos SET estoque = estoque + $2 WHERE id = $1 RETURNING estoque) SELECT estoque FROM atualizados',
-        [item.produto_id, item.quantidade],
-      )) as Array<{ estoque: number }>;
-      if (!produto) throw new Error('Produto do Pedido não encontrado.');
-      await m.query(
-        `INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_resultante, motivo, pedido_id) VALUES ($1,'DEVOLUCAO',$2,$3,'Devolução por expiração do Prazo de Pagamento',$4)`,
-        [item.produto_id, item.quantidade, produto.estoque, pedidoId],
-      );
-    }
-    const [uso] = (await m.query(
-      'WITH devolvidos AS (UPDATE usos_cupom SET devolvido_em = now() WHERE pedido_id = $1 AND devolvido_em IS NULL RETURNING cupom_id) SELECT cupom_id FROM devolvidos',
-      [pedidoId],
-    )) as Array<{ cupom_id: string }>;
-    // RN-PRC-14: o uso volta a contar para o limite total; a criação incrementa os dois juntos.
-    if (uso) await m.query('UPDATE cupons SET usos = usos - 1 WHERE id = $1', [uso.cupom_id]);
-    await m.query(
-      `INSERT INTO historico_pedido (pedido_id, status_anterior, status_novo, autor_papel, observacao) VALUES ($1, 'AGUARDANDO_PAGAMENTO', 'CANCELADO', 'SISTEMA', $2)`,
-      [pedidoId, MOTIVO],
-    );
-    const payload = {
-      pedidoId,
-      numeroPedido: Number(pedido.numero),
-      statusAnterior: 'AGUARDANDO_PAGAMENTO',
-      statusNovo: 'CANCELADO',
-    };
-    await m.query(
-      "INSERT INTO outbox_eventos (tipo, agregado_tipo, agregado_id, payload) VALUES ($1, 'PEDIDO', $2, $3::jsonb)",
-      ['PEDIDO_STATUS_ALTERADO', pedidoId, JSON.stringify(payload)],
-    );
+    await devolverReservas(m, pedidoId, 'Devolução por expiração do Prazo de Pagamento');
     return true;
   }
 }

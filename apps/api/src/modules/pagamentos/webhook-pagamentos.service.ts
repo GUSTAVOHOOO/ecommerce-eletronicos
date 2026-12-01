@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import type { EntityManager } from 'typeorm';
 import { obterCorrelationIdAtual } from '../../common/context/correlation-id.context.js';
+import { transicionarPedido } from '../pedidos/transicao-pedido.js';
 
 export type WebhookPagamentoEntrada = components['schemas']['WebhookPagamentoEntrada'];
 type Entrada = WebhookPagamentoEntrada;
@@ -83,15 +84,11 @@ export class WebhookPagamentosService {
     await m.query("UPDATE pagamentos SET status = 'APROVADO', aprovado_em = now() WHERE id = $1", [
       pagamento.id,
     ]);
-    await m.query("UPDATE pedidos SET status = 'PAGO', pago_em = now() WHERE id = $1", [pedido.id]);
-    await m.query(
-      "INSERT INTO historico_pedido (pedido_id, status_anterior, status_novo, autor_papel) VALUES ($1, 'AGUARDANDO_PAGAMENTO', 'PAGO', 'SISTEMA')",
-      [pedido.id],
-    );
-    await this.publicar(m, 'PEDIDO_STATUS_ALTERADO', pedido, {
-      statusAnterior: 'AGUARDANDO_PAGAMENTO',
-      statusNovo: 'PAGO',
-      pagamentoId: pagamento.id,
+    await transicionarPedido(m, {
+      pedidoId: pedido.id,
+      para: 'PAGO',
+      ator: { papel: 'SISTEMA', usuarioId: null },
+      evento: { pagamentoId: pagamento.id },
     });
   }
 
