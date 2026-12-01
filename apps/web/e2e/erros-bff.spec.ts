@@ -32,6 +32,18 @@ async function configurarCenario(
   expect(resposta.ok(), `Falha ao configurar cenário em ${STUB_CONTROL_URL}/__cenario`).toBe(true);
 }
 
+async function bloquearPrefetchRoteador(page: Page): Promise<void> {
+  // Evita que prefetches automáticos de <Link href="/"> (LayoutLoja -> LinkEnderecosCliente -> GET /conta)
+  // corram em paralelo após o login e consumam cenários one-shot (vezes: 1) antes do page.goto('/conta').
+  await page.route('**/*', (route) => {
+    const cabecalhos = route.request().headers();
+    if (cabecalhos['next-router-prefetch'] || cabecalhos['purpose'] === 'prefetch') {
+      return route.abort();
+    }
+    return route.continue();
+  });
+}
+
 async function autenticarClienteA(page: Page): Promise<void> {
   await page.goto('/login');
   await page.getByLabel('E-mail').fill('cliente.a@loja-eletronicos.local');
@@ -47,7 +59,8 @@ test.describe('Injeção determinística de falhas HTTP no BFF (stub + Prism)', 
   // Serializa e sincroniza acesso ao estado em memória do stub único entre projetos/workers.
   test.describe.configure({ mode: 'serial' });
 
-  test.beforeEach(async ({ request }) => {
+  test.beforeEach(async ({ page, request }) => {
+    await bloquearPrefetchRoteador(page);
     await adquirirTravaStub();
     try {
       await resetarStub(request);
