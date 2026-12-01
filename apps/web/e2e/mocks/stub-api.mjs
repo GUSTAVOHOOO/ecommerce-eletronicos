@@ -25,7 +25,7 @@ const MODULOS_CENARIO = [aplicarCenarioCarrinho, aplicarCenarioPedidos, aplicarC
 const MODULOS_ROTAS = [tratarRotaCarrinho, tratarRotaPagamentos, tratarRotaPedidos];
 const cenariosM3 = [];
 const rotasM3 = [];
-for (const arquivo of fs.readdirSync(dirMocks).filter((f) => /^stub-m3-.*\.mjs$/.test(f)).sort()) {
+for (const arquivo of fs.readdirSync(dirMocks).filter((f) => /^stub-m[34]-.*\.mjs$/.test(f)).sort((a, b) => (a.startsWith('stub-m4-') === b.startsWith('stub-m4-') ? a.localeCompare(b) : a.startsWith('stub-m4-') ? -1 : 1))) {
   const mod = await import(pathToFileURL(path.join(dirMocks, arquivo)).href);
   if (typeof mod.tratarRota === 'function') rotasM3.push(mod.tratarRota);
   if (typeof mod.aplicarCenario === 'function') cenariosM3.push(mod.aplicarCenario);
