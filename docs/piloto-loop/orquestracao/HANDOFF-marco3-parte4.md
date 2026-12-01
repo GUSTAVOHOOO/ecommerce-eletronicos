@@ -20,15 +20,15 @@ Escrito em 01/12/2026 (~03:35) pelo terceiro orquestrador dos Marcos 3 e 4, ante
   - A M3-16 voltou uma vez para corte: o LHCI deu 186.157 B. O follow-up tirou o chunk `HeadManagerContext`, e a Home ficou em **184.968 B** no LHCI, com **margem de só 32 B**; pelo manifesto são 176.507 B. Qualquer JS novo na Home (Fase B/C do M4!) vai estourar o teto: avise o dono antes.
   - M3-24: E2E `notificacoes.spec.ts`, 233 LOC, 2 voltas, 18/18 com `--repeat-each=3`.
 - **`verify:main` `m3-final` (HEAD `2129aee`) FALHOU** só em `__tests__/stub-pedidos.test.ts`, no teste do contorno P-43 via Prism (374/375 unitários; E2E e LHCI não chegaram a rodar). O laço de espera do Prism é de 15 s e estoura sob carga. É a 4ª ocorrência do traço **M3-T9**.
-  - **Correção rodando:** **M3-FIX-02**, spec `docs/piloto-loop/m3-tarefas/m3-fix-02.md` (`1731505`), worktree `m3-fix02`, dispatch `ctx_d9f2d16c865d` (Hydrogen). Ela só mexe no teste e sobe a espera para ~45 s com mensagem clara.
-  - **Ao chegar:** revise (sem asserção enfraquecida) e integre com `integrar.ps1` na `marco3`. Depois rode o `verify:main` decisivo com o **mínimo de agentes rodando** (de preferência nenhum Playwright e no máximo 2–3 agentes):
+  - **Correção JÁ INTEGRADA:** **M3-FIX-02** `4e935b1` (spec `m3-tarefas/m3-fix-02.md`, Hydrogen, ~03:27 → 03:42; 22+/7−; espera de 15 s pelo stub via `/__health` e 45 s pelo Prism com mensagem clara; `it` com 75 s; 5/5 isolado, P-43 entre 3,8 s e 6 s; `test:run` 375/375).
+  - **Primeira coisa a fazer:** rodar o `verify:main` decisivo com o **mínimo de agentes rodando** (de preferência nenhum Playwright e no máximo 2–3 agentes):
     `& docs/piloto-loop/orquestracao/verify-main-trava.ps1 -Rotulo m3-final2 -PastaLog <seu scratchpad>`
     Rode-o em background (`run_in_background`) e **nunca integre na `marco3` enquanto ele roda**.
 - **Se passar, feche o M3:**
   1. **Métricas** em `docs/piloto-loop/metricas-marco3.csv`, com `fim_integracao` = hora do verify verde: as da `parte3` §3 (M3-20, 18, 22, 21, 23, 25, 26) e mais:
      - **M3-16**: ~01:45 → 03:00; 240 LOC; 4 voltas + 1 follow-up de corte de JS; Neon; com loop; o loop não pegou o estouro do LHCI, que apareceu no build do agente e na revisão.
      - **M3-24**: 02:58 → ~03:13; 233 LOC; 2 voltas; Neon; com loop.
-     - **M3-FIX-02**: quando chegar.
+     - **M3-FIX-02**: 03:27 → 03:42; 29 LOC; sem loop; Hydrogen.
   2. **Traços** em `docs/piloto-loop/tracos-M3.md`:
      - M3-T12: margem de 32 B do LHCI na Home; um chunk novo do Turbopack soma ~0,9 KB de cabeçalhos no `transferSize`.
      - M3-T13: fallback de Suspense de popover lazy com `role="status"` e não `dialog`.
@@ -69,7 +69,7 @@ Escrito em 01/12/2026 (~03:35) pelo terceiro orquestrador dos Marcos 3 e 4, ante
   | M4-17 stub Contas Internas | `m4-mt17` | `ctx_87c64d5cf788` | Neon, com loop |
   | M4-FIX-01 teste instável `admin-produtos-lista.test.tsx` | `m4-fix01` | `ctx_5cc6e3f04c4d` | spec `m4-tarefas/m4-fix-01.md` (`aad11e7`); o teste da M4-07 cai por botão "Salvando..." e timeout sob carga e passa isolado |
 
-- Na passagem havia **3 agentes** (M4-17, M4-FIX-01 e M3-FIX-02); cabe disparar a M4-18 logo ao assumir.
+- Na passagem havia **2 agentes** (M4-17 e M4-FIX-01). Rode primeiro o `verify:main` `m3-final2` e só depois dispare a M4-18 e as seguintes (os agentes M4 só rodam unitários, então 1–2 a mais durante o verify é aceitável).
 - **Próximas** (respeite o teto e o "Depende de" de cada spec):
   - M4-18 (stub Pedidos/Ocorrências, P-43, com loop).
   - M4-19, M4-20, M4-21 e M4-22 (telas; dependem de M4-02 e dos stubs).
