@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { AtualizadorPedidoAoVivo } from '@/components/pedido/AtualizadorPedidoAoVivo';
 import { BadgeStatusPedido } from '@/components/pedido/BadgeStatusPedido';
+import { BotaoCancelarPedido } from '@/components/pedido/BotaoCancelarPedido';
 import { LinhaDoTempo } from '@/components/pedido/LinhaDoTempo';
 import { exigirPapel } from '@/lib/dal';
 import { formatarCentavosBrl } from '@/lib/dinheiro';
@@ -55,7 +56,7 @@ export default async function DetalhePedidoPage({ params }: { params: Promise<{ 
             <div className="flex flex-wrap items-center gap-2">
               {pedido.status === 'AGUARDANDO_PAGAMENTO' && <Link href={`/checkout/${pedido.id}/pagamento`} prefetch={false} className={BTN_PRI}>Pagar agora</Link>}
               <Link href={`/pedidos/${pedido.id}/comprovante`} prefetch={false} className={BTN_SEC}>Ver comprovante</Link>
-              {/* M3-10: botao Cancelar Pedido */}
+              <BotaoCancelarPedido pedidoId={pedido.id} numeroPedido={pedido.numero} status={pedido.status} totalCentavos={pedido.totalCentavos} itens={pedido.itens.map((it) => ({ nome: it.produtoNome, quantidade: it.quantidade }))} />
             </div>
           </div>
         </section>
