@@ -11,7 +11,8 @@ Já existe na stack e deve ser reaproveitado: `common/idempotencia/idempotencia.
 | P4 | `POST /v1/webhooks/pagamentos`: eventos `PAGAMENTO_*` | Opus | 250 | P1 | feito `d29c854` |
 | P3 | `GET` lista e detalhe de Pagamentos | Sonnet | 150 | P2 (reusa o mapeamento de saída) | feito `abd5fca` |
 | P5 | CLI `dev:simular-webhook` enviando de verdade (hoje é stub do Marco 0) e chave `motivoRecusa` | Sonnet | 120 | P4 | feito `88ef3d7` |
-| P6 | E2E da API: TC-PAG-02, 04, 05 e TC-SIS-01 a 05 | Opus | 0 (só `apps/api/test`) | P2–P5 | escrito pelo worker, executado pelo coordenador |
+| P6 | E2E da API: TC-PAG-02, 04, 05 e TC-SIS-01 a 05 | Opus | 0 (só `apps/api/test`) | P2–P5 | escrito `cf692fc`; falta rodar (banco) |
+| P7 | Correção: filtro não pode mascarar 503 de domínio em produção (achado da P6) | Sonnet | 30 | — | leva 3 |
 
 - Leva 1 roda em paralelo (arquivos disjuntos; só `pagamentos.module.ts` é comum e se resolve no cherry-pick).
 - O e2e (P6) só roda depois que o PostgreSQL local aceitar as credenciais de `apps/api/.env` (ver README §3).

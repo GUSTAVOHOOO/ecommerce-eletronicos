@@ -27,6 +27,8 @@ try {
       if ($linha) { [Environment]::SetEnvironmentVariable($var, ($linha.Line -split '=', 2)[1].Trim().Trim('"')) }
     }
   }
+  # Os e2e com banco ficam desligados (describe.skip) sem esta variavel.
+  $env:AUTH_E2E_DATABASE = '1'
   Push-Location $Caminho
   if (-not (Test-Path 'node_modules')) { npx @pnpm install --frozen-lockfile *>> $log }
   $passos = @('lint', 'typecheck', 'test')
