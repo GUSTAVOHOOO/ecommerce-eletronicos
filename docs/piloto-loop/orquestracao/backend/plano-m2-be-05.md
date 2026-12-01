@@ -7,7 +7,7 @@ Já existe na stack e deve ser reaproveitado: `common/idempotencia/idempotencia.
 | # | Fatia | Modelo | Teto LOC (produção) | Depende de | Estado |
 |---|---|---|---|---|---|
 | P1 | Interface `GatewayPagamento` + Gateway Simulado | — (coordenador) | — | — | feito `18dc844` |
-| P2 | `POST /v1/pedidos/{pedidoId}/pagamentos` (`criarPagamento`) | Opus | 300 | P1 | leva 1 |
+| P2 | `POST /v1/pedidos/{pedidoId}/pagamentos` (`criarPagamento`) | Opus | 300 | P1 | feito `db59daf` (+ contrato 503 `e16e86c`) |
 | P4 | `POST /v1/webhooks/pagamentos`: eventos `PAGAMENTO_*` | Opus | 250 | P1 | leva 1 |
 | P3 | `GET` lista e detalhe de Pagamentos | Sonnet | 150 | P2 (reusa o mapeamento de saída) | leva 2 |
 | P5 | Webhook: confirmação tardia (RN-PAG-08, Estorno automático) e eventos `ESTORNO_*` | Opus | 200 | P4 | leva 2 |

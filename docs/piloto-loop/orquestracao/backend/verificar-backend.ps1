@@ -19,10 +19,13 @@ $log = Join-Path $env:TEMP ("verify-api-{0}-{1}.log" -f (Split-Path $Caminho -Le
 $pnpm = @('-y', 'pnpm@10.19.0')
 $resultado = [ordered]@{}
 try {
-  # Migracoes usam DATABASE_URL_MIGRATIONS do .env da worktree principal (sem copiar o .env).
-  if (-not $env:DATABASE_URL_MIGRATIONS) {
-    $linha = Select-String -Path (Join-Path $raiz 'apps/api/.env') -Pattern '^DATABASE_URL_MIGRATIONS=' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($linha) { $env:DATABASE_URL_MIGRATIONS = ($linha.Line -split '=', 2)[1].Trim('"') }
+  # Migracoes e e2e usam as URLs do banco do .env da worktree principal (sem copiar o .env).
+  # Sem isso, o e2e cairia nas senhas padrao de apps/api/test/setup-e2e-env.ts.
+  foreach ($var in 'DATABASE_URL_MIGRATIONS', 'DATABASE_URL_API') {
+    if (-not [Environment]::GetEnvironmentVariable($var)) {
+      $linha = Select-String -Path (Join-Path $raiz 'apps/api/.env') -Pattern "^$var=" -ErrorAction SilentlyContinue | Select-Object -First 1
+      if ($linha) { [Environment]::SetEnvironmentVariable($var, ($linha.Line -split '=', 2)[1].Trim().Trim('"')) }
+    }
   }
   Push-Location $Caminho
   if (-not (Test-Path 'node_modules')) { npx @pnpm install --frozen-lockfile *>> $log }
