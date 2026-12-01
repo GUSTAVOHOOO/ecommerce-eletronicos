@@ -3,6 +3,7 @@ import { ConsultaPagamentosController } from './consulta-pagamentos.controller.j
 import { ConsultaPagamentosService } from './consulta-pagamentos.service.js';
 import { CriacaoPagamentoController } from './criacao-pagamento.controller.js';
 import { CriacaoPagamentoService } from './criacao-pagamento.service.js';
+import { ExpiracaoPrazoJob } from './expiracao-prazo.job.js';
 import { GATEWAY_PAGAMENTO } from './gateway-pagamento.js';
 import { GatewayPagamentoSimulado } from './gateway-simulado.js';
 import { WebhookPagamentosController } from './webhook-pagamentos.controller.js';
@@ -21,6 +22,7 @@ import { WebhookPagamentosService } from './webhook-pagamentos.service.js';
     CriacaoPagamentoService,
     ConsultaPagamentosService,
     WebhookPagamentosService,
+    ExpiracaoPrazoJob,
   ],
 })
 export class PagamentosModule {}
