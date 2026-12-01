@@ -1,6 +1,6 @@
 # M2-BE-06 — Outbox relay, SSE e job de expiração (fatias)
 
-Branch da entrega: `feat/eventos-sse-marco2`, a criar a partir de `feat/pagamentos-marco2` **só depois que o e2e do M2-BE-05 passar no PostgreSQL**. Quase tudo aqui é semântica de banco (`SKIP LOCKED`, duas instâncias, `Last-Event-ID`): unitário com fake prova pouco, e as fatias dependem das linhas de outbox que P2/P4 gravam.
+Branch da entrega: `feat/eventos-sse-marco2`, a partir de `feat/pagamentos-marco2`. Criada em 30/11/2026 por decisão do dono **antes** do e2e do M2-BE-05 rodar (o banco local ainda recusava as credenciais); correções que o e2e revelar entram em `feat/pagamentos-marco2` e esta branch é rebaseada. Quase tudo aqui é semântica de banco (`SKIP LOCKED`, duas instâncias, `Last-Event-ID`): unitário com fake prova pouco, e as fatias dependem das linhas de outbox que P2/P4 gravam.
 
 Linha do plano: `docs/plano-de-implementacao.md` §7.3 (`M2-BE-06`). Casos: `TC-SIS-07`, `TC-SIS-08` e a parte de API do `TC-PED-10`.
 
@@ -18,4 +18,5 @@ Linha do plano: `docs/plano-de-implementacao.md` §7.3 (`M2-BE-06`). Casos: `TC-
 | Q4 | E2E: `TC-SIS-07` (2 instâncias, 100 Pedidos vencidos em ≤ 1 min) e `TC-SIS-08` (relay, queda e `Last-Event-ID`) | Opus | 0 (só `apps/api/test`) | Q1–Q3 |
 
 - Q1 e Q3 rodam em paralelo (arquivos disjuntos; os jobs moram em módulos diferentes).
-- Antes de disparar, conferir como o `LimpezaCarrinhosJob` do carrinho agenda jobs e seguir o mesmo mecanismo.
+- Jobs seguem o `LimpezaCarrinhosJob` (setInterval + trava de reentrada) e a flag `JOBS_HABILITADOS` (`5520494`); os e2e desligam e chamam `processarLote()`.
+- Q1 e Q3 disparadas em 30/11/2026.
