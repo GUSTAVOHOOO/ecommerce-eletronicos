@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { LogOut } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 import { NavAdmin } from '@/components/admin/NavAdmin';
+import { SinoNotificacoes } from '@/components/notificacoes/SinoNotificacoes';
 import { exigirPapel } from '@/lib/dal';
 import { sair } from '@/lib/sair';
 
@@ -15,6 +17,7 @@ export default async function LayoutAdmin({ children }: Readonly<{ children: Rea
           <span className="hidden rounded-full bg-primary-soft px-2.5 py-1 text-xs font-semibold text-primary-text sm:inline-flex">Painel do Administrador</span>
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden max-w-56 rounded-lg border border-border bg-muted px-3 py-1.5 text-xs lg:block"><p className="truncate font-semibold text-foreground">{usuario.nome}</p><p className="text-muted-foreground">Administrador</p></div>
+            <Suspense fallback={null}><SinoNotificacoes /></Suspense>
             <AlternadorTema />
             <form action={sair}><button type="submit" className="tap inline-flex items-center justify-center gap-1.5 rounded-lg border border-border-strong bg-card px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted"><LogOut aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} /><span>Sair</span></button></form>
           </div>

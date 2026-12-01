@@ -13,7 +13,28 @@ import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 type S = components['schemas'];
 export type PedidoAdminResumoSaida = S['PedidoAdminResumoSaida']; export type PedidosAdminPaginadosSaida = S['PedidosAdminPaginadosSaida']; export type PedidoAdminDetalheSaida = S['PedidoAdminDetalheSaida']; export type AdminCancelarPedidoEntrada = S['AdminCancelarPedidoEntrada'];
 export type PedidoAdminResumo = PedidoAdminResumoSaida & { estornoComFalha?: boolean; temEstornoComFalha?: boolean }; export type PedidosAdminPaginados = Omit<PedidosAdminPaginadosSaida, 'itens'> & { itens: PedidoAdminResumo[] };
-export interface ListarPedidosAdminOpcoes { q?: string; status?: string; atrasado?: boolean; ocorrenciaAberta?: boolean; estornoComFalha?: boolean; page?: number; size?: number; retorno?: string; }
+export interface ListarPedidosAdminOpcoes { q?: string; status?: string; criadoDe?: string; criadoAte?: string; atrasado?: boolean; ocorrenciaAberta?: boolean; estornoComFalha?: boolean; page?: number; size?: number; retorno?: string; }
+const DATA_DIA_RE = /^\d{4}-\d{2}-\d{2}$/;
+export function dataDiaSpParaUtcIso(v: string | undefined, fimDia: boolean): string | undefined {
+  const s = v?.trim();
+  if (!s) return undefined;
+  if (DATA_DIA_RE.test(s)) {
+    const [ano, mes, dia] = s.split('-').map(Number);
+    const ref = new Date(Date.UTC(ano!, mes! - 1, dia!));
+    if (ref.getUTCFullYear() !== ano || ref.getUTCMonth() !== mes! - 1 || ref.getUTCDate() !== dia) return undefined;
+    return new Date(`${s}T${fimDia ? '23:59:59.999' : '00:00:00.000'}-03:00`).toISOString();
+  }
+  const ms = Date.parse(s);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined;
+}
+export function validarPeriodoPedidos(criadoDe?: string, criadoAte?: string): string | null {
+  const deRaw = criadoDe?.trim(), ateRaw = criadoAte?.trim();
+  const deIso = dataDiaSpParaUtcIso(deRaw, false), ateIso = dataDiaSpParaUtcIso(ateRaw, true);
+  if (deRaw && !deIso) return 'Informe uma data inicial válida no campo "De".';
+  if (ateRaw && !ateIso) return 'Informe uma data final válida no campo "Até".';
+  if (deIso && ateIso && Date.parse(deIso) > Date.parse(ateIso)) return 'A data inicial ("De") deve ser menor ou igual à data final ("Até").';
+  return null;
+}
 const uuid = z.uuid(), int0 = z.number().int().min(0), int1 = z.number().int().min(1), formaPag = z.enum(['PIX', 'CARTAO_CREDITO', 'BOLETO']);
 export const statusPedidoAdminSchema = z.enum(['AGUARDANDO_PAGAMENTO', 'PAGO', 'EM_SEPARACAO', 'ENVIADO', 'ENTREGUE', 'CANCELADO']);
 export const pedidoAdminResumoSchema = z.object({ id: uuid, numero: z.number().int(), status: statusPedidoAdminSchema, clienteId: uuid, clienteNome: z.string(), totalCentavos: int0, atrasado: z.boolean(), temOcorrenciaAberta: z.boolean(), criadoEm: z.string(), pagoEm: z.string().nullable(), estornoComFalha: z.boolean().optional(), temEstornoComFalha: z.boolean().optional() }) satisfies z.ZodType<PedidoAdminResumo>;
@@ -26,7 +47,9 @@ export const temEstornoComFalha = (p: PedidoAdminResumo) => Boolean(p.estornoCom
 export async function listarPedidosAdmin(opcoes: ListarPedidosAdminOpcoes = {}): Promise<PedidosAdminPaginados> {
   const termo = opcoes.q?.trim(), numMatch = termo?.match(/^#?(\d{1,10})$/), numero = numMatch ? Number(numMatch[1]) : undefined, clienteBusca = termo && numero === undefined ? termo.slice(0, 120) : undefined;
   const status = statusPedidoAdminSchema.safeParse(opcoes.status).data, page = typeof opcoes.page === 'number' && Number.isSafeInteger(opcoes.page) && opcoes.page >= 1 ? opcoes.page : 1, size = typeof opcoes.size === 'number' && Number.isSafeInteger(opcoes.size) && opcoes.size >= 1 && opcoes.size <= 50 ? opcoes.size : undefined;
-  try { return pedidosAdminPaginadosSchema.parse((await requisitarApi({ metodo: 'get', caminho: '/admin/pedidos', consulta: { status, clienteBusca, numero, atrasado: opcoes.atrasado ? true : undefined, ocorrenciaAberta: opcoes.ocorrenciaAberta ? true : undefined, estornoComFalha: opcoes.estornoComFalha ? true : undefined, page, size }, cache: 'no-store', ...(await ctx()) })).dados); } catch (e) { tratarErroDeLeitura(e, opcoes.retorno ?? '/admin/pedidos'); }
+  const criadoDe = dataDiaSpParaUtcIso(opcoes.criadoDe, false), criadoAte = dataDiaSpParaUtcIso(opcoes.criadoAte, true);
+  const periodoInvalido = Boolean(criadoDe && criadoAte && Date.parse(criadoDe) > Date.parse(criadoAte));
+  try { return pedidosAdminPaginadosSchema.parse((await requisitarApi({ metodo: 'get', caminho: '/admin/pedidos', consulta: { status, criadoDe: periodoInvalido ? undefined : criadoDe, criadoAte: periodoInvalido ? undefined : criadoAte, clienteBusca, numero, atrasado: opcoes.atrasado ? true : undefined, ocorrenciaAberta: opcoes.ocorrenciaAberta ? true : undefined, estornoComFalha: opcoes.estornoComFalha ? true : undefined, page, size }, cache: 'no-store', ...(await ctx()) })).dados); } catch (e) { tratarErroDeLeitura(e, opcoes.retorno ?? '/admin/pedidos'); }
 }
 export async function detalharPedidoAdmin(pedidoId: string, retorno?: string): Promise<PedidoAdminDetalheSaida> {
   const id = exigirUuid(pedidoId);

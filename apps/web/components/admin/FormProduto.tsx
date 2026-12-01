@@ -20,7 +20,7 @@ const numOpt = (v: unknown) => (v === '' || v === null || v === undefined ? null
 export function FormProduto({ categorias, produtoInicial, aoEnviar = criarProdutoAdmin }: FormProdutoProps) {
   const [sucesso, setSucesso] = useState<string | null>(null), [pendente, iniciar] = useTransition();
   const { register, control, handleSubmit, setError, clearErrors, formState: { errors } } = useForm<CriarProdutoAdminForm, unknown, CriarProdutoAdminDados>({
-    resolver: zodResolver(criarProdutoAdminSchema), mode: 'onBlur',
+    resolver: zodResolver(criarProdutoAdminSchema), mode: 'onSubmit', reValidateMode: 'onChange',
     defaultValues: { nome: produtoInicial?.nome ?? '', marca: produtoInicial?.marca ?? '', categoriaId: produtoInicial?.subcategoriaId ?? '', descricao: produtoInicial?.descricao ?? '', precoCentavos: produtoInicial?.precoCentavos, pesoGramas: produtoInicial?.pesoGramas, estoqueMinimo: produtoInicial?.estoqueMinimo ?? ESTOQUE_MINIMO_PADRAO, garantiaContratualMeses: produtoInicial?.garantiaContratualMeses ?? null, especificacoes: produtoInicial?.especificacoes.map((e) => ({ nome: e.nome, valor: e.valor, ordem: e.ordem })) ?? [] },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'especificacoes' });

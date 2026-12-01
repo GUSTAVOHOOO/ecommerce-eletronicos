@@ -2644,14 +2644,19 @@ function obterPortaLivre(host) {
   });
 }
 
+const RE_UPLOAD_IMAGEM_PRODUTO = /^(?:\/v1)?\/admin\/produtos\/[^/]+\/imagens$/;
+
 function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stubPort, respostas409Pedidos }) {
   return http.createServer((req, res) => {
     const metodo = (req.method ?? 'GET').toUpperCase();
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     const ehSse = metodo === 'GET' && (pathname === '/notificacoes/stream' || pathname === '/v1/notificacoes/stream');
+    // TODO(DEF-08): encaminhar POST multipart de imagens de produto direto ao stub porque o Prism proxy corrompe bytes > 0x7F (PNG/JPEG) no corpo multipart; remover quando o Prism preservar payloads binários.
+    const ehUploadImagemMultipart = metodo === 'POST' && RE_UPLOAD_IMAGEM_PRODUTO.test(pathname);
+    const bypassPrism = ehSse || ehUploadImagemMultipart;
     const ehPostPedidosP43 = metodo === 'POST' && ehRotaPostP43(pathname);
-    const hostAlvo = ehSse ? stubHost : prismHost;
-    const portAlvo = ehSse ? stubPort : obterPortaPrism();
+    const hostAlvo = bypassPrism ? stubHost : prismHost;
+    const portAlvo = bypassPrism ? stubPort : obterPortaPrism();
     if (!portAlvo) {
       res.writeHead(503, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 503, title: 'Service Unavailable', detail: 'Prism ainda inicializando.' }));

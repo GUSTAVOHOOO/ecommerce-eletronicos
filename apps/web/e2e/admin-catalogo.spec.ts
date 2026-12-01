@@ -7,8 +7,10 @@ const SENHA_ADMIN_TEMP = process.env.SEED_ADMIN_TEMP_PASSWORD || 'AdminTempDev20
 const SENHA_ADMIN = 'AdminCatalogo2026!';
 const PRODUTO_FIXTURE_ID = '40000000-0000-4000-8000-000000000001';
 const WEBP_VALIDO = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64');
+const PNG_VALIDO = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 const SVG_INVALIDO = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
 const ARQ_WEBP = { name: 'sensor.webp', mimeType: 'image/webp', buffer: WEBP_VALIDO };
+const ARQ_PNG = { name: 'sensor-real.png', mimeType: 'image/png', buffer: PNG_VALIDO };
 
 type ArquivoUpload = { name: string; mimeType: string; buffer: Buffer };
 
@@ -143,6 +145,14 @@ test.describe('M4-23: Admin Catálogo, Upload Multipart, Estoque, RBAC e WCAG 2.
     await expect(page.getByRole('list', { name: 'Distribuição de Pedidos por Status' }).getByRole('listitem')).toHaveCount(6);
     await expect(page.getByRole('heading', { level: 2, name: 'Produtos abaixo do Estoque Mínimo' })).toBeVisible();
     await expect(page.getByRole('list', { name: 'Produtos abaixo do Estoque Mínimo' }).getByRole('listitem')).toHaveCount(3);
+    const sino = page.locator('header').getByRole('button', { name: /Notificações/i });
+    await expect(sino).toHaveAttribute('aria-haspopup', 'dialog');
+    await sino.click();
+    const popoverSino = page.getByRole('dialog', { name: 'Notificações recentes' });
+    await expect(popoverSino).toBeVisible();
+    await expect(popoverSino.getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/admin/notificacoes');
+    await popoverSino.getByRole('button', { name: 'Fechar' }).click();
+    await expect(popoverSino).toBeHidden();
     await auditarPagina(page, testInfo, 'admin-dashboard');
   });
 
@@ -203,12 +213,26 @@ test.describe('M4-23: Admin Catálogo, Upload Multipart, Estoque, RBAC e WCAG 2.
     await expect(galeria.getByRole('heading', { level: 2, name: 'Imagens do Produto (1/8)' })).toBeVisible();
     await expect(galeria).toContainText('.webp');
 
+    const esperaPng = page.waitForResponse((r) => r.url().endsWith(`/api/admin/produtos/${produtoId}/imagens`) && r.request().method() === 'POST');
+    await galeria.getByLabel('Enviar nova imagem').setInputFiles(ARQ_PNG);
+    expect((await esperaPng).status()).toBe(201);
+    await expect(galeria.getByRole('heading', { level: 2, name: 'Imagens do Produto (2/8)' })).toBeVisible();
+
     await page.getByRole('button', { name: 'Ativar produto' }).click();
     await expect(page).toHaveURL(new RegExp(`/admin/produtos/${produtoId}\\?status=ativado$`));
     await expect(page.getByText('Ativo', { exact: true })).toBeVisible();
     await auditarPagina(page, testInfo, 'admin-produto-detalhe');
 
-    await page.getByRole('link', { name: 'Estoque', exact: true }).click();
+    await page.goto('/admin/produtos');
+    await page.getByLabel('Situação').selectOption('false');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page).toHaveURL(/\/admin\/produtos\?.*ativo=false/);
+    await expect(page.getByLabel('Situação')).toHaveValue('false');
+    await page.getByRole('link', { name: 'Limpar' }).click();
+    await expect(page).toHaveURL(/\/admin\/produtos$/);
+    await expect(page.getByLabel('Situação')).toHaveValue('');
+
+    await page.goto(`/admin/produtos/${produtoId}/estoque`);
     await expect(page).toHaveURL(new RegExp(`/admin/produtos/${produtoId}/estoque$`));
     await expect(page.getByText('0 un.', { exact: true })).toBeVisible();
 
@@ -222,6 +246,12 @@ test.describe('M4-23: Admin Catálogo, Upload Multipart, Estoque, RBAC e WCAG 2.
     await expect(linhasLedger).toHaveCount(2);
     await expect(linhasLedger.nth(0)).toContainText('-6');
     await expect(linhasLedger.nth(1)).toContainText('+10');
+
+    await movimentarEstoque(page, 'AJUSTE', '0', '');
+    await expect(page.locator('#mov-quantidade-erro')).toBeVisible();
+    await expect(page.locator('#mov-motivo-erro')).toBeVisible();
+    await movimentarEstoque(page, 'AJUSTE', '-1', 'Clique único após corrigir erros');
+    await expect(page.getByText('3 un.', { exact: true })).toBeVisible();
 
     await movimentarEstoque(page, 'AJUSTE', '-10', 'Tentativa de saldo negativo');
     await expect(page.getByRole('main').getByRole('alert')).toContainText('o estoque não pode ficar negativo');

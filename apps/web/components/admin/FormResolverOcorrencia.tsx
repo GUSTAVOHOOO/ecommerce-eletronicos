@@ -19,7 +19,7 @@ export interface FormResolverOcorrenciaProps { ocorrenciaId: string; numeroPedid
 
 export function FormResolverOcorrencia({ ocorrenciaId, numeroPedido, aoEnviar = resolverOcorrenciaAdmin }: FormResolverOcorrenciaProps) {
   const router = useRouter(), [sucesso, setSucesso] = useState<string | null>(null), [pendente, iniciar] = useTransition();
-  const { register, handleSubmit, control, setError, clearErrors, formState: { errors } } = useForm<ResolverOcorrenciaEntrada>({ resolver: zodResolver(formResolucaoSchema), mode: 'onBlur', defaultValues: { observacao: '' } });
+  const { register, handleSubmit, control, setError, clearErrors, formState: { errors } } = useForm<ResolverOcorrenciaEntrada>({ resolver: zodResolver(formResolucaoSchema), mode: 'onSubmit', reValidateMode: 'onChange', defaultValues: { observacao: '' } });
   const resolucao = useWatch({ control, name: 'resolucao' }), cancelar = resolucao === 'PEDIDO_CANCELADO';
   const enviar = (dados: ResolverOcorrenciaEntrada) => {
     setSucesso(null); clearErrors();

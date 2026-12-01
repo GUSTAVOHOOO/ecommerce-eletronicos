@@ -49,6 +49,16 @@ describe('Admin Produtos: actions, listagem, novo e FormProduto (M4-07)', () => 
     expect(within(linhas[0]!).getByRole('link', { name: 'Promoções' })).toHaveAttribute('href', `/admin/produtos/${PROD_1}/promocoes`);
     expect(within(linhas[0]!).getByRole('button', { name: 'Desativar' })).toBeInTheDocument(); expect(within(linhas[1]!).getByRole('button', { name: 'Ativar' })).toBeInTheDocument();
   });
+  it('AdminProdutosPage remonta formulario de filtros ao limpar query (DEF-05)', async () => {
+    mocks.fetch.mockImplementation(async (u: string) => resJson(u.endsWith('/conta') ? adminConta : u.includes('/admin/categorias') ? cats : { itens: [prod(PROD_1, 'Fone Ativo', 'fone-ativo', true, 1)], page: 1, size: 20, total: 1 }));
+    const { rerender } = render(await AdminProdutosPage({ searchParams: Promise.resolve({ ativo: 'false' }) }));
+    const formFiltrado = screen.getByRole('form', { name: 'Filtros de produtos' });
+    expect(screen.getByLabelText('Situação')).toHaveValue('false');
+    rerender(await AdminProdutosPage({ searchParams: Promise.resolve({}) }));
+    const formLimpo = screen.getByRole('form', { name: 'Filtros de produtos' });
+    expect(formLimpo).not.toBe(formFiltrado);
+    expect(screen.getByLabelText('Situação')).toHaveValue('');
+  });
   it('NovoProdutoAdminPage e FormProduto validam, gerenciam especificações e enviam payload com estoqueMinimo 5', async () => {
     const u = userEvent.setup();
     mocks.fetch.mockResolvedValueOnce(resJson(adminConta)).mockResolvedValueOnce(resJson(cats));

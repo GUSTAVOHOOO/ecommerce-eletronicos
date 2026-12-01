@@ -147,6 +147,29 @@ test.describe('M4-24: Admin Operação — Contas Internas, Cancelamento com Mot
     await expect(page.getByRole('heading', { level: 1, name: 'Pedidos e Estornos' })).toBeVisible();
     await expect(page.getByText('Mostrando 2 de 2 pedidos')).toBeVisible();
 
+    const hojeSp = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    const campoDe = page.getByLabel('De', { exact: true });
+    const campoAte = page.getByLabel('Até', { exact: true });
+    await campoDe.fill('2026-12-20');
+    await campoAte.fill('2026-12-10');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.locator('#erro-periodo-pedidos')).toContainText(/menor ou igual/i);
+
+    await campoDe.fill('2020-01-01');
+    await campoAte.fill('2020-01-02');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.getByText('Mostrando 0 de 0 pedidos')).toBeVisible();
+
+    await campoDe.fill(hojeSp);
+    await campoAte.fill(hojeSp);
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.getByText('Mostrando 2 de 2 pedidos')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Limpar' }).click();
+    await expect(page).toHaveURL(/\/admin\/pedidos$/);
+    await expect(campoDe).toHaveValue('');
+    await expect(campoAte).toHaveValue('');
+
     await page.getByRole('link', { name: 'Filtrar Estornos com falha' }).click();
     await expect(page).toHaveURL(/\/admin\/pedidos\?estornoComFalha=true$/);
     await expect(page.getByText('Mostrando 1 de 1 pedido')).toBeVisible();
@@ -213,5 +236,33 @@ test.describe('M4-24: Admin Operação — Contas Internas, Cancelamento com Mot
     await expect(page.getByText('Resolvida antes por outro administrador.')).toBeVisible();
     await expect(page.getByText('Admin Concorrente')).toBeVisible();
     await auditarTemas(page, testInfo, 'admin-ocorrencia-resolvida');
+  });
+
+  test('filtra avaliações por Produto em /admin/avaliacoes e exibe sino de notificações no cabeçalho admin (DEF-02, DEF-03, DEF-05)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/avaliacoes');
+    await expect(page.getByRole('heading', { level: 1, name: 'Moderação de Avaliações' })).toBeVisible();
+    await expect(page.getByText('Mostrando 5 de 5 avaliações')).toBeVisible();
+
+    const selectProduto = page.getByLabel('Produto');
+    await expect(selectProduto).toBeVisible();
+    await selectProduto.selectOption('40000000-0000-4000-8000-000000000001');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page).toHaveURL(/\/admin\/avaliacoes\?.*produtoId=40000000-0000-4000-8000-000000000001/);
+    await expect(page.getByLabel('Produto')).toHaveValue('40000000-0000-4000-8000-000000000001');
+    await expect(page.getByText('Mostrando 2 de 2 avaliações')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Limpar' }).click();
+    await expect(page).toHaveURL(/\/admin\/avaliacoes$/);
+    await expect(page.getByLabel('Produto')).toHaveValue('');
+    await expect(page.getByText('Mostrando 5 de 5 avaliações')).toBeVisible();
+
+    const sino = page.locator('header').getByRole('button', { name: /Notificações/i });
+    await expect(sino).toHaveAttribute('aria-haspopup', 'dialog');
+    await sino.click();
+    const popover = page.getByRole('dialog', { name: 'Notificações recentes' });
+    await expect(popover).toBeVisible();
+    await popover.getByRole('link', { name: 'Ver todas' }).click();
+    await expect(page).toHaveURL(/\/admin\/notificacoes$/);
+    await auditarTemas(page, testInfo, 'admin-notificacoes-via-sino');
   });
 });

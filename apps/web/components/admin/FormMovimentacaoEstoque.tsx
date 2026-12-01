@@ -20,7 +20,7 @@ const CAMPOS = ['tipo', 'quantidade', 'motivo'] as const;
 
 export function FormMovimentacaoEstoque({ produtoId, estoqueAtual, aoEnviar = registrarMovimentacaoEstoqueAdmin }: FormMovimentacaoEstoqueProps) {
   const router = useRouter(), [sucesso, setSucesso] = useState<string | null>(null), [pendente, iniciar] = useTransition();
-  const { register, handleSubmit, reset, setError, clearErrors, formState: { errors } } = useForm<CriarMovimentacaoEstoqueEntrada>({ resolver: zodResolver(movimentacaoFormSchema), mode: 'onBlur', defaultValues: { tipo: 'ENTRADA', motivo: '' } });
+  const { register, handleSubmit, reset, setError, clearErrors, formState: { errors } } = useForm<CriarMovimentacaoEstoqueEntrada>({ resolver: zodResolver(movimentacaoFormSchema), mode: 'onSubmit', reValidateMode: 'onChange', defaultValues: { tipo: 'ENTRADA', motivo: '' } });
   const enviar = (dados: CriarMovimentacaoEstoqueEntrada) => {
     setSucesso(null); clearErrors();
     iniciar(async () => {

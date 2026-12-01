@@ -92,4 +92,17 @@ describe('SinoNotificacoes e SinoAoVivo (M3-16)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(btn).toHaveFocus();
   });
+
+  it('para ADMINISTRADOR direciona Ver todas para /admin/notificacoes e Abrir Pedido para /admin/pedidos (DEF-03)', async () => {
+    const u = userEvent.setup();
+    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ id: ID_1, papel: 'ADMINISTRADOR', nome: 'Camila' });
+    mocks.listarNotificacoes.mockResolvedValueOnce({ itens: [NOTIF_1], page: 1, size: 5, total: 1, totalNaoLidas: 1 });
+    const { unmount } = render(await SinoNotificacoes());
+    const btn = await screen.findByRole('button', { name: 'Notificações, 1 não lida' });
+    await u.click(btn);
+    const dialog = await screen.findByRole('dialog', { name: 'Notificações recentes' });
+    expect(within(dialog).getByRole('link', { name: 'Ver todas' })).toHaveAttribute('href', '/admin/notificacoes');
+    expect(within(dialog).getByRole('link', { name: 'Abrir Pedido' })).toHaveAttribute('href', `/admin/pedidos/${PED_1}`);
+    unmount();
+  });
 });

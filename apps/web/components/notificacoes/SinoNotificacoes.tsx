@@ -5,7 +5,7 @@ import { obterUsuarioOpcional } from '@/lib/dal';
 import { listarNotificacoes, type NotificacaoSaida } from '@/lib/notificacoes';
 
 const CAMINHO = { CLIENTE: '/notificacoes', OPERADOR_LOGISTICO: '/operacao/notificacoes', ADMINISTRADOR: '/admin/notificacoes' } as const;
-const ROTA_PEDIDO = { CLIENTE: '/pedidos', OPERADOR_LOGISTICO: '/operacao/pedidos', ADMINISTRADOR: undefined } as const;
+const ROTA_PEDIDO = { CLIENTE: '/pedidos', OPERADOR_LOGISTICO: '/operacao/pedidos', ADMINISTRADOR: '/admin/pedidos' } as const;
 
 export async function SinoNotificacoes() {
   let usuario: Awaited<ReturnType<typeof obterUsuarioOpcional>> = null;

@@ -6,6 +6,7 @@ vi.mock('@/lib/env', () => ({ obterEnv: () => ({ API_BASE_URL: 'http://api.test/
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: (n: string) => (mocks.jar.has(n) ? { value: mocks.jar.get(n)! } : undefined) }), headers: async () => new Headers() }));
 vi.mock('next/navigation', () => ({ notFound: vi.fn(), redirect: mocks.redirect, usePathname: () => mocks.pathname }));
 vi.mock('@/components/AlternadorTema', () => ({ AlternadorTema: () => <div data-testid="alternador-tema" /> }));
+vi.mock('@/components/notificacoes/SinoNotificacoes', () => ({ SinoNotificacoes: () => <button type="button" aria-label="Notificações, 2 não lidas">2</button> }));
 import LayoutAdmin from '@/app/(admin)/layout';
 import AdminPainelPage from '@/app/(admin)/admin/page';
 import { obterPainelAdmin, type PainelAdminSaida } from '@/lib/admin-painel';
@@ -44,6 +45,7 @@ describe('Painel do Administrador: BFF, Layout, NavAdmin e Dashboard (M4-02)', (
     render(await LayoutAdmin({ children: <p>Conteúdo admin</p> }));
     expect(screen.getByText('Painel do Administrador')).toBeInTheDocument();
     expect(screen.getByText('Camila Duarte')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Notificações, 2 não lidas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Navegação do Painel do Administrador' });
     expect(within(nav).getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');

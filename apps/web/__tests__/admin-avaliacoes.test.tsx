@@ -32,12 +32,18 @@ describe('Moderação de Avaliações Admin /admin/avaliacoes (M4-22)', () => {
     expect(await exibirAvaliacaoAdmin(AV_2)).toEqual({ ok: true, avaliacao: reexibida }); expect(mocks.updateTag).toHaveBeenCalledWith(`avaliacoes:${P_2}`);
     expect(await exibirAvaliacaoAdmin(AV_2)).toEqual({ ok: false, erro: 'Avaliação não encontrada.' });
   });
-  it('AdminAvaliacoesPage exige administrador, aplica filtros de URL e renderiza paginação', async () => {
+  it('AdminAvaliacoesPage exige administrador, aplica filtros de URL (incluindo Produto) e renderiza paginação', async () => {
     mocks.jar.clear(); await expect(AdminAvaliacoesPage({ searchParams: Promise.resolve({}) })).rejects.toThrow('REDIRECT:/login?retorno=%2Fadmin%2Favaliacoes');
-    mocks.jar.set('__Host-acesso', 'jwt-adm'); mocks.fetch.mockImplementation(async (u: string) => resJson(u.endsWith('/conta') ? adminConta : { itens: [avOculta], page: 1, size: 20, total: 25 }));
-    render(await AdminAvaliacoesPage({ searchParams: Promise.resolve({ visibilidade: 'ocultas', nota: '2', page: '1' }) }));
-    expect(screen.getByRole('heading', { name: 'Moderação de Avaliações' })).toBeInTheDocument(); expect(screen.getByLabelText('Visibilidade')).toHaveValue('ocultas'); expect(screen.getByLabelText('Nota')).toHaveValue('2');
-    expect(screen.getByRole('link', { name: 'Próxima' })).toHaveAttribute('href', '/admin/avaliacoes?visibilidade=ocultas&nota=2&page=2');
+    const prodMock = (id: string, nome: string, slug: string) => ({ id, nome, slug, marca: 'Volt', descricao: 'Desc', categoriaId: ADM_1, categoriaNome: 'Áudio', subcategoriaId: CLI_1, subcategoriaNome: 'Fones', precoCentavos: 19900, promocaoVigente: null, pesoGramas: 200, estoque: 10, estoqueMinimo: 5, abaixoEstoqueMinimo: false, garantiaContratualMeses: 12, ativo: true, notaMedia: 4.5, totalAvaliacoes: 2, imagens: [], especificacoes: [], criadoEm: '2026-01-01T00:00:00Z', atualizadoEm: '2026-01-01T00:00:00Z' });
+    mocks.jar.set('__Host-acesso', 'jwt-adm');
+    mocks.fetch.mockImplementation(async (u: string) => resJson(u.endsWith('/conta') ? adminConta : u.includes('/admin/produtos') ? { itens: [prodMock(P_1, 'Notebook VoltBook Pro', 'notebook-voltbook'), prodMock(P_2, 'Fone Studio Pro', 'fone-studio')], page: 1, size: 50, total: 2 } : { itens: [avOculta], page: 1, size: 20, total: 25 }));
+    render(await AdminAvaliacoesPage({ searchParams: Promise.resolve({ visibilidade: 'ocultas', nota: '2', produtoId: P_2, page: '1' }) }));
+    expect(screen.getByRole('heading', { name: 'Moderação de Avaliações' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Produto')).toHaveValue(P_2);
+    expect(within(screen.getByLabelText('Produto')).getByRole('option', { name: 'Todos' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Visibilidade')).toHaveValue('ocultas'); expect(screen.getByLabelText('Nota')).toHaveValue('2');
+    expect(mocks.fetch.mock.calls.some(([u]) => String(u).includes(`/admin/avaliacoes?oculta=true&nota=2&produtoId=${P_2}&page=1`))).toBe(true);
+    expect(screen.getByRole('link', { name: 'Próxima' })).toHaveAttribute('href', `/admin/avaliacoes?visibilidade=ocultas&nota=2&produtoId=${P_2}&page=2`);
   });
   it('ListaModeracaoAvaliacoes exibe visível x oculta com motivo, valida motivo e reexibe', async () => {
     const u = userEvent.setup();

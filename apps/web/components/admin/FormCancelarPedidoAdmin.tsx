@@ -15,7 +15,7 @@ const formSchema = z.object({ motivo: z.string({ error: 'Informe o motivo obriga
 type FormDados = z.infer<typeof formSchema>;
 export function FormCancelarPedidoAdmin({ pedidoId, numeroPedido, status, totalCentavos, aoCancelar = cancelarPedidoAdmin }: FormCancelarPedidoAdminProps) {
   const router = useRouter(), [sucesso, setSucesso] = useState<string | null>(null);
-  const { register, handleSubmit, setError, clearErrors, reset, formState: { errors, isSubmitting } } = useForm<FormDados>({ resolver: zodResolver(formSchema), mode: 'onBlur', defaultValues: { motivo: '' } });
+  const { register, handleSubmit, setError, clearErrors, reset, formState: { errors, isSubmitting } } = useForm<FormDados>({ resolver: zodResolver(formSchema), mode: 'onSubmit', reValidateMode: 'onChange', defaultValues: { motivo: '' } });
   const podeCancelar = STATUS_CANCELAVEIS.has(status), jaPago = status === 'PAGO' || status === 'EM_SEPARACAO';
   if (!podeCancelar && !sucesso) return null;
   const enviar = async (dados: FormDados) => {
