@@ -66,8 +66,9 @@ export class AmbientePedidos extends AmbientePagamentos {
     await super.iniciar();
     this.admin = await this.criarUsuarioInterno('ADMINISTRADOR', `pedidos-${this.sufixo}`);
     const categoria = await this.id(
-      "INSERT INTO categorias (nivel, nome, slug) VALUES (1, 'Teste Pedidos', $1) RETURNING id",
-      [`pedidos-${this.sufixo}`],
+      // Nome único: uq_categorias_nome é NULLS NOT DISTINCT na raiz e as suítes de Pedido rodam no mesmo banco.
+      'INSERT INTO categorias (nivel, nome, slug) VALUES (1, $2, $1) RETURNING id',
+      [`pedidos-${this.sufixo}`, `Teste Pedidos ${this.sufixo}`],
     );
     this.subcategoria = await this.id(
       "INSERT INTO categorias (categoria_pai_id, nivel, nivel_pai, nome, slug) VALUES ($1, 2, 1, 'Sub', $2) RETURNING id",
