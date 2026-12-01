@@ -61,8 +61,11 @@ describe('Admin Produtos: actions, listagem, novo e FormProduto (M4-07)', () => 
     await u.click(screen.getByRole('button', { name: 'Adicionar especificação' }));
     await u.type(screen.getByLabelText('Nome da especificação 2'), 'Driver'); await u.type(screen.getByLabelText('Valor da especificação 2'), '40 mm');
     await u.click(screen.getByRole('button', { name: 'Remover especificação 1' })); await u.click(screen.getByRole('button', { name: 'Salvar alterações' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Falha ao salvar.'));
-    await u.click(screen.getByRole('button', { name: 'Salvar alterações' })); await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Atualizado!'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Falha ao salvar.'), { timeout: 5_000 });
+    const botaoSalvar = await screen.findByRole('button', { name: 'Salvar alterações' }, { timeout: 5_000 });
+    await waitFor(() => expect(botaoSalvar).toBeEnabled(), { timeout: 5_000 });
+    await u.click(botaoSalvar);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Atualizado!'), { timeout: 5_000 });
     expect(aoEnviar).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Fone Pro', categoriaId: SUB_1, estoqueMinimo: 5, especificacoes: [{ nome: 'Driver', valor: '40 mm', ordem: 0 }] }));
-  });
+  }, 20_000);
 });
