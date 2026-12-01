@@ -42,7 +42,7 @@ describe('Notificações do Operador e Administrador (M3-20)', () => {
     expect(screen.getByRole('link', { name: 'Ir para Fila de Pedidos' })).toHaveAttribute('href', '/operacao/pedidos');
   });
 
-  it('AdminNotificacoesPage aplica RBAC com retorno próprio, exibe cabeçalho simples e omite links sem rota admin', async () => {
+  it('AdminNotificacoesPage aplica RBAC com retorno próprio e renderiza ListaNotificacoes sem links sem rota admin', async () => {
     const sp = Promise.resolve({ page: '0', apenasNaoLidas: 'false' });
     await expect(AdminNotificacoesPage({ searchParams: sp })).rejects.toThrow('REDIRECT:/login?retorno=%2Fadmin%2Fnotificacoes');
     mocks.jar.set('__Host-acesso', 'jwt-cli');
@@ -53,8 +53,6 @@ describe('Notificações do Operador e Administrador (M3-20)', () => {
     mocks.fetch.mockResolvedValueOnce(jsonRes(conta('ADMINISTRADOR'))).mockResolvedValueOnce(jsonRes({ itens: [NOTIF_ADM], page: 1, size: 20, total: 1, totalNaoLidas: 1 }));
     render(await AdminNotificacoesPage({ searchParams: sp }));
     expect(mocks.fetch.mock.calls.at(-1)?.[0]).toBe('http://api.test/v1/notificacoes?page=1');
-    expect(screen.getByText('Painel do Administrador')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sair' })).toBeInTheDocument();
     const item = screen.getByRole('listitem');
     expect(within(item).getByText('Ocorrência aberta no Pedido #402')).toBeInTheDocument();
     expect(within(item).getByText('AVARIA: Caixa danificada.')).toBeInTheDocument();
