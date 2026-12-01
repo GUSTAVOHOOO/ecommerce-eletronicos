@@ -22,7 +22,18 @@ const cartao = (numero: string, extra: Record<string, unknown> = {}) => ({
 type Linha = Record<string, unknown>;
 type Pedido = { status: string; forma_pagamento: string; no_prazo: boolean } | null;
 
-function setup(opcoes: { pedido?: Partial<NonNullable<Pedido>> | null; pagamentos?: Linha[] } = {}) {
+/** Como o PostgresQueryRunner do TypeORM: UPDATE/DELETE fora de CTE devolvem [linhas, contagem], mesmo com RETURNING. */
+const comoTypeorm = (sql: string, linhas: unknown[]): unknown[] =>
+  /^\s*(UPDATE|DELETE)\b/i.test(sql) ? [linhas, linhas.length] : linhas;
+
+function setup(
+  opcoes: {
+    pedido?: Partial<NonNullable<Pedido>> | null;
+    pagamentos?: Linha[];
+    /** Outra transação tirou o Pedido de AGUARDANDO_PAGAMENTO depois da leitura: o UPDATE não acha linha. */
+    corrida?: boolean;
+  } = {},
+) {
   const pedido: Pedido =
     opcoes.pedido === null
       ? null
@@ -30,8 +41,7 @@ function setup(opcoes: { pedido?: Partial<NonNullable<Pedido>> | null; pagamento
   let pagamentos: Linha[] = [...(opcoes.pagamentos ?? [])];
   let idempotencia = new Map<unknown, Linha>();
   const persistido: unknown[] = [];
-  const query = jest.fn(async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
-    persistido.push(params);
+  const responder = (sql: string, params: unknown[]): unknown[] => {
     if (sql.startsWith('SHOW')) return [{ transaction_isolation: 'read committed' }];
     if (sql.includes('pg_try_advisory')) return [{ adquirida: true }];
     if (sql.startsWith('DELETE FROM idempotency_keys')) return [];
@@ -62,9 +72,14 @@ function setup(opcoes: { pedido?: Partial<NonNullable<Pedido>> | null; pagamento
       pagamentos.push(linha);
       return [linha];
     }
-    if (sql.startsWith('UPDATE pedidos')) return pedido?.status === 'AGUARDANDO_PAGAMENTO' ? [{ id: pedidoId }] : [];
+    if (sql.includes('UPDATE pedidos'))
+      return pedido?.status === 'AGUARDANDO_PAGAMENTO' && !opcoes.corrida ? [{ id: pedidoId }] : [];
     if (sql.startsWith('INSERT INTO historico_pedido') || sql.startsWith('INSERT INTO outbox_eventos')) return [];
     throw new Error(`SQL inesperado: ${sql}`);
+  };
+  const query = jest.fn(async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
+    persistido.push(params);
+    return comoTypeorm(sql, responder(sql, params));
   });
   const manager = { query, queryRunner: { isTransactionActive: true } } as unknown as EntityManager;
   const banco = {
@@ -182,7 +197,7 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoBandeira: 'VISA', cartaoUltimos4: '4242', parcelas: 3, valorCentavos: 30000 });
     const ordem = f.sqls().map((s) => s.trim().split(/\s+/).slice(0, 3).join(' '));
     expect(ordem.slice(-5)).toEqual([
-      'INSERT INTO pagamentos', 'UPDATE pedidos SET', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos', 'INSERT INTO idempotency_keys',
+      'INSERT INTO pagamentos', 'WITH pagos AS', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos', 'INSERT INTO idempotency_keys',
     ]);
     const historico = f.sqls().find((s) => s.includes('INSERT INTO historico_pedido'));
     expect(historico).toContain("'SISTEMA'");
@@ -190,6 +205,16 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     const replay = await f.chamar(cartao('4242424242424242'));
     expect(replay.corpo).toEqual(r.corpo);
     expect(f.conta('INSERT INTO pagamentos')).toBe(1);
+  });
+
+  it('cartão aprovado com o Pedido já fora de AGUARDANDO_PAGAMENTO no UPDATE: desfaz tudo sem histórico nem outbox', async () => {
+    const f = setup({ corrida: true });
+    await expect(f.chamar(cartao('4242424242424242'))).rejects.toThrow('Pedido mudou de Status durante o pagamento.');
+    expect(f.sqls().find((s) => s.includes('UPDATE pedidos'))).toMatch(/^WITH pagos AS \(UPDATE pedidos .* RETURNING id\) SELECT id FROM pagos$/);
+    expect(f.conta('INSERT INTO historico_pedido')).toBe(0);
+    expect(f.conta('INSERT INTO outbox_eventos')).toBe(0);
+    expect(f.conta('INSERT INTO idempotency_keys')).toBe(0);
+    expect(f.pagamentos()).toHaveLength(0);
   });
 
   it('cartão recusado: grava RECUSADO com motivo e outbox, sem tocar no Pedido', async () => {

@@ -125,7 +125,7 @@ export class CriacaoPagamentoService {
     const evento = { pedidoId: pedido.id, numeroPedido: Number(pedido.numero), pagamentoId: linha.id };
     if (r.status === 'APROVADO') {
       const pagos = (await m.query(
-        "UPDATE pedidos SET status = 'PAGO', pago_em = $2 WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO' RETURNING id",
+        "WITH pagos AS (UPDATE pedidos SET status = 'PAGO', pago_em = $2 WHERE id = $1 AND status = 'AGUARDANDO_PAGAMENTO' RETURNING id) SELECT id FROM pagos",
         [pedido.id, r.aprovadoEm],
       )) as unknown[];
       if (!pagos.length) throw new Error('Pedido mudou de Status durante o pagamento.');
