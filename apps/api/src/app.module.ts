@@ -5,6 +5,7 @@ import { AppCoreModule } from './app-core.module.js';
 import { LimiteGlobalService } from './common/rate-limit/limite-global.service.js';
 import { AcessoGuard } from './common/auth/acesso.guard.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AvaliacoesModule } from './modules/avaliacoes/avaliacoes.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
@@ -29,6 +30,7 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
     CarrinhoModule,
     PedidosModule,
     LogisticaModule,
+    AvaliacoesModule,
     PagamentosModule,
     ListaDesejosModule,
     NotificacoesModule,
