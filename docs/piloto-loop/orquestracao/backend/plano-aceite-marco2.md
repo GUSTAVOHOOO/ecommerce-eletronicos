@@ -13,8 +13,9 @@ Branch: `feat/aceite-backend-marco2`, a partir de `feat/eventos-sse-marco2`. Ref
 | # | Fatia | Modelo | Estado |
 |---|---|---|---|
 | G1 | e2e de revisão e criação de Pedido: `TC-PED-02..08` (inclui concorrência de `TC-PED-05/06` e idempotência de `TC-PED-07/08`) e ID nos `TC-CAR` | Opus | disparada |
-| G2 | Suíte `test:contrato`: API real atrás do `prism proxy --errors`, cobrindo as 14 operações do Marco 2 e as do Marco 1 que o fluxo usa | Opus | disparada |
+| G2 | Suíte `test:contrato`: API real atrás do `prism proxy --errors`, cobrindo as 14 operações do Marco 2 e as do Marco 1 que o fluxo usa | Opus | feito `6d6ff74` + `fbe91bc`; 7/7 sem violação |
 
 - G1 e G2 rodam em paralelo; só mexem em `apps/api/test/` (G2 também no script de `apps/api/package.json`).
 - Depois: levar `test:contrato` e `test:rate-limit` para o `verificar-backend.ps1`. Propor ao Gustavo que o passo de e2e do CI rode também o `test:contrato`; mexer no CI é decisão dos dois.
 - Fora do back: os fluxos Playwright `TC-PED-10/11` e `TC-PAG-03` e o SSE na tela em ≤ 2 s dependem do front (`M2-FE-01..05`).
+- G2 (01/12): a suíte entra também no `test:e2e`, então o passo de CI "validação de contrato" passa a validar de verdade. Fora dela: 400 sem `Idempotency-Key` e campo extra (o Prism recusa antes de encaminhar), SSE 429, `IDEMPOTENCIA_EM_ANDAMENTO` e as ~20 operações do Marco 1 fora do fluxo. Não marcar o item "37 operações" do §7.6 só com ela.
