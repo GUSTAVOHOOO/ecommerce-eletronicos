@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { BarramentoEventos } from './barramento-eventos.js';
 import { FluxoNotificacoesController } from './fluxo-notificacoes.controller.js';
 import { FluxoNotificacoesService } from './fluxo-notificacoes.service.js';
+import { NotificacoesController } from './notificacoes.controller.js';
+import { NotificacoesService } from './notificacoes.service.js';
 import { RelayOutboxJob } from './relay-outbox.job.js';
 
 /**
@@ -10,8 +12,8 @@ import { RelayOutboxJob } from './relay-outbox.job.js';
  * Usa `DataSource`: fica no `AppModule`, nunca no `AppCoreModule` (núcleo sem banco).
  */
 @Module({
-  controllers: [FluxoNotificacoesController],
-  providers: [BarramentoEventos, RelayOutboxJob, FluxoNotificacoesService],
+  controllers: [FluxoNotificacoesController, NotificacoesController],
+  providers: [BarramentoEventos, RelayOutboxJob, FluxoNotificacoesService, NotificacoesService],
   exports: [BarramentoEventos],
 })
 export class NotificacoesModule {}
