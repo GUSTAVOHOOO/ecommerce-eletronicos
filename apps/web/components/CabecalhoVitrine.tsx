@@ -4,6 +4,7 @@ import { Package, ShoppingCart } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
 import { BadgeCarrinho, ContadorCarrinho } from '@/components/ContadorCarrinho';
+import { SinoNotificacoes } from '@/components/notificacoes/SinoNotificacoes';
 import { obterUsuarioOpcional } from '@/lib/dal';
 
 interface CabecalhoVitrineProps {
@@ -84,6 +85,9 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], client
         </nav>
 
         <div className="flex shrink-0 items-center gap-2 md:ml-2">
+          {clienteLogado !== false && rotaAtiva !== 'design-system' ? (
+            <Suspense fallback={null}><SinoNotificacoes /></Suspense>
+          ) : null}
           {clienteLogado === true ? (
             <LinkEnderecos ativo={rotaAtiva === 'enderecos'} />
           ) : clienteLogado === undefined && rotaAtiva !== 'design-system' ? (
