@@ -31,7 +31,7 @@ try {
   $env:AUTH_E2E_DATABASE = '1'
   Push-Location $Caminho
   if (-not (Test-Path 'node_modules')) { npx @pnpm install --frozen-lockfile *>> $log }
-  $passos = @('lint', 'typecheck', 'test')
+  $passos = @('lint', 'typecheck', 'test', 'build')
   if (-not $SemE2E) { $passos += @('migration:run', 'test:e2e') }
   foreach ($p in $passos) {
     "===== $p =====" | Out-File -Append $log -Encoding utf8

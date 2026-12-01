@@ -71,3 +71,12 @@ O coordenador usa `orchestration` (Orca) e, para revisar o diff de cada worker, 
 | `plano-m2-be-05.md` | fatias do `M2-BE-05` e a ordem das levas |
 | `verificar-backend.ps1` | verificação completa (com e2e) numa worktree, com trava |
 | `integrar-backend.ps1` | cherry-pick + libera o worker + remove worktree e branch |
+
+## 8. Lições (traços promovidos)
+
+- **`UPDATE`/`DELETE ... RETURNING` via `m.query()`** devolve `[linhas, contagem]` no TypeORM 1.1.3. Use `WITH x AS (UPDATE ... RETURNING ...) SELECT ... FROM x`. Travado pela regra `no-restricted-syntax` em `apps/api/eslint.config.mjs` (R1). Fakes de teste devem imitar esse formato.
+- **`AppCoreModule` é o núcleo sem banco** dos e2e leves: módulo que usa `DataSource` fica só em `AppModule` (aconteceu com Pagamentos e Notificações).
+- **Jobs periódicos** respeitam `JOBS_HABILITADOS` (os e2e desligam) e expõem `processarLote()` para o teste chamar direto.
+- **Worktree nova vem sem `node_modules`:** o worker roda `npx -y pnpm@10.19.0 install --frozen-lockfile` antes do ciclo de teste (2–4 min).
+- **Máquina carregada gera timeout falso** (ex.: `app.setup.spec.ts` com a suíte em 136 s). Repita uma vez antes de tratar como defeito.
+- **Python no Windows** grava CRLF em modo texto e o heredoc sem string raw estraga barras invertidas como `\b` (vira backspace) e o `$`: use o Edit ou `newline=''` com r-string.
