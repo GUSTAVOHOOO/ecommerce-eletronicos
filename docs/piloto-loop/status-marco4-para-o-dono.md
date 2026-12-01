@@ -1,6 +1,20 @@
 # Marco 4: status em 01/12/2026
 
-Atualizado às 13:45 pelo 5º orquestrador dos Marcos 3 e 4, depois das decisões do dono.
+Atualizado às 16:25 pelo 6º orquestrador dos Marcos 3 e 4.
+
+## Atualização das 16:25: correções dos testes exploratórios integradas
+
+- **Redesenho do Marco 1 trazido do `origin/main`** (M4-FIX-03, merge `ea797af`): `/conta` e as outras telas agora seguem o protótipo novo, com Privacidade e LGPD e os itens do M3/M4 encaixados na `AreaConta`.
+- **Testes exploratórios por papel** (relatórios em `docs/piloto-loop/testes-exploratorios/`) e as correções de cada defeito achado:
+  - M4-FIX-05 (`e374d61`): menu lateral fixo e largura total no Admin;
+  - M4-FIX-06 (`d21ec9c`): operador (sino em `/operacao`, 409 que não some, filtros, paginação);
+  - M4-FIX-07 (`28f41f8`): admin (filtro por período e por produto, sino no `/admin`, "Limpar", clique perdido nos formulários, upload de PNG no stub);
+  - M4-FIX-08 (`dc8d6d6`): cliente (Confirmar do checkout só habilita com a revisão pronta, sino ao vivo não perde evento SSE, regressão do "0 de 5" em `/enderecos`);
+  - M4-FIX-04 (`3786977`): navegação por papel (admin vai para `/admin` e operador para `/operacao/pedidos` depois do login; atalhos "Painel", "Operação" e "Meus pedidos" no cabeçalho; botão para o painel em `/conta`; "Minhas avaliações" no menu; volta correta depois da troca de senha obrigatória; `/carrinho` fechado para papel interno).
+- **`verify:main` m4-fixes VERDE** às 16:17 em `3786977`: 491/491 unitários, **216 E2E** (desktop, mobile e Firefox) e LHCI com a Home em **180.316 B** (teto 185.000 B).
+- Recado novo ao Caio: **P-46** (card da fila do operador sem itens e destino; falta no contrato `PedidoOperacaoResumoSaida`).
+- Métricas em `metricas-marco4.csv` e traços M4-T15..T19 em `tracos-M4.md`.
+- **Esperando você:** o merge da `integracao/marco4` em `main` e o push (é o que leva os recados P-43..P-46 ao Caio). WebKit continua sem autorização.
 
 ## Atualização das 13:45: Marco 4 COMPLETO no front
 
