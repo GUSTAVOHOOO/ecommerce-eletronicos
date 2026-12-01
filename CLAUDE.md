@@ -1,4 +1,9 @@
 # CLAUDE
+
+## Recados para o back-end (Caio): leia primeiro
+
+Se esta sessão vai mexer no back (`apps/api/**`) ou no contrato (`packages/contrato/**`), **leia antes [`docs/mensagens-para-o-caio.md`](docs/mensagens-para-o-caio.md)**. Ali estão os pedidos do front que ainda estão abertos (hoje: P-45, P-43 e P-44). Trate cada um ou avise o Caio, e marque como RESOLVIDA no arquivo quando terminar.
+
 <!-- hyperresearch:start -->
 ## Research Base (hyperresearch)
 
