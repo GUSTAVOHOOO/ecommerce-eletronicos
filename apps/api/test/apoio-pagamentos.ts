@@ -8,6 +8,7 @@
  * apaga apenas o que é apagável (chaves de idempotência, sessões e tentativas de login).
  */
 import { randomInt, randomUUID } from 'node:crypto';
+import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -45,6 +46,7 @@ export class AmbientePagamentos {
   toleranciaWebhookSegundos!: number;
   private senhaHash!: string;
   private readonly usuarios: ClienteTeste[] = [];
+  private readonly instancias: INestApplication[] = [];
 
   http() {
     return request(this.app.getHttpServer());
@@ -66,7 +68,36 @@ export class AmbientePagamentos {
     this.toleranciaWebhookSegundos = Number(config.get('WEBHOOK_TOLERANCE_SECONDS') ?? 300);
   }
 
+  /** Porta do servidor do app principal (para clientes HTTP fora do supertest, como o SSE). */
+  porta(): number {
+    return (this.app.getHttpServer().address() as AddressInfo).port;
+  }
+
+  /**
+   * Segunda instância da API sobre o mesmo banco (TC-SIS-07, TC-SIS-08): pool, barramento
+   * e jobs próprios, sem servidor HTTP. Fecha antes do app principal no `encerrar`.
+   */
+  async novaInstancia(): Promise<INestApplication> {
+    const { AppModule } = await import('../src/app.module.js');
+    const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const instancia = modulo.createNestApplication();
+    configurarAplicacao(instancia);
+    await instancia.init();
+    this.instancias.push(instancia);
+    return instancia;
+  }
+
+  /** Administrador ou Operador Logístico ativo (sem login), com e-mail único. */
+  async criarUsuarioInterno(papel: 'ADMINISTRADOR' | 'OPERADOR_LOGISTICO', rotulo: string): Promise<string> {
+    const email = `int-${rotulo.toLowerCase()}-${randomUUID()}@example.com`;
+    return this.id(
+      'INSERT INTO usuarios (papel, nome, email, senha_hash) VALUES ($1::papel_usuario, $2, $3, $4) RETURNING id',
+      [papel, `Teste ${papel}`, email, this.senhaHash],
+    );
+  }
+
   async encerrar(): Promise<void> {
+    for (const instancia of this.instancias.splice(0)) await instancia.close();
     if (this.app) await this.app.close();
     if (!this.banco?.isInitialized) return;
     const ids = this.usuarios.map((u) => u.id);
