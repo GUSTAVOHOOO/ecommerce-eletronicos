@@ -93,4 +93,14 @@ O coordenador usa `orchestration` (Orca) e, para revisar o diff de cada worker, 
 - **Máquina carregada gera timeout falso** (ex.: `app.setup.spec.ts` com a suíte em 136 s). Repita uma vez antes de tratar como defeito.
 - **Python no Windows** grava CRLF em modo texto e o heredoc sem string raw estraga barras invertidas como `\b` (vira backspace) e o `$`: use o Edit ou `newline=''` com r-string.
 - **Mudança de contrato mexe no front:** além do `typecheck` de `apps/web`, rode `npx -y pnpm@10.19.0 --filter web test`. O `__tests__/erros-api.test.ts` conta os códigos de `CodigoErro` e quebrou o CI do #29.
+- **Verificação com workers rodando dá timeout falso nos e2e.**
+  - Em 01/12, com 3 workers instalando dependências e rodando suítes, 8 e2e estouraram 5 s / 60 s. Repetidos com a máquina quieta (`e2e-suites.ps1` no scratchpad do coordenador), passaram.
+  - Antes de tratar um timeout como defeito, repita só a suíte com a máquina quieta.
+- **O coordenador não edita `apps/api` no checkout principal:** o deny do front vale para ele também.
+  - Conflito de cherry-pick (ex.: `app.module.ts`) se resolve na worktree do worker: `git rebase feat/backend-marco3`, resolver, `rebase --continue`.
+  - Em seguida integre o hash novo.
+  - Ajuste pequeno de código vira commit extra pedido a um worker ainda aberto.
+- **Tela de aviso do Claude Code no worker** (ex.: o aviso do autocompact) segura o texto da tarefa sem enviar.
+  - Feche com Esc (`orca terminal send --text $'\x1b'`). O texto digitado se perde.
+  - Depois redispare com `worker-start --task <id> --retry-of <dispatch> --worktree path:<worktree>`.
 - **CI pode quebrar por fora:** um advisory novo no `pnpm audit` barra todos os PRs antes do lint. Corrija com `pnpm.overrides` num PR próprio para a `main` (foi o #31) e traga para a stack por merge.

@@ -83,3 +83,15 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - Fix `4bab0f0`: timeout de 30 s no `app.setup.spec`, que estourava 5 s sob carga.
 - W1 e L1 disparadas no Sonnet.
   - A W1 travou na tela de aviso do autocompact do Claude Code. Fechei com Esc, mas o texto da tarefa se perdeu, e ela foi redisparada com `--retry-of` na mesma worktree (`ctx_826d2eb0e5be`).
+- A verificação de C1 + E2 deu 8 e2e por timeout (Carrinho e Pedidos) com 3 workers rodando. Com a máquina quieta, as duas suítes passaram (13/13).
+- L1 integrada (`c8071a5`).
+  - Campo de saída `temOcorrenciaAberta`.
+  - Ordem da fila: PAGO < EM_SEPARACAO < ENVIADO, depois `pago_em` ASC.
+  - `inicioDoAtraso` em `common/tempo/dias-uteis.ts`.
+- W1 integrada (`cc943e9`).
+  - Produto inexistente ou desativado dá 404.
+  - DELETE de item ausente dá 404.
+  - Produto esgotado pode ser adicionado.
+- A1 integrada (`a7d13a1`). `AVALIACAO_NAO_PERMITIDA` é 403. Recalcula `nota_media` e `total_avaliacoes` só sobre as visíveis.
+- W1 e A1 foram rebaseadas na worktree delas para resolver o `app.module.ts`.
+- L2 disparada no Opus (`be-l2`, `ctx_2487084aec84`).
