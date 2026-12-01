@@ -29,3 +29,5 @@ M4-26,sem_loop,hydrogen,03:48,04:40,52,,18,226,1,0,LHCI Home 184.834 B (margem 1
 M4-24,com_loop,neon,04:01,04:40,39,2,17,223,1,0,6/6; revelou o defeito do 409 efemero da M4-21 (mascarado por MutationObserver)
 M4-28,sem_loop,hydrogen,04:08,04:40,32,,14,183,1,0,6/6
 M4-FIX-02,sem_loop,neon,04:21,04:40,19,,8,45,1,0,alerta 409 persistente via ?conflito=ja-resolvida; E2E sem MutationObserver
+M4-30,com_loop,neon,04:41,05:11,30,5,19,225,1,0,CSP imposta com nonce + strict-dynamic; 1 pergunta (Zod jitless); voltas 1-2 so aviso de LOC; Home JS caiu para 181.311 B
+M4-31,com_loop,neon,05:11,05:37,26,1,13,45,1,0,LHCI 5 runs mobile x 4 rotas (299 s); LCP 0,81-0,91 s; CLS 0; sem ajuste de codigo
