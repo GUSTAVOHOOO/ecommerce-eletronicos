@@ -53,7 +53,7 @@ executar('Relay do outbox e SSE de Notificações (PostgreSQL)', () => {
       [pai, `${rotulo}-sub-${sufixo}`],
     );
     return amb.id(
-      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, estoque_minimo, ativo) VALUES ($1, 'Produto Relay', $2, 'Marca', 'Descricao', 10000, 100, 3, 5, true) RETURNING id",
+      "INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, estoque_minimo, ativo) VALUES ($1, 'Produto Relay', $2, 'Marca', 'Descricao', 10000, 100, 0, 5, true) RETURNING id",
       [sub, `${rotulo}-p-${sufixo}`],
     );
   }
