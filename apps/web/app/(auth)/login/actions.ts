@@ -24,7 +24,7 @@ export async function entrar(entrada: unknown, retorno?: string): Promise<Estado
     const resultado = resultadoDeErro(erro, { contexto: 'login' });
     return { erro: resultado.erro ?? MENSAGEM_ERRO_GERAL };
   }
-  const destino = destinoAutenticado(retorno);
+  const destino = destinoAutenticado(retorno, sessao.usuario.papel);
   if (sessao.usuario.trocaSenhaObrigatoria)
     redirect(`/trocar-senha-obrigatoria?retorno=${encodeURIComponent(destino)}`);
   if (sessao.usuario.papel === 'CLIENTE') {

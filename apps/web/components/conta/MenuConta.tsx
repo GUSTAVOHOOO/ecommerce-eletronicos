@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Heart, Lock, MapPin, Package, Shield, User } from 'lucide-react';
+import { Heart, Lock, MapPin, Package, Shield, Star, User } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import type { PapelConta } from '@/lib/schemas/conta';
 import { cn } from '@/lib/utils';
@@ -11,10 +11,10 @@ import { cn } from '@/lib/utils';
 const LIMITE_ENDERECOS = 5;
 
 type SecaoConta = 'meus-dados' | 'seguranca' | 'privacidade';
-type RotaMenuConta = '/conta' | '/enderecos' | '/pedidos' | '/lista-desejos';
+type RotaMenuConta = '/conta' | '/enderecos' | '/pedidos' | '/lista-desejos' | '/avaliacoes';
 
 export interface ItemMenuConta {
-  id: SecaoConta | 'enderecos' | 'meus-pedidos' | 'lista-desejos';
+  id: SecaoConta | 'enderecos' | 'meus-pedidos' | 'lista-desejos' | 'avaliacoes';
   rotulo: string;
   href: string;
   rota: RotaMenuConta;
@@ -27,6 +27,7 @@ export const ITENS_MENU_CONTA: readonly ItemMenuConta[] = [
   { id: 'enderecos', rotulo: 'Endereços', href: '/enderecos', rota: '/enderecos', somenteCliente: true },
   { id: 'meus-pedidos', rotulo: 'Meus pedidos', href: '/pedidos', rota: '/pedidos', somenteCliente: true },
   { id: 'lista-desejos', rotulo: 'Lista de desejos', href: '/lista-desejos', rota: '/lista-desejos', somenteCliente: true },
+  { id: 'avaliacoes', rotulo: 'Minhas avaliações', href: '/avaliacoes', rota: '/avaliacoes', somenteCliente: true },
   { id: 'privacidade', rotulo: 'Privacidade', href: '/conta#privacidade', rota: '/conta', somenteCliente: true },
 ] as const;
 
@@ -36,6 +37,7 @@ const ICONES_ITEM = {
   enderecos: MapPin,
   'meus-pedidos': Package,
   'lista-desejos': Heart,
+  avaliacoes: Star,
   privacidade: Shield,
 } as const;
 

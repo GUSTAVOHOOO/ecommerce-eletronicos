@@ -134,7 +134,7 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
   }, testInfo) => {
     await page.goto('/login');
     await entrarComCredenciais(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!', {
-      urlEsperada: /\/conta$/,
+      urlEsperada: /\/operacao\/pedidos$/,
     });
 
     await page.goto('/enderecos');
@@ -154,12 +154,12 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
   }, testInfo) => {
     await page.goto('/login?retorno=https://evil.example/ataque');
     await entrarComCredenciais(page, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP, {
-      urlEsperada: /\/trocar-senha-obrigatoria\?retorno=%2Fconta$/,
+      urlEsperada: /\/trocar-senha-obrigatoria\?retorno=%2Fadmin$/,
     });
     await expect(page.getByRole('heading', { level: 1, name: 'Troque sua senha' })).toBeVisible();
 
     await page.goto('/conta');
-    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria$/);
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria\?retorno=%2Fconta$/);
     await executarAuditoriaA11y(page, testInfo, 'trocar-senha-obrigatoria');
     await verificarSemOverflowHorizontal(page);
     await verificarAlvosMinimos(page);
@@ -260,5 +260,87 @@ test.describe('Fluxos de sessão, retorno interno validado, saída, acesso negad
     await definirTema(page, 'dark');
     await executarAuditoriaA11y(page, testInfo, 'redefinir-senha-escuro');
     await verificarSemOverflowHorizontal(page);
+  });
+
+  test('navegação por papel: admin cai em /admin, operador em /operacao/pedidos e /carrinho redireciona papéis internos', async ({
+    page,
+    request,
+  }) => {
+    const login = await request.post(`${STUB_URL}/auth/login`, {
+      data: { email: 'admin@loja-eletronicos.local', senha: SENHA_ADMIN_TEMP },
+    });
+    expect(login.ok()).toBe(true);
+    const { accessToken } = (await login.json()) as { accessToken: string };
+    const troca = await request.put(`${STUB_URL}/conta/senha`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      data: { novaSenha: 'AdminPainelNav2026!' },
+    });
+    expect(troca.status()).toBe(204);
+
+    await page.goto('/login?retorno=%2Fpedidos');
+    await entrarComCredenciais(page, 'admin@loja-eletronicos.local', 'AdminPainelNav2026!', {
+      urlEsperada: /\/admin$/,
+    });
+    await expect(page.getByRole('navigation', { name: 'Navegação do Painel do Administrador' })).toBeVisible();
+
+    await page.goto('/');
+    await verificarSemOverflowHorizontal(page);
+    await page.getByRole('banner').getByRole('link', { name: 'Painel' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.goto('/conta');
+    await page.getByRole('link', { name: 'Ir para o Painel' }).click();
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.goto('/carrinho');
+    await expect(page).toHaveURL(/\/admin$/);
+
+    await page.getByRole('button', { name: 'Sair', exact: true }).click();
+    await expect(page).toHaveURL(URL_RAIZ);
+
+    await page.goto('/login');
+    await entrarComCredenciais(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!', {
+      urlEsperada: /\/operacao\/pedidos$/,
+    });
+    await expect(page.getByRole('heading', { level: 1, name: 'Fila de Pedidos' })).toBeVisible();
+
+    await page.goto('/');
+    await verificarSemOverflowHorizontal(page);
+    await page.getByRole('banner').getByRole('link', { name: 'Operação' }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
+
+    await page.goto('/conta');
+    await page.getByRole('link', { name: 'Ir para a Operação' }).click();
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
+
+    await page.goto('/carrinho');
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
+  });
+
+  test('cliente autenticado alcança /pedidos, /lista-desejos e /avaliacoes pelos links em desktop e mobile', async ({
+    page,
+  }, testInfo) => {
+    await autenticarClienteA(page);
+    await page.goto('/');
+    await verificarSemOverflowHorizontal(page);
+
+    if (testInfo.project.name !== 'mobile') {
+      await page.getByRole('banner').getByRole('link', { name: 'Meus pedidos' }).click();
+      await expect(page).toHaveURL(/\/pedidos$/);
+      await expect(page.getByRole('heading', { level: 1, name: 'Meus Pedidos' })).toBeVisible();
+    }
+
+    for (const [rotulo, url, titulo] of [
+      ['Meus pedidos', /\/pedidos$/, 'Meus Pedidos'],
+      ['Lista de desejos', /\/lista-desejos$/, 'Lista de Desejos'],
+      ['Minhas avaliações', /\/avaliacoes$/, 'Minhas Avaliações'],
+    ] as const) {
+      await page.getByRole('banner').getByRole('link', { name: 'Conta' }).click();
+      await expect(page).toHaveURL(/\/conta$/);
+      await verificarSemOverflowHorizontal(page);
+      await page.getByRole('navigation', { name: 'Menu da conta' }).getByRole('link', { name: rotulo }).click();
+      await expect(page).toHaveURL(url);
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
+    }
   });
 });

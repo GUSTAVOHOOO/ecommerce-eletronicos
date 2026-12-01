@@ -2,7 +2,15 @@ import { render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CarrinhoSaida, ItemCarrinhoSaida } from '@/lib/schemas/carrinho';
 
-const mocks = vi.hoisted(() => ({ obterCarrinho: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  obterCarrinho: vi.fn(),
+  obterUsuarioOpcional: vi.fn(),
+  redirect: vi.fn((destino: string): never => {
+    throw new Error(`REDIRECT:${destino}`);
+  }),
+}));
+vi.mock('next/navigation', () => ({ redirect: mocks.redirect }));
+vi.mock('@/lib/dal', () => ({ obterUsuarioOpcional: mocks.obterUsuarioOpcional }));
 vi.mock('@/lib/carrinho', async (orig) => ({ ...(await orig<typeof import('@/lib/carrinho')>()), obterCarrinho: mocks.obterCarrinho }));
 
 import PaginaCarrinho, { metadata } from '@/app/(loja)/carrinho/page';
@@ -14,7 +22,20 @@ const mkItem = (p: Partial<ItemCarrinhoSaida> = {}): ItemCarrinhoSaida => ({ pro
 const mkCarrinho = (p: Partial<CarrinhoSaida> = {}): CarrinhoSaida => ({ ...criarCarrinhoVazio(), id: ID_1, itens: [mkItem()], subtotalCentavos: 20000, totalEstimadoCentavos: 20000, ...p });
 
 describe('Página /carrinho (M2-05)', () => {
-  beforeEach(() => mocks.obterCarrinho.mockReset());
+  beforeEach(() => {
+    mocks.obterCarrinho.mockReset();
+    mocks.obterUsuarioOpcional.mockReset();
+    mocks.obterUsuarioOpcional.mockResolvedValue(null);
+    mocks.redirect.mockClear();
+  });
+
+  it('redireciona papéis internos para o destino padrão do papel sem carregar carrinho', async () => {
+    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'ADMINISTRADOR' });
+    await expect(PaginaCarrinho()).rejects.toThrow('REDIRECT:/admin');
+    mocks.obterUsuarioOpcional.mockResolvedValueOnce({ papel: 'OPERADOR_LOGISTICO' });
+    await expect(PaginaCarrinho()).rejects.toThrow('REDIRECT:/operacao/pedidos');
+    expect(mocks.obterCarrinho).not.toHaveBeenCalled();
+  });
 
   it('define metadata e renderiza estado vazio com link para a vitrine', async () => {
     expect(metadata.title).toBe('Carrinho');

@@ -117,6 +117,19 @@ describe('DAL de autenticação', () => {
       trocaSenhaObrigatoria: true,
     });
     mocks.limparCacheRender();
+    mocks.requisitar.mockResolvedValue({
+      dados: { ...usuario, papel: 'ADMINISTRADOR', trocaSenhaObrigatoria: true },
+    });
+    await expect(verificarSessao({ retorno: '/admin/produtos' })).rejects.toThrow(
+      'REDIRECT:/trocar-senha-obrigatoria?retorno=%2Fadmin%2Fprodutos',
+    );
+    await expect(verificarSessao({ retorno: '//evil.test' })).rejects.toThrow(
+      'REDIRECT:/trocar-senha-obrigatoria?retorno=%2Fadmin',
+    );
+    await expect(verificarSessao({ retorno: '/pedidos' })).rejects.toThrow(
+      'REDIRECT:/trocar-senha-obrigatoria?retorno=%2Fadmin',
+    );
+    mocks.limparCacheRender();
     mocks.requisitar.mockResolvedValue({ dados: usuario });
     await expect(exigirPapel('ADMINISTRADOR')).rejects.toThrow('REDIRECT:/acesso-negado');
     await expect(exigirPapel(['ADMINISTRADOR', 'OPERADOR_LOGISTICO'])).rejects.toThrow(

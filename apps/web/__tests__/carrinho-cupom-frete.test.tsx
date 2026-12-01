@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/lib/api-error';
 import type { CarrinhoSaida } from '@/lib/schemas/carrinho';
 
-const mocks = vi.hoisted(() => ({ obterCarrinho: vi.fn() }));
+const mocks = vi.hoisted(() => ({ obterCarrinho: vi.fn(), obterUsuarioOpcional: vi.fn() }));
+vi.mock('@/lib/dal', () => ({ obterUsuarioOpcional: mocks.obterUsuarioOpcional }));
 vi.mock('@/lib/carrinho', async (orig) => ({ ...(await orig<typeof import('@/lib/carrinho')>()), obterCarrinho: mocks.obterCarrinho }));
 
 import PaginaCarrinho from '@/app/(loja)/carrinho/page';
@@ -19,7 +20,11 @@ const mkCarrinho = (p: Partial<CarrinhoSaida> = {}): CarrinhoSaida => ({
 });
 
 describe('Simulação de cupom e frete no carrinho (M2-07)', () => {
-  beforeEach(() => mocks.obterCarrinho.mockReset());
+  beforeEach(() => {
+    mocks.obterCarrinho.mockReset();
+    mocks.obterUsuarioOpcional.mockReset();
+    mocks.obterUsuarioOpcional.mockResolvedValue(null);
+  });
 
   it('envia searchParams validados, exibe cupom aplicado, frete calculado e formulários GET sem JS', async () => {
     mocks.obterCarrinho.mockResolvedValueOnce(mkCarrinho({ cupomAplicado: 'VOLT10', descontoCupomCentavos: 2000, freteSimulado: freteBase, totalEstimadoCentavos: 20490 }));

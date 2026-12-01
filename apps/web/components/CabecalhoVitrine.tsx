@@ -1,26 +1,70 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { Package, ShoppingCart } from 'lucide-react';
+import { ClipboardList, LayoutDashboard, Package, ShoppingCart } from 'lucide-react';
 import { AlternadorTema } from '@/components/AlternadorTema';
 import { BarraBusca, type CategoriaNavegacao } from '@/components/BarraBusca';
 import { BadgeCarrinho, ContadorCarrinho } from '@/components/ContadorCarrinho';
 import { SinoNotificacoes } from '@/components/notificacoes/SinoNotificacoes';
+import { obterUsuarioOpcional } from '@/lib/dal';
+import type { PapelConta } from '@/lib/schemas/conta';
 
 interface CabecalhoVitrineProps {
   rotaAtiva?: 'inicio' | 'design-system' | 'conta' | 'enderecos' | 'busca' | 'categoria' | 'carrinho';
   categorias?: readonly CategoriaNavegacao[];
   clienteLogado?: boolean;
+  papel?: PapelConta;
   quantidadeCarrinho?: number;
 }
 
-export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado, quantidadeCarrinho }: CabecalhoVitrineProps) {
+const CLASSE_LINK_PAPEL =
+  'tap inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:px-3';
+
+function LinkAtalhoPapel({ papel }: { papel: PapelConta }) {
+  if (papel === 'ADMINISTRADOR') {
+    return (
+      <Link href="/admin" prefetch={false} className={CLASSE_LINK_PAPEL}>
+        <LayoutDashboard aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+        <span>Painel</span>
+      </Link>
+    );
+  }
+  if (papel === 'OPERADOR_LOGISTICO') {
+    return (
+      <Link href="/operacao/pedidos" prefetch={false} className={CLASSE_LINK_PAPEL}>
+        <ClipboardList aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+        <span>Operação</span>
+      </Link>
+    );
+  }
+  return (
+    <Link
+      href="/pedidos"
+      prefetch={false}
+      className="tap hidden items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-medium text-foreground transition-colors duration-[120ms] ease-snappy hover:bg-muted md:inline-flex"
+    >
+      <ClipboardList aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+      <span>Meus pedidos</span>
+    </Link>
+  );
+}
+
+async function AtalhoPapelCabecalho() {
+  let usuario: Awaited<ReturnType<typeof obterUsuarioOpcional>> = null;
+  try { usuario = await obterUsuarioOpcional({ permitirTrocaSenhaObrigatoria: true }); } catch { usuario = null; }
+  return usuario ? <LinkAtalhoPapel papel={usuario.papel} /> : null;
+}
+
+export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], clienteLogado, papel, quantidadeCarrinho }: CabecalhoVitrineProps) {
   const badgeCarrinho = quantidadeCarrinho !== undefined ? <BadgeCarrinho quantidade={quantidadeCarrinho} />
     : rotaAtiva === 'design-system' ? <BadgeCarrinho quantidade={0} />
     : <Suspense fallback={<BadgeCarrinho quantidade={0} />}><ContadorCarrinho /></Suspense>;
+  const atalhoPapel = papel ? <LinkAtalhoPapel papel={papel} />
+    : clienteLogado !== false && rotaAtiva !== 'design-system' ? <Suspense fallback={null}><AtalhoPapelCabecalho /></Suspense>
+    : null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 py-2 sm:px-4">
         {/* prefetch={false} evita baixar chunks do grupo (loja) na carga inicial de rotas fora da Home (como /design-system) */}
         <Link
           href="/"
@@ -51,6 +95,7 @@ export function CabecalhoVitrine({ rotaAtiva = 'inicio', categorias = [], client
             <Package aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>Vitrine</span>
           </Link>
+          {atalhoPapel}
           <Link
             href="/carrinho"
             prefetch={false}

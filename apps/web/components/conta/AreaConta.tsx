@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { AlertTriangle, Check, LogOut } from 'lucide-react';
+import { AlertTriangle, Check, ClipboardList, LayoutDashboard, LogOut } from 'lucide-react';
 import { CabecalhoVitrine } from '@/components/CabecalhoVitrine';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { sair } from '@/lib/sair';
+import { destinoPadraoPorPapel } from '@/lib/schemas/auth';
 import type { PapelConta } from '@/lib/schemas/conta';
 import { MenuConta } from './MenuConta';
 
@@ -52,7 +53,7 @@ export function AreaConta({ usuario, secaoAtiva, totalEnderecos, children }: Are
 
   return (
     <>
-      <CabecalhoVitrine rotaAtiva="conta" />
+      <CabecalhoVitrine rotaAtiva="conta" papel={usuario.papel} />
       <main id="conteudo" className="mx-auto max-w-7xl px-3 py-6 sm:px-4 lg:px-6">
         <div className="space-y-6">
           <nav aria-label="Trilha de navegação" className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
@@ -89,6 +90,18 @@ export function AreaConta({ usuario, secaoAtiva, totalEnderecos, children }: Are
               <div className="flex flex-wrap items-center gap-2 sm:justify-end">
                 <Badge variant="secondary" className="px-3 py-1 font-medium">{ROTULO_PAPEL[usuario.papel]}</Badge>
                 {cpfMascarado && <Badge variant="secondary" className="code px-3 py-1 font-medium text-muted-foreground">CPF {cpfMascarado}</Badge>}
+                {usuario.papel === 'ADMINISTRADOR' && (
+                  <Link href={destinoPadraoPorPapel('ADMINISTRADOR')} prefetch={false} className={buttonVariants({ variant: 'default', className: 'shrink-0' })}>
+                    <LayoutDashboard aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                    <span>Ir para o Painel</span>
+                  </Link>
+                )}
+                {usuario.papel === 'OPERADOR_LOGISTICO' && (
+                  <Link href={destinoPadraoPorPapel('OPERADOR_LOGISTICO')} prefetch={false} className={buttonVariants({ variant: 'default', className: 'shrink-0' })}>
+                    <ClipboardList aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                    <span>Ir para a Operação</span>
+                  </Link>
+                )}
               </div>
             </CardContent>
           </Card>

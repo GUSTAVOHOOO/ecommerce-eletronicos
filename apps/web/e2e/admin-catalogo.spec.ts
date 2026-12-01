@@ -119,7 +119,7 @@ test.describe('M4-23: Admin Catálogo, Upload Multipart, Estoque, RBAC e WCAG 2.
 
     await page.goto('/login');
     await preencherLogin(page, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
-    await expect(page).toHaveURL(/\/conta$/);
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/acesso-negado$/);

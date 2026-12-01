@@ -1,6 +1,7 @@
 // [UC-CAR-01] [RN-PRC-03..13] [RN-FRT-03..04] [D-06] [D-11] [D-25] [RNF-INT-09] Tela /carrinho.
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { ShoppingCart } from 'lucide-react';
 import { BarraFreteGratis } from '@/components/carrinho/BarraFreteGratis';
 import { CupomFreteCarrinho } from '@/components/carrinho/CupomFreteCarrinho';
@@ -9,7 +10,9 @@ import { ListaItensCarrinho } from '@/components/carrinho/ListaItensCarrinho';
 import { ResumoCarrinho } from '@/components/carrinho/ResumoCarrinho';
 import { ehApiError } from '@/lib/api-error';
 import { obterCarrinho, type OpcoesObterCarrinho } from '@/lib/carrinho';
+import { obterUsuarioOpcional } from '@/lib/dal';
 import { resultadoDeErro } from '@/lib/erros-api';
+import { destinoPadraoPorPapel } from '@/lib/schemas/auth';
 import type { CarrinhoSaida } from '@/lib/schemas/carrinho';
 import { lerAvisosUniaoCarrinho } from '@/lib/uniao-carrinho';
 
@@ -21,6 +24,8 @@ const montarOpcoes = (cupom?: string, cep?: string): OpcoesObterCarrinho => ({
 });
 
 export default async function PaginaCarrinho({ searchParams }: Props = {}) {
+  const usuario = await obterUsuarioOpcional({ retorno: '/carrinho' });
+  if (usuario && usuario.papel !== 'CLIENTE') redirect(destinoPadraoPorPapel(usuario.papel));
   const bruto = searchParams ? await searchParams : {};
   const cupomDigitado = primeiro(bruto.cupomCodigo);
   const cepDigitado = primeiro(bruto.cep);

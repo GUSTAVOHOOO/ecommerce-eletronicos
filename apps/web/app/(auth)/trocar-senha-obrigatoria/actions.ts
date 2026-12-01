@@ -18,7 +18,7 @@ export async function trocarSenha(entrada: unknown, retorno?: string): Promise<E
     permitirTrocaSenhaObrigatoria: true,
     retorno: '/trocar-senha-obrigatoria',
   });
-  if (!usuario.trocaSenhaObrigatoria) redirect('/conta');
+  if (!usuario.trocaSenhaObrigatoria) redirect(destinoAutenticado(retorno, usuario.papel));
   if (!['ADMINISTRADOR', 'OPERADOR_LOGISTICO'].includes(usuario.papel)) redirect('/acesso-negado');
   const validacao = trocaSenhaSchema.safeParse(entrada);
   if (!validacao.success) return { errors: z.flattenError(validacao.error).fieldErrors };
@@ -41,5 +41,5 @@ export async function trocarSenha(entrada: unknown, retorno?: string): Promise<E
     if (resultado.errors?.novaSenha) return { errors: { novaSenha: resultado.errors.novaSenha } };
     return { erro: resultado.erro ?? MENSAGEM_ERRO_GERAL };
   }
-  redirect(destinoAutenticado(retorno));
+  redirect(destinoAutenticado(retorno, usuario.papel));
 }

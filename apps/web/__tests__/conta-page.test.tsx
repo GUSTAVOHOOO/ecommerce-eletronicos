@@ -37,7 +37,9 @@ describe('página /conta', () => {
     expect(within(menu).getByRole('link', { name: /^Endereços$/i })).toHaveAttribute('href', '/enderecos');
     expect(within(menu).getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
     expect(within(menu).getByRole('link', { name: 'Lista de desejos' })).toHaveAttribute('href', '/lista-desejos');
+    expect(within(menu).getByRole('link', { name: 'Minhas avaliações' })).toHaveAttribute('href', '/avaliacoes');
     expect(within(menu).getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/conta#privacidade');
+    expect(screen.queryByRole('link', { name: /Ir para o Painel|Ir para a Operação/ })).not.toBeInTheDocument();
 
     const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
     expect(secaoDados).toHaveAttribute('id', 'meus-dados');
@@ -85,13 +87,26 @@ describe('página /conta', () => {
     });
     render(await Conta());
     expect(screen.getByText('Conta Administrador')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para o Painel' })).toHaveAttribute('href', '/admin');
     expect(screen.getByText('Use de 12 a 64 caracteres.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Endereços/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Meus pedidos|Lista de desejos|Privacidade/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Meus pedidos|Lista de desejos|Minhas avaliações|Privacidade/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Privacidade e LGPD' })).not.toBeInTheDocument();
 
     const secaoDados = screen.getByRole('region', { name: 'Meus dados' });
     expect(within(secaoDados).getByText('admin@example.com')).toBeInTheDocument();
     expect(within(secaoDados).queryByText('CPF cadastrado')).not.toBeInTheDocument();
+  });
+
+  it('exibe atalho Ir para a Operação no topo de /conta para Operador Logístico', async () => {
+    mocks.verificar.mockResolvedValue({
+      nome: 'Carlos',
+      email: 'operador@example.com',
+      papel: 'OPERADOR_LOGISTICO',
+      emailVerificado: true,
+    });
+    render(await Conta());
+    expect(screen.getByText('Conta Operador Logístico')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ir para a Operação' })).toHaveAttribute('href', '/operacao/pedidos');
   });
 });

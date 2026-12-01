@@ -110,5 +110,15 @@ describe('BarraBusca e LayoutLoja', () => {
     );
     expect(screen.queryByRole('link', { name: 'Endereços' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Conta' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: /Painel|Operação|Meus pedidos/ })).not.toBeInTheDocument();
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="ADMINISTRADOR" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Painel' })).toHaveAttribute('href', '/admin');
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="OPERADOR_LOGISTICO" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Operação' })).toHaveAttribute('href', '/operacao/pedidos');
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="CLIENTE" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
   });
 });
