@@ -182,3 +182,4 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Verificação: 601 unitários e 102 e2e, inclusive `saude`, `cep` e `test:rate-limit` (núcleo sem banco intacto).
   - Prova do caminho real: os e2e de cancelamento pelo admin gravaram 10 linhas em `auditoria`, todas com autor Administrador e `correlation_id`.
   - Regras novas: o cancelamento repetido de Pedido já CANCELADO é no-op sem auditoria (o interceptor loga `auditoria_ausente`; a X8 não espera linha). A OC1 leva o bloco de auditoria junto ao extrair `cancelarPedidoNaTransacao`.
+- 02/12: leva 2 disparada: CT1 no Sonnet (`be4-ct1`, `ctx_1b5d03c0baad`) e CI1 no Opus (`be4-ci1`, `ctx_2d0a80b92710`).
