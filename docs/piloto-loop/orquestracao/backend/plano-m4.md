@@ -232,3 +232,10 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Limite abaixo dos usos dá 400 no campo `limiteUsos`. Trocar o tipo limpa os campos do anterior. PATCH sem mudança: 200 sem auditoria.
 - 02/12: leva 6 disparada: LG1 no Opus (`be4-lg1`, `ctx_8b5d0b1cc333`) e FR1 no Sonnet (`be4-fr1`, `ctx_8f91a1b31b87`).
 - 02/12: a FR1 perguntou se faixas inválidas dão 400 ou 422. O contrato, o dtos.md e o frontend.md dizem 422 `FAIXAS_FRETE_INVALIDAS`; a spec da tarefa dizia 400 por engano e foi corrigida. O 400 fica só para o schema.
+- 02/12: FR1 integrada (`46824d2`).
+  - 1ª verificação: 2 unitários deram timeout de 5 s (argon2 em `senha.service.spec` e sharp em `armazenamento-imagens.service.spec`, fora da fatia) com o worker da LG1 carregando a máquina. Na nova rodada passaram os 817; os e2e já tinham passado (102).
+  - Faixas validadas antes do banco: 422 `FAIXAS_FRETE_INVALIDAS` apontando `/faixas/N/campo`; 23P01 e `uq_faixas_ultima` dão o mesmo 422. A Região é travada e as faixas são trocadas numa transação.
+  - Sem cache a invalidar. PUT sem mudança: 200 sem auditoria. 10 linhas acima do teto.
+- 02/12: LG1 revisada (`977edff`) e devolvida com um ajuste: a exclusão com login bloqueado respondia 429, que o contrato não declara em `excluirMinhaConta`; passa a 401 `CREDENCIAIS_INVALIDAS`. Reaberta como `ctx_9c6d08f5357e`.
+  - A anonimização confere com `ck_usuarios_anonimizado` e `ck_usuarios_credenciais`. Trava `tentativas_login` antes de `usuarios`, na ordem do login.
+  - Para o dono: os payloads de `outbox_eventos` podem guardar o e-mail antigo (fora do §4.4).
