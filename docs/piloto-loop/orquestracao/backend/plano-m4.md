@@ -1,6 +1,6 @@
 # Marco 4 no back-end (fatias)
 
-Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat/backend-marco3` (`2ec3a0d`), por decisão do dono, porque o PR #34 ainda não foi mergeado.
+Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat/backend-marco3` (`2ec3a0d`), por decisão do dono, porque o PR #34 ainda não tinha sido mergeado.
 - O #34 entrou na `main` em 02/12 com merge commit (`f18a44e`, CI verde), preservando os commits: a `main` só tem a mais o `resumo-integracao-marco3.md` (`47ebcc3`), sem conflito com a marco4. Não é preciso rebase. O PR do Marco 4 para a `main` mostra só os commits do Marco 4.
 - Todo worker usa `--base-branch feat/backend-marco4`. As fatias entram por cherry-pick, e no fim sai um PR só para a `main`.
 - Referência: `docs/plano-de-implementacao.md` §9.3 (backlog `M4-BE-01..06`), §9.4 (43 operações), §9.5 (23 casos), §9.6 (gate) e §9.7 (riscos).
