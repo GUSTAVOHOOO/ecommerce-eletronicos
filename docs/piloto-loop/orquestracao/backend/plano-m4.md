@@ -207,3 +207,4 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - `resolverOcorrenciasAbertas` (`pedidos/resolucao-ocorrencia.ts`) faz o UPDATE por CTE só da ABERTA e audita.
   - P1: o `adminCancelarPedido` resolve a Ocorrência aberta (2ª linha de auditoria); com o Pedido já cancelado pelo Cliente, a resolução `PEDIDO_CANCELADO` só fecha a Ocorrência.
   - Liberar com o Pedido fora de PAGO/EM_SEPARACAO dá 409 `TRANSICAO_INVALIDA`. Os filtros da lista seguem o contrato (status, tipo, pedidoId).
+- 02/12: leva 4 disparada: IM1 no Opus (`be4-im1`, `ctx_09f7dc9cc182`) e PM1 no Sonnet (`be4-pm1`, `ctx_afbd15f5dc4b`).
