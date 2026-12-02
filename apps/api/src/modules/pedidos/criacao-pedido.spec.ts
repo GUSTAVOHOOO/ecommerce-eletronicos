@@ -56,6 +56,7 @@ function fixture(
     semEstoque?: boolean;
     cupomEsgotado?: boolean;
     retrato?: object;
+    estoqueMinimo?: number;
   } = {},
 ) {
   const query = jest
@@ -69,7 +70,8 @@ function fixture(
       if (sql.includes('UPDATE cupons')) return opcoes.cupomEsgotado ? [] : [{ id: 'cupom' }];
       if (sql.includes('INSERT INTO pedidos')) return [{ id: 'pedido' }];
       if (sql.includes('INSERT INTO usos_cupom')) return [{ id: 'uso' }];
-      if (sql.includes('UPDATE produtos')) return opcoes.semEstoque ? [] : [{ estoque: 3 }];
+      if (sql.includes('UPDATE produtos'))
+        return opcoes.semEstoque ? [] : [{ estoque: 3, estoque_minimo: opcoes.estoqueMinimo ?? 0 }];
       if (sql.includes('SELECT estoque FROM produtos')) return [{ estoque: 1 }];
       return [];
     });
@@ -227,6 +229,18 @@ describe('criação de pedido', () => {
     expect(chamadas.some(([sql]) => sql.includes('ON CONFLICT (cupom_id, cliente_id)'))).toBe(true);
     expect(chamadas.at(-1)?.[0]).toContain('DELETE FROM itens_carrinho');
     expect(f.obterDetalhe).toHaveBeenCalledWith(f.manager, 'cliente', 'pedido');
+  });
+  it('a Reserva que cruza o Estoque Mínimo grava o evento no outbox (RN-EST-06)', async () => {
+    const f = fixture({ estoqueMinimo: 3 });
+    await f.service.criar(f.manager, 'cliente', entrada);
+    const eventos = f.query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO outbox_eventos'));
+    expect(eventos.map(([, p]) => p?.[0])).toEqual(['a', 'b']);
+    expect(JSON.parse(eventos[0]![1]![1] as string)).toMatchObject({ nomeProduto: 'Nome', estoqueAtual: 3, estoqueMinimo: 3 });
+  });
+  it('a Reserva que fica acima do Estoque Mínimo não grava evento', async () => {
+    const f = fixture({ estoqueMinimo: 2 });
+    await f.service.criar(f.manager, 'cliente', entrada);
+    expect(f.query.mock.calls.some(([sql]) => sql.includes('outbox_eventos'))).toBe(false);
   });
   it('não consome cupom sem desconto efetivo', async () => {
     const f = fixture({ desconto: 0 });
