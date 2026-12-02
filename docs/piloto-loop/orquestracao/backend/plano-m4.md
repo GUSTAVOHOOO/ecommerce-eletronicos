@@ -218,3 +218,4 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - O arquivo gravado é apagado se a transação falhar. Na remoção, sai do disco depois do commit (falha só loga).
   - `ArmazenamentoImagens.remover()` novo em `catalogo/`. `/imagens` serve qualquer imagem cadastrada.
   - Reordenar sem mudança: 200 sem auditoria. A remoção não renumera, então a reordenação aceita buracos na ordem.
+- 02/12: leva 5 disparada: ES1 no Opus (`be4-es1`, `ctx_c51f94317b79`) e CP1 no Sonnet (`be4-cp1`, `ctx_3207ac525087`).
