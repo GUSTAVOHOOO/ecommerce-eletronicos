@@ -261,3 +261,11 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - A receita pode ser negativa; o ticket médio é 0 quando a receita do mês é <= 0 (`minimum: 0` no contrato).
   - A lista de Estoque Mínimo só traz Produtos ativos. `periodosDoPainel` fica em `common/tempo`.
 - 02/12: X4 disparada no Opus (`be4-x4`, `ctx_34bbea01d043`) no slot da PN1, porque só depende de fatias já integradas.
+- 02/12: PN1 integrada (`6a313bb`).
+  - Verificação: 882 unitários e 102 e2e.
+  - A `PENDENTES_MARCO_4` ficou vazia, tipada como `string[]`; a X7 a remove.
+- 02/12: CG1 revisada (`507f44f`, rebaseada como `89dd17d`, verificação em curso).
+  - Estourou o teto: 423 de 350 linhas (gerador 167, seed 105, k6 151). Aceito: é ferramenta de gate.
+  - O seed recusa produção e não imprime URL nem senha; a senha dos Clientes vem de `CARGA_CLIENTE_SENHA`.
+  - O k6 divide 15 VUs de leitura e 5 de Pedido, usa o Cupom FIXO50 e cancela cada Pedido criado.
+- 02/12: X5 disparada no Opus (`be4-x5`, `ctx_f8f71889e530`).
