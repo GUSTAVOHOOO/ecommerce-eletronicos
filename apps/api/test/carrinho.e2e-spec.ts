@@ -7,6 +7,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { configurarAplicacao } from '../src/app.setup.js';
 import { LimpezaCarrinhosJob } from '../src/modules/carrinho/limpeza-carrinhos.job.js';
+import { criarProdutoDosPedidos, inserirPedidoSql } from './apoio-pagamentos.js';
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 
@@ -20,6 +21,8 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
   let cliente: string;
   let admin: string;
   let faixa: string | undefined;
+  /** Produto do item dos Pedidos criados por SQL; nunca um Produto cujo Estoque a suíte confere. */
+  let produtoDosPedidos: Promise<string> | undefined;
   const carrinhos = new Set<string>();
   const sufixo = randomUUID();
   const email = `cliente-${sufixo}@example.com`;
@@ -41,6 +44,15 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     expect(token.length).toBeGreaterThanOrEqual(16);
     carrinhos.add(carrinho);
     return { token, carrinho };
+  }
+
+  /**
+   * Pedido por SQL sempre com item (`inserirPedidoSql`). Pedidos ficam no banco: o item é imutável
+   * e prende o Pedido por FK RESTRICT, e o Pedido prende o Cliente.
+   */
+  async function inserirPedido(dados: Omit<Parameters<typeof inserirPedidoSql>[1], 'produtoId'>): Promise<string> {
+    produtoDosPedidos ??= criarProdutoDosPedidos(banco, admin);
+    return (await inserirPedidoSql(banco, { ...dados, produtoId: await produtoDosPedidos })).id;
   }
 
   async function login(emailLogin = email) {
@@ -112,7 +124,10 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       admin ?? null,
     ]);
     await banco.query('DELETE FROM tentativas_login WHERE email IN ($1, $2)', [email, emailAdmin]);
-    await banco.query('DELETE FROM usuarios WHERE id IN ($1, $2)', [cliente ?? null, admin ?? null]);
+    // O Cliente fica preso pelos Pedidos (itens imutáveis), e o Administrador pela ENTRADA de Estoque
+    // do Produto dos Pedidos: os dois só saem se nenhum Pedido foi criado.
+    if (!produtoDosPedidos)
+      await banco.query('DELETE FROM usuarios WHERE id IN ($1, $2)', [cliente ?? null, admin ?? null]);
     await banco.destroy();
   });
 
@@ -293,18 +308,12 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     const cupomUsado = await id(sql('VALOR_FIXO'), [codigos.usado, 1000, null, null, null, true, true, vigente, admin]);
     let pedidoUso: string | undefined;
     try {
-      pedidoUso = await id(
-        `INSERT INTO pedidos (
-          cliente_id, forma_pagamento, subtotal_centavos, desconto_cupom_centavos, cupom_codigo,
-          frete_centavos, total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
-          entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
-          entrega_cidade, entrega_uf, prazo_pagamento_em
-        ) VALUES (
-          $1, 'PIX', 10000, 1000, $2, 0, 9000, 100, '6', 2,
-          'Cliente', $3, 'Rua', '1', 'Centro', 'Fortaleza', 'CE', now() + interval '30 minutes'
-        ) RETURNING id`,
-        [cliente, codigos.usado, cep],
-      );
+      pedidoUso = await inserirPedido({
+        clienteId: cliente,
+        subtotalCentavos: 10000,
+        descontoCupomCentavos: 1000,
+        cupomCodigo: codigos.usado,
+      });
       await banco.query(
         'INSERT INTO usos_cupom (cupom_id, cliente_id, pedido_id, exclusivo_por_cliente, desconto_centavos) VALUES ($1, $2, $3, true, 1000)',
         [cupomUsado, cliente, pedidoUso],
@@ -337,8 +346,8 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       expect(await banco.query('SELECT usos FROM cupons WHERE id = $1', [cupomPerc])).toEqual([{ usos: 0 }]);
     } finally {
       await banco.query('DELETE FROM carrinhos WHERE cliente_id = $1', [cliente]);
+      // O Pedido de uso fica (item imutável); sem o uso, o Cupom sai.
       await banco.query('DELETE FROM usos_cupom WHERE cupom_id = $1', [cupomUsado]);
-      if (pedidoUso) await banco.query('DELETE FROM pedidos WHERE id = $1', [pedidoUso]);
       await banco.query('DELETE FROM cupons WHERE codigo = ANY($1::citext[])', [Object.values(codigos)]);
       await banco.query('DELETE FROM promocoes WHERE id = $1', [promocao]);
       await banco.query('DELETE FROM produtos WHERE id = ANY($1::uuid[])', [[promovido, semPromocao]]);
@@ -416,6 +425,13 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       const carrinhoId: string = carrinhoCriado.body.id;
       const consultaUso = 'SELECT ultimo_uso_em FROM carrinhos WHERE id = $1';
       const usoAntes = await banco.query(consultaUso, [carrinhoId]);
+      const consultaPedidos = 'SELECT id FROM pedidos WHERE cliente_id = $1 ORDER BY id';
+      const consultaMovimentacoes =
+        'SELECT id FROM movimentacoes_estoque WHERE produto_id = $1 ORDER BY id';
+      const consultaCupom = 'SELECT usos FROM cupons WHERE codigo = $1';
+      const pedidosAntes = await banco.query(consultaPedidos, [cliente]);
+      const movimentacoesAntes = await banco.query(consultaMovimentacoes, [produto]);
+      const cupomAntes = await banco.query(consultaCupom, [cupom]);
       const naoVerificado = await revisar().send(entrada).expect(403);
       expect(naoVerificado.body.codigo).toBe('EMAIL_NAO_VERIFICADO');
       await banco.query('UPDATE usuarios SET email_verificado_em = now() WHERE id = $1', [cliente]);
@@ -450,18 +466,16 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
 
       await banco.query('UPDATE produtos SET estoque = 1 WHERE id = $1', [produto]);
       const alterada = await revisar().send(entrada).expect(200);
-      expect(alterada.body.revisaoHash).not.toBe(primeira.body.revisaoHash);
+      // R2: o hash não inclui o Estoque; com Estoque ainda suficiente, hash e total não mudam.
+      expect(alterada.body.revisaoHash).toBe(primeira.body.revisaoHash);
       expect(alterada.body.totalCentavos).toBe(primeira.body.totalCentavos);
       expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([
         { estoque: 1 },
       ]);
-      expect(await banco.query('SELECT id FROM pedidos WHERE cliente_id = $1', [cliente])).toEqual([]);
-      expect(
-        await banco.query('SELECT id FROM movimentacoes_estoque WHERE produto_id = $1', [produto]),
-      ).toEqual([]);
-      expect(await banco.query('SELECT usos FROM cupons WHERE codigo = $1', [cupom])).toEqual([
-        { usos: 0 },
-      ]);
+      // A revisão não cria Pedido, Movimentação nem uso de Cupom (comparado ao estado anterior).
+      expect(await banco.query(consultaPedidos, [cliente])).toEqual(pedidosAntes);
+      expect(await banco.query(consultaMovimentacoes, [produto])).toEqual(movimentacoesAntes);
+      expect(await banco.query(consultaCupom, [cupom])).toEqual(cupomAntes);
       expect(await banco.query(consultaUso, [carrinhoId])).toEqual(usoAntes);
       await banco.query('UPDATE produtos SET estoque = 0 WHERE id = $1', [produto]);
       const indisponivel = await revisar().send(entrada).expect(409);
@@ -488,18 +502,15 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     );
     let pedido: string | undefined;
     try {
-      pedido = await id(
-        `INSERT INTO pedidos (
-          cliente_id, forma_pagamento, subtotal_centavos, desconto_cupom_centavos, cupom_codigo,
-          frete_centavos, total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
-          entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
-          entrega_cidade, entrega_uf, prazo_pagamento_em
-        ) VALUES (
-          $1, 'PIX', 10000, 500, 'EXEMPLO', 1500, 11000, 100, '6', 2,
-          'Nome no Pedido', $2, 'Rua copiada', '123', 'Centro', 'Fortaleza', 'CE', now() + interval '30 minutes'
-        ) RETURNING id`,
-        [cliente, cep],
-      );
+      pedido = await inserirPedido({
+        clienteId: cliente,
+        subtotalCentavos: 10000,
+        descontoCupomCentavos: 500,
+        cupomCodigo: 'EXEMPLO',
+        freteCentavos: 1500,
+        destinatario: 'Nome no Pedido',
+        logradouro: 'Rua copiada',
+      });
       const rota = `/v1/pedidos/${pedido}`;
       const pagamento = await id(
         `INSERT INTO pagamentos (pedido_id, forma, valor_centavos, pix_copia_e_cola, expira_em)
@@ -527,7 +538,17 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
         pagamentos: [{ id: pagamento, forma: 'PIX', status: 'PENDENTE', valorCentavos: 11000 }],
         estornos: [],
         historico: [],
-        itens: [],
+        itens: [
+          {
+            produtoId: await produtoDosPedidos,
+            produtoNome: 'Produto dos Pedidos por SQL',
+            quantidade: 1,
+            precoUnitarioOriginalCentavos: 10000,
+            precoUnitarioCentavos: 10000,
+            descontoCupomCentavos: 500,
+            totalCentavos: 9500,
+          },
+        ],
       });
       const comprovante = await http().get(`${rota}/comprovante`).set('Authorization', auth).expect(200);
       expect(comprovante.body).toMatchObject({
@@ -541,10 +562,6 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       });
       expect(comprovante.body).not.toHaveProperty('pagamentos');
     } finally {
-      if (pedido) {
-        await banco.query('DELETE FROM pagamentos WHERE pedido_id = $1', [pedido]);
-        await banco.query('DELETE FROM pedidos WHERE id = $1', [pedido]);
-      }
       await banco.query('DELETE FROM tokens_renovacao WHERE usuario_id = $1', [outroCliente]);
       await banco.query('DELETE FROM tentativas_login WHERE email = $1', [outroEmail]);
       await banco.query('DELETE FROM usuarios WHERE id = $1', [outroCliente]);

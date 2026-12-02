@@ -5,10 +5,13 @@ import { AppCoreModule } from './app-core.module.js';
 import { LimiteGlobalService } from './common/rate-limit/limite-global.service.js';
 import { AcessoGuard } from './common/auth/acesso.guard.js';
 import { DatabaseModule } from './database/database.module.js';
+import { AvaliacoesModule } from './modules/avaliacoes/avaliacoes.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CatalogoModule } from './modules/catalogo/catalogo.module.js';
 import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
 import { ContaModule } from './modules/conta/conta.module.js';
+import { LogisticaModule } from './modules/logistica/logistica.module.js';
+import { ListaDesejosModule } from './modules/lista-desejos/lista-desejos.module.js';
 import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
 import { PagamentosModule } from './modules/pagamentos/pagamentos.module.js';
 import { PedidosModule } from './modules/pedidos/pedidos.module.js';
@@ -26,7 +29,10 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
     ContaModule,
     CarrinhoModule,
     PedidosModule,
+    LogisticaModule,
+    AvaliacoesModule,
     PagamentosModule,
+    ListaDesejosModule,
     NotificacoesModule,
   ],
   providers: [

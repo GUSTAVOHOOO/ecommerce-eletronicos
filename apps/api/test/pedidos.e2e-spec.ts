@@ -197,7 +197,7 @@ executar('Revisão e criação de Pedido (PostgreSQL)', () => {
     expect(detalhe.body.itens).toEqual(pedido.itens);
   }, 30_000);
 
-  it('TC-PED-04 responde 409 quando preço ou Estoque mudam entre revisão e confirmação, sem reservar nada', async () => {
+  it('TC-PED-04 responde 409 com as alterações quando o preço muda, 409 de Estoque só quando ele não atende e cria o Pedido se o Estoque ainda atende', async () => {
     const produtoA = await amb.criarProduto('ped04-a', { estoque: 2, precoCentavos: 50000 });
     const produtoB = await amb.criarProduto('ped04-b', { estoque: 5, precoCentavos: 10000 });
     const cliente = await amb.clienteCompra('ped04');
@@ -214,7 +214,8 @@ executar('Revisão e criação de Pedido (PostgreSQL)', () => {
       expect(await contar('SELECT count(*) AS n FROM idempotency_keys WHERE usuario_id = $1', [cliente.id])).toBe(0);
     };
 
-    // Passos 1 e 2: preço de A sobe de R$ 500,00 para R$ 550,00 depois da revisão.
+    // Passos 1 e 2: preço de A sobe de R$ 500,00 para R$ 550,00 depois da revisão; o 409 compara
+    // com o retrato guardado no servidor (RN-PED-06).
     const { revisao: valores, ...corpo } = await revisao(cliente, entrada);
     expect(valores.subtotalCentavos).toBe(60000);
     await amb.alterarPreco(produtoA, 55000);
@@ -222,10 +223,21 @@ executar('Revisão e criação de Pedido (PostgreSQL)', () => {
     expect(preco.body).toMatchObject({
       status: 409,
       codigo: 'VALORES_ALTERADOS',
-      novosValores: { subtotalCentavos: 65000, descontoCupomCentavos: 0, alteracoes: expect.any(Array) },
+      novosValores: { subtotalCentavos: 65000, descontoCupomCentavos: 0 },
     });
     const novos = preco.body.novosValores;
     expect(novos.totalCentavos).toBe(novos.subtotalCentavos - novos.descontoCupomCentavos + novos.freteCentavos);
+    expect(novos.alteracoes).toEqual(
+      expect.arrayContaining([
+        {
+          produtoId: produtoA,
+          motivo: 'Preço aumentou',
+          precoAnteriorCentavos: 50000,
+          precoAtualCentavos: 55000,
+        },
+      ]),
+    );
+    expect(novos.alteracoes.some((a: { produtoId: string | null }) => a.produtoId === produtoB)).toBe(false);
     await semEfeito(2);
 
     // Passo 3: com o preço de volta, o Estoque de A vai a 0 depois da revisão.
@@ -240,6 +252,16 @@ executar('Revisão e criação de Pedido (PostgreSQL)', () => {
     });
     await semEfeito(0);
     expect(await amb.itensNoCarrinho(cliente.id)).toHaveLength(2);
+
+    // Passo 4: o Estoque de A muda de 2 para 1 depois da revisão, mas ainda atende: o hash não
+    // inclui o Estoque e o Pedido é criado (RN-PED-06 lida como "Estoque insuficiente").
+    await amb.ajustarEstoque(produtoA, 2);
+    const hash = await amb.revisaoHash(cliente.id, entrada);
+    await amb.ajustarEstoque(produtoA, 1);
+    const criado = await amb.criarPedidoHttp(cliente.auth, { ...entrada, revisaoHash: hash }).expect(201);
+    expect(criado.body).toMatchObject({ status: 'AGUARDANDO_PAGAMENTO', subtotalCentavos: 60000 });
+    expect(await amb.pedidosDoCliente(cliente.id)).toEqual([criado.body.id]);
+    expect(await amb.estoque(produtoA)).toBe(0);
   }, 30_000);
 
   it('TC-PED-07 sem Idempotency-Key responde 400 e a repetição com a mesma chave e corpo devolve o mesmo Pedido e Pagamento', async () => {

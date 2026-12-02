@@ -50,6 +50,15 @@ const apiEnvBaseSchema = z.object({
     .string()
     .min(32, { error: 'WEBHOOK_HMAC_SECRET exige no mínimo 32 bytes (256 bits)' }),
   WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(1).max(600).default(300),
+  /** Destino dos webhooks de Estorno do simulador; padrão: a própria API em 127.0.0.1:PORT. */
+  GATEWAY_SIMULADO_WEBHOOK_URL: z
+    .url({ error: 'GATEWAY_SIMULADO_WEBHOOK_URL deve ser uma URL válida' })
+    .optional(),
+  /** Com false o simulador aceita Estornos, mas não emite o webhook de conclusão (e2e). */
+  GATEWAY_SIMULADO_EMITIR_WEBHOOKS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((valor) => valor === 'true'),
 
   /** Liga os jobs periódicos (relay do outbox, expiração do Prazo de Pagamento). Os e2e desligam e chamam o lote direto. */
   JOBS_HABILITADOS: z

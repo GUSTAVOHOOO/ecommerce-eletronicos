@@ -204,3 +204,83 @@ describe('consulta de pedidos', () => {
     ).rejects.toMatchObject({ status: 500, codigo: 'ERRO_INTERNO' });
   });
 });
+
+describe('listagem de Meus Pedidos', () => {
+  function listagem(total = 2) {
+    const query = jest
+      .fn<(sql: string, params?: unknown[]) => Promise<unknown[]>>()
+      .mockImplementation(async (sql) => {
+        if (sql === 'SET TRANSACTION READ ONLY') return [];
+        if (sql.includes('count(*)')) return [{ total }];
+        return [
+          {
+            id,
+            numero: '100002',
+            status: 'PAGO',
+            formaPagamento: 'PIX',
+            totalCentavos: '2500',
+            totalItens: 3,
+            prazoPagamentoEm: agora,
+            criadoEm: agora,
+          },
+        ];
+      });
+    const transaction = jest.fn(async (_i: string, fn: (m: EntityManager) => Promise<unknown>) =>
+      fn({ query } as unknown as EntityManager),
+    );
+    const service = new ConsultaPedidosService({ transaction } as unknown as DataSource);
+    return { query, transaction, service, controller: new ConsultaPedidosController(service) };
+  }
+  const sessao = { usuarioId: 'cliente' } as never;
+
+  it('registra a listagem para cliente', () => {
+    expect(Reflect.getMetadata(PAPEIS, ConsultaPedidosController.prototype.listar)).toEqual(['CLIENTE']);
+  });
+
+  it('isola por cliente, ordena, pagina, filtra e mapeia o resumo sem N+1', async () => {
+    const f = listagem();
+    const r = await f.controller.listar(sessao, { status: 'PAGO', page: '3', size: '10' });
+    expect(f.transaction.mock.calls[0]![0]).toBe('REPEATABLE READ');
+    const [lista, total] = f.query.mock.calls.slice(1);
+    expect(lista![0]).toMatch(/cliente_id = \$1/);
+    expect(lista![0]).toMatch(/ORDER BY p\.criado_em DESC, p\.id DESC/);
+    expect(lista![1]).toEqual(['cliente', 'PAGO', 10, 20]);
+    expect(total![1]).toEqual(['cliente', 'PAGO']);
+    expect(f.query).toHaveBeenCalledTimes(3);
+    expect(r).toEqual({
+      itens: [
+        {
+          id,
+          numero: 100002,
+          status: 'PAGO',
+          formaPagamento: 'PIX',
+          totalCentavos: 2500,
+          totalItens: 3,
+          prazoPagamentoEm: agora.toISOString(),
+          criadoEm: agora.toISOString(),
+        },
+      ],
+      page: 3,
+      size: 10,
+      total: 2,
+    });
+  });
+
+  it('usa padrões 1/20 e sem filtro de status', async () => {
+    const f = listagem();
+    const r = await f.controller.listar(sessao, {});
+    expect(f.query.mock.calls[1]![1]).toEqual(['cliente', null, 20, 0]);
+    expect(r).toMatchObject({ page: 1, size: 20 });
+  });
+
+  it.each([{ size: '0' }, { size: '51' }, { page: '0' }, { status: 'X' }, { outro: '1' }])(
+    'rejeita consulta inválida %j com 400 VALIDACAO_ENTRADA',
+    (q) => {
+      const f = listagem();
+      expect(() => f.controller.listar(sessao, q)).toThrow(
+        expect.objectContaining({ codigo: 'VALIDACAO_ENTRADA' }) as never,
+      );
+      expect(f.query).not.toHaveBeenCalled();
+    },
+  );
+});

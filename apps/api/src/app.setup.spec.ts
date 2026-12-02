@@ -37,5 +37,6 @@ describe('configurarAplicacao', () => {
 
     expect(resposta.status).toBe(201);
     expect(resposta.body).toEqual({ rawBody: bruto, body: { a: 1 } });
-  });
+    // Sobe um app Nest inteiro: com a máquina carregada passa dos 5 s padrão do Jest.
+  }, 30_000);
 });

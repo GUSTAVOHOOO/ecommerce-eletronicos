@@ -8,6 +8,16 @@ import { calcularTotais, opcoesParcelamento, type Cupom } from '../totais/calcul
 import type { RevisaoPedidoEntrada } from './revisao-pedido.controller.js';
 
 type Endereco = components['schemas']['EnderecoPedidoCopiaSaida'];
+type Saida = components['schemas']['RevisaoPedidoSaida'];
+/** Validade do retrato da revisão guardado no servidor (RN-PED-06). */
+export const VALIDADE_RETRATO_REVISAO_MINUTOS = 30;
+/** Valores que o Cliente viu na revisão; o 409 VALORES_ALTERADOS compara com eles. */
+export type RetratoRevisao = Pick<
+  Saida,
+  'subtotalCentavos' | 'descontoCupomCentavos' | 'freteCentavos' | 'totalCentavos'
+> & {
+  itens: Array<Pick<Saida['itens'][number], 'produtoId' | 'quantidade' | 'precoUnitarioCentavos' | 'promocaoId'>>;
+};
 type Linha = {
   produto_id: string;
   nome: string;
@@ -72,14 +82,38 @@ function numero(valor: bigint): number {
 export class RevisaoPedidoService {
   constructor(@Inject(DataSource) private readonly banco: DataSource) {}
 
-  async revisar(
-    clienteId: string,
-    entrada: RevisaoPedidoEntrada,
-  ): Promise<components['schemas']['RevisaoPedidoSaida']> {
-    return this.banco.transaction('REPEATABLE READ', async (m) => {
+  async revisar(clienteId: string, entrada: RevisaoPedidoEntrada): Promise<Saida> {
+    const revisao = await this.banco.transaction('REPEATABLE READ', async (m) => {
       await m.query('SET TRANSACTION READ ONLY');
       return this.calcular(m, clienteId, entrada);
     });
+    await this.guardarRetrato(clienteId, revisao);
+    return revisao;
+  }
+
+  /** Fora da leitura (READ ONLY); a limpeza dos expirados é oportunista e limitada. */
+  private async guardarRetrato(clienteId: string, r: Saida): Promise<void> {
+    await this.banco.query(
+      'DELETE FROM revisoes_pedido WHERE id IN (SELECT id FROM revisoes_pedido WHERE expira_em <= now() ORDER BY expira_em LIMIT 100 FOR UPDATE SKIP LOCKED)',
+    );
+    const retrato: RetratoRevisao = {
+      subtotalCentavos: r.subtotalCentavos,
+      descontoCupomCentavos: r.descontoCupomCentavos,
+      freteCentavos: r.freteCentavos,
+      totalCentavos: r.totalCentavos,
+      itens: r.itens.map((i) => ({
+        produtoId: i.produtoId,
+        quantidade: i.quantidade,
+        precoUnitarioCentavos: i.precoUnitarioCentavos,
+        promocaoId: i.promocaoId,
+      })),
+    };
+    await this.banco.query(
+      `INSERT INTO revisoes_pedido (cliente_id, revisao_hash, retrato, expira_em)
+       VALUES ($1, $2, $3::jsonb, now() + make_interval(mins => $4::int))
+       ON CONFLICT (cliente_id, revisao_hash) DO UPDATE SET retrato = EXCLUDED.retrato, expira_em = EXCLUDED.expira_em`,
+      [clienteId, r.revisaoHash, JSON.stringify(retrato), VALIDADE_RETRATO_REVISAO_MINUTOS],
+    );
   }
 
   /** Reutilizável na transação de confirmação; não modifica dados. */
@@ -87,7 +121,7 @@ export class RevisaoPedidoService {
     m: EntityManager,
     clienteId: string,
     entrada: RevisaoPedidoEntrada,
-  ): Promise<components['schemas']['RevisaoPedidoSaida']> {
+  ): Promise<Saida> {
     const [usuario] = (await m.query('SELECT email_verificado_em FROM usuarios WHERE id = $1', [
       clienteId,
     ])) as Array<{ email_verificado_em: Date | null }>;
@@ -237,8 +271,8 @@ export class RevisaoPedidoService {
       clienteId,
       enderecoId: entrada.enderecoEntregaId.toLowerCase(),
       carrinhoId: carrinho.id,
+      // Sem o Estoque (RN-PED-06, decisão do dono de 01/12): a falta dele é o 409 ESTOQUE_INSUFICIENTE.
       saida,
-      estoque: linhas.map((i) => ({ produtoId: i.produto_id, estoque: i.estoque })),
       cupom: cupomLinha
         ? {
             id: cupomLinha.id,

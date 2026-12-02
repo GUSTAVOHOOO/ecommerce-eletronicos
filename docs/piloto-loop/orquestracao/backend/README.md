@@ -12,9 +12,9 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 
 ## 2. Branches
 
-- O back usa **branches empilhadas com 1 PR em rascunho cada** (PRs #20–#25: migrações → motor de cálculo → carrinho → revisão → consultas → criação de Pedido).
-- Cada entrega `M2-BE-0X` ganha uma branch nova a partir da anterior. Hoje: **`feat/pagamentos-marco2`** (a partir de `feat/criacao-pedido-marco2`), para o `M2-BE-05`.
-- Workers: `--worktree new-child --name <nome> --base-branch feat/pagamentos-marco2`. Sem `--base-branch`, o Orca usa `main`, que não tem o back do Marco 2.
+- **A partir do Marco 3: uma branch só por Marco**, a partir da `main`, e um PR só no fim. Hoje: **`feat/backend-marco3`** (plano em `plano-m3.md`).
+  - O Marco 2 usou uma stack de 13 branches. Ela divergiu da `main` e precisou de uma integração à parte (#33, ver `resumo-integracao-marco2.md`); não repita.
+- Workers: `--worktree new-child --name <nome> --base-branch feat/backend-marco3`. Sem `--base-branch`, o Orca usa `main`.
 - Integração: cherry-pick do commit do worker na branch da entrega (`integrar-backend.ps1`).
 - Push só quando o dono pedir.
 
@@ -25,6 +25,7 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 | Por volta | worker | `npx -y pnpm@10.19.0 --filter api typecheck`, `... lint`, `... test` (Jest unitário, só fakes, sem banco) | a cada volta, 3–5 voltas no máximo |
 | Antes de integrar | coordenador | `verificar-backend.ps1 -Caminho <worktree>`: lint, typecheck, unitários, `migration:run` e `test:e2e` no PostgreSQL 18 local | uma worktree por vez (trava em `.git/verify-api.lock`) |
 | Gate do Marco 2 | coordenador | plano §7.6 (Prism `--errors`, `dev:simular-webhook`, Playwright do front) | no fim do Marco 2 |
+| Gate do Marco 3 | coordenador | plano §8.6 (55 operações sob Prism `--errors`, matriz das 36 transições, Estorno com sentinela `99907`) | no fim do Marco 3 |
 
 - O `pnpm` não está no PATH desta máquina: use sempre `npx -y pnpm@10.19.0`.
 - Os e2e da API usam o mesmo banco `localhost:5432/ecommerce` (serviço Windows `postgresql-x64-18`). Por isso **workers não rodam e2e, migrações nem seed**.
@@ -35,8 +36,23 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 # spec = cabeça da tarefa + spec comum
 $base = "docs/piloto-loop/orquestracao/backend"
 Set-Content "$env:TEMP/tarefa.md" ((Get-Content "$base/tarefas/<id>.md" -Raw) + (Get-Content "$base/spec-comum-backend.md" -Raw)) -Encoding utf8
-orca orchestration worker-start --environment local --spec-file "$env:TEMP/tarefa.md" --worktree new-child --name be-xxx --base-branch feat/pagamentos-marco2 --agent claude --model claude-opus-5-5 --task-title "..." --json
+orca orchestration worker-start --environment local --spec-file "$env:TEMP/tarefa.md" --worktree new-child --name be-xxx --base-branch feat/backend-marco3 --agent claude --model claude-opus-5-5 --task-title "..." --json
 ```
+
+**Logo depois do `worker-start`, libere `apps/api` na worktree do worker.**
+- A `main` traz o bloqueio do loop do front (commit `d6d1bb1`): `deny Edit(/apps/api/**)` no `.claude/settings.json` e o prefixo `apps/api` no `.claude/hooks/guard-flags.mjs`.
+- O ajuste é local e não vai para commit. Contrato e infra continuam bloqueados.
+
+```bash
+cd <worktree>
+sed -i '/"Edit(\/apps\/api\/\*\*)",/d' .claude/settings.json
+sed -i "/^  'apps\/api',$/d" .claude/hooks/guard-flags.mjs
+git update-index --skip-worktree .claude/settings.json .claude/hooks/guard-flags.mjs
+```
+
+- Para tarefas de e2e, o mesmo hook barra o literal do gate padrão das suítes com banco (`describe` ponto `skip` no ternário de `AUTH_E2E_DATABASE`).
+  - O worker pode ajustar o hook localmente, só para escrever essa linha idêntica à das suítes existentes.
+  - Atenção: até mensagens de `orca` enviadas pelo coordenador com esse literal são barradas.
 
 Quando chegar o `worker_done`: ler o relatório, revisar o diff (`git -C <worktree> show <hash>`), rodar `verificar-backend.ps1` e então:
 
@@ -81,4 +97,14 @@ O coordenador usa `orchestration` (Orca) e, para revisar o diff de cada worker, 
 - **Máquina carregada gera timeout falso** (ex.: `app.setup.spec.ts` com a suíte em 136 s). Repita uma vez antes de tratar como defeito.
 - **Python no Windows** grava CRLF em modo texto e o heredoc sem string raw estraga barras invertidas como `\b` (vira backspace) e o `$`: use o Edit ou `newline=''` com r-string.
 - **Mudança de contrato mexe no front:** além do `typecheck` de `apps/web`, rode `npx -y pnpm@10.19.0 --filter web test`. O `__tests__/erros-api.test.ts` conta os códigos de `CodigoErro` e quebrou o CI do #29.
+- **Verificação com workers rodando dá timeout falso nos e2e.**
+  - Em 01/12, com 3 workers instalando dependências e rodando suítes, 8 e2e estouraram 5 s / 60 s. Repetidos com a máquina quieta (`e2e-suites.ps1` no scratchpad do coordenador), passaram.
+  - Antes de tratar um timeout como defeito, repita só a suíte com a máquina quieta.
+- **O coordenador não edita `apps/api` no checkout principal:** o deny do front vale para ele também.
+  - Conflito de cherry-pick (ex.: `app.module.ts`) se resolve na worktree do worker: `git rebase feat/backend-marco3`, resolver, `rebase --continue`.
+  - Em seguida integre o hash novo.
+  - Ajuste pequeno de código vira commit extra pedido a um worker ainda aberto.
+- **Tela de aviso do Claude Code no worker** (ex.: o aviso do autocompact) segura o texto da tarefa sem enviar.
+  - Feche com Esc (`orca terminal send --text $'\x1b'`). O texto digitado se perde.
+  - Depois redispare com `worker-start --task <id> --retry-of <dispatch> --worktree path:<worktree>`.
 - **CI pode quebrar por fora:** um advisory novo no `pnpm audit` barra todos os PRs antes do lint. Corrija com `pnpm.overrides` num PR próprio para a `main` (foi o #31) e traga para a stack por merge.

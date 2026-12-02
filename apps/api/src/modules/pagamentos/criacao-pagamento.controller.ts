@@ -1,11 +1,10 @@
 import { Body, Controller, Headers, HttpCode, Inject, Param, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { DataSource } from 'typeorm';
 import { z } from 'zod';
 import { Papeis, SessaoAtual, type SessaoAutenticada } from '../../common/auth/acesso.js';
-import { executarIdempotente, validarIdempotencyKey } from '../../common/idempotencia/idempotencia.js';
+import { validarIdempotencyKey } from '../../common/idempotencia/idempotencia.js';
 import { validarEntrada } from '../auth/validar-entrada.js';
-import { CriacaoPagamentoService, dtoIdempotente, type CriarPagamentoDto } from './criacao-pagamento.service.js';
+import { CriacaoPagamentoService, type CriarPagamentoDto } from './criacao-pagamento.service.js';
 
 const parcelas = z.int().min(1).max(12);
 const cartaoSchema = z.strictObject({
@@ -22,10 +21,7 @@ const criarPagamentoSchema: z.ZodType<CriarPagamentoDto> = z.discriminatedUnion(
 
 @Controller('pedidos/:pedidoId/pagamentos')
 export class CriacaoPagamentoController {
-  constructor(
-    @Inject(DataSource) private readonly banco: DataSource,
-    @Inject(CriacaoPagamentoService) private readonly servico: CriacaoPagamentoService,
-  ) {}
+  constructor(@Inject(CriacaoPagamentoService) private readonly servico: CriacaoPagamentoService) {}
 
   @Post()
   @HttpCode(201)
@@ -39,19 +35,7 @@ export class CriacaoPagamentoController {
   ) {
     const chave = validarIdempotencyKey(cabecalho);
     const dto = validarEntrada(criarPagamentoSchema, body);
-    const resultado = await this.banco.transaction('READ COMMITTED', (manager) =>
-      executarIdempotente(
-        manager,
-        {
-          usuarioId: sessao.usuarioId,
-          chave,
-          operacao: 'CRIAR_PAGAMENTO',
-          recursoEfetivo: pedidoId,
-          dto: dtoIdempotente(dto),
-        },
-        (transacao) => this.servico.criar(transacao, sessao.usuarioId, pedidoId.toLowerCase(), chave, dto),
-      ),
-    );
+    const resultado = await this.servico.criar(sessao.usuarioId, pedidoId.toLowerCase(), chave, dto);
     resposta.status(resultado.status).setHeader('Idempotency-Key', chave);
     return resultado.corpo;
   }

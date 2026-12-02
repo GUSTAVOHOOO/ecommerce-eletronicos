@@ -50,11 +50,18 @@ const valores = {
 };
 
 function fixture(
-  opcoes: { hash?: string; desconto?: number; semEstoque?: boolean; cupomEsgotado?: boolean } = {},
+  opcoes: {
+    hash?: string;
+    desconto?: number;
+    semEstoque?: boolean;
+    cupomEsgotado?: boolean;
+    retrato?: object;
+  } = {},
 ) {
   const query = jest
     .fn<(sql: string, params?: unknown[]) => Promise<unknown[]>>()
     .mockImplementation(async (sql) => {
+      if (sql.includes('FROM revisoes_pedido')) return opcoes.retrato ? [{ retrato: opcoes.retrato }] : [];
       if (sql.includes('FROM usuarios'))
         return [{ ativo: true, papel: 'CLIENTE', email_verificado_em: new Date() }];
       if (sql.includes('FROM carrinhos')) return [{ id: 'carrinho' }];
@@ -89,8 +96,108 @@ function fixture(
   };
 }
 
+const retrato = (itens: object[], frete = 100) => ({
+  subtotalCentavos: 4000,
+  descontoCupomCentavos: 200,
+  freteCentavos: frete,
+  totalCentavos: 3800 + frete,
+  itens,
+});
+
 describe('criação de pedido', () => {
-  it('recusa revisão diferente antes de qualquer escrita e informa somente valores atuais', async () => {
+  it('compara com o retrato da revisão: preço subiu, Promoção encerrada, item removido e Frete', async () => {
+    const f = fixture({
+      hash: 'outro',
+      retrato: retrato(
+        [
+          { produtoId: 'a', quantidade: 2, precoUnitarioCentavos: 900, promocaoId: null },
+          { produtoId: 'b', quantidade: 2, precoUnitarioCentavos: 800, promocaoId: 'promo' },
+          { produtoId: 'c', quantidade: 1, precoUnitarioCentavos: 500, promocaoId: null },
+        ],
+        0,
+      ),
+    });
+    await expect(f.service.criar(f.manager, 'cliente', entrada)).rejects.toMatchObject({
+      codigo: 'VALORES_ALTERADOS',
+      extensoes: {
+        novosValores: {
+          totalCentavos: 3900,
+          alteracoes: [
+            {
+              produtoId: 'b',
+              motivo: 'Promoção encerrada antes da confirmação',
+              precoAnteriorCentavos: 800,
+              precoAtualCentavos: 1000,
+            },
+            { produtoId: 'a', motivo: 'Preço aumentou', precoAnteriorCentavos: 900, precoAtualCentavos: 1000 },
+            {
+              produtoId: 'c',
+              motivo: 'Item removido do carrinho após a revisão',
+              precoAnteriorCentavos: 500,
+              precoAtualCentavos: null,
+            },
+            { produtoId: null, motivo: 'Frete alterado', precoAnteriorCentavos: 0, precoAtualCentavos: 100 },
+          ],
+        },
+      },
+    });
+    const leitura = f.query.mock.calls.find(([sql]) => sql.includes('FROM revisoes_pedido'));
+    expect(leitura![0]).toContain('expira_em > now()');
+    expect(leitura![1]).toEqual(['cliente', 'hash']);
+  });
+  it('marca preço reduzido, item novo e quantidade alterada sem misturar totais nos preços', async () => {
+    const f = fixture({
+      hash: 'outro',
+      retrato: retrato([{ produtoId: 'a', quantidade: 1, precoUnitarioCentavos: 1100, promocaoId: null }]),
+    });
+    await expect(f.service.criar(f.manager, 'cliente', entrada)).rejects.toMatchObject({
+      extensoes: {
+        novosValores: {
+          alteracoes: [
+            {
+              produtoId: 'b',
+              motivo: 'Item incluído no carrinho após a revisão',
+              precoAnteriorCentavos: null,
+              precoAtualCentavos: 1000,
+            },
+            { produtoId: 'a', motivo: 'Preço reduzido', precoAnteriorCentavos: 1100, precoAtualCentavos: 1000 },
+          ],
+        },
+      },
+    });
+    const g = fixture({
+      hash: 'outro',
+      retrato: retrato([
+        { produtoId: 'a', quantidade: 2, precoUnitarioCentavos: 1000, promocaoId: null },
+        { produtoId: 'b', quantidade: 3, precoUnitarioCentavos: 1000, promocaoId: null },
+      ]),
+    });
+    await expect(g.service.criar(g.manager, 'cliente', entrada)).rejects.toMatchObject({
+      extensoes: {
+        novosValores: {
+          alteracoes: [
+            {
+              produtoId: 'b',
+              motivo: 'Quantidade alterada de 3 para 2',
+              precoAnteriorCentavos: null,
+              precoAtualCentavos: null,
+            },
+          ],
+        },
+      },
+    });
+  });
+  it('não confunde Estoque insuficiente com valores alterados nem lê o retrato', async () => {
+    const f = fixture({ hash: 'outro' });
+    f.calcular.mockRejectedValueOnce(
+      Object.assign(new Error('Estoque insuficiente.'), { codigo: 'ESTOQUE_INSUFICIENTE' }),
+    );
+    await expect(f.service.criar(f.manager, 'cliente', entrada)).rejects.toMatchObject({
+      codigo: 'ESTOQUE_INSUFICIENTE',
+    });
+    expect(f.query.mock.calls.some(([sql]) => sql.includes('revisoes_pedido'))).toBe(false);
+  });
+  it('recusa revisão diferente antes de qualquer escrita e, sem retrato válido, informa somente valores atuais', async () => {
     const f = fixture({ hash: 'outro' });
     await expect(f.service.criar(f.manager, 'cliente', entrada)).rejects.toMatchObject({
       codigo: 'VALORES_ALTERADOS',

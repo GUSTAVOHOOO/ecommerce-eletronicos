@@ -7,7 +7,7 @@ const entrada = {
   formaPagamento: 'PIX' as const,
   parcelas: 1,
 };
-function fixture(estoque = 5, cupom?: object) {
+function fixture(estoque = 5, cupom?: object, precoCentavos = '10000') {
   const query = jest.fn<(sql: string) => Promise<unknown[]>>().mockImplementation(async (sql) => {
     if (sql === 'SET TRANSACTION READ ONLY') return [];
     if (sql.includes('FROM usuarios')) return [{ email_verificado_em: new Date() }];
@@ -42,7 +42,7 @@ function fixture(estoque = 5, cupom?: object) {
           nome: 'Produto',
           marca: 'Marca',
           quantidade: 2,
-          preco_centavos: '10000',
+          preco_centavos: precoCentavos,
           preco_promocional_centavos: null,
           promocao_id: null,
           ativo: true,
@@ -59,9 +59,11 @@ function fixture(estoque = 5, cupom?: object) {
   const transaction = jest.fn(async (_isolation: string, fn: (m: EntityManager) => Promise<unknown>) =>
     fn(manager),
   );
+  const gravar = jest.fn<(sql: string, params?: unknown[]) => Promise<unknown[]>>().mockResolvedValue([]);
   return {
-    service: new RevisaoPedidoService({ transaction } as unknown as DataSource),
+    service: new RevisaoPedidoService({ transaction, query: gravar } as unknown as DataSource),
     query,
+    gravar,
     transaction,
   };
 }
@@ -73,7 +75,7 @@ describe('revisão de pedido', () => {
     ).toBe(1);
     expect(revisaoPedidoSchema.safeParse({ ...entrada, totalCentavos: 1 }).success).toBe(false);
   });
-  it('usa transação consistente e hash sensível ao estoque sem mutação', async () => {
+  it('usa transação consistente e hash que ignora o Estoque, sem mutação na leitura', async () => {
     const f = fixture();
     const resultado = await f.service.revisar('cliente', entrada);
     expect(f.transaction.mock.calls[0]![0]).toBe('REPEATABLE READ');
@@ -85,10 +87,41 @@ describe('revisão de pedido', () => {
       pesoTotalGramas: 200,
     });
     expect((await f.service.revisar('cliente', entrada)).revisaoHash).toBe(resultado.revisaoHash);
-    expect((await fixture(4).service.revisar('cliente', entrada)).revisaoHash).not.toBe(
+    // RN-PED-06 lida como "Estoque insuficiente": Estoque que ainda atende não muda o hash.
+    expect((await fixture(4).service.revisar('cliente', entrada)).revisaoHash).toBe(
       resultado.revisaoHash,
     );
+    expect(
+      (await fixture(5, undefined, '11000').service.revisar('cliente', entrada)).revisaoHash,
+    ).not.toBe(resultado.revisaoHash);
     expect(f.query.mock.calls.every(([sql]) => !/\b(UPDATE|INSERT|DELETE)\b/i.test(sql))).toBe(true);
+  });
+  it('grava o retrato fora da transação de leitura, com upsert por (cliente, hash) e validade de 30 min', async () => {
+    const f = fixture();
+    const resultado = await f.service.revisar('cliente', entrada);
+    const upsert = f.gravar.mock.calls.find(([sql]) => sql.includes('INSERT INTO revisoes_pedido'));
+    expect(upsert![0]).toContain('ON CONFLICT (cliente_id, revisao_hash) DO UPDATE');
+    expect(upsert![0]).toContain('expira_em = EXCLUDED.expira_em');
+    const [cliente, hash, retrato, minutos] = upsert![1]!;
+    expect([cliente, hash, minutos]).toEqual(['cliente', resultado.revisaoHash, 30]);
+    expect(JSON.parse(retrato as string)).toEqual({
+      subtotalCentavos: 20000,
+      descontoCupomCentavos: 0,
+      freteCentavos: 1000,
+      totalCentavos: 21000,
+      itens: [
+        { produtoId: 'p1', quantidade: 2, precoUnitarioCentavos: 10000, promocaoId: null },
+      ],
+    });
+    const limpeza = f.gravar.mock.calls.find(([sql]) => sql.includes('DELETE FROM revisoes_pedido'));
+    expect(limpeza![0]).toMatch(/expira_em <= now\(\)[\s\S]*LIMIT 100 FOR UPDATE SKIP LOCKED/);
+  });
+  it('não grava retrato quando a revisão é recusada', async () => {
+    const f = fixture(1);
+    await expect(f.service.revisar('cliente', entrada)).rejects.toMatchObject({
+      codigo: 'ESTOQUE_INSUFICIENTE',
+    });
+    expect(f.gravar).not.toHaveBeenCalled();
   });
   it('retorna detalhes de estoque e recusa parcelas inválidas', async () => {
     await expect(fixture(1).service.revisar('cliente', entrada)).rejects.toMatchObject({

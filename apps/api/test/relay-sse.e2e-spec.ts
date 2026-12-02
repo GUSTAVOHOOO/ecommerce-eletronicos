@@ -81,11 +81,13 @@ executar('Relay do outbox e SSE de Notificações (PostgreSQL)', () => {
       );
       try {
         const cliente = await amb.criarCliente('sis08a');
-        await amb.criarUsuarioInterno('OPERADOR_LOGISTICO', 'sis08a');
+        const operadorId = await amb.criarUsuarioInterno('OPERADOR_LOGISTICO', 'sis08a');
         await amb.criarUsuarioInterno('ADMINISTRADOR', 'sis08a');
         const produtoId = await criarProduto('sis08a');
 
         // 30 Pedidos x 4 eventos (Pago, Pagamento recusado, Estorno concluído, Ocorrência aberta) + 4 Estoque Mínimo = 124.
+        // Desde a L2 a Ocorrência aberta notifica os Administradores com `ocorrencia_id` (FK fk_notificacoes_ocorrencia):
+        // o evento precisa de uma Ocorrência real como agregado, com o payload que a ação do Operador grava.
         const eventos: EventoOutboxTeste[] = [];
         const porTipo = new Map<string, number>();
         const registrar = (tipo: string, evento: EventoOutboxTeste) => {
@@ -109,9 +111,20 @@ executar('Relay do outbox e SSE de Notificações (PostgreSQL)', () => {
             }),
           );
           registrar('ESTORNO_CONCLUIDO', await eventoDePedido(pedido.id, 'ESTORNO_CONCLUIDO'));
+          const ocorrenciaId = await amb.id(
+            "INSERT INTO ocorrencias (pedido_id, tipo, descricao, aberta_por_id) VALUES ($1, 'AVARIA', 'Caixa violada no teste do relay', $2) RETURNING id",
+            [pedido.id, operadorId],
+          );
+          const numeroPedido = await amb.contar('SELECT numero AS n FROM pedidos WHERE id = $1', [pedido.id]);
+          // Mesmo payload de AcoesLogisticasService.registrarOcorrencia.
           registrar(
             'OCORRENCIA_ABERTA',
-            await inserirEventoOutbox(amb.banco, 'OCORRENCIA_ABERTA', 'OCORRENCIA', randomUUID(), { pedidoId: pedido.id }),
+            await inserirEventoOutbox(amb.banco, 'OCORRENCIA_ABERTA', 'OCORRENCIA', ocorrenciaId, {
+              pedidoId: pedido.id,
+              numeroPedido,
+              ocorrenciaId,
+              tipo: 'AVARIA',
+            }),
           );
         }
         for (let i = 0; i < 4; i++)
@@ -162,7 +175,17 @@ executar('Relay do outbox e SSE de Notificações (PostgreSQL)', () => {
           'PAGAMENTO_RECUSADO/PAGAMENTO_RECUSADO/CLIENTE': porTipo.get('PAGAMENTO_RECUSADO'),
           'ESTORNO_CONCLUIDO/ESTORNO_CONCLUIDO/CLIENTE': porTipo.get('ESTORNO_CONCLUIDO'),
           'ESTOQUE_MINIMO_ATINGIDO/ESTOQUE_MINIMO/ADMINISTRADOR': porTipo.get('ESTOQUE_MINIMO_ATINGIDO')! * administradores,
+          'OCORRENCIA_ABERTA/OCORRENCIA_ABERTA/ADMINISTRADOR': porTipo.get('OCORRENCIA_ABERTA')! * administradores,
         });
+        // A Notificação de Ocorrência aponta para a Ocorrência do evento e para o Pedido do payload.
+        expect(
+          await amb.contar(
+            `SELECT count(*) AS n FROM notificacoes n JOIN outbox_eventos o ON o.id = n.evento_id
+              WHERE o.id = ANY($1::uuid[]) AND o.tipo = 'OCORRENCIA_ABERTA'
+                AND (n.ocorrencia_id IS DISTINCT FROM o.agregado_id OR n.pedido_id::text IS DISTINCT FROM o.payload->>'pedidoId')`,
+            [ids(eventos)],
+          ),
+        ).toBe(0);
         // As Notificações de Cliente são do dono dos Pedidos.
         expect(
           await amb.contar(

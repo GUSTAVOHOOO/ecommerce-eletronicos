@@ -21,6 +21,9 @@ export interface EntradaIdempotente<TDto> {
   dto: TDto;
 }
 
+/** Chave do advisory lock de ($1 usuarioId, $2 chave). Quem a segura por sessão bloqueia a mesma chave em outras conexões. */
+export const TRAVA_IDEMPOTENCIA = "hashtextextended(($1::uuid)::text || ':' || ($2::uuid)::text, 0)";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -72,7 +75,7 @@ export async function executarIdempotente<TDto, TCorpo>(
     throw new Error('A transação deve usar READ COMMITTED.');
   }
   const trava = (await manager.query(
-    "SELECT pg_try_advisory_xact_lock(hashtextextended(($1::uuid)::text || ':' || ($2::uuid)::text, 0)) AS adquirida",
+    `SELECT pg_try_advisory_xact_lock(${TRAVA_IDEMPOTENCIA}) AS adquirida`,
     [usuarioId, chave],
   )) as Array<{ adquirida: boolean }>;
   if (trava[0]?.adquirida !== true) {

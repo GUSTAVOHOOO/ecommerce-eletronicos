@@ -1,14 +1,40 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import type { EmissorWebhookSimulado } from './emissor-webhook-simulado.js';
 import { ErroGatewayPagamento } from './gateway-pagamento.js';
-import type { EntradaGatewayPagamento, GatewayPagamento, ResultadoGatewayPagamento } from './gateway-pagamento.js';
+import type { EntradaEstornoGateway, EntradaGatewayPagamento, GatewayPagamento, ResultadoGatewayPagamento } from './gateway-pagamento.js';
 
 /** Estado efêmero de desenvolvimento; não substitui idempotência persistida da API. */
 export const TTL_TIMEOUT_SIMULADO_MS = 24 * 60 * 60 * 1000;
+/** Valor que faz a 1ª tentativa de cada Estorno falhar (guia §5.2, TC-PAG-07). */
+export const VALOR_SENTINELA_ESTORNO_FALHOU = 99907;
 
 export class GatewayPagamentoSimulado implements GatewayPagamento {
   private readonly timeouts = new Map<string, number>();
+  private readonly estornosQueFalharam = new Set<string>();
 
-  constructor(private readonly relogio: () => Date = () => new Date()) {}
+  /** Sem emissor (GATEWAY_SIMULADO_EMITIR_WEBHOOKS=false) o Estorno é aceito e nenhum webhook sai. */
+  constructor(
+    private readonly relogio: () => Date = () => new Date(),
+    private readonly emissor: EmissorWebhookSimulado | null = null,
+  ) {}
+
+  solicitarEstorno({ estornoId, referenciaPagamento, valorCentavos }: EntradaEstornoGateway): { referenciaExterna: string } {
+    if (!estornoId || !referenciaPagamento || !Number.isSafeInteger(valorCentavos) || valorCentavos < 1) {
+      throw new ErroGatewayPagamento('VALIDACAO_ENTRADA');
+    }
+    const referenciaExterna = `est_sim_${randomUUID().replaceAll('-', '')}`;
+    const falhar = valorCentavos === VALOR_SENTINELA_ESTORNO_FALHOU && !this.estornosQueFalharam.has(estornoId);
+    if (falhar) this.estornosQueFalharam.add(estornoId);
+    const emissor = this.emissor;
+    if (emissor) {
+      // A conclusão nunca é síncrona (D-46): o webhook sai depois do aceite.
+      const tipo = falhar ? 'ESTORNO_FALHOU' : 'ESTORNO_CONCLUIDO';
+      setTimeout(() => {
+        void emissor.emitir({ estornoId, tipo, referenciaExterna, valorCentavos }).catch(() => undefined);
+      }, 200).unref();
+    }
+    return { referenciaExterna };
+  }
 
   criarTentativa(entrada: EntradaGatewayPagamento): ResultadoGatewayPagamento {
     const agora = this.relogio();

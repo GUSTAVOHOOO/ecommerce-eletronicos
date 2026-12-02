@@ -47,6 +47,12 @@ export interface OpcoesCupom {
   acumulaComPromocao?: boolean;
 }
 
+export interface PedidoPagoTeste {
+  id: string;
+  pagamentoId: string;
+  totalCentavos: number;
+}
+
 export interface SaldoEstoque {
   id: string;
   estoque: number;
@@ -250,6 +256,24 @@ export class AmbientePedidos extends AmbientePagamentos {
     const requisicao = this.http().post('/v1/pedidos').set('Authorization', auth);
     if (chave !== null) requisicao.set('Idempotency-Key', chave);
     return requisicao.send(corpo);
+  }
+
+  /**
+   * Pedido real (itens, Reservas e uso de Cupom gravados pela criação) e PAGO no cartão:
+   * Carrinho por SQL e revisão no serviço; só a criação e o Pagamento passam pela API.
+   */
+  async pedidoPagoNoCartao(cliente: ClienteCompra, itens: ItemCarrinhoTeste[], cupomCodigo?: string): Promise<PedidoPagoTeste> {
+    await this.encherCarrinho(cliente.id, itens);
+    const entrada: EntradaRevisao = {
+      enderecoEntregaId: cliente.enderecoId,
+      formaPagamento: 'PIX',
+      ...(cupomCodigo ? { cupomCodigo } : {}),
+    };
+    const revisaoHash = await this.revisaoHash(cliente.id, entrada);
+    const criacao = await this.criarPedidoHttp(cliente.auth, { ...entrada, revisaoHash }).expect(201);
+    const id = criacao.body.id as string;
+    const pagamentoId = await this.pagarComCartao(cliente.auth, id);
+    return { id, pagamentoId, totalCentavos: criacao.body.totalCentavos as number };
   }
 
   /** Pedidos do Cliente (qualquer status). */

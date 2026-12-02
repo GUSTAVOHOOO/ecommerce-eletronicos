@@ -160,11 +160,22 @@ describe('relay do outbox (UC-SIS-04, ADR-0008, D-60)', () => {
     expect(erro).not.toHaveBeenCalled();
   });
 
-  it('tipo sem regra no Marco 2 é marcado publicado sem Notificação', async () => {
-    const f = fixture({ eventos: [{ ...linha('e9', '5'), tipo: 'OCORRENCIA_ABERTA' }] });
+  it('Ocorrência aberta notifica todos os Administradores ativos com ocorrencia_id e pedido_id (RN-NOT-03)', async () => {
+    const ocorrencia = {
+      ...linha('e9', '5'),
+      tipo: 'OCORRENCIA_ABERTA',
+      agregado_tipo: 'OCORRENCIA',
+      agregado_id: 'oc-1',
+      payload: { pedidoId: 'pedido-e9', numeroPedido: 7, ocorrenciaId: 'oc-1', tipo: 'AVARIA' },
+    };
+    const f = fixture({ eventos: [ocorrencia] });
     await expect(f.job.processarLote()).resolves.toBe(1);
-    expect(f.sqls.some((s) => s.sql.startsWith('INSERT INTO notificacoes'))).toBe(false);
-    expect(f.sqls.some((s) => s.sql.includes('SET publicado_em = now()'))).toBe(true);
+    const inserts = f.sqls.filter((s) => s.sql.startsWith('INSERT INTO notificacoes'));
+    expect(inserts).toHaveLength(1);
+    expect(inserts[0]?.sql).toContain('ocorrencia_id');
+    expect(inserts[0]?.sql).toMatch(/papel = \$8::papel_usuario AND u\.ativo/);
+    expect(inserts[0]?.params).toEqual(['e9', 'OCORRENCIA_ABERTA', expect.any(String), expect.any(String), 'pedido-e9', null, 'oc-1', 'ADMINISTRADOR']);
+    expect(f.publicados[0]).toEqual(expect.objectContaining({ ocorrenciaId: 'oc-1', pedidoId: 'pedido-e9', numeroPedido: 7 }));
   });
 
   it('retenção apaga publicados há mais de 24 h com SKIP LOCKED, no máximo uma vez por minuto (D-45)', async () => {

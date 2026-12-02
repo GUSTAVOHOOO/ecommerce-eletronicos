@@ -18,6 +18,16 @@
  * Limpeza como em apoio-pagamentos.ts: Pedido, Pagamento, Produto e Cliente ficam presos por FK
  * RESTRICT e pelo histórico só de inserção; o resto (carrinhos, endereço, faixa de frete criada)
  * é apagado. O Produto nasce com ENTRADA de Estoque (invariante RNF-CON-03).
+ *
+ * Marco 3 (plano 8.4 e 8.6, TC-SEG-04): as 18 operações novas, com sucesso e os erros de domínio
+ * principais. O Pedido do fluxo do Marco 2 (Pago pelo webhook) segue pela separação, expedição e
+ * entrega. A Avaliação não depende dele: um Pedido próprio com o Produto chega a Entregue pelas rotas
+ * reais, direto na API (`AmbienteLogistica.pedidoEntregue`). Os demais Pedidos nascem por INSERT direto
+ * no Status de origem, sempre com item (`inserirPedidoSql`). A fila do Operador é global (Pedidos de
+ * todas as suítes): só o status e as violações do Prism são conferidos, e o contrato tem de valer para
+ * qualquer Pedido real nela. Os testes do Marco 3 ficam ANTES do SSE, que deixa a conexão do Prism com
+ * a API inutilizável.
+ * O que o Prism recusa antes de encaminhar está em `FORA_DO_PRISM`, com o motivo, e é conferido.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
@@ -29,7 +39,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { assinarWebhook } from '../src/common/webhook/hmac-webhook.js';
-import { AmbientePagamentos, type ClienteTeste, SENHA } from './apoio-pagamentos.js';
+import { AmbienteLogistica } from './apoio-logistica.js';
+import { type ClienteTeste, SENHA } from './apoio-pagamentos.js';
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 
@@ -64,6 +75,56 @@ const OPERACOES_MARCO_2 = [
   'receberWebhookPagamento',
   'assinarFluxoNotificacoes',
 ];
+
+/** As 18 operações do Marco 3 (plano 8.4). */
+const OPERACOES_MARCO_3 = [
+  'listarMeusPedidos',
+  'cancelarMeuPedido',
+  'adminCancelarPedido',
+  'listarListaDesejos',
+  'adicionarItemListaDesejos',
+  'removerItemListaDesejos',
+  'criarAvaliacaoProduto',
+  'listarMinhasAvaliacoes',
+  'editarAvaliacaoProduto',
+  'listarNotificacoes',
+  'marcarNotificacaoLida',
+  'marcarTodasNotificacoesLidas',
+  'operacaoListarPedidos',
+  'operacaoDetalharPedido',
+  'operacaoIniciarSeparacao',
+  'operacaoRegistrarOcorrencia',
+  'operacaoExpedirPedido',
+  'operacaoConfirmarEntrega',
+];
+
+/**
+ * Erros do Marco 3 que o contrato declara, mas que não chegam à API pelo Prism: a entrada que os
+ * provoca já fere o contrato, e o Prism responde 422 sem encaminhar. Esses 400 ficam para os e2e diretos
+ * da API. O teste "fora do Prism" confere que é o Prism quem responde por eles.
+ */
+const FORA_DO_PRISM = [
+  {
+    operacao: 'listarListaDesejos',
+    caso: '400 com size=51',
+    motivo: 'SizeQuery tem maximum 50: o Prism valida a query e responde 422. O mesmo vale para os outros size/page das listas do M3.',
+  },
+  {
+    operacao: 'adicionarItemListaDesejos',
+    caso: '400 com produtoId fora do formato UUID',
+    motivo: 'AdicionarItemListaDesejosEntrada.produtoId é format: uuid: o Prism responde 422.',
+  },
+  {
+    operacao: 'criarAvaliacaoProduto',
+    caso: '400 com nota fora de 1..5, não inteira ou comentário acima de 2.000',
+    motivo: 'SalvarAvaliacaoEntrada já limita nota (integer 1..5) e comentário (maxLength 2000): o Prism responde 422, e nenhuma entrada válida no contrato vira 400 na API.',
+  },
+  {
+    operacao: 'editarAvaliacaoProduto',
+    caso: '400 com nota não inteira',
+    motivo: 'Mesmo esquema SalvarAvaliacaoEntrada: o Prism responde 422.',
+  },
+] as const;
 
 interface RespostaHttp {
   status: number;
@@ -155,7 +216,7 @@ class PrismProxy {
 }
 
 executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
-  const amb = new AmbientePagamentos();
+  const amb = new AmbienteLogistica();
   const prism = new PrismProxy();
   const cobertas = new Set<string>();
   const carrinhos = new Set<string>();
@@ -169,6 +230,9 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
   let tokenVisitante: string;
   let pedido: { id: string; totalCentavos: number };
   let pagamentoId: string;
+  let operador: ClienteTeste;
+  let administrador: ClienteTeste;
+  let avaliacaoId: string;
 
   const via = () => request(prism.url());
 
@@ -218,6 +282,9 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
       );
     }
     cliente = await amb.criarCliente('contrato');
+    // Marco 3: papéis internos com login (direto na API, só para obter os tokens).
+    operador = await amb.criarUsuarioInternoAutenticado('OPERADOR_LOGISTICO', 'contrato');
+    administrador = await amb.criarUsuarioInternoAutenticado('ADMINISTRADOR', 'contrato');
   }, 180_000);
 
   afterAll(async () => {
@@ -428,6 +495,222 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
     expect(await amb.statusPedido(pedido.id)).toBe('PAGO');
   }, PRAZO_TESTE);
 
+  // ---------------------------------------------------------------- Marco 3 (18 operações)
+
+  it('Marco 3 Lista de Desejos: listar, adicionar (201, 404, 409) e remover (204, 404), com 401 e 403', async () => {
+    const listar = (autorizacao: string) => via().get('/lista-desejos').set('Authorization', autorizacao);
+    const adicionar = (autorizacao: string, id: string) =>
+      via().post('/lista-desejos/itens').set('Authorization', autorizacao).send({ produtoId: id });
+    const remover = (autorizacao: string, id: string) =>
+      via().delete(`/lista-desejos/itens/${id}`).set('Authorization', autorizacao);
+
+    conferir('listarListaDesejos', await listar(auth), 200);
+    conferir('listarListaDesejos', await listar(BEARER_INVALIDO), 401);
+    conferir('listarListaDesejos', await listar(operador.auth), 403);
+
+    conferir('adicionarItemListaDesejos', await adicionar(auth, produtoId), 201);
+    conferir('adicionarItemListaDesejos', await adicionar(auth, produtoId), 409);
+    conferir('adicionarItemListaDesejos', await adicionar(auth, randomUUID()), 404);
+    conferir('adicionarItemListaDesejos', await adicionar(operador.auth, produtoId), 403);
+    const lista = await listar(auth);
+    conferir('listarListaDesejos', lista, 200);
+    expect(lista.body.itens).toMatchObject([{ produtoId }]);
+
+    conferir('removerItemListaDesejos', await remover(auth, produtoId), 204);
+    conferir('removerItemListaDesejos', await remover(auth, produtoId), 404);
+    conferir('removerItemListaDesejos', await remover(operador.auth, produtoId), 403);
+  }, PRAZO_TESTE);
+
+  it('Marco 3 Operador Logístico: fila, detalhe, Ocorrência, separação, expedição e entrega (6 operações)', async () => {
+    const op = (caminho: string, autorizacao = operador.auth) =>
+      via().post(`/operacao/pedidos/${caminho}`).set('Authorization', autorizacao);
+    const inexistente = randomUUID();
+
+    // Fila global: tem Pedidos de outras suítes e nenhuma contagem é suposta. Só valem o status e a
+    // ausência de violações, para qualquer Pedido real que esteja na página.
+    conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', operador.auth), 200);
+    conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', BEARER_INVALIDO), 401);
+    conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', auth), 403);
+
+    const detalhe = (id: string, autorizacao = operador.auth) =>
+      via().get(`/operacao/pedidos/${id}`).set('Authorization', autorizacao);
+    conferir('operacaoDetalharPedido', await detalhe(pedido.id), 200);
+    conferir('operacaoDetalharPedido', await detalhe(inexistente), 404);
+    conferir('operacaoDetalharPedido', await detalhe(pedido.id, auth), 403);
+
+    // Ocorrência num Pedido Pago à parte: a aberta trava separação e expedição até o Administrador
+    // resolvê-la, e a resolução é do Marco 4.
+    const comOcorrencia = await amb.criarPedidoNoStatus(cliente.id, 'PAGO');
+    const ocorrencia = (id: string, descricao: string, autorizacao = operador.auth) =>
+      op(`${id}/ocorrencias`, autorizacao).send({ tipo: 'AVARIA', descricao });
+    conferir('operacaoRegistrarOcorrencia', await ocorrencia(comOcorrencia, '     '), 400);
+    conferir('operacaoRegistrarOcorrencia', await ocorrencia(comOcorrencia, 'Caixa violada na conferência'), 201);
+    conferir('operacaoRegistrarOcorrencia', await ocorrencia(comOcorrencia, 'Segunda Ocorrência'), 409);
+    conferir('operacaoRegistrarOcorrencia', await ocorrencia(inexistente, 'Caixa violada'), 404);
+    conferir('operacaoRegistrarOcorrencia', await ocorrencia(comOcorrencia, 'Caixa violada', auth), 403);
+    const travada = await op(`${comOcorrencia}/separacao`);
+    conferir('operacaoIniciarSeparacao', travada, 409);
+    expect(travada.body.codigo).toBe('PEDIDO_COM_OCORRENCIA_ABERTA');
+
+    conferir('operacaoIniciarSeparacao', await op(`${pedido.id}/separacao`, auth), 403);
+    conferir('operacaoIniciarSeparacao', await op(`${inexistente}/separacao`), 404);
+    conferir('operacaoIniciarSeparacao', await op(`${pedido.id}/separacao`), 200);
+    conferir('operacaoIniciarSeparacao', await op(`${pedido.id}/separacao`), 409);
+
+    const expedir = (id: string, codigoRastreio: string, autorizacao = operador.auth) =>
+      op(`${id}/expedicao`, autorizacao).send({ transportadora: 'CORREIOS', codigoRastreio });
+    const rastreio = `BR${sufixo.replace(/-/g, '').slice(0, 9)}BR`;
+    conferir('operacaoExpedirPedido', await expedir(pedido.id, '   '), 400);
+    conferir('operacaoExpedirPedido', await expedir(pedido.id, rastreio, auth), 403);
+    conferir('operacaoExpedirPedido', await expedir(inexistente, rastreio), 404);
+    const expedido = await expedir(pedido.id, rastreio);
+    conferir('operacaoExpedirPedido', expedido, 200);
+    expect(expedido.body).toMatchObject({ status: 'ENVIADO', transportadora: 'CORREIOS', codigoRastreio: rastreio });
+    conferir('operacaoExpedirPedido', await expedir(pedido.id, `${rastreio}X`), 409);
+
+    conferir('operacaoConfirmarEntrega', await op(`${comOcorrencia}/entrega`), 409);
+    conferir('operacaoConfirmarEntrega', await op(`${pedido.id}/entrega`, auth), 403);
+    conferir('operacaoConfirmarEntrega', await op(`${inexistente}/entrega`), 404);
+    conferir('operacaoConfirmarEntrega', await op(`${pedido.id}/entrega`), 200);
+    // Já Entregue devolve o estado atual (UC-LOG-04 6a).
+    const repetida = await op(`${pedido.id}/entrega`);
+    conferir('operacaoConfirmarEntrega', repetida, 200);
+    expect(repetida.body.status).toBe('ENTREGUE');
+  }, PRAZO_TESTE);
+
+  it('Marco 3 Pedidos do Cliente: listagem e cancelamento pelo Cliente e pelo Administrador (200, 400, 403, 404, 409)', async () => {
+    conferir('listarMeusPedidos', await via().get('/pedidos').set('Authorization', auth), 200);
+    const entregues = await via().get('/pedidos').query({ status: 'ENTREGUE' }).set('Authorization', auth);
+    conferir('listarMeusPedidos', entregues, 200);
+    expect(entregues.body.itens).toMatchObject([{ id: pedido.id, status: 'ENTREGUE' }]);
+    conferir('listarMeusPedidos', await via().get('/pedidos').set('Authorization', BEARER_INVALIDO), 401);
+    conferir('listarMeusPedidos', await via().get('/pedidos').set('Authorization', operador.auth), 403);
+
+    const cancelarCliente = (id: string, autorizacao = auth) =>
+      via().post(`/pedidos/${id}/cancelamento`).set('Authorization', autorizacao);
+    const aguardando = await amb.criarPedidoNoStatus(cliente.id, 'AGUARDANDO_PAGAMENTO');
+    conferir('cancelarMeuPedido', await cancelarCliente(aguardando, operador.auth), 403);
+    const cancelado = await cancelarCliente(aguardando);
+    conferir('cancelarMeuPedido', cancelado, 200);
+    expect(cancelado.body.status).toBe('CANCELADO');
+    conferir('cancelarMeuPedido', await cancelarCliente(aguardando), 200); // UC-COM-06 4b
+    conferir('cancelarMeuPedido', await cancelarCliente(pedido.id), 409); // Entregue (RN-CAN-05)
+    conferir('cancelarMeuPedido', await cancelarCliente(randomUUID()), 404);
+
+    const cancelarAdmin = (id: string, motivo: string, autorizacao = administrador.auth) =>
+      via().post(`/admin/pedidos/${id}/cancelamento`).set('Authorization', autorizacao).send({ motivo });
+    const pago = await amb.criarPedidoNoStatus(cliente.id, 'PAGO');
+    const MOTIVO = 'Avaria confirmada na conferência';
+    // 5 espaços: válido no contrato (minLength 5), vazio depois do trim da API.
+    conferir('adminCancelarPedido', await cancelarAdmin(pago, '     '), 400);
+    conferir('adminCancelarPedido', await cancelarAdmin(pago, MOTIVO, operador.auth), 403);
+    conferir('adminCancelarPedido', await cancelarAdmin(pago, MOTIVO, auth), 403);
+    const peloAdmin = await cancelarAdmin(pago, MOTIVO);
+    conferir('adminCancelarPedido', peloAdmin, 200);
+    expect(peloAdmin.body).toMatchObject({ status: 'CANCELADO', cliente: { id: cliente.id } });
+    conferir('adminCancelarPedido', await cancelarAdmin(pago, MOTIVO), 200);
+    conferir('adminCancelarPedido', await cancelarAdmin(pedido.id, MOTIVO), 409);
+    conferir('adminCancelarPedido', await cancelarAdmin(randomUUID(), MOTIVO), 404);
+  }, PRAZO_TESTE);
+
+  it('Marco 3 Avaliações: criar (201, 403, 404, 409), listar as minhas e editar (200, 404)', async () => {
+    const avaliar = (id: string, corpo: object, autorizacao = auth) =>
+      via().post(`/produtos/${id}/avaliacoes`).set('Authorization', autorizacao).send(corpo);
+    // RN-AVA-01: Pedido Entregue do Cliente com o Produto, próprio deste teste e pelas rotas reais (carrinho,
+    // revisão, criação, cartão aprovado, separação, expedição e entrega), direto na API e sem depender do
+    // fluxo do Operador acima.
+    await amb.banco.query('UPDATE usuarios SET email_verificado_em = now() WHERE id = $1 AND email_verificado_em IS NULL', [
+      cliente.id,
+    ]);
+    await amb.pedidoEntregue({ ...cliente, enderecoId }, [{ produtoId, quantidade: 1 }]);
+    // Cliente sem Pedido Entregue com o Produto: 403 AVALIACAO_NAO_PERMITIDA (RN-AVA-01).
+    const semCompra = await amb.criarCliente('contrato-avaliacao');
+    const naoPermitida = await avaliar(produtoId, { nota: 5 }, semCompra.auth);
+    conferir('criarAvaliacaoProduto', naoPermitida, 403);
+    expect(naoPermitida.body.codigo).toBe('AVALIACAO_NAO_PERMITIDA');
+    conferir('criarAvaliacaoProduto', await avaliar(randomUUID(), { nota: 5 }), 404);
+    const criada = await avaliar(produtoId, { nota: 5, comentario: 'Chegou rápido e funciona bem' });
+    conferir('criarAvaliacaoProduto', criada, 201);
+    avaliacaoId = criada.body.id;
+    conferir('criarAvaliacaoProduto', await avaliar(produtoId, { nota: 1, comentario: null }), 409);
+    conferir('criarAvaliacaoProduto', await avaliar(produtoId, { nota: 5 }, BEARER_INVALIDO), 401);
+
+    const minhas = (autorizacao: string) => via().get('/avaliacoes/minhas').set('Authorization', autorizacao);
+    const lista = await minhas(auth);
+    conferir('listarMinhasAvaliacoes', lista, 200);
+    expect(lista.body.itens).toMatchObject([{ id: avaliacaoId }]);
+    conferir('listarMinhasAvaliacoes', await minhas(BEARER_INVALIDO), 401);
+    conferir('listarMinhasAvaliacoes', await minhas(operador.auth), 403);
+
+    const editar = (id: string, autorizacao = auth) =>
+      via().patch(`/avaliacoes/${id}`).set('Authorization', autorizacao).send({ nota: 4, comentario: 'Bom, mas esquenta' });
+    conferir('editarAvaliacaoProduto', await editar(avaliacaoId), 200);
+    conferir('editarAvaliacaoProduto', await editar(avaliacaoId, semCompra.auth), 404); // alheia é 404
+    conferir('editarAvaliacaoProduto', await editar(randomUUID()), 404);
+    conferir('editarAvaliacaoProduto', await editar(avaliacaoId, operador.auth), 403);
+  }, PRAZO_TESTE);
+
+  it('Marco 3 Notificações: listar, marcar uma (200, 404) e marcar todas (204), com 401', async () => {
+    const notificar = (titulo: string) =>
+      amb.id(
+        "INSERT INTO notificacoes (usuario_id, tipo, titulo, texto, pedido_id) VALUES ($1, 'STATUS_PEDIDO', $2, $3, $4) RETURNING id",
+        [cliente.id, titulo, `${titulo}: texto da Notificação.`, pedido.id],
+      );
+    const primeira = await notificar('Pedido entregue');
+    await notificar('Pedido enviado');
+
+    const listar = (autorizacao: string, apenasNaoLidas?: boolean) =>
+      via()
+        .get('/notificacoes')
+        .query(apenasNaoLidas === undefined ? {} : { apenasNaoLidas })
+        .set('Authorization', autorizacao);
+    conferir('listarNotificacoes', await listar(auth), 200);
+    conferir('listarNotificacoes', await listar(auth, true), 200);
+    conferir('listarNotificacoes', await listar(BEARER_INVALIDO), 401);
+    // Todos os papéis têm Notificações (x-papeis com os três): o Operador lista as dele.
+    conferir('listarNotificacoes', await listar(operador.auth), 200);
+
+    const marcar = (id: string, autorizacao = auth) =>
+      via().patch(`/notificacoes/${id}/leitura`).set('Authorization', autorizacao);
+    const lida = await marcar(primeira);
+    conferir('marcarNotificacaoLida', lida, 200);
+    expect(lida.body).toMatchObject({ id: primeira, pedidoId: pedido.id });
+    conferir('marcarNotificacaoLida', await marcar(primeira, operador.auth), 404); // de outro Usuário
+    conferir('marcarNotificacaoLida', await marcar(randomUUID()), 404);
+    conferir('marcarNotificacaoLida', await marcar(primeira, BEARER_INVALIDO), 401);
+
+    const todas = (autorizacao: string) => via().post('/notificacoes/leitura-todas').set('Authorization', autorizacao);
+    conferir('marcarTodasNotificacoesLidas', await todas(auth), 204);
+    conferir('marcarTodasNotificacoesLidas', await todas(BEARER_INVALIDO), 401);
+    const naoLidas = await listar(auth, true);
+    conferir('listarNotificacoes', naoLidas, 200);
+    expect(naoLidas.body).toMatchObject({ itens: [], totalNaoLidas: 0 });
+  }, PRAZO_TESTE);
+
+  it('Marco 3 fora do Prism: o Prism responde 422 por conta própria aos casos de FORA_DO_PRISM', async () => {
+    const enviar: Record<(typeof FORA_DO_PRISM)[number]['operacao'], () => Promise<RespostaHttp>> = {
+      listarListaDesejos: () => via().get('/lista-desejos').query({ size: 51 }).set('Authorization', auth),
+      adicionarItemListaDesejos: () =>
+        via().post('/lista-desejos/itens').set('Authorization', auth).send({ produtoId: 'nao-e-uuid' }),
+      criarAvaliacaoProduto: () =>
+        via().post(`/produtos/${produtoId}/avaliacoes`).set('Authorization', auth).send({ nota: 6 }),
+      editarAvaliacaoProduto: () =>
+        via().patch(`/avaliacoes/${avaliacaoId}`).set('Authorization', auth).send({ nota: 4.5 }),
+    };
+    const observado: unknown[] = [];
+    for (const { operacao, caso } of FORA_DO_PRISM) {
+      const resposta = await enviar[operacao]();
+      const corpo = resposta.body as { type?: unknown } | undefined;
+      observado.push({
+        operacao,
+        caso,
+        status: resposta.status,
+        doPrism: typeof corpo?.type === 'string' && corpo.type.startsWith(ERRO_DO_PRISM),
+      });
+    }
+    expect(observado).toEqual(FORA_DO_PRISM.map(({ operacao, caso }) => ({ operacao, caso, status: 422, doPrism: true })));
+  }, PRAZO_TESTE);
+
   it('SSE: abertura com 200 e text/event-stream, e 401 com token inválido', async () => {
     const abertas = new Set<http.ClientRequest>();
     const abrir = (autorizacao: string) =>
@@ -487,5 +770,10 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
 
   it('cobre as 14 operações do Marco 2', () => {
     expect(OPERACOES_MARCO_2.filter((operacao) => !cobertas.has(operacao))).toEqual([]);
+  });
+
+  it('cobre as 18 operações do Marco 3', () => {
+    expect(OPERACOES_MARCO_3).toHaveLength(18);
+    expect(OPERACOES_MARCO_3.filter((operacao) => !cobertas.has(operacao))).toEqual([]);
   });
 });
