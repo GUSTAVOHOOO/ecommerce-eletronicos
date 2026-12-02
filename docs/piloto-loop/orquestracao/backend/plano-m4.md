@@ -256,3 +256,4 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Verificação: 873 unitários e 102 e2e.
   - `travarProdutoAvaliado` e `recalcularNotaProduto` são exportadas e compartilhadas com o Cliente. Ocultar já oculta ou exibir já visível é 200 sem auditoria.
   - A regra de limpeza do `_comum-m4-e2e.md` foi estendida às FKs RESTRICT do Administrador que agiu.
+- 02/12: leva 8 disparada no Sonnet: PN1 (`be4-pn1`, `ctx_1bb958596cda`) e CG1 (`be4-cg1`, `ctx_a547db7c48df`; spec sem o `_comum-m4-fatias.md`, porque não é rota).
