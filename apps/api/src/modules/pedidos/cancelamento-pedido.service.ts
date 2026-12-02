@@ -6,7 +6,7 @@ import { EnvioEstornosJob } from '../pagamentos/envio-estornos.job.js';
 import { EstornosService } from '../pagamentos/estornos.service.js';
 import { cancelarPedidoNaTransacao, type AtorCancelamento } from './cancelamento-na-transacao.js';
 import { ConsultaPedidosService } from './consulta-pedidos.service.js';
-import { listarOcorrenciasDoPedido } from './ocorrencias-saida.js';
+import { montarDetalheAdmin } from './pedido-admin-saida.js';
 import { resolverOcorrenciasAbertas } from './resolucao-ocorrencia.js';
 import type { PedidoTravado } from './transicao-pedido.js';
 
@@ -45,16 +45,10 @@ export class CancelamentoPedidoService {
 
   /** RN-CAN-02: o motivo (já validado) vai para o Histórico, `motivo_cancelamento` e o Estorno. */
   cancelarPeloAdmin(adminId: string, pedidoId: string, motivo: string): Promise<S['PedidoAdminDetalheSaida']> {
-    return this.cancelar(pedidoId, { papel: 'ADMINISTRADOR', usuarioId: adminId }, motivo, async (m, p) => {
-      const detalhe = await this.consulta.obterDetalhe(m, p.cliente_id, p.id);
-      const [cliente] = (await m.query(
-        'SELECT id, nome, email, anonimizado_em IS NOT NULL AS anonimizado FROM usuarios WHERE id = $1',
-        [p.cliente_id],
-      )) as Array<S['ClienteResumoAdminSaida']>;
-      if (!cliente) throw new Error('Cliente do Pedido não encontrado.');
-      // RN-LOG-06 só conta Pago ou Em Separação; a resposta é sempre de um Pedido Cancelado.
-      return { ...detalhe, cliente, atrasado: false, ocorrencias: await listarOcorrenciasDoPedido(m, p.id) };
-    });
+    // RN-LOG-06 só conta Pago ou Em Separação; a resposta é sempre de um Pedido Cancelado.
+    return this.cancelar(pedidoId, { papel: 'ADMINISTRADOR', usuarioId: adminId }, motivo, (m, p) =>
+      montarDetalheAdmin(m, this.consulta, { id: p.id, clienteId: p.cliente_id, atrasado: false }),
+    );
   }
 
   private async cancelar<T>(
