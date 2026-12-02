@@ -96,6 +96,25 @@ export class AmbientePagamentos {
     );
   }
 
+  /**
+   * Administrador ou Operador Logístico ativo e já autenticado (Marco 3). Entra na mesma
+   * limpeza dos Clientes (sessões, tentativas de login e chaves de idempotência).
+   */
+  async criarUsuarioInternoAutenticado(
+    papel: 'ADMINISTRADOR' | 'OPERADOR_LOGISTICO',
+    rotulo: string,
+  ): Promise<ClienteTeste> {
+    const id = await this.criarUsuarioInterno(papel, rotulo);
+    const [linha] = (await this.banco.query('SELECT email FROM usuarios WHERE id = $1', [id])) as Array<{
+      email: string;
+    }>;
+    const usuario: ClienteTeste = { id, email: linha!.email, auth: '' };
+    this.usuarios.push(usuario);
+    const resposta = await this.http().post('/v1/auth/login').send({ email: usuario.email, senha: SENHA }).expect(200);
+    usuario.auth = `Bearer ${resposta.body.accessToken}`;
+    return usuario;
+  }
+
   async encerrar(): Promise<void> {
     for (const instancia of this.instancias.splice(0)) await instancia.close();
     if (this.app) await this.app.close();
