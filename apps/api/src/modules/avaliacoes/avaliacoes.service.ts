@@ -6,7 +6,7 @@ import { ProblemaException } from '../../common/errors/problema.exception.js';
 type S = components['schemas'];
 export type SalvarAvaliacao = { nota: number; comentario: string | null };
 
-interface LinhaAvaliacao {
+export interface LinhaAvaliacao {
   id: string;
   produto_id: string;
   produto_nome: string;
@@ -18,7 +18,7 @@ interface LinhaAvaliacao {
   atualizado_em: Date;
 }
 
-const SELECIONAR = `SELECT a.id, a.produto_id, p.nome AS produto_nome, a.nota, a.comentario, a.oculta,
+export const SELECIONAR = `SELECT a.id, a.produto_id, p.nome AS produto_nome, a.nota, a.comentario, a.oculta,
        a.motivo_ocultacao, a.criado_em, a.atualizado_em
   FROM avaliacoes AS a JOIN produtos AS p ON p.id = a.produto_id`;
 
@@ -26,7 +26,7 @@ function problema(status: number, codigo: 'AVALIACAO_NAO_PERMITIDA' | 'AVALIACAO
   throw new ProblemaException({ status, codigo, title: detail, detail });
 }
 
-function saida(l: LinhaAvaliacao): S['AvaliacaoClienteSaida'] {
+export function saida(l: LinhaAvaliacao): S['AvaliacaoClienteSaida'] {
   return {
     id: l.id,
     produtoId: l.produto_id,
