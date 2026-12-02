@@ -1,6 +1,6 @@
 /**
- * Gate do Marco 3 (plano 8.6): negação por padrão nas rotas internas. TC-SEG-03 passo 1
- * (docs/requisitos/casos-de-teste.md); RNF-SEG-02, RN-CON-01.
+ * Gate do Marco 3 (plano 8.6), fechado no aceite do Marco 4 (X7): negação por padrão em 100% das rotas
+ * internas. TC-SEG-03 passo 1 (docs/requisitos/casos-de-teste.md); RNF-SEG-02, RN-CON-01.
  *
  * As operações vêm do próprio packages/contrato/openapi.yaml (apoio-contrato.ts): toda operação cujo
  * `x-papeis` tem administrador ou operador_logistico e NÃO tem cliente. Para cada uma, sem token dá 401,
@@ -9,9 +9,9 @@
  * Fora do passo 1: as 8 operações de todos os papéis (logout, Minha Conta e Notificações) têm `cliente`
  * no `x-papeis`, então o Cliente é autorizado nelas; ficam em `compartilhadas`, só com o 401 sem token.
  *
- * Operações ainda não implementadas (Marco 4) respondem 404 de rota do Nest ("Cannot GET /v1/..."): o
- * guard só roda em rota existente. Ficam em `PENDENTES_MARCO_4` e são conferidas à parte, sem falhar
- * por elas; quem implementar uma no M4 a tira da lista, e a partir daí ela entra no passo 1.
+ * Desde o Marco 4 todas as operações internas do contrato têm rota: a lista de pendentes saiu e o passo 1
+ * vale para todas. Uma operação sem rota responderia 404 do Nest ("Cannot GET /v1/..."), porque o guard
+ * só roda em rota existente; ela aparece como `404 ROTA_INEXISTENTE` no diff e falha o teste.
  *
  * Os `{parâmetros}` viram UUIDs aleatórios (o `{digitoCep}` vira 6): o guard roda antes da validação
  * de parâmetro e de corpo, então a resposta é a do guard.
@@ -35,9 +35,6 @@ const ENTREGUES_ATE_MARCO_3 = [
   'operacaoExpedirPedido',
   'operacaoConfirmarEntrega',
 ];
-
-/** Operações internas do contrato ainda sem rota (Marco 4). O M4 tira daqui o que implementar. */
-const PENDENTES_MARCO_4: string[] = [];
 
 const ROTA_INEXISTENTE = /^Cannot (GET|POST|PUT|PATCH|DELETE) \/v1\//;
 
@@ -84,15 +81,13 @@ executar('RBAC das rotas internas: 401 sem token e 403 com papel errado (Postgre
     expect(internas.length).toBeGreaterThan(0);
     const ids = internas.map((o) => o.operationId);
     expect(ENTREGUES_ATE_MARCO_3.filter((id) => !ids.includes(id))).toEqual([]);
-    expect(PENDENTES_MARCO_4.filter((id) => !ids.includes(id))).toEqual([]);
-    expect(PENDENTES_MARCO_4.filter((id) => ENTREGUES_ATE_MARCO_3.includes(id))).toEqual([]);
   });
 
-  it('passo 1: cada operação interna implementada responde 401 sem token, 403 com Cliente e 403 com o papel trocado', async () => {
+  it('passo 1: 100% das operações internas respondem 401 sem token, 403 com Cliente e 403 com o papel trocado', async () => {
     const observado: unknown[] = [];
     const esperado: unknown[] = [];
-    const implementadas: string[] = [];
-    for (const operacao of internas.filter((o) => !PENDENTES_MARCO_4.includes(o.operationId))) {
+    const conferidas: string[] = [];
+    for (const operacao of internas) {
       const papelTrocado = trocado(operacao);
       observado.push({
         operacao: operacao.operationId,
@@ -106,30 +101,10 @@ executar('RBAC das rotas internas: 401 sem token e 403 com papel errado (Postgre
         cliente: '403 ACESSO_NEGADO',
         [papelTrocado]: '403 ACESSO_NEGADO',
       });
-      implementadas.push(operacao.operationId);
+      conferidas.push(operacao.operationId);
     }
     expect(observado).toEqual(esperado);
-    expect(implementadas.length + PENDENTES_MARCO_4.length).toBe(internas.length);
-  }, 120_000);
-
-  it('pendentes do Marco 4 respondem 404 de rota (sem guard) nas três chamadas; implementada que segue na lista falha', async () => {
-    const observado: Array<{ operacao: string; respostas: string[] }> = [];
-    for (const operacao of internas.filter((o) => PENDENTES_MARCO_4.includes(o.operationId))) {
-      const papelTrocado = trocado(operacao);
-      observado.push({
-        operacao: operacao.operationId,
-        respostas: [
-          descrever(await chamar(operacao)),
-          descrever(await chamar(operacao, tokens.cliente)),
-          descrever(await chamar(operacao, tokens[papelTrocado])),
-        ],
-      });
-    }
-    // Uma pendente que respondeu outra coisa já tem rota: saia de PENDENTES_MARCO_4 e entre no passo 1.
-    const porNome = (a: { operacao: string }, b: { operacao: string }) => a.operacao.localeCompare(b.operacao);
-    expect(observado.sort(porNome)).toEqual(
-      PENDENTES_MARCO_4.map((operacao) => ({ operacao, respostas: Array(3).fill('404 ROTA_INEXISTENTE') })).sort(porNome),
-    );
+    expect(new Set(conferidas).size).toBe(internas.length);
   }, 120_000);
 
   it('compartilhadas com o Cliente (fora do passo 1) respondem 401 sem token', async () => {
