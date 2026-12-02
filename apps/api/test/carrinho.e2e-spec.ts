@@ -450,7 +450,8 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
 
       await banco.query('UPDATE produtos SET estoque = 1 WHERE id = $1', [produto]);
       const alterada = await revisar().send(entrada).expect(200);
-      expect(alterada.body.revisaoHash).not.toBe(primeira.body.revisaoHash);
+      // R2: o hash não inclui o Estoque; com Estoque ainda suficiente, hash e total não mudam.
+      expect(alterada.body.revisaoHash).toBe(primeira.body.revisaoHash);
       expect(alterada.body.totalCentavos).toBe(primeira.body.totalCentavos);
       expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([
         { estoque: 1 },

@@ -59,6 +59,10 @@ executar('Ações do Operador Logístico (PostgreSQL)', () => {
       const perdedora = respostas[1 - indiceVencedor]!;
       expect(vencedora.body).toMatchObject({ id: p1.id, status: 'EM_SEPARACAO' });
       expect(perdedora.body.codigo).toBe('TRANSICAO_INVALIDA');
+      const [vencedor] = (await amb.banco.query('SELECT nome FROM usuarios WHERE id = $1', [
+        operadores[indiceVencedor]!.id,
+      ])) as Array<{ nome: string }>;
+      expect(perdedora.body.detail).toBe(`A separação já foi iniciada por ${vencedor?.nome}.`);
       expect(await amb.statusPedido(p1.id)).toBe('EM_SEPARACAO');
       expect(await amb.historico(p1.id)).toEqual([
         { status_anterior: null, status_novo: 'AGUARDANDO_PAGAMENTO', autor_id: cliente.id, autor_papel: 'CLIENTE' },
@@ -229,6 +233,12 @@ executar('Ações do Operador Logístico (PostgreSQL)', () => {
           [eventosEnvio[0], cliente.id, p2.id],
         ),
       ).toBe(1);
+      const [texto] = (await amb.banco.query(
+        'SELECT texto FROM notificacoes WHERE evento_id = $1 AND usuario_id = $2',
+        [eventosEnvio[0], cliente.id],
+      )) as Array<{ texto: string }>;
+      expect(texto?.texto).toContain('Correios');
+      expect(texto?.texto).toContain(rastreio);
 
       // Passo 4: Pedido Em Separação cancelado pelo Cliente não é expedido.
       const p3 = await amb.pedidoEmSeparacao(cliente, [{ produtoId: produto, quantidade: 1 }]);

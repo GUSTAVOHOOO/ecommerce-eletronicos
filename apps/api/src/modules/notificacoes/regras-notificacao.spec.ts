@@ -18,6 +18,23 @@ describe('regras de Notificação por tipo de evento (RN-NOT-01..03, D-59)', () 
     expect(regras[0]?.titulo).toContain('1042');
   });
 
+  it('Enviado com payload de envio leva Transportadora e Código de Rastreio (TC-LOG-04)', () => {
+    const [regra] = regrasDoEvento(
+      evento('PEDIDO_STATUS_ALTERADO', { statusNovo: 'ENVIADO', transportadora: 'ENTREGA_PROPRIA', codigoRastreio: 'ABC123' }),
+    );
+    expect(regra?.texto).toContain('Entrega própria');
+    expect(regra?.texto).toContain('ABC123');
+    const [longo] = regrasDoEvento(
+      evento('PEDIDO_STATUS_ALTERADO', { statusNovo: 'ENVIADO', transportadora: 'CORREIOS', codigoRastreio: 'x'.repeat(900) }),
+    );
+    expect(longo?.texto.length).toBeLessThanOrEqual(500);
+  });
+
+  it('Enviado sem payload de envio mantém o texto atual', () => {
+    const [regra] = regrasDoEvento(evento('PEDIDO_STATUS_ALTERADO', { statusNovo: 'ENVIADO' }));
+    expect(regra?.texto).not.toContain('Rastreio');
+  });
+
   it('Pedido que passa a Pago notifica o Cliente e os Operadores Logísticos (RN-NOT-02)', () => {
     const regras = regrasDoEvento(evento('PEDIDO_STATUS_ALTERADO', { statusNovo: 'PAGO' }));
     expect(regras.map((r) => [r.alvo, r.tipo])).toEqual([

@@ -85,8 +85,23 @@ export class AcoesLogisticasService {
     usuarioId: string,
     envio?: EntradaExpedicao,
   ): Promise<void> {
-    const r = await transicionarPedido(m, { pedidoId, para, ator: { papel: OPERADOR, usuarioId }, ...(envio ? { envio } : {}) });
-    if (!r.mudou) transicaoInvalida();
+    const r = await transicionarPedido(m, {
+      pedidoId,
+      para,
+      ator: { papel: OPERADOR, usuarioId },
+      ...(envio ? { envio, evento: { transportadora: envio.transportadora, codigoRastreio: envio.codigoRastreio } } : {}),
+    });
+    if (r.mudou) return;
+    if (para !== 'EM_SEPARACAO') return transicaoInvalida();
+    // TC-LOG-02: quem perdeu a corrida sabe quem assumiu (só o nome, sem outro dado pessoal).
+    const [quem] = (await m.query(
+      `SELECT u.nome FROM historico_pedido h JOIN usuarios u ON u.id = h.autor_id
+       WHERE h.pedido_id = $1 AND h.status_anterior = 'PAGO' AND h.status_novo = 'EM_SEPARACAO'
+       ORDER BY h.criado_em DESC LIMIT 1`,
+      [pedidoId],
+    )) as Array<{ nome: string }>;
+    if (!quem) return transicaoInvalida();
+    return problema(409, 'TRANSICAO_INVALIDA', 'Transição inválida', `A separação já foi iniciada por ${quem.nome}.`);
   }
 
   private async exigirSemOcorrencia(m: EntityManager, pedidoId: string): Promise<void> {

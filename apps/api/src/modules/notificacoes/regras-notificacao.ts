@@ -28,6 +28,9 @@ const ROTULO_STATUS: Record<StatusPedido, string> = { AGUARDANDO_PAGAMENTO: 'agu
 const ROTULO_OCORRENCIA: Record<components['schemas']['TipoOcorrencia'], string> = {
   ESTOQUE_DIVERGENTE: 'estoque divergente', AVARIA: 'avaria', ENDERECO_INVALIDO: 'endereço inválido' };
 
+const ROTULO_TRANSPORTADORA: Record<components['schemas']['Transportadora'], string> = {
+  CORREIOS: 'Correios', JADLOG: 'Jadlog', LOGGI: 'Loggi', ENTREGA_PROPRIA: 'Entrega própria' };
+
 const corte = (valor: string, limite: number) => (valor.length > limite ? `${valor.slice(0, limite - 1)}…` : valor);
 
 function regra(alvo: AlvoNotificacao, tipo: TipoNotificacao, titulo: string, texto: string, ids: Partial<RegraNotificacao>) {
@@ -45,8 +48,13 @@ export function regrasDoEvento({ tipo, agregadoId, payload }: EventoOutbox): Reg
     case 'PEDIDO_STATUS_ALTERADO': {
       const status = payload.statusNovo as StatusPedido;
       const rotulo = ROTULO_STATUS[status] ?? String(status);
+      const transp = ROTULO_TRANSPORTADORA[payload.transportadora as keyof typeof ROTULO_TRANSPORTADORA];
+      const rastreio =
+        status === 'ENVIADO' && transp && typeof payload.codigoRastreio === 'string'
+          ? ` Transportadora: ${transp}. Código de Rastreio: ${payload.codigoRastreio}.`
+          : '';
       const regras = [
-        regra('CLIENTE_DO_PEDIDO', 'STATUS_PEDIDO', `Pedido ${numero}: ${rotulo}`, `O seu Pedido ${numero} agora está ${rotulo}.`, pedido),
+        regra('CLIENTE_DO_PEDIDO', 'STATUS_PEDIDO', `Pedido ${numero}: ${rotulo}`, `O seu Pedido ${numero} agora está ${rotulo}.${rastreio}`, pedido),
       ];
       if (status === 'PAGO')
         regras.push(

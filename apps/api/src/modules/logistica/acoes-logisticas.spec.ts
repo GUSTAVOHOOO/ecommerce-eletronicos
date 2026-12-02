@@ -14,7 +14,7 @@ const OPERADOR = 'operador-1';
 const sessao = { usuarioId: OPERADOR, papel: 'OPERADOR_LOGISTICO' } as never;
 type Query = (sql: string, params?: unknown[]) => Promise<unknown[]>;
 
-function fixture(status: StatusPedido | null, opcoes: { ocorrenciaAberta?: boolean } = {}) {
+function fixture(status: StatusPedido | null, opcoes: { ocorrenciaAberta?: boolean; quemSeparou?: string } = {}) {
   const ordem: string[] = [];
   const linha = status ? { id: PEDIDO, numero: '100001', status, cliente_id: 'cliente-1' } : undefined;
   const query = jest.fn<Query>().mockImplementation(async (sql) => {
@@ -23,6 +23,7 @@ function fixture(status: StatusPedido | null, opcoes: { ocorrenciaAberta?: boole
     if (sql.includes("FROM ocorrencias WHERE pedido_id = $1 AND status = 'ABERTA'"))
       return opcoes.ocorrenciaAberta ? [{ id: 'aberta' }] : [];
     if (sql.startsWith('INSERT INTO ocorrencias')) return [{ id: OCORRENCIA }];
+    if (sql.includes('JOIN usuarios u ON u.id = h.autor_id')) return opcoes.quemSeparou ? [{ nome: opcoes.quemSeparou }] : [];
     if (sql.includes('FROM ocorrencias o JOIN'))
       return [
         { id: 'antiga', numeroPedido: '100001', resolvidaEm: null, criadoEm: new Date('2026-11-20T00:00:00Z') },
@@ -135,6 +136,14 @@ describe('iniciar separação (UC-LOG-01)', () => {
     await esperaProblema(f.service.iniciarSeparacao(OPERADOR, PEDIDO), 409, 'TRANSICAO_INVALIDA');
     expect(f.escritas()).toHaveLength(0);
   });
+
+  it('já Em Separação diz no detail quem iniciou (TC-LOG-02)', async () => {
+    const f = fixture('EM_SEPARACAO', { quemSeparou: 'Ana Operadora' });
+    const e = await erro(f.service.iniciarSeparacao(OPERADOR, PEDIDO));
+    expect(e.codigo).toBe('TRANSICAO_INVALIDA');
+    expect(JSON.stringify(e.getResponse())).toContain('A separação já foi iniciada por Ana Operadora.');
+    expect(f.achar('JOIN usuarios')?.[1]).toEqual([PEDIDO]);
+  });
 });
 
 describe('registrar Ocorrência (UC-LOG-02)', () => {
@@ -195,6 +204,13 @@ describe('expedir (UC-LOG-03)', () => {
     await expect(f.controller.expedir(sessao, PEDIDO, ENVIO)).resolves.toEqual({ id: PEDIDO, detalhe: true });
     expect(f.achar('UPDATE pedidos SET status')?.[1]).toEqual([PEDIDO, 'ENVIADO', 'JADLOG', 'JD123456789BR']);
     expect(f.montarDetalhe).toHaveBeenCalledWith(f.m, PEDIDO);
+  });
+
+  it('o evento de Enviado leva Transportadora e Código de Rastreio no payload (UC-LOG-03)', async () => {
+    const f = fixture('EM_SEPARACAO');
+    await f.service.expedir(OPERADOR, PEDIDO, { transportadora: 'JADLOG', codigoRastreio: 'JD123456789BR' });
+    const payload = JSON.parse(String(f.achar('INSERT INTO outbox_eventos')?.[1]?.[2]));
+    expect(payload).toMatchObject({ statusNovo: 'ENVIADO', transportadora: 'JADLOG', codigoRastreio: 'JD123456789BR' });
   });
 
   it('Ocorrência aberta dá 409 PEDIDO_COM_OCORRENCIA_ABERTA (4b)', async () => {
