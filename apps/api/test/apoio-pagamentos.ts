@@ -63,6 +63,78 @@ export const CARTAO_APROVADO = {
 /** CEP da região 6, como no e2e de Carrinho. */
 const CEP = '60000000';
 
+export type StatusPedidoTeste =
+  | 'AGUARDANDO_PAGAMENTO'
+  | 'PAGO'
+  | 'EM_SEPARACAO'
+  | 'ENVIADO'
+  | 'ENTREGUE'
+  | 'CANCELADO';
+
+export const STATUS_PEDIDO: readonly StatusPedidoTeste[] = [
+  'AGUARDANDO_PAGAMENTO',
+  'PAGO',
+  'EM_SEPARACAO',
+  'ENVIADO',
+  'ENTREGUE',
+  'CANCELADO',
+];
+
+/** Quem executa SQL: DataSource, EntityManager da transação ou QueryRunner. */
+export interface ExecutorSql {
+  query(sql: string, params?: unknown[]): Promise<unknown>;
+}
+
+/**
+ * Colunas de carimbo que os CHECK ck_pedidos_* exigem (ou proíbem) em cada Status, na ordem
+ * pago_em, enviado_em, entregue_em, cancelado_em, motivo_cancelamento, transportadora e
+ * codigo_rastreio. Todas são preenchidas ou anuladas: um UPDATE com elas nunca viola um CHECK,
+ * e um Pedido inserido com elas nasce válido no Status pedido.
+ */
+export function carimbosDoStatus(status: StatusPedidoTeste): unknown[] {
+  const agora = new Date();
+  const pago = status === 'AGUARDANDO_PAGAMENTO' || status === 'CANCELADO' ? null : agora;
+  const enviado = status === 'ENVIADO' || status === 'ENTREGUE';
+  return [
+    pago,
+    enviado ? agora : null,
+    status === 'ENTREGUE' ? agora : null,
+    status === 'CANCELADO' ? agora : null,
+    status === 'CANCELADO' ? 'Cancelado na montagem do teste' : null,
+    enviado ? 'CORREIOS' : null,
+    enviado ? `BR${String(randomInt(100_000_000, 1_000_000_000))}BR` : null,
+  ];
+}
+
+/**
+ * Pedido já no Status pedido por INSERT direto (o gatilho tg_pedidos_transicao só atua em UPDATE),
+ * sem itens e sem Pagamento, com as colunas que os CHECK ck_pedidos_* exigem nesse Status.
+ * Prazo de Pagamento de 30 minutos (PIX).
+ */
+export async function inserirPedidoNoStatus(
+  executor: ExecutorSql,
+  clienteId: string,
+  status: StatusPedidoTeste,
+  totalCentavos = 20000,
+): Promise<string> {
+  const [linha] = (await executor.query(
+    `INSERT INTO pedidos (
+      cliente_id, status, forma_pagamento, parcelas, subtotal_centavos, desconto_cupom_centavos, frete_centavos,
+      total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
+      entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
+      entrega_cidade, entrega_uf, criado_em, prazo_pagamento_em,
+      pago_em, enviado_em, entregue_em, cancelado_em, motivo_cancelamento, transportadora, codigo_rastreio
+    ) VALUES (
+      $1, $2::status_pedido, 'PIX', 1, $3, 0, 0, $3, 100, '6', 2,
+      'Cliente Matriz', '${CEP}', 'Rua Teste', '123', 'Centro', 'Fortaleza', 'CE',
+      date_trunc('second', now()), date_trunc('second', now()) + interval '30 minutes',
+      $4, $5, $6, $7, $8, $9, $10
+    ) RETURNING id`,
+    [clienteId, status, totalCentavos, ...carimbosDoStatus(status)],
+  )) as Array<{ id: string }>;
+  return linha!.id;
+}
+
 export class AmbientePagamentos {
   app!: INestApplication;
   banco!: DataSource;
@@ -218,6 +290,11 @@ export class AmbientePagamentos {
       [clienteId, forma, parcelas, totalCentavos, CEP],
     );
     return { id, totalCentavos };
+  }
+
+  /** Pedido já no Status pedido, por INSERT direto (ver `inserirPedidoNoStatus`). */
+  criarPedidoNoStatus(clienteId: string, status: StatusPedidoTeste): Promise<string> {
+    return inserirPedidoNoStatus(this.banco, clienteId, status);
   }
 
   /** POST /v1/pedidos/:id/pagamentos com uma Idempotency-Key (nova por padrão). */
