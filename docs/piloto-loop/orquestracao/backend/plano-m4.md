@@ -219,3 +219,14 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - `ArmazenamentoImagens.remover()` novo em `catalogo/`. `/imagens` serve qualquer imagem cadastrada.
   - Reordenar sem mudança: 200 sem auditoria. A remoção não renumera, então a reordenação aceita buracos na ordem.
 - 02/12: leva 5 disparada: ES1 no Opus (`be4-es1`, `ctx_c51f94317b79`) e CP1 no Sonnet (`be4-cp1`, `ctx_3207ac525087`).
+- 02/12: ES1 integrada (`ad199b6`).
+  - Verificação: 764 unitários e 102 e2e.
+  - `avisarEstoqueMinimo` (`pedidos/estoque-minimo.ts`) é o único caminho do `ESTOQUE_MINIMO_ATINGIDO`. Só dispara ao cruzar o mínimo para baixo e é chamado no painel e na Reserva (a CTE da criação passou a devolver `estoque_minimo`).
+  - O payload traz `nomeProduto`, que as regras de notificação já leem.
+  - O 409 de Estoque negativo usa `ESTOQUE_INSUFICIENTE` com `estoqueAtual` (o contrato não dá código).
+- 02/12: CP1 integrada (`d06ebe4`).
+  - O rebase sobre a ES1 conflitou na `PENDENTES_MARCO_4`; resolvido na worktree tirando os dois blocos.
+  - Verificação: 793 unitários e 102 e2e.
+  - Estourou o teto: 258 de 240 linhas; aceito.
+  - Trava o Cupom, a linha que o checkout atualiza, e só então lê os usos. Depois do 1º uso, só validade, limite e situação mudam (409 `CUPOM_JA_UTILIZADO`).
+  - Limite abaixo dos usos dá 400 no campo `limiteUsos`. Trocar o tipo limpa os campos do anterior. PATCH sem mudança: 200 sem auditoria.
