@@ -280,3 +280,8 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - TC-ADM-08 usa a Região 4, porque o `catalogo-frete` conta com a 0 vazia. TC-ADM-10 desativa os outros Administradores por SQL e os restaura.
   - Achado: o 409 `ULTIMO_ADMINISTRADOR_ATIVO` só sai numa corrida. Virou o item 5 da X7: Promise.all, 2 Administradores, repetido 5 vezes.
 - 02/12: X7 disparada no Opus (`be4-x7`, `ctx_0309ad1abb03`).
+- 02/12: X4 integrada (`e80d9e5`).
+  - Verificação: 891 unitários e 108 e2e (25 suítes). É a primeira rodada que exercita a CT1, PR1, IM1 e ES1 de ponta a ponta, e nenhum defeito apareceu.
+- 02/12, ~18:30–20:10: o limite de uso da conta parou a X6 (3 de 4 arquivos escritos, sem commit) e a X7 (nada escrito).
+  - Retomadas às 20:15 nas mesmas worktrees: X6 `ctx_3d3932969ad7`, X7 `ctx_660aad24a972`.
+  - X5 rebaseada sobre a X4 (`72016fb`), verificação em curso.
