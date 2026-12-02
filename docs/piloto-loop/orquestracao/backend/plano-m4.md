@@ -257,3 +257,7 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - `travarProdutoAvaliado` e `recalcularNotaProduto` são exportadas e compartilhadas com o Cliente. Ocultar já oculta ou exibir já visível é 200 sem auditoria.
   - A regra de limpeza do `_comum-m4-e2e.md` foi estendida às FKs RESTRICT do Administrador que agiu.
 - 02/12: leva 8 disparada no Sonnet: PN1 (`be4-pn1`, `ctx_1bb958596cda`) e CG1 (`be4-cg1`, `ctx_a547db7c48df`; spec sem o `_comum-m4-fatias.md`, porque não é rota).
+- 02/12: PN1 revisada (`e31e604`, rebaseada como `1d36b35`, verificação em curso).
+  - A receita pode ser negativa; o ticket médio é 0 quando a receita do mês é <= 0 (`minimum: 0` no contrato).
+  - A lista de Estoque Mínimo só traz Produtos ativos. `periodosDoPainel` fica em `common/tempo`.
+- 02/12: X4 disparada no Opus (`be4-x4`, `ctx_34bbea01d043`) no slot da PN1, porque só depende de fatias já integradas.
