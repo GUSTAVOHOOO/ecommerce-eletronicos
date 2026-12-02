@@ -272,3 +272,7 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 - 02/12: CG1 integrada (`562a6bc`).
   - Verificação: 891 unitários e 102 e2e.
   - Com ela fecham as 16 fatias de rota e ferramenta. Faltam X4..X8 e o gate.
+- 02/12: X4 entregue (`f072149`, rebaseada como `7b10fa8`, verificação em curso). X6 disparada no Opus (`be4-x6`, `ctx_5a07f4e45b2d`). Lições da X4 (relay e `AmbientePedidos`) no `_comum-m4-e2e.md`.
+- 02/12: decisão do dono sobre o e-mail antigo no outbox (pendência levantada pela LG1): incluir.
+  - Conferi os 6 pontos que escrevem em `outbox_eventos`: nenhum payload leva e-mail, nome, CPF ou telefone (só ids, números, Status, motivo de recusa, rastreio e nome de Produto). As Notificações a exclusão já apaga.
+  - Sem mudança de produção. A garantia virou checagem no TC-LEG-04 da X6, que confere por SQL que o outbox do Cliente excluído não contém nenhum dos dados dele.
