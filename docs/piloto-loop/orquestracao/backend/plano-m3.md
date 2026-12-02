@@ -123,3 +123,6 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - O `carrinho.e2e` (linha 453) ainda espera hash diferente quando o Estoque muda: regra antiga, ajuste incluído na F1.
 - F1 disparada no Sonnet (`be-f1`, `ctx_aa2923680ee1`).
 - Pendência de docs: `revisoes_pedido` no `docs/modelo-de-dados.md` e a leitura nova da RN-PED-06.
+- 02/12: G4 e F1 pararam no limite de uso e foram retomadas com as mudanças preservadas.
+  - F1 integrada (`a406869`); as suítes de Carrinho e logística passaram no PostgreSQL (12 de 12).
+- X3 disparada no Opus (`be-x3`, `ctx_bcf9cbed060b`).
