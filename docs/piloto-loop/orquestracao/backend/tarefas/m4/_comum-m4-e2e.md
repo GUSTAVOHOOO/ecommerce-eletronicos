@@ -8,3 +8,5 @@ REGRAS DAS FATIAS DE E2E (Marco 4):
 - Auditoria (sem rota de consulta no contrato): leia a tabela `auditoria` por SQL.
 - Gate padrao dos e2e: copie a linha identica da test/pedidos.e2e-spec.ts:11; se o hook bloquear, ajuste o hook so nesta worktree (ja com skip-worktree, sem commitar).
 - NAO rode test:e2e (e do coordenador). Rode typecheck e lint.
+
+- Usuario que e autor de linha em `auditoria` nao pode ser apagado: `fk_auditoria_autor` e RESTRICT e a auditoria e imutavel, nem o owner apaga. Isso vale para Administrador que muda algo, Cliente que muda o consentimento ou exclui a conta, e Operador que audita. Na limpeza, deixe esse usuario inativo e anonimizado (as colunas de `ck_usuarios_anonimizado`; Administrador interno so inativo) e apague o resto dele. Use o helper que a LG1 deixar em `test/apoio-*.ts`.
