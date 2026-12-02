@@ -18,12 +18,11 @@ export class ImagensController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
     if (!nomeImagemValido(arquivo)) throw new NotFoundException();
-    const imagens = (await this.dataSource.query(
-      `SELECT 1 FROM imagens_produto AS imagem
-       INNER JOIN produtos AS produto ON produto.id = imagem.produto_id
-       WHERE imagem.arquivo = $1 AND produto.ativo = true LIMIT 1`,
-      [arquivo],
-    )) as unknown[];
+    // Qualquer imagem cadastrada, de Produto ativo ou não: o Produto recém-criado nasce desativado
+    // (TC-ADM-03) e Pedidos antigos seguem mostrando o desativado (RN-CAT-07). O nome é UUID.
+    const imagens = (await this.dataSource.query('SELECT 1 FROM imagens_produto WHERE arquivo = $1 LIMIT 1', [
+      arquivo,
+    ])) as unknown[];
     if (imagens.length === 0) throw new NotFoundException();
     const conteudo = await this.armazenamento.ler(arquivo);
     response.setHeader('Content-Type', 'image/webp');
