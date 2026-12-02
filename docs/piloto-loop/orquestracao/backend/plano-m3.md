@@ -113,3 +113,6 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
     - a Notificação de Enviado sai sem Transportadora e Rastreio;
     - o 409 da corrida de separação é genérico, sem dizer quem assumiu.
 - R2 disparada no Opus (`be-r2`, `ctx_43de87af543e`).
+- X1 integrada (`0e50a48`). O conflito com a X2 nos apoios (helpers duplicados) foi resolvido na worktree da X1; `pedidoPago` da X1 virou `pedidoPagoNoCartao`.
+  - Suítes de cancelamento e Estorno no PostgreSQL: 11 de 11.
+- G4 disparada no Opus (`be-g4`, `ctx_c22dcb8d1085`).
