@@ -139,3 +139,7 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - Y1 integrada (`71fbaae`). Banco local limpo: 130 Pedidos sem item cancelados e 5 entregues.
   - Verificação completa: 554 unitários; e2e 101 de 102. A suíte de contrato passou, inclusive sem o `ECONNREFUSED`.
   - Falha restante: `carrinho.e2e` afirma zero Pedidos do Cliente, mas desde a Y1 sobra o Pedido de outro `it()`. Y2 disparada no Sonnet (`ctx_989558bbbf50`).
+- 02/12: Y2 integrada (`0713621`).
+  - Verificação final: lint, typecheck, build, 554 unitários, `test:rate-limit`, migrações e 102 e2e (23 suítes, contrato incluído). Tudo verde.
+- PR #34 (`feat/backend-marco3` -> `main`) aberto; CI `qualidade-e-contrato` verde.
+- Fica fora deste PR (K1): eventos `PEDIDO_CRIADO` e expiração própria, que exigem mudança de contrato com a aprovação dos dois.
