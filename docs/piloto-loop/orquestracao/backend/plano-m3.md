@@ -132,3 +132,7 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - Advisory lock de sessão por Cliente+Pedido e pela Idempotency-Key: uma segunda tentativa simultânea dá 409 `PAGAMENTO_PENDENTE_EXISTENTE` sem chamar o Gateway.
   - Webhook aceita timestamp de 10 ou 13 dígitos.
   - Suítes de pagamentos, webhook, Estorno e cancelamento no PostgreSQL: 22 de 22.
+- X3 integrada (`e865f00`). Verificação completa: 554 unitários; e2e 88 de 102.
+  - Na rodada completa, a suíte de contrato pegou `ECONNREFUSED` no Prism; sozinha, deu 4 falhas reais do Prism: `totalItens >= 1` na fila do Operador e em Meus Pedidos, e 403 na Avaliação.
+  - Causa: helpers de e2e criam Pedidos por SQL sem `itens_pedido`. No banco local são ~135 em status operacionais, e eles poluem a fila global.
+  - Y1 disparada no Opus (`be-y1`, `ctx_491c1a2f79ac`) para que todo Pedido de teste tenha item. Depois: limpar o banco local e investigar o `ECONNREFUSED` do Prism na rodada completa.
