@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { DataSource, type EntityManager } from 'typeorm';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
-import { executarIdempotente } from '../../common/idempotencia/idempotencia.js';
+import { executarIdempotente, TRAVA_IDEMPOTENCIA } from '../../common/idempotencia/idempotencia.js';
 import type { RespostaIdempotente, ResultadoIdempotente } from '../../common/idempotencia/idempotencia.js';
 import { opcoesParcelamento } from '../catalogo/parcelamento.js';
 import { transicionarPedido } from '../pedidos/transicao-pedido.js';
@@ -81,10 +81,44 @@ export class CriacaoPagamentoService {
     @Inject(EnvioEstornosJob) private readonly envioEstornos: EnvioEstornosJob,
   ) {}
 
+  /**
+   * Uma tentativa por Pedido de cada vez (RN-PAG-05): advisory lock de SESSÃO por Cliente e Pedido, numa
+   * conexão dedicada, da T1 ao fim da T2, sem linha travada durante o Gateway. A mesma conexão segura também
+   * a trava da Idempotency-Key, para a mesma chave em andamento seguir em IDEMPOTENCIA_EM_ANDAMENTO.
+   * Webhook e cancelamento não usam esta trava.
+   */
   async criar(clienteId: string, pedidoId: string, chave: string, dto: CriarPagamentoDto): Promise<ResultadoIdempotente<PagamentoSaida>> {
+    const conexao = this.banco.createQueryRunner();
+    await conexao.connect();
+    try {
+      return await this.criarComTrava(conexao.manager, clienteId, pedidoId, chave, dto);
+    } finally {
+      // Solta as travas mesmo após erro ou timeout do Gateway; sem isso a conexão voltaria travada ao pool.
+      try {
+        await conexao.query('SELECT pg_advisory_unlock_all()');
+      } finally {
+        await conexao.release();
+      }
+    }
+  }
+
+  private async criarComTrava(c: EntityManager, clienteId: string, pedidoId: string, chave: string, dto: CriarPagamentoDto) {
     const entrada = { usuarioId: clienteId, chave, operacao: 'CRIAR_PAGAMENTO' as const, recursoEfetivo: pedidoId, dto: dtoIdempotente(dto) };
+    // c.transaction usa a conexão dedicada (o EntityManager do QueryRunner), dona das travas de sessão.
     const transacao = (executar: (m: EntityManager) => Promise<Resposta>) =>
-      this.banco.transaction('READ COMMITTED', (m) => executarIdempotente(m, entrada, executar));
+      c.transaction('READ COMMITTED', (m) => executarIdempotente(m, entrada, executar));
+    const [trava] = (await c.query(
+      // $1 sempre como uuid, como em TRAVA_IDEMPOTENCIA: dois casts diferentes no mesmo parâmetro falham no PostgreSQL.
+      `SELECT pg_try_advisory_lock(hashtextextended('pagamento:' || ($1::uuid)::text || ':' || $3::text, 0)) AS pedido,
+        pg_try_advisory_lock(${TRAVA_IDEMPOTENCIA}) AS chave`,
+      [clienteId, chave, pedidoId],
+    )) as Array<{ pedido: boolean; chave: boolean }>;
+    if (!trava?.pedido) {
+      // Chave já concluída responde o replay; a mesma chave em andamento, EM_ANDAMENTO; outra chave, 409. Sem Gateway.
+      return transacao(async () =>
+        falha(409, 'PAGAMENTO_PENDENTE_EXISTENTE', 'Já existe uma tentativa de Pagamento em andamento para este Pedido.'),
+      );
+    }
     let pedido: PedidoLinha;
     try {
       // O sinal desfaz a T1 de propósito: ela só leu (e limpou chaves vencidas).

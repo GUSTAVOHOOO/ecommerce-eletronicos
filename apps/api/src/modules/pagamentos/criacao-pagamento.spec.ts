@@ -25,6 +25,8 @@ const cartao = (numero: string, extra: Record<string, unknown> = {}) => ({
 
 type Linha = Record<string, unknown>;
 type Pedido = { status: string; forma_pagamento: string; no_prazo: boolean } | null;
+/** Uma conexão do PostgreSQL: o que desfazer no rollback e as travas de transação a soltar no fim. */
+type Sessao = { id: number; desfazer: Array<() => unknown>; aoFim: Array<() => unknown> };
 
 /** Como o PostgresQueryRunner do TypeORM: UPDATE/DELETE fora de CTE devolvem [linhas, contagem], mesmo com RETURNING. */
 const comoTypeorm = (sql: string, linhas: unknown[]): unknown[] =>
@@ -44,14 +46,43 @@ function setup(
     opcoes.pedido === null
       ? null
       : { status: 'AGUARDANDO_PAGAMENTO', forma_pagamento: 'CARTAO_CREDITO', no_prazo: true, ...opcoes.pedido };
-  let pagamentos: Linha[] = [...(opcoes.pagamentos ?? [])];
-  let idempotencia = new Map<unknown, Linha>();
+  const pagamentos: Linha[] = [...(opcoes.pagamentos ?? [])];
+  const idempotencia = new Map<unknown, Linha>();
   const estornos: Linha[] = [];
   const ordem: string[] = [];
   const persistido: unknown[] = [];
-  const responder = (sql: string, params: unknown[]): unknown[] => {
+  /** Advisory locks do PostgreSQL: chave -> sessão dona. Reentrantes na mesma sessão. */
+  const travas = new Map<string, number>();
+  const abertas = new Set<number>();
+  const liberadas: number[] = [];
+  const tentar = (s: Sessao, k: string) => {
+    const dono = travas.get(k);
+    if (dono !== undefined && dono !== s.id) return false;
+    if (dono === undefined) travas.set(k, s.id);
+    return true;
+  };
+  /** Registra a escrita para o rollback simulado desfazer só o que esta transação gravou. */
+  const gravar = <T,>(s: Sessao, lista: T[], item: T) => {
+    lista.push(item);
+    s.desfazer.push(() => lista.splice(lista.indexOf(item), 1));
+  };
+  const responder = (sql: string, params: unknown[], s: Sessao): unknown[] => {
     if (sql.startsWith('SHOW')) return [{ transaction_isolation: 'read committed' }];
-    if (sql.includes('pg_try_advisory')) return [{ adquirida: true }];
+    if (sql.includes('pg_try_advisory_lock(')) {
+      return [{ pedido: tentar(s, `pedido:${String(params[0])}:${String(params[2])}`), chave: tentar(s, `chave:${String(params[0])}:${String(params[1])}`) }];
+    }
+    if (sql.includes('pg_try_advisory_xact_lock')) {
+      const k = `chave:${String(params[0])}:${String(params[1])}`;
+      const nova = !travas.has(k);
+      const adquirida = tentar(s, k);
+      // A trava de transação some no commit ou no rollback; a de sessão já existente continua.
+      if (adquirida && nova) s.aoFim.push(() => travas.delete(k));
+      return [{ adquirida }];
+    }
+    if (sql.includes('pg_advisory_unlock_all')) {
+      for (const [k, dono] of travas) if (dono === s.id) travas.delete(k);
+      return [{}];
+    }
     if (sql.startsWith('DELETE FROM idempotency_keys')) return [];
     if (sql.startsWith('SELECT corpo_hash')) return idempotencia.has(params[1]) ? [idempotencia.get(params[1])] : [];
     if (sql.includes('INSERT INTO idempotency_keys')) {
@@ -61,6 +92,7 @@ function setup(
         resposta_corpo: JSON.parse(params[5] as string) as unknown,
         recurso_id: params[6],
       });
+      s.desfazer.push(() => idempotencia.delete(params[1]));
       return [];
     }
     if (sql.includes('FROM pedidos') && opcoes.corrida && !sql.includes('cliente_id = $2'))
@@ -71,7 +103,7 @@ function setup(
         : [];
     if (sql.includes('INSERT INTO estornos')) {
       const estorno = { id: '0190abab-abab-7bab-8bab-abababababab', pagamentoId: params[0], valorCentavos: '30000', status: 'SOLICITADO' };
-      estornos.push(estorno);
+      gravar(s, estornos, estorno);
       return [estorno];
     }
     if (sql.includes('FROM configuracoes_loja')) return [{ parcela_minima_centavos: '5000' }];
@@ -85,42 +117,50 @@ function setup(
         cartaoBandeira: bandeira, cartaoUltimos4: ultimos4, pixCopiaECola: pix, boletoLinhaDigitavel: boleto,
         expiraEm: expira, motivoRecusa: motivo, aprovadoEm: aprovado, criadoEm: new Date('2026-11-30T12:00:00Z'),
       };
-      pagamentos.push(linha);
+      gravar(s, pagamentos, linha);
       return [linha];
     }
     if (sql.startsWith('UPDATE pedidos')) return [];
     if (sql.startsWith('INSERT INTO historico_pedido') || sql.startsWith('INSERT INTO outbox_eventos')) return [];
     throw new Error(`SQL inesperado: ${sql}`);
   };
-  const query = jest.fn(async (sql: string, params: unknown[] = []): Promise<unknown[]> => {
+  const query = jest.fn(async (sql: string, params: unknown[] = [], s?: Sessao): Promise<unknown[]> => {
     persistido.push(params);
-    return comoTypeorm(sql, responder(sql, params));
+    if (!s) throw new Error('Query fora da conexão dedicada.');
+    return comoTypeorm(sql, responder(sql, params, s));
   });
-  let aberta = false;
-  const manager = {
-    query,
-    queryRunner: {
-      get isTransactionActive() {
-        return aberta;
-      },
-    },
-  } as unknown as EntityManager;
+  let sessoes = 0;
+  /** Cada QueryRunner é uma sessão do PostgreSQL; o manager dele abre transações nela (como o TypeORM). */
   const banco = {
-    transaction: async (_nivel: string, fn: (m: EntityManager) => Promise<unknown>) => {
-      const antes = { pagamentos: [...pagamentos], idempotencia: new Map(idempotencia), estornos: estornos.length };
-      aberta = true;
-      try {
-        const r = await fn(manager);
-        ordem.push('commit');
-        return r;
-      } catch (e) {
-        ({ pagamentos, idempotencia } = antes); // rollback simulado
-        estornos.length = antes.estornos;
-        ordem.push('rollback');
-        throw e;
-      } finally {
-        aberta = false;
-      }
+    createQueryRunner: () => {
+      const s: Sessao = { id: ++sessoes, desfazer: [], aoFim: [] };
+      const q = (sql: string, params?: unknown[]) => query(sql, params, s);
+      const manager = {
+        query: q,
+        queryRunner: {
+          get isTransactionActive() {
+            return abertas.has(s.id);
+          },
+        },
+        transaction: async (_nivel: string, fn: (m: EntityManager) => Promise<unknown>) => {
+          abertas.add(s.id);
+          try {
+            const r = await fn(manager as unknown as EntityManager);
+            ordem.push('commit');
+            return r;
+          } catch (e) {
+            for (const desfazer of s.desfazer.reverse()) desfazer(); // rollback simulado
+            ordem.push('rollback');
+            throw e;
+          } finally {
+            for (const fim of s.aoFim) fim();
+            s.desfazer = [];
+            s.aoFim = [];
+            abertas.delete(s.id);
+          }
+        },
+      };
+      return { connect: async () => undefined, query: q, manager, release: async () => void liberadas.push(s.id) };
     },
   } as unknown as DataSource;
   const gateway = new GatewayPagamentoSimulado();
@@ -129,7 +169,7 @@ function setup(
   const chamadasGateway: Array<{ aberta: boolean; sqlsAntes: string[] }> = [];
   const criarTentativa = jest.spyOn(gateway, 'criarTentativa').mockImplementation((e: EntradaGatewayPagamento) => {
     const antes = query.mock.calls.length;
-    chamadasGateway.push({ aberta, sqlsAntes: query.mock.calls.map(([sql]) => sql) });
+    chamadasGateway.push({ aberta: abertas.size > 0, sqlsAntes: query.mock.calls.map(([sql]) => sql) });
     ordem.push('gateway');
     try {
       return original(e);
@@ -160,7 +200,7 @@ function setup(
   const outbox = () => query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO outbox_eventos')).map(([, p]) => p?.[0]);
   return {
     chamar, query, sqls, conta, outbox, criarTentativa, persistido, pagamentos: () => pagamentos,
-    chamadasGateway, estornos, ordem, envio,
+    chamadasGateway, estornos, ordem, envio, travas, liberadas,
   };
 }
 
@@ -245,9 +285,9 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     expect(r).toMatchObject({ status: 201, headers: { 'Idempotency-Key': chave1 } });
     expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoBandeira: 'VISA', cartaoUltimos4: '4242', parcelas: 3, valorCentavos: 30000 });
     const ordem = f.sqls().map((s) => s.trim().split(/\s+/).slice(0, 3).join(' '));
-    expect(ordem.slice(-6)).toEqual([
+    expect(ordem.slice(-7)).toEqual([
       'INSERT INTO pagamentos', 'SELECT id, numero,', 'UPDATE pedidos SET', 'INSERT INTO historico_pedido', 'INSERT INTO outbox_eventos',
-      'INSERT INTO idempotency_keys',
+      'INSERT INTO idempotency_keys', 'SELECT pg_advisory_unlock_all()',
     ]);
     const params = (trecho: string) => f.query.mock.calls.find(([sql]) => sql.includes(trecho))?.[1];
     // pago_em é o instante da aprovação no gateway, o mesmo gravado no Pagamento.
@@ -366,6 +406,71 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     expect(f.pagamentos()).toEqual([expect.objectContaining({ duplicado_para_estorno: false })]);
     expect(f.estornos).toEqual([]);
     expect(f.envio.enviar).not.toHaveBeenCalled();
+  });
+
+  describe('uma tentativa por Pedido de cada vez (advisory lock de sessão da T1 ao fim da T2)', () => {
+    /** Dispara outra requisição enquanto a primeira está no Gateway, com a trava de sessão do Pedido segura. */
+    function concorrente(body: unknown, chave: string) {
+      let segunda: Promise<unknown> | undefined;
+      const f = setup({ entreT1eT2: () => void (segunda ??= f.chamar(body, chave).then((r) => r, (e: unknown) => e)) });
+      return { f, segunda: () => segunda };
+    }
+
+    it('segunda tentativa do mesmo Pedido com outra chave responde 409 sem chamar o Gateway', async () => {
+      const { f, segunda } = concorrente(cartao('5555555555554444'), chave2);
+      const r = await f.chamar(cartao('4242424242424242'));
+      expect(r.corpo).toMatchObject({ status: 'APROVADO', cartaoUltimos4: '4242' });
+      const e = await segunda();
+      expect(e).toBeInstanceOf(ProblemaException);
+      expect(e).toMatchObject({ codigo: 'PAGAMENTO_PENDENTE_EXISTENTE' });
+      expect((e as ProblemaException).getStatus()).toBe(409);
+      expect(f.criarTentativa).toHaveBeenCalledTimes(1);
+      expect(f.pagamentos()).toHaveLength(1);
+      expect(f.travas.size).toBe(0);
+      expect(f.liberadas).toHaveLength(2);
+    });
+
+    it('a mesma chave em andamento continua 409 IDEMPOTENCIA_EM_ANDAMENTO e, terminada, vira replay', async () => {
+      const { f, segunda } = concorrente(cartao('4242424242424242'), chave1);
+      const r = await f.chamar(cartao('4242424242424242'));
+      expect(await segunda()).toMatchObject({ codigo: 'IDEMPOTENCIA_EM_ANDAMENTO' });
+      expect((await f.chamar(cartao('4242424242424242'))).corpo).toEqual(r.corpo);
+      expect(f.criarTentativa).toHaveBeenCalledTimes(1);
+    });
+
+    it('chave já concluída responde o replay mesmo com outra tentativa do Pedido em andamento', async () => {
+      const f = setup({ pedido: { forma_pagamento: 'PIX' } });
+      const pix = await f.chamar({ forma: 'PIX' });
+      // Outra sessão segura a trava do Pedido: o replay vem da chave, sem validar nem chamar o Gateway.
+      f.travas.set(`pedido:${clienteId}:${pedidoId}`, 999);
+      const leiturasDoPedido = f.conta('FROM pedidos');
+      expect((await f.chamar({ forma: 'PIX' })).corpo).toEqual(pix.corpo);
+      const p = await problema(f.chamar({ forma: 'PIX' }, chave2));
+      expect(p).toMatchObject({ status: 409, codigo: 'PAGAMENTO_PENDENTE_EXISTENTE' });
+      expect(p.corpo).toContain('em andamento');
+      expect(f.conta('FROM pedidos')).toBe(leiturasDoPedido);
+      expect(f.criarTentativa).toHaveBeenCalledTimes(1);
+    });
+
+    it('solta a trava e devolve a conexão mesmo com timeout ou recusa de dados no Gateway', async () => {
+      const f = setup();
+      await problema(f.chamar(cartao('4000000000000069')));
+      expect(f.travas.size).toBe(0);
+      expect(f.liberadas).toHaveLength(1);
+      await problema(f.chamar(cartao('4000000000009995', { validadeAno: 2026, validadeMes: 1 }), chave2));
+      expect(f.travas.size).toBe(0);
+      expect(f.liberadas).toHaveLength(2);
+      expect(f.sqls().filter((s) => s.includes('pg_advisory_unlock_all'))).toHaveLength(2);
+      // Liberada a trava, a repetição com a mesma chave aprova (TC-PAG-04).
+      expect((await f.chamar(cartao('4000000000000069'))).corpo).toMatchObject({ status: 'APROVADO' });
+    });
+
+    it('trava por Cliente e Pedido, sem nunca tocar em pedidos de outro Cliente', async () => {
+      const f = setup();
+      await f.chamar({ forma: 'PIX' });
+      const trava = f.query.mock.calls.find(([sql]) => sql.includes('pg_try_advisory_lock('));
+      expect(trava?.[1]).toEqual([clienteId, chave1, pedidoId]);
+    });
   });
 
   it('número completo e CVV não aparecem em nada persistido, respondido ou lançado', async () => {
