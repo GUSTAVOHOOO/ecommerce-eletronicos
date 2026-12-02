@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { DataSource, type EntityManager } from 'typeorm';
+import { registrarAuditoria } from '../../common/auditoria/registrar-auditoria.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { EnvioEstornosJob } from '../pagamentos/envio-estornos.job.js';
 import { EstornosService } from '../pagamentos/estornos.service.js';
@@ -100,6 +101,15 @@ export class CancelamentoPedidoService {
           if (estorno) criados.push(estorno.id);
         }
         await devolverReservas(m, pedidoId);
+        // RF-ADM-14: só o cancelamento pelo Administrador entra na trilha.
+        if (ator.papel === 'ADMINISTRADOR')
+          await registrarAuditoria(m, {
+            entidade: 'pedidos',
+            entidadeId: pedidoId,
+            acao: 'ALTERACAO',
+            antes: { status: r.de },
+            depois: { status: 'CANCELADO', motivo },
+          });
       }
       return montar(m, r.pedido);
     });

@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import type { DataSource, EntityManager } from 'typeorm';
 import { PAPEIS } from '../../common/auth/acesso.js';
+import { correlationIdStorage, type RequestContexto } from '../../common/context/correlation-id.context.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import type { EnvioEstornosJob } from '../pagamentos/envio-estornos.job.js';
 import type { EstornosService } from '../pagamentos/estornos.service.js';
@@ -206,6 +207,33 @@ describe('cancelamento pelo Administrador (UC-ADM-08)', () => {
       ocorrencias: [],
     });
     expect(f.ordem).toEqual(['commit', 'enviar:est-pag-1']);
+  });
+
+  it('grava auditoria ALTERACAO em pedidos na mesma transação, com autor e correlationId do contexto (RF-ADM-14)', async () => {
+    const f = fixture('PAGO', { aprovados: ['pag-1'] });
+    const ctx: RequestContexto = { correlationId: 'corr-1', usuarioId: ADMIN };
+    await correlationIdStorage.run(ctx, () => f.admin.cancelar(sessaoAdmin, PEDIDO, { motivo: 'Fraude suspeita' }));
+    const insercoes = f.query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO auditoria'));
+    expect(insercoes).toHaveLength(1);
+    expect(insercoes[0]?.[1]).toEqual([
+      ADMIN,
+      'pedidos',
+      PEDIDO,
+      'ALTERACAO',
+      JSON.stringify({ status: 'PAGO' }),
+      JSON.stringify({ status: 'CANCELADO', motivo: 'Fraude suspeita' }),
+      'corr-1',
+    ]);
+    // Dentro da transação: antes do commit e do envio dos Estornos.
+    expect(f.ordem).toEqual(['commit', 'enviar:est-pag-1']);
+    expect(f.transaction).toHaveBeenCalledTimes(1);
+    expect(ctx.auditorias).toBe(1);
+  });
+
+  it('cancelamento pelo Cliente não grava auditoria', async () => {
+    const f = fixture('PAGO');
+    await f.cliente.cancelar(sessaoCliente, PEDIDO);
+    expect(f.achar('INSERT INTO auditoria')).toBeUndefined();
   });
 
   it.each<StatusPedido>(['ENVIADO', 'ENTREGUE'])('de %s: 409 sem escrita', async (s) => {
