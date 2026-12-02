@@ -40,6 +40,23 @@ export function saida(l: LinhaAvaliacao): S['AvaliacaoClienteSaida'] {
   };
 }
 
+/** Serializa, por Produto, tudo o que muda a nota média: criar, editar e moderar Avaliações. */
+export async function travarProdutoAvaliado(m: EntityManager, produtoId: string): Promise<void> {
+  const achado = await m.query('SELECT id FROM produtos WHERE id = $1 FOR UPDATE', [produtoId]);
+  if (!(achado as unknown[]).length) problema(404, 'RECURSO_NAO_ENCONTRADO', 'Produto não encontrado.');
+}
+
+/** RN-AVA-04: só as visíveis contam; sem nenhuma, nota nula e total 0 (ck_produtos_nota). */
+export async function recalcularNotaProduto(m: EntityManager, produtoId: string): Promise<void> {
+  await m.query(
+    `UPDATE produtos SET
+       total_avaliacoes = (SELECT count(*) FROM avaliacoes WHERE produto_id = $1 AND NOT oculta),
+       nota_media = (SELECT round(avg(nota), 2) FROM avaliacoes WHERE produto_id = $1 AND NOT oculta)
+     WHERE id = $1`,
+    [produtoId],
+  );
+}
+
 /**
  * UC-COM-07: Avaliações do Cliente. O `FOR UPDATE` no Produto serializa criação, edição e o
  * recálculo de `nota_media`/`total_avaliacoes`, que só conta Avaliações visíveis (RN-AVA-04).
@@ -50,7 +67,7 @@ export class AvaliacoesService {
 
   criar(clienteId: string, produtoId: string, entrada: SalvarAvaliacao): Promise<S['AvaliacaoClienteSaida']> {
     return this.banco.transaction('READ COMMITTED', async (m) => {
-      await this.travarProduto(m, produtoId);
+      await travarProdutoAvaliado(m, produtoId);
       const entregue = await m.query(
         `SELECT 1 AS ok FROM pedidos AS p JOIN itens_pedido AS i ON i.pedido_id = p.id
           WHERE p.cliente_id = $1 AND p.status = 'ENTREGUE' AND i.produto_id = $2 LIMIT 1`,
@@ -73,7 +90,7 @@ export class AvaliacoesService {
         }
         throw erro;
       }
-      await this.recalcular(m, produtoId);
+      await recalcularNotaProduto(m, produtoId);
       return this.obter(m, criada[0]!.id);
     });
   }
@@ -86,9 +103,9 @@ export class AvaliacoesService {
         clienteId,
       ])) as Array<{ id: string; produto_id: string }>;
       if (!propria) problema(404, 'RECURSO_NAO_ENCONTRADO', 'Avaliação não encontrada.');
-      await this.travarProduto(m, propria.produto_id);
+      await travarProdutoAvaliado(m, propria.produto_id);
       await m.query('UPDATE avaliacoes SET nota = $2, comentario = $3 WHERE id = $1', [avaliacaoId, entrada.nota, entrada.comentario]);
-      await this.recalcular(m, propria.produto_id);
+      await recalcularNotaProduto(m, propria.produto_id);
       return this.obter(m, avaliacaoId);
     });
   }
@@ -107,22 +124,6 @@ export class AvaliacoesService {
       [clienteId, page, size],
     )) as Array<{ total: number; itens: S['AvaliacaoClienteSaida'][] }>;
     return { itens: r!.itens, page, size, total: r!.total };
-  }
-
-  private async travarProduto(m: EntityManager, produtoId: string): Promise<void> {
-    const achado = await m.query('SELECT id FROM produtos WHERE id = $1 FOR UPDATE', [produtoId]);
-    if (!(achado as unknown[]).length) problema(404, 'RECURSO_NAO_ENCONTRADO', 'Produto não encontrado.');
-  }
-
-  /** RN-AVA-04: só as visíveis contam; sem nenhuma, nota nula e total 0 (ck_produtos_nota). */
-  private async recalcular(m: EntityManager, produtoId: string): Promise<void> {
-    await m.query(
-      `UPDATE produtos SET
-         total_avaliacoes = (SELECT count(*) FROM avaliacoes WHERE produto_id = $1 AND NOT oculta),
-         nota_media = (SELECT round(avg(nota), 2) FROM avaliacoes WHERE produto_id = $1 AND NOT oculta)
-       WHERE id = $1`,
-      [produtoId],
-    );
   }
 
   private async obter(m: EntityManager, id: string): Promise<S['AvaliacaoClienteSaida']> {
