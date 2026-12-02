@@ -38,11 +38,6 @@ const ENTREGUES_ATE_MARCO_3 = [
 
 /** Operações internas do contrato ainda sem rota (Marco 4). O M4 tira daqui o que implementar. */
 const PENDENTES_MARCO_4 = [
-  'adminListarCupons',
-  'adminCriarCupom',
-  'adminDetalharCupom',
-  'adminAtualizarCupom',
-  'adminListarUsosCupom',
   'adminListarRegioesFrete',
   'adminAtualizarRegiaoFrete',
   'adminObterConfiguracoes',
