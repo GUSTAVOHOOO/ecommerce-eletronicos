@@ -11,7 +11,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import * as argon2 from 'argon2';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
@@ -22,12 +22,28 @@ export type Forma = 'CARTAO_CREDITO' | 'PIX' | 'BOLETO';
 export type TipoEventoWebhook =
   | 'PAGAMENTO_APROVADO'
   | 'PAGAMENTO_RECUSADO'
-  | 'PAGAMENTO_EXPIRADO';
+  | 'PAGAMENTO_EXPIRADO'
+  | 'ESTORNO_CONCLUIDO'
+  | 'ESTORNO_FALHOU';
+
+/** Ajuste do módulo de teste antes do compile (ex.: trocar o provider do Gateway). */
+export type AjusteModulo = (modulo: TestingModuleBuilder) => TestingModuleBuilder;
 
 export interface ClienteTeste {
   id: string;
   email: string;
   auth: string;
+}
+
+export interface EstornoTeste {
+  id: string;
+  pagamento_id: string;
+  valor_centavos: number;
+  status: 'SOLICITADO' | 'CONCLUIDO' | 'FALHOU';
+  motivo: string;
+  solicitado_por_id: string | null;
+  referencia_externa: string | null;
+  concluido: boolean;
 }
 
 export interface PedidoTeste {
@@ -36,6 +52,14 @@ export interface PedidoTeste {
 }
 
 export const SENHA = 'Senha segura para teste 1';
+/** Cartão aprovado na hora pelo Gateway Simulado (guia §5.1). */
+export const CARTAO_APROVADO = {
+  numero: '4242424242424242',
+  nomeTitular: 'Cliente Pagamentos',
+  validadeMes: 12,
+  validadeAno: 2030,
+  cvv: '8427',
+};
 /** CEP da região 6, como no e2e de Carrinho. */
 const CEP = '60000000';
 
@@ -48,6 +72,9 @@ export class AmbientePagamentos {
   private readonly usuarios: ClienteTeste[] = [];
   private readonly instancias: INestApplication[] = [];
 
+  /** `ajustar` vale para o app principal e para cada `novaInstancia()`. */
+  constructor(private readonly ajustar: AjusteModulo = (modulo) => modulo) {}
+
   http() {
     return request(this.app.getHttpServer());
   }
@@ -56,8 +83,7 @@ export class AmbientePagamentos {
     this.banco = new DataSource({ type: 'postgres', url: process.env.DATABASE_URL_MIGRATIONS });
     await this.banco.initialize();
     this.senhaHash = await argon2.hash(SENHA);
-    const { AppModule } = await import('../src/app.module.js');
-    const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const modulo = await this.compilar();
     this.app = modulo.createNestApplication();
     configurarAplicacao(this.app);
     // Servidor já escutando: o supertest reaproveita o endereço e não abre/fecha um
@@ -66,6 +92,11 @@ export class AmbientePagamentos {
     const config = this.app.get(ConfigService);
     this.segredoWebhook = config.getOrThrow<string>('WEBHOOK_HMAC_SECRET');
     this.toleranciaWebhookSegundos = Number(config.get('WEBHOOK_TOLERANCE_SECONDS') ?? 300);
+  }
+
+  private async compilar() {
+    const { AppModule } = await import('../src/app.module.js');
+    return this.ajustar(Test.createTestingModule({ imports: [AppModule] })).compile();
   }
 
   /** Porta do servidor do app principal (para clientes HTTP fora do supertest, como o SSE). */
@@ -78,8 +109,7 @@ export class AmbientePagamentos {
    * e jobs próprios, sem servidor HTTP. Fecha antes do app principal no `encerrar`.
    */
   async novaInstancia(): Promise<INestApplication> {
-    const { AppModule } = await import('../src/app.module.js');
-    const modulo = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const modulo = await this.compilar();
     const instancia = modulo.createNestApplication();
     configurarAplicacao(instancia);
     await instancia.init();
@@ -113,6 +143,15 @@ export class AmbientePagamentos {
     const resposta = await this.http().post('/v1/auth/login').send({ email: usuario.email, senha: SENHA }).expect(200);
     usuario.auth = `Bearer ${resposta.body.accessToken}`;
     return usuario;
+  }
+
+  /** Espera a condição valer (consultas ao banco, eventos capturados), com teto de tempo. */
+  async aguardar(condicao: () => Promise<boolean> | boolean, rotulo: string, limiteMs = 10_000): Promise<void> {
+    const limite = Date.now() + limiteMs;
+    while (!(await condicao())) {
+      if (Date.now() > limite) throw new Error(`Tempo esgotado esperando: ${rotulo}`);
+      await new Promise((resolver) => setTimeout(resolver, 25));
+    }
   }
 
   async encerrar(): Promise<void> {
@@ -188,6 +227,46 @@ export class AmbientePagamentos {
       .set('Authorization', auth)
       .set('Idempotency-Key', chave)
       .send(corpo);
+  }
+
+  /** Pagamento por cartão aprovado na hora: o Pedido passa a PAGO na mesma requisição. */
+  async pagarComCartao(auth: string, pedidoId: string): Promise<string> {
+    const resposta = await this.criarPagamento(auth, pedidoId, {
+      forma: 'CARTAO_CREDITO',
+      parcelas: 1,
+      cartao: CARTAO_APROVADO,
+    }).expect(201);
+    if (resposta.body.status !== 'APROVADO') throw new Error(`Cartão não aprovado: ${String(resposta.body.status)}`);
+    return resposta.body.id as string;
+  }
+
+  /** Estornos dos Pagamentos do Pedido, do mais antigo ao mais novo. */
+  async estornosDoPedido(pedidoId: string): Promise<EstornoTeste[]> {
+    const linhas = (await this.banco.query(
+      `SELECT e.id, e.pagamento_id, e.valor_centavos, e.status, e.motivo, e.solicitado_por_id, e.referencia_externa,
+              e.concluido_em IS NOT NULL AS concluido
+         FROM estornos e JOIN pagamentos p ON p.id = e.pagamento_id
+        WHERE p.pedido_id = $1 ORDER BY e.criado_em, e.id`,
+      [pedidoId],
+    )) as Array<Omit<EstornoTeste, 'valor_centavos'> & { valor_centavos: string }>;
+    // bigint chega do node-pg como texto.
+    return linhas.map((l) => ({ ...l, valor_centavos: Number(l.valor_centavos) }));
+  }
+
+  /**
+   * Espera o envio do Estorno ao Gateway (disparado sem aguardar depois do commit) gravar a
+   * referência; o webhook de Estorno só acha o Estorno por ela (D-57). Devolve a referência.
+   */
+  async referenciaDoEstorno(estornoId: string, diferenteDe: string | null = null): Promise<string> {
+    let referencia: string | null = null;
+    await this.aguardar(async () => {
+      const [linha] = (await this.banco.query('SELECT referencia_externa FROM estornos WHERE id = $1', [
+        estornoId,
+      ])) as Array<{ referencia_externa: string | null }>;
+      referencia = linha?.referencia_externa ?? null;
+      return referencia !== null && referencia !== diferenteDe;
+    }, `referência do Estorno ${estornoId}`);
+    return referencia!;
   }
 
   async referenciaExterna(pagamentoId: string): Promise<string> {
