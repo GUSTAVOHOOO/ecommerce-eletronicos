@@ -269,3 +269,6 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - O seed recusa produção e não imprime URL nem senha; a senha dos Clientes vem de `CARGA_CLIENTE_SENHA`.
   - O k6 divide 15 VUs de leitura e 5 de Pedido, usa o Cupom FIXO50 e cancela cada Pedido criado.
 - 02/12: X5 disparada no Opus (`be4-x5`, `ctx_f8f71889e530`).
+- 02/12: CG1 integrada (`562a6bc`).
+  - Verificação: 891 unitários e 102 e2e.
+  - Com ela fecham as 16 fatias de rota e ferramenta. Faltam X4..X8 e o gate.
