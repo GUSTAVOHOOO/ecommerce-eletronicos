@@ -23,7 +23,7 @@ const APAGAR = [
  * dados pessoais e fica inativo:
  * - Cliente: anonimizado com as mesmas colunas da exclusão de conta (`ck_usuarios_anonimizado`);
  * - interno: só desativado, porque `ck_usuarios_interno` não aceita interno anonimizado.
- * Os demais são apagados normalmente. As sessões (`tokens_renovacao`) e o que mais referencia o
+ * Os demais são apagados normalmente. A lista APAGAR vale para todos. As sessões (`tokens_renovacao`) e o que mais referencia o
  * Usuário continuam por conta do spec, antes desta chamada.
  */
 export async function removerUsuariosDeTeste(banco: DataSource, ids: Array<string | undefined>): Promise<void> {
@@ -34,8 +34,10 @@ export async function removerUsuariosDeTeste(banco: DataSource, ids: Array<strin
       id: string;
     }[]
   ).map((l) => l.id);
+  // Dados pessoais e o que o relay deixou (Notificações a todo Administrador ativo) saem de TODOS:
+  // `fk_notificacoes_usuario` e outras são RESTRICT e barrariam o DELETE de quem não é autor.
+  for (const sql of APAGAR) await banco.query(sql, [todos]);
   if (autores.length > 0) {
-    for (const sql of APAGAR) await banco.query(sql, [autores]);
     await banco.query(
       `UPDATE usuarios
           SET nome = 'Cliente', email = NULL, cpf = NULL, telefone = NULL, senha_hash = NULL,
