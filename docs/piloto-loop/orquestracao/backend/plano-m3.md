@@ -136,3 +136,6 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - Na rodada completa, a suíte de contrato pegou `ECONNREFUSED` no Prism; sozinha, deu 4 falhas reais do Prism: `totalItens >= 1` na fila do Operador e em Meus Pedidos, e 403 na Avaliação.
   - Causa: helpers de e2e criam Pedidos por SQL sem `itens_pedido`. No banco local são ~135 em status operacionais, e eles poluem a fila global.
   - Y1 disparada no Opus (`be-y1`, `ctx_491c1a2f79ac`) para que todo Pedido de teste tenha item. Depois: limpar o banco local e investigar o `ECONNREFUSED` do Prism na rodada completa.
+- Y1 integrada (`71fbaae`). Banco local limpo: 130 Pedidos sem item cancelados e 5 entregues.
+  - Verificação completa: 554 unitários; e2e 101 de 102. A suíte de contrato passou, inclusive sem o `ECONNREFUSED`.
+  - Falha restante: `carrinho.e2e` afirma zero Pedidos do Cliente, mas desde a Y1 sobra o Pedido de outro `it()`. Y2 disparada no Sonnet (`ctx_989558bbbf50`).
