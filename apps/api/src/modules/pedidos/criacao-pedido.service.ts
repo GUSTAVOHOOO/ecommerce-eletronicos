@@ -1,13 +1,79 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import type { EntityManager } from 'typeorm';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { ConsultaPedidosService } from './consulta-pedidos.service.js';
 import type { RevisaoPedidoEntrada } from './revisao-pedido.controller.js';
-import { RevisaoPedidoService } from './revisao-pedido.service.js';
+import { RevisaoPedidoService, type RetratoRevisao } from './revisao-pedido.service.js';
 
 type Entrada = RevisaoPedidoEntrada & { revisaoHash: string };
 type Detalhe = components['schemas']['PedidoDetalheSaida'];
+type Alteracao = components['schemas']['AlteracaoValorRevisaoSaida'];
+type Valores = Awaited<ReturnType<RevisaoPedidoService['calcular']>>;
+
+/** O que mudou entre o retrato da revisão e os valores atuais (RN-PED-06, UC-COM-04 8b). */
+export function compararComRetrato(visto: RetratoRevisao, atual: Valores): Alteracao[] {
+  const alteracoes: Alteracao[] = [];
+  for (const item of atual.itens) {
+    const antes = visto.itens.find((i) => i.produtoId === item.produtoId);
+    const precoAtualCentavos = item.precoUnitarioCentavos;
+    if (!antes) {
+      alteracoes.push({
+        produtoId: item.produtoId,
+        motivo: 'Item incluído no carrinho após a revisão',
+        precoAnteriorCentavos: null,
+        precoAtualCentavos,
+      });
+    } else if (antes.precoUnitarioCentavos !== precoAtualCentavos || antes.promocaoId !== item.promocaoId) {
+      const motivo =
+        antes.promocaoId === item.promocaoId
+          ? precoAtualCentavos > antes.precoUnitarioCentavos
+            ? 'Preço aumentou'
+            : 'Preço reduzido'
+          : item.promocaoId === null
+            ? 'Promoção encerrada antes da confirmação'
+            : antes.promocaoId === null
+              ? 'Promoção iniciada após a revisão'
+              : 'Promoção alterada após a revisão';
+      alteracoes.push({
+        produtoId: item.produtoId,
+        motivo,
+        precoAnteriorCentavos: antes.precoUnitarioCentavos,
+        precoAtualCentavos,
+      });
+    } else if (antes.quantidade !== item.quantidade) {
+      alteracoes.push({
+        produtoId: item.produtoId,
+        motivo: `Quantidade alterada de ${antes.quantidade} para ${item.quantidade}`,
+        precoAnteriorCentavos: null,
+        precoAtualCentavos: null,
+      });
+    }
+  }
+  for (const antes of visto.itens)
+    if (!atual.itens.some((i) => i.produtoId === antes.produtoId))
+      alteracoes.push({
+        produtoId: antes.produtoId,
+        motivo: 'Item removido do carrinho após a revisão',
+        precoAnteriorCentavos: antes.precoUnitarioCentavos,
+        precoAtualCentavos: null,
+      });
+  // Sem campo próprio para totais no contrato: vão com produtoId nulo. Subtotal e total já
+  // se explicam pelos itens e por `novosValores`.
+  const totais = [
+    ['freteCentavos', 'Frete alterado'],
+    ['descontoCupomCentavos', 'Desconto do Cupom alterado'],
+  ] as const;
+  for (const [campo, motivo] of totais)
+    if (visto[campo] !== atual[campo])
+      alteracoes.push({
+        produtoId: null,
+        motivo,
+        precoAnteriorCentavos: visto[campo],
+        precoAtualCentavos: atual[campo],
+      });
+  return alteracoes;
+}
 
 function erro(
   status: number,
@@ -26,6 +92,7 @@ function erro(
 
 @Injectable()
 export class CriacaoPedidoService {
+  private readonly logger = new Logger(CriacaoPedidoService.name);
   constructor(
     @Inject(RevisaoPedidoService) private readonly revisao: RevisaoPedidoService,
     @Inject(ConsultaPedidosService) private readonly consulta: ConsultaPedidosService,
@@ -72,16 +139,23 @@ export class CriacaoPedidoService {
           )) as Array<{ id: string; um_uso_por_cliente: boolean }>);
 
     const valores = await this.revisao.calcular(m, clienteId, entrada);
-    if (valores.revisaoHash !== entrada.revisaoHash)
+    if (valores.revisaoHash !== entrada.revisaoHash) {
+      const [guardada] = (await m.query(
+        'SELECT retrato FROM revisoes_pedido WHERE cliente_id = $1 AND revisao_hash = $2 AND expira_em > now()',
+        [clienteId, entrada.revisaoHash],
+      )) as Array<{ retrato: RetratoRevisao }>;
+      if (!guardada)
+        this.logger.log('Retrato da revisão ausente ou expirado: 409 VALORES_ALTERADOS sem alterações.');
       erro(409, 'VALORES_ALTERADOS', 'Os valores da revisão foram alterados.', {
         novosValores: {
           subtotalCentavos: valores.subtotalCentavos,
           descontoCupomCentavos: valores.descontoCupomCentavos,
           freteCentavos: valores.freteCentavos,
           totalCentavos: valores.totalCentavos,
-          alteracoes: [],
+          alteracoes: guardada ? compararComRetrato(guardada.retrato, valores) : [],
         },
       });
+    }
 
     if (valores.descontoCupomCentavos > 0) {
       if (!cupom) erro(422, 'CUPOM_INVALIDO', 'Cupom inválido ou indisponível.');
