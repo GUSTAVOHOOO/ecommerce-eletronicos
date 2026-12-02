@@ -196,3 +196,14 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - PATCH sem mudança real responde 200 sem auditoria (a X8 não espera linha).
   - Papel e desativação juntos revogam uma vez, com `DESATIVACAO`, e gravam duas auditorias.
 - OC1 disparada no Opus (`be4-oc1`, `ctx_e79d3fcaf10c`).
+- 02/12: PR1 integrada (`d2bd2a1`, rebaseada sobre a CI1).
+  - Verificação: 665 unitários e 102 e2e (a rodada passou de 10 min com a OC1 rodando e terminou em background).
+  - Produto nasce desativado, com Estoque 0; ativar trava o Produto e conta as imagens. Repetir ativar ou desativar é no-op sem auditoria.
+  - Slug fixo na criação, com sufixo em colisão (`ON CONFLICT DO NOTHING`).
+  - Achado: `/imagens/{arquivo}` só servia Produto ativo, o que quebraria o TC-ADM-03 e a RN-CAT-07. A correção entrou na spec da IM1: servir qualquer imagem cadastrada.
+- 02/12: OC1 integrada (`a459b5f`, rebaseada sobre a PR1).
+  - Verificação: 697 unitários e 102 e2e.
+  - `cancelarPedidoNaTransacao` (`pedidos/cancelamento-na-transacao.ts`) carrega a auditoria do Pedido; Cliente, Administrador e resolução usam a mesma função. Os specs antigos do cancelamento não mudaram.
+  - `resolverOcorrenciasAbertas` (`pedidos/resolucao-ocorrencia.ts`) faz o UPDATE por CTE só da ABERTA e audita.
+  - P1: o `adminCancelarPedido` resolve a Ocorrência aberta (2ª linha de auditoria); com o Pedido já cancelado pelo Cliente, a resolução `PEDIDO_CANCELADO` só fecha a Ocorrência.
+  - Liberar com o Pedido fora de PAGO/EM_SEPARACAO dá 409 `TRANSICAO_INVALIDA`. Os filtros da lista seguem o contrato (status, tipo, pedidoId).

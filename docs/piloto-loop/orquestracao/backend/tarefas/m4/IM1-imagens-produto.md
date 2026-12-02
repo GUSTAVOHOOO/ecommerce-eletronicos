@@ -19,6 +19,7 @@ Comportamento:
 - Remover: Produto ativo com uma unica imagem: 409 ULTIMA_IMAGEM_PRODUTO_ATIVO.
 - Sem dependencia nova: os tipos do multer tem de compilar com o que ja esta instalado (@nestjs/platform-express). Se nao compilar, PARE e pergunte (ask).
 - Auditoria: CRIACAO e EXCLUSAO em `imagens_produto`; reordenar = ALTERACAO em `produtos` com a ordem antes/depois.
+- Correcao em src/modules/catalogo/imagens.controller.ts (obterImagemProduto, publico no contrato, cita UC-ADM-02): hoje so serve imagem de Produto ATIVO, o que quebra o TC-ADM-03 (imagem de Produto recem-criado, logo desativado, "servida em /imagens/...") e a RN-CAT-07 (Pedidos antigos continuam mostrando o Produto desativado). Passe a servir qualquer arquivo que exista em `imagens_produto`, ativo ou nao (o nome e UUID, nao adivinhavel). Imagem removida (linha apagada) continua 404. Ajuste os specs do controller.
 
 Testes unitarios: deteccao de magic bytes (JPEG, PNG, WebP, SVG, GIF, vazio), 413, limite de 8, ultima imagem, reordenacao invalida, limpeza do arquivo em falha, auditoria.
 
