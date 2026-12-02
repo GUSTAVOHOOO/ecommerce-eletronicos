@@ -175,3 +175,10 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Plano e specs commitados (`08f2b9c`).
   - P1..P4 decididas pelo dono, todas conforme a recomendação: Admin resolve a Ocorrência ao cancelar; painel em São Paulo com Estornos concluídos no período; carga em `ecommerce_carga` com k6 por Docker; consentimento auditado na LG1.
 - 02/12: leva 1 disparada no Opus (run `run_4c6407c273d4`): BD1 (`be4-bd1`, `ctx_a5d14664742d`) e AU1 (`be4-au1`, `ctx_f0222b238055`). `apps/api` liberado nas duas worktrees.
+- 02/12: BD1 integrada (`89b6418`).
+  - Verificação: 560 unitários, 102 e2e. A migração foi revertida e reaplicada sem erro.
+  - `ecommerce_app` já tinha todos os DELETE/UPDATE do §4.4, pelos privilégios padrão de `infra/postgres/init/01-papeis.sql`; nada foi concedido além das duas tabelas novas.
+- 02/12: AU1 integrada (`fa286cf`, rebaseada sobre a BD1).
+  - Verificação: 601 unitários e 102 e2e, inclusive `saude`, `cep` e `test:rate-limit` (núcleo sem banco intacto).
+  - Prova do caminho real: os e2e de cancelamento pelo admin gravaram 10 linhas em `auditoria`, todas com autor Administrador e `correlation_id`.
+  - Regras novas: o cancelamento repetido de Pedido já CANCELADO é no-op sem auditoria (o interceptor loga `auditoria_ausente`; a X8 não espera linha). A OC1 leva o bloco de auditoria junto ao extrair `cancelarPedidoNaTransacao`.
