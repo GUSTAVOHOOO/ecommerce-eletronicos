@@ -126,3 +126,9 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - 02/12: G4 e F1 pararam no limite de uso e foram retomadas com as mudanças preservadas.
   - F1 integrada (`a406869`); as suítes de Carrinho e logística passaram no PostgreSQL (12 de 12).
 - X3 disparada no Opus (`be-x3`, `ctx_bcf9cbed060b`).
+- G4 integrada (`02ecc8d` e `532a73a`).
+  - `criarPagamento`: T1 curta sem gravar, depois o Gateway sem transação, depois a T2 revalida e aplica.
+  - Cartão aprovado com o Pedido encerrado no meio: APROVADO `duplicado_para_estorno` com Estorno automático.
+  - Advisory lock de sessão por Cliente+Pedido e pela Idempotency-Key: uma segunda tentativa simultânea dá 409 `PAGAMENTO_PENDENTE_EXISTENTE` sem chamar o Gateway.
+  - Webhook aceita timestamp de 10 ou 13 dígitos.
+  - Suítes de pagamentos, webhook, Estorno e cancelamento no PostgreSQL: 22 de 22.
