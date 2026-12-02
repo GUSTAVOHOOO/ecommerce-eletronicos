@@ -116,3 +116,10 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
 - X1 integrada (`0e50a48`). O conflito com a X2 nos apoios (helpers duplicados) foi resolvido na worktree da X1; `pedidoPago` da X1 virou `pedidoPagoNoCartao`.
   - Suítes de cancelamento e Estorno no PostgreSQL: 11 de 11.
 - G4 disparada no Opus (`be-g4`, `ctx_c22dcb8d1085`).
+- R2 integrada (`76ce6ca`).
+  - Migração `1764374406000-RevisoesPedido` aplicada, revertida e reaplicada sem erro.
+  - `alteracoes` preenche produtoId, motivo e preços anterior/atual. Frete e desconto do Cupom alterados saem com `produtoId: null`.
+  - Suítes de pedidos e pedidos-concorrência verdes.
+  - O `carrinho.e2e` (linha 453) ainda espera hash diferente quando o Estoque muda: regra antiga, ajuste incluído na F1.
+- F1 disparada no Sonnet (`be-f1`, `ctx_aa2923680ee1`).
+- Pendência de docs: `revisoes_pedido` no `docs/modelo-de-dados.md` e a leitura nova da RN-PED-06.
