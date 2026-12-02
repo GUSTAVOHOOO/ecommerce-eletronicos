@@ -243,3 +243,9 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 - 02/12: LG1 com o ajuste do 401 (`ec55f32`), juntado à 977edff num commit (`fa9e231`).
   - A verificação pegou uma regressão: o `afterAll` do `conta-perfil.e2e-spec.ts` não apaga mais o Cliente, porque a auditoria P4 o tornou autor e `fk_auditoria_autor` é RESTRICT sobre uma tabela imutável. Devolvida à LG1 (`ctx_8da59ba1b285`) para a limpeza deixar o autor inativo e anonimizado.
   - A regra entrou no `_comum-m4-e2e.md`. O timeout do webhook na mesma rodada foi carga (PE1 rodando).
+- 02/12: PE1 integrada (`43510d6`).
+  - Verificação: 837 unitários e 102 e2e.
+  - `montarDetalheAdmin` (`pedidos/pedido-admin-saida.ts`) serve o detalhe e o `adminCancelarPedido`, e mostra o Cliente anonimizado como "Cliente", sem e-mail.
+  - Atraso só para PAGO ou EM_SEPARACAO (RN-LOG-06). Busca do Cliente por nome, e-mail ou dígitos de CPF.
+- 02/12: AV1 disparada no Sonnet (`be4-av1`, `ctx_d2ffcc5611e6`).
+- 02/12: LG1 com a limpeza dos e2e (`84b2e92`): `test/apoio-usuarios.ts` (`removerUsuariosDeTeste`) anonimiza o Cliente autor, só desativa o interno autor e apaga os demais. Juntada numa fatia (`d924809`, rebaseada sobre a PE1).
