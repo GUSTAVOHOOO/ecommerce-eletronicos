@@ -208,3 +208,13 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - P1: o `adminCancelarPedido` resolve a Ocorrência aberta (2ª linha de auditoria); com o Pedido já cancelado pelo Cliente, a resolução `PEDIDO_CANCELADO` só fecha a Ocorrência.
   - Liberar com o Pedido fora de PAGO/EM_SEPARACAO dá 409 `TRANSICAO_INVALIDA`. Os filtros da lista seguem o contrato (status, tipo, pedidoId).
 - 02/12: leva 4 disparada: IM1 no Opus (`be4-im1`, `ctx_09f7dc9cc182`) e PM1 no Sonnet (`be4-pm1`, `ctx_afbd15f5dc4b`).
+- 02/12: PM1 integrada (`dbc311e`).
+  - Verificação: 714 unitários e 102 e2e. A rodada vermelha que o worker relatou não se repetiu.
+  - A criação trava o Produto antes de checar sobreposição. Se o EXCLUDE recusar (23P01), a Promoção em conflito é lida em outra conexão e volta no 409.
+  - Fim antes do início dá 422 `PRECO_PROMOCIONAL_INVALIDO` com `erros[].campo = fimEm` (segue o frontend.md).
+- 02/12: IM1 integrada (`739ca1b`, rebaseada sobre a PM1).
+  - Verificação: 736 unitários e 102 e2e.
+  - Magic bytes conferidos antes do `sharp`. O 413 do multer vira `ARQUIVO_MUITO_GRANDE` por um interceptor.
+  - O arquivo gravado é apagado se a transação falhar. Na remoção, sai do disco depois do commit (falha só loga).
+  - `ArmazenamentoImagens.remover()` novo em `catalogo/`. `/imagens` serve qualquer imagem cadastrada.
+  - Reordenar sem mudança: 200 sem auditoria. A remoção não renumera, então a reordenação aceita buracos na ordem.
