@@ -183,3 +183,9 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Prova do caminho real: os e2e de cancelamento pelo admin gravaram 10 linhas em `auditoria`, todas com autor Administrador e `correlation_id`.
   - Regras novas: o cancelamento repetido de Pedido já CANCELADO é no-op sem auditoria (o interceptor loga `auditoria_ausente`; a X8 não espera linha). A OC1 leva o bloco de auditoria junto ao extrair `cancelarPedidoNaTransacao`.
 - 02/12: leva 2 disparada: CT1 no Sonnet (`be4-ct1`, `ctx_1b5d03c0baad`) e CI1 no Opus (`be4-ci1`, `ctx_2d0a80b92710`).
+  - CI1 perguntou sobre a divergência entre tarefa e contrato. Resposta: o PATCH aceita só `papel`/`ativo` (o contrato manda), e mudar o próprio papel dá 409 `AUTO_DESATIVACAO_PROIBIDA` mesmo havendo outros Administradores.
+- 02/12: CT1 integrada (`c470bd3`).
+  - Verificação: 610 unitários e 102 e2e; o RBAC já cobre as 4 operações de Categorias.
+  - Slug gerado do nome e mantido ao renomear. O `uq_categorias_slug` é por pai, então "Acessórios" sob dois pais é aceito.
+  - Nota: no `excluir`, o ramo do 23503 consultaria numa transação abortada, mas é inalcançável, porque o `FOR UPDATE` na Categoria bloqueia o `KEY SHARE` da FK de quem insere filho.
+- PR1 adiantada no slot livre (Sonnet). A 1ª tentativa (`ctx_0e3e7a105825`) não submeteu a tarefa (prompt vazio): parada e redisparada com `--task task_a1ea854989bd --retry-of` na mesma worktree (`ctx_279ec64efc3c`).
