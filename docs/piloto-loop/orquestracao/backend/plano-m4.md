@@ -102,7 +102,7 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
     - as duas linhas do simulador no `apps/api/.env.example`;
     - índices de ajuste além do modelo de dados: só se o `EXPLAIN ANALYZE` da CG1 mostrar necessidade, e numa migração nova.
 
-## Decisões pendentes do dono (uma rodada)
+## Decisões do dono (02/12, uma rodada; as quatro recomendações foram aceitas)
 
 - **P1. Cancelar Pedido com Ocorrência aberta.** Hoje o cancelamento (Cliente ou Administrador) deixa a Ocorrência `ABERTA` num Pedido `CANCELADO`. Ela incha o "Ocorrências abertas" do painel e não tem mais como ser resolvida.
   - Recomendação:
@@ -171,4 +171,7 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 
 ## Registro
 
-- 02/12: PR #34 aberto, sem revisão. O dono escolheu tirar a `feat/backend-marco4` da `feat/backend-marco3` (`2ec3a0d`). Plano e specs escritos; aguardando as decisões P1..P4 antes da leva 1.
+- 02/12: PR #34 aberto, sem revisão. O dono escolheu tirar a `feat/backend-marco4` da `feat/backend-marco3` (`2ec3a0d`).
+  - Plano e specs commitados (`08f2b9c`).
+  - P1..P4 decididas pelo dono, todas conforme a recomendação: Admin resolve a Ocorrência ao cancelar; painel em São Paulo com Estornos concluídos no período; carga em `ecommerce_carga` com k6 por Docker; consentimento auditado na LG1.
+  - Leva 1 (BD1 + AU1) pronta para disparo.

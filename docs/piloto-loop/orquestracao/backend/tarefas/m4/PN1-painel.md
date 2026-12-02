@@ -8,7 +8,7 @@ Vinculos: UC-ADM-11 (fluxo e 2a), D-28, RN-LOG-06, RN-EST-06, TC-ADM-13. Leia a 
 
 Ja existe: src/common/tempo/dias-uteis.ts (inicioDoAtraso e o fuso America/Sao_Paulo), logistica/operacao-pedidos.service.ts (criterio de atrasado ja usado na fila).
 
-Comportamento (com a recomendacao P2, se aceita):
+Comportamento (decisao P2 do dono, aceita em 02/12):
 - "dia" e "mes" no fuso America/Sao_Paulo, calculados a partir de um `agora` injetavel (para teste).
 - receita = soma de `pedidos.total_centavos` com `pago_em` no periodo menos soma de `estornos.valor_centavos` com status CONCLUIDO e `concluido_em` no periodo. Pode ficar negativa? Se o contrato nao permitir (minimum), diga no worker_done em vez de truncar em silencio.
 - ticketMedioMes = receitaMes / numero de Pedidos com pago_em no mes, em centavos inteiros (arredondamento: siga RN-PRC-11/12); zero quando nao houver Pedido pago.

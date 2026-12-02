@@ -13,7 +13,7 @@ Comportamento:
 2. Resolver, numa transacao: trave o PEDIDO primeiro e depois a Ocorrencia (mesma ordem da L2); UPDATE da Ocorrencia `WHERE id = $1 AND status = 'ABERTA'` por CTE. Nenhuma linha: 409 OCORRENCIA_JA_RESOLVIDA com o corpo ProblemaOcorrenciaJaResolvida (resolucao e resolvidaEm da decisao ja tomada).
    - SEPARACAO_LIBERADA: grava `resolvida_por_id`, `resolvida_em`, observacao, e insere em historico_pedido uma linha com o MESMO Status, autor_papel ADMINISTRADOR e a observacao (transicionarPedido nao escreve quando de == para; o ck_historico_transicao aceita esta linha).
    - PEDIDO_CANCELADO: resolve e chama cancelarPedidoNaTransacao com o motivo. Pedido que nao permite mais cancelamento: 409 do contrato.
-3. Decisao P1 do dono: siga o que estiver registrado no plano-m4.md. Se a recomendacao foi aceita: o cancelamento pelo Administrador (adminCancelarPedido) com Ocorrencia aberta a resolve como PEDIDO_CANCELADO na mesma transacao; com o Pedido ja CANCELADO (cancelado pelo Cliente), resolver com PEDIDO_CANCELADO so fecha a Ocorrencia, sem cancelar de novo.
+3. Decisao P1 do dono (aceita em 02/12): o cancelamento pelo Administrador (adminCancelarPedido) com Ocorrencia aberta a resolve como PEDIDO_CANCELADO na mesma transacao; com o Pedido ja CANCELADO (cancelado pelo Cliente), resolver com PEDIDO_CANCELADO so fecha a Ocorrencia, sem cancelar de novo.
 4. Lista com filtros do contrato (situacao, tipo, periodo) e detalhe com tipo, descricao, quem abriu e quando, e o Pedido.
 5. Auditoria: ALTERACAO em `ocorrencias` (status/resolucao antes e depois); o cancelamento grava tambem a auditoria do Pedido como o adminCancelarPedido.
 
