@@ -1,0 +1,174 @@
+# Marco 4 no back-end (fatias)
+
+Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat/backend-marco3` (`2ec3a0d`), por decisão do dono, porque o PR #34 ainda não foi mergeado.
+- Quando o #34 entrar na `main`: `git rebase main` se o merge preservar os commits, ou `git rebase --onto main 2ec3a0d feat/backend-marco4` se for squash.
+- Todo worker usa `--base-branch feat/backend-marco4`. As fatias entram por cherry-pick, e no fim sai um PR só para a `main`.
+- Referência: `docs/plano-de-implementacao.md` §9.3 (backlog `M4-BE-01..06`), §9.4 (43 operações), §9.5 (23 casos), §9.6 (gate) e §9.7 (riscos).
+
+## Decisões de desenho (valem para todas as fatias)
+
+1. **`AdministracaoModule` sai do núcleo sem banco.**
+   - Hoje ele está só no `AppCoreModule` (`app-core.module.ts:30`): é a mesma armadilha do `LogisticaModule` no M3.
+   - A AU1 o move para o `AppModule` antes de qualquer serviço com `DataSource`.
+   - A AU1 também cria um submódulo vazio por área, já importado pelo `AdministracaoModule`:
+     - `categorias`, `produtos`, `imagens`, `estoque`, `promocoes`, `cupons`, `frete`, `contas-internas`, `pedidos`, `ocorrencias`, `avaliacoes` e `painel`;
+     - cada fatia preenche só o seu submódulo, e assim o `administracao.module.ts` não gera conflito de cherry-pick.
+2. **Auditoria (`RF-ADM-14`, `RNF-SEG-22`, modelo de dados §3.9).**
+   - **Onde grava:** a tabela `auditoria`, que a BD1 cria com o gatilho `impedir_alteracao()` e `REVOKE UPDATE, DELETE` para `ecommerce_app`. É append-only pelo banco.
+   - **Como grava:** com o helper `registrarAuditoria(m, { entidade, entidadeId, acao, antes, depois })`, em `src/common/auditoria/`, chamado **dentro da transação da mutação**. Mutação e trilha entram ou saem juntas, e o serviço conhece o `antes`.
+     - Um interceptor sozinho roda fora da transação e não vê o `antes`, por isso não serve como mecanismo principal.
+     - O helper fica em `common/` porque o `adminCancelarPedido` mora em `pedidos/`.
+   - **Autor e `correlation_id`:** vêm do contexto da requisição. O `AcessoGuard` grava `usuarioId` no store do `correlationIdStorage` depois de autenticar. Sem contexto (job), o autor é nulo, que significa Sistema.
+   - **Higiene:** o helper remove, centralmente e em qualquer nível do JSON, as chaves `senha*`, `*hash*`, `token*`, `cvv`, `numero_cartao` e `senhaTemporaria`.
+   - **O que vai em `antes` e `depois`:**
+     - em `ALTERACAO`, só as colunas que mudaram;
+     - em `CRIACAO`, `antes` fica nulo;
+     - em `EXCLUSAO`, `depois` fica nulo. São as exigências do `ck_auditoria_acao`.
+   - **`acao` por operação** (o CHECK só aceita 5 valores):
+     - `CRIACAO`: criar Categoria, Produto, Promoção, Cupom e conta interna; enviar imagem (entidade `imagens_produto`); registrar Movimentação (entidade `movimentacoes_estoque`);
+     - `ALTERACAO`: editar; reordenar; encerrar Promoção; Frete e configurações; mudar papel; redefinir senha; resolver Ocorrência; ocultar ou reexibir Avaliação; cancelar Pedido;
+     - `ATIVACAO` e `DESATIVACAO`: Produto, Cupom e conta interna;
+     - `EXCLUSAO`: Categoria, Promoção futura e imagem.
+   - **`entidade_id` é uuid:** o Frete é auditado pelo `regioes_frete.id` (com as faixas em `antes`/`depois`), não pelo `digitoCep`. As configurações usam o `configuracoes_loja.id`.
+   - **Cobertura de toda mutação `/v1/admin/*`:**
+     - (a) A X8 percorre no contrato todas as operações de Administrador com POST/PUT/PATCH/DELETE e, para cada chamada de sucesso, confere uma linha em `auditoria` com o `correlation_id` da requisição. Isso torna a cobertura verificável, como o RBAC do M3.
+     - (b) Rede de segurança em tempo de execução: o `AuditoriaObrigatoriaInterceptor` registra log `error` quando uma mutação `/v1/admin/*` responde 2xx sem nenhuma chamada ao helper.
+   - A AU1 adapta o `adminCancelarPedido` do M3.
+3. **Reuso do M3 (nada de segunda implementação).**
+   - Mudança de Status só por `transicionarPedido` (`pedidos/transicao-pedido.ts`).
+   - Devolução de Estoque e Cupom só por `devolverReservas` (`pedidos/devolucao-reservas.ts`).
+   - Atraso só por `inicioDoAtraso` (`common/tempo/dias-uteis.ts`), na lista de Pedidos do admin e no painel.
+   - Ocorrências do Pedido por `listarOcorrenciasDoPedido` (`pedidos/ocorrencias-saida.ts`).
+   - A OC1 extrai de `CancelamentoPedidoService` (hoje com o `cancelar` privado, abrindo transação própria) a função `cancelarPedidoNaTransacao(m, ...)`. O cancelamento HTTP e a resolução de Ocorrência passam a chamar a mesma função.
+4. **Contas Internas: revogação de sessões.**
+   - Na mesma transação da mudança, um `UPDATE tokens_renovacao SET revogado_em = clock_timestamp(), motivo_revogacao = ...`. Os motivos aceitos pelo `ck_tokens_renovacao_motivo` são:
+     - mudança de papel: `MUDANCA_PAPEL`;
+     - desativação: `DESATIVACAO`;
+     - redefinição de senha: `TROCA_SENHA`.
+   - O `verificarSessao` lê a sessão e o papel no banco a cada requisição, então a revogação vale na hora (401 na próxima chamada).
+   - **Último Administrador (RN-CON-07):** sob `READ COMMITTED` há *write skew*, porque dois Administradores podem rebaixar um ao outro ao mesmo tempo. Antes de contar, a transação trava com `FOR UPDATE` todas as linhas de Administradores ativos, em ordem de `id`.
+   - **Senha temporária:** gerada com `crypto` e aderente à política de `senha-validacao.ts`, guardada com hash pelo `SenhaService` (já exportado), com `troca_senha_obrigatoria = true`. Aparece **só** na resposta, nunca em log nem na auditoria. A reativação também gera senha nova (UC-ADM-07 \*d).
+5. **Ocorrência: resolução única (`409 OCORRENCIA_JA_RESOLVIDA`).**
+   - A transação trava o **Pedido primeiro** e depois a Ocorrência, na mesma ordem da L2 e do cancelamento.
+   - Em seguida faz o `UPDATE ... WHERE id = $1 AND status = 'ABERTA'` por CTE (lição R1).
+   - Sem linha atualizada, o 409 leva o corpo `ProblemaOcorrenciaJaResolvida` (`resolucao` e `resolvidaEm` da decisão já tomada).
+   - **Liberar:** o `transicionarPedido` não escreve nada quando `de == para`. Por isso a liberação insere direto em `historico_pedido` uma linha com o mesmo Status, `autor_papel = 'ADMINISTRADOR'` e a observação; o `ck_historico_transicao` aceita.
+   - **Cancelar:** chama `cancelarPedidoNaTransacao` com o motivo. Se o Pedido não permite mais cancelamento, responde 409 genérico.
+6. **Moderação (`nota_media`).**
+   - A AV1 exporta o `recalcular` de `avaliacoes.service.ts` como função (`recalcularNotaProduto(m, produtoId)`).
+   - Ocultar e reexibir travam o Produto (o mesmo `travarProduto`) e recalculam na mesma transação. É o mesmo cálculo do Cliente, só com as visíveis.
+7. **LGPD: anonimização com Pedidos guardados por 5 anos (modelo de dados §4.4).**
+   - Uma transação só, que trava primeiro a linha do Cliente em `usuarios`. A criação de Pedido trava a mesma linha (RN-PED-04), então não aparece Pedido novo no meio.
+   - Depois confere que todos os Pedidos estão `ENTREGUE` ou `CANCELADO`; se não estão, responde 409 com a lista.
+   - Executa os `DELETE`/`UPDATE` do §4.4, mais `revisoes_pedido` do Cliente (tabela posterior ao §4.4).
+   - Revoga as sessões com `EXCLUSAO_CONTA`.
+   - `pedidos`, `itens_pedido`, `historico_pedido`, `pagamentos`, `estornos`, `usos_cupom`, `avaliacoes`, `movimentacoes_estoque` e `auditoria` ficam.
+   - **Exportação:** a janela de 24 h é conferida em SQL sobre `exportacoes_dados.criado_em`, o que permite ao e2e recuar a linha em vez de simular o relógio.
+     - Dentro da janela, devolve a mesma com `reutilizada: true`.
+     - Fora dela, substitui por `INSERT ... ON CONFLICT (cliente_id) DO UPDATE`.
+   - A BD1 dá a `ecommerce_app` `SELECT, INSERT, UPDATE, DELETE` em `exportacoes_dados` e confere `DELETE` nas tabelas apagadas pelo §4.4.
+8. **Estoque Mínimo (RN-EST-06): lacuna herdada.**
+   - A regra de Notificação `ESTOQUE_MINIMO_ATINGIDO` existe (`regras-notificacao.ts:75`), mas **nenhum serviço emite o evento**, nem a reserva da criação de Pedido.
+   - A ES1 cria um helper único: dado o Estoque antes e depois e o `estoque_minimo`, grava o evento no outbox só quando o Estoque cruza o limiar para baixo.
+   - O helper é chamado na Movimentação do admin e na reserva da criação de Pedido.
+9. **Upload (RNF-SEG-20).**
+   - Os *magic bytes* de JPEG, PNG e WebP são conferidos à mão antes do `sharp`. O `sharp` decodifica SVG, então "o `sharp` aceitou" não prova nada.
+   - Limite de 5 MB no `FileInterceptor`, mapeado para 413 `ARQUIVO_MUITO_GRANDE` em Problem Details.
+   - Antes de contar as 8 imagens, a transação trava o Produto.
+   - Reusar `ArmazenamentoImagens.gravar` (catálogo), que já existe; ler antes o que ele já faz.
+   - Sem dependência nova: `multer` vem com o `@nestjs/platform-express`, e os tipos têm de compilar sem instalar nada.
+10. **e2e no banco compartilhado (lição de Y1/Y2).** Nada de afirmar valor exato de agregado global.
+    - Painel e listas com filtro: comparar antes e depois (delta) ou filtrar pelos dados do próprio teste.
+    - "Último Administrador ativo" (TC-ADM-10): o teste desativa temporariamente os outros Administradores e os restaura no `afterAll`/`finally`. As suítes rodam com `--runInBand`. A regra também tem teste unitário.
+    - Divisão por zero do painel: teste unitário com fakes.
+    - A trilha de auditoria (TC-ADM-14) é lida por SQL, porque o contrato não tem rota de consulta da auditoria.
+11. **Carga (`M4-BE-06`).**
+    - O seed de 10 mil Produtos **não roda no banco dos e2e** (`localhost:5432/ecommerce`), porque poluiria catálogo e contrato. Ver a decisão pendente P3.
+    - O k6 roda por `docker run grafana/k6`, pois o Docker está instalado e o k6 não.
+    - O script imita o BFF: cabeçalho `x-bff-proxy-secret` e `x-forwarded-for` distinto por VU. Assim o limite global (300/min por chave) não gera 429 artificial.
+      - O segredo é lido do `.env` por um script do scratchpad, sem imprimir, e passado com `-e`. Não é preciso variável nova.
+    - Para o `POST /v1/pedidos`, o seed cria um conjunto de Clientes verificados, com Endereço.
+      - Cada VU cancela o Pedido criado, para não esbarrar no limite de 3 Pedidos aguardando pagamento (RN-PED-04).
+      - Toda chamada leva uma `Idempotency-Key` nova.
+    - Os scripts ficam em `tests/carga/`, fora de `apps/api`. O caminho não está bloqueado pelos hooks (só `apps/api`, `packages/contrato`, `infra` e `apps/web/e2e/holdout|__screenshots__`). A spec da CG1 abre exceção explícita à regra de escopo da spec comum.
+12. **Contrato:** nenhuma fatia do M4 precisa mudar o `openapi.yaml`.
+    - Os tipos `ESTOQUE_MINIMO`/`ESTOQUE_MINIMO_ATINGIDO`, os códigos `OCORRENCIA_JA_RESOLVIDA`, `AUTO_DESATIVACAO_PROIBIDA`, `ULTIMO_ADMINISTRADOR_ATIVO`, `PEDIDOS_NAO_FINALIZADOS` etc. e os esquemas `ProblemaOcorrenciaJaResolvida` e `ExportacaoDadosSaida` já existem.
+    - Se algum worker achar divergência, ele pergunta (`ask`) e o coordenador leva ao dono.
+13. **`PENDENTES_MARCO_4`** (`test/rbac-rotas-internas.e2e-spec.ts`): cada fatia tira da lista as operações que implementou.
+    - Duas fatias que apagam blocos vizinhos dão conflito pequeno no cherry-pick, resolvido com rebase na worktree do worker.
+    - A X7 remove a lista e o ramo de "pendentes" quando ela ficar vazia.
+14. **Fora do M4 (herdado, só com pedido do dono):**
+    - K1: eventos `PEDIDO_CRIADO` e expiração própria, que mudam o contrato;
+    - as duas linhas do simulador no `apps/api/.env.example`;
+    - índices de ajuste além do modelo de dados: só se o `EXPLAIN ANALYZE` da CG1 mostrar necessidade, e numa migração nova.
+
+## Decisões pendentes do dono (uma rodada)
+
+- **P1. Cancelar Pedido com Ocorrência aberta.** Hoje o cancelamento (Cliente ou Administrador) deixa a Ocorrência `ABERTA` num Pedido `CANCELADO`. Ela incha o "Ocorrências abertas" do painel e não tem mais como ser resolvida.
+  - Recomendação:
+    - o cancelamento pelo Administrador resolve a Ocorrência como `PEDIDO_CANCELADO` na mesma transação, com o mesmo motivo;
+    - quando quem cancela é o Cliente, a Ocorrência fica aberta, e o Administrador a fecha com `PEDIDO_CANCELADO`, que nesse caso só resolve, sem cancelar de novo.
+- **P2. Definições do painel.**
+  - Recomendação: "dia" e "mês" no fuso `America/Sao_Paulo`, como em `dias-uteis`.
+  - Receita = Σ `total_centavos` dos Pedidos com `pago_em` no período − Σ Estornos `CONCLUIDO` com `concluido_em` no período.
+    - É a leitura que fecha o TC-ADM-13 (300 + 500 − 200 = 600): o Estorno é integral, então o de R$ 200 é de um Pedido pago antes.
+  - Ticket médio = receita líquida do mês ÷ Pedidos com `pago_em` no mês, ou 0 quando não houver nenhum.
+- **P3. Onde rodar a carga.**
+  - Recomendação: um banco separado `ecommerce_carga` no mesmo PostgreSQL 18, com as migrações aplicadas. Eu o crio com o papel de migração se ele tiver `CREATEDB`; se não tiver, peço que você o crie.
+  - A API sobe apontando para esse banco só durante a rodada do k6.
+  - Alternativa: o banco compartilhado, mas só depois do gate final dos e2e, deixando os 10 mil Produtos lá.
+- **P4. Auditar o consentimento de marketing do Cliente.** O modelo de dados §3.9 diz que o histórico do consentimento vai para a `auditoria` "quando a trilha for implementada", e o TC-LEG-05 pede "registro auditável".
+  - Recomendação: incluir na LG1. O `PATCH /v1/conta` passa a gravar `ALTERACAO` em `usuarios` com autor Cliente, e `antes`/`depois` levam só `consentimentoMarketing` e a data. A exclusão de conta grava `DESATIVACAO`, sem dado pessoal.
+
+## Fatias
+
+| # | Fatia | Entrega | Modelo | Depende de | Estado |
+|---|---|---|---|---|---|
+| BD1 | Migração `AuditoriaEExportacoes`: `auditoria` (gatilho imutável, `REVOKE UPDATE, DELETE`), `exportacoes_dados`, privilégios da LGPD | M4-BE-01 | Opus | — | |
+| AU1 | Base: `AdministracaoModule` no `AppModule` com submódulos vazios, `registrarAuditoria`, autor no contexto, interceptor de rede e adaptação do `adminCancelarPedido` | M4-BE-01 | Opus | BD1 (e2e) | |
+| CT1 | Categorias admin (4 operações) | M4-BE-02 | Sonnet | AU1 | |
+| PR1 | Produtos admin: listar, criar, detalhar, editar, ativar e desativar (6) | M4-BE-02 | Sonnet | AU1 | |
+| IM1 | Imagens: enviar (multipart), reordenar e remover (3) | M4-BE-02 | Opus | AU1, PR1 | |
+| ES1 | Movimentações de Estoque (2) e helper de Estoque Mínimo, também na reserva | M4-BE-02 | Opus | AU1 | |
+| PM1 | Promoções (4) | M4-BE-03 | Sonnet | AU1 | |
+| CP1 | Cupons (5) | M4-BE-03 | Sonnet | AU1 | |
+| FR1 | Regiões de Frete e configurações (4) | M4-BE-03 | Sonnet | AU1 | |
+| CI1 | Contas Internas (4) | M4-BE-03 | Opus | AU1 | |
+| PE1 | Pedidos admin: listar com filtros e `atrasado`, detalhar com Estornos com falha (2) | M4-BE-03 | Sonnet | AU1 | |
+| OC1 | Ocorrências: listar, detalhar e resolver (3), com `cancelarPedidoNaTransacao` | M4-BE-03 | Opus | AU1 | |
+| AV1 | Moderação de Avaliações (3) | M4-BE-03 | Sonnet | AU1 | |
+| PN1 | Painel (1) | M4-BE-03 | Sonnet | AU1 | |
+| LG1 | LGPD: exportação e exclusão (2) e auditoria do consentimento (P4) | M4-BE-04 | Opus | BD1, AU1 | |
+| CG1 | Seed de carga determinístico e k6 em `tests/carga/` | M4-BE-06 | Sonnet | — | |
+| X4 | e2e: `TC-ADM-01..05` | aceite | Opus | CT1, PR1, IM1, ES1 | |
+| X5 | e2e: `TC-ADM-06..10` | aceite | Opus | PM1, CP1, FR1, CI1 | |
+| X6 | e2e: `TC-ADM-11..13`, `TC-AVA-03`, `TC-LEG-03/04` | aceite | Opus | PE1, OC1, AV1, PN1, LG1 | |
+| X7 | e2e: `TC-SEG-01..03` (BOLA, mass assignment e RBAC sem pendentes) e `TC-ADM-14` | aceite | Opus | tudo | |
+| X8 | Contrato: as 98 operações sob `prism proxy --errors` (`TC-SEG-04`, `NODE_ENV=production`, `size=51`) e a cobertura de auditoria por `correlation_id` | aceite | Opus | tudo | |
+
+**Levas** (até 2 workers em paralelo):
+
+1. BD1 + AU1
+2. CT1 + CI1
+3. PR1 + OC1
+4. IM1 + PM1
+5. ES1 + CP1
+6. LG1 + FR1
+7. PE1 + AV1
+8. PN1 + CG1
+9. X4 + X5
+10. X6 + X7
+11. X8
+
+**Regras:**
+- A BD1 é integrada e verificada **sozinha** (`migration:run`, `migration:revert` e reaplicação no banco local) antes da AU1.
+- As fatias de leitura (PE1, PN1) podem adiantar se sobrar um slot livre.
+- Toda fatia que cria rota tira as operações dela da `PENDENTES_MARCO_4` e grava auditoria em toda mutação.
+- Specs em `tarefas/m4/`. Na hora do disparo, a spec da fatia vai concatenada com um bloco do M4 e com a `spec-comum-backend.md`:
+  - fatias de rota (CT1 a LG1): `tarefa + _comum-m4-fatias.md + spec-comum-backend.md`;
+  - fatias X: `tarefa + _comum-m4-e2e.md + spec-comum-backend.md`;
+  - BD1, AU1 e CG1: `tarefa + spec-comum-backend.md`.
+
+## Registro
+
+- 02/12: PR #34 aberto, sem revisão. O dono escolheu tirar a `feat/backend-marco4` da `feat/backend-marco3` (`2ec3a0d`). Plano e specs escritos; aguardando as decisões P1..P4 antes da leva 1.
