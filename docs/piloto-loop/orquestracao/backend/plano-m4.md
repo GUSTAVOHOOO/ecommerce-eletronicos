@@ -240,3 +240,6 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - A anonimização confere com `ck_usuarios_anonimizado` e `ck_usuarios_credenciais`. Trava `tentativas_login` antes de `usuarios`, na ordem do login.
   - Para o dono: os payloads de `outbox_eventos` podem guardar o e-mail antigo (fora do §4.4).
 - 02/12: PE1 disparada no Sonnet (`be4-pe1`, `ctx_66fccab1cdd6`). A AV1 entra quando a LG1 sair (máximo de 2 workers).
+- 02/12: LG1 com o ajuste do 401 (`ec55f32`), juntado à 977edff num commit (`fa9e231`).
+  - A verificação pegou uma regressão: o `afterAll` do `conta-perfil.e2e-spec.ts` não apaga mais o Cliente, porque a auditoria P4 o tornou autor e `fk_auditoria_autor` é RESTRICT sobre uma tabela imutável. Devolvida à LG1 (`ctx_8da59ba1b285`) para a limpeza deixar o autor inativo e anonimizado.
+  - A regra entrou no `_comum-m4-e2e.md`. O timeout do webhook na mesma rodada foi carga (PE1 rodando).
