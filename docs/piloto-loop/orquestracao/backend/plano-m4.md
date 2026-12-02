@@ -189,3 +189,10 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Slug gerado do nome e mantido ao renomear. O `uq_categorias_slug` é por pai, então "Acessórios" sob dois pais é aceito.
   - Nota: no `excluir`, o ramo do 23503 consultaria numa transação abortada, mas é inalcançável, porque o `FOR UPDATE` na Categoria bloqueia o `KEY SHARE` da FK de quem insere filho.
 - PR1 adiantada no slot livre (Sonnet). A 1ª tentativa (`ctx_0e3e7a105825`) não submeteu a tarefa (prompt vazio): parada e redisparada com `--task task_a1ea854989bd --retry-of` na mesma worktree (`ctx_279ec64efc3c`).
+- 02/12: CI1 integrada (`3b1fd4c`, rebaseada sobre a CT1).
+  - Verificação: 636 unitários e 102 e2e.
+  - Uma instrução trava, em ordem de `id`, os Administradores ativos e o alvo, antes de contar.
+  - O hash da senha temporária (argon2 + HIBP) é calculado fora da transação.
+  - PATCH sem mudança real responde 200 sem auditoria (a X8 não espera linha).
+  - Papel e desativação juntos revogam uma vez, com `DESATIVACAO`, e gravam duas auditorias.
+- OC1 disparada no Opus (`be4-oc1`, `ctx_e79d3fcaf10c`).
