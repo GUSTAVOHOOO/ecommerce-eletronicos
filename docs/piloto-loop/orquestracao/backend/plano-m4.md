@@ -285,3 +285,13 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 - 02/12, ~18:30–20:10: o limite de uso da conta parou a X6 (3 de 4 arquivos escritos, sem commit) e a X7 (nada escrito).
   - Retomadas às 20:15 nas mesmas worktrees: X6 `ctx_3d3932969ad7`, X7 `ctx_660aad24a972`.
   - X5 rebaseada sobre a X4 (`72016fb`), verificação em curso.
+- 02/12, ~20:20: o Claude Code matou a verificação da X5 por falta de memória (X6 e X7 rodando juntas).
+  - A rodada deixou `.git/verify-api.lock` (20:13), apagado às 20:33 sem nenhum `node` vivo.
+  - O dono liberou RAM. Daqui em diante as verificações só rodam com no máximo 1 worker ativo.
+- 02/12: X6 entregue (`1384a6e`): TC-ADM-11, 12, 13, TC-AVA-03, TC-LEG-03 e 04, com a corrida das Ocorrências e a checagem do outbox. Rebaseada como `e11452f`, verificação em curso.
+- 02/12: X7 entregue (`1668254`).
+  - Mass assignment em 41 das 60 escritas. `foraDoMassAssignment` tem 19: 1 multipart e 18 sem corpo.
+  - RBAC exige 401/403/403 nas 48 operações internas; a `PENDENTES_MARCO_4` foi removida. BOLA em 13 rotas.
+  - A corrida do último Administrador usa uma barreira (`FOR UPDATE` e `pg_blocking_pids`), porque o guard confere a sessão no banco e a perdedora podia receber 401 em vez do 409.
+- 02/12: X5 integrada (`faa40c0`).
+  - Verificação: 891 unitários e 113 e2e (27 suítes).
