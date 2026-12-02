@@ -6,6 +6,9 @@
  * (gatilho `impedir_alteracao`) e prendem Pedido, Pagamento e Cliente por FK
  * RESTRICT. Por isso cada teste cria dados com ids e e-mails únicos e, ao final,
  * apaga apenas o que é apagável (chaves de idempotência, sessões e tentativas de login).
+ *
+ * Pedido por SQL só nasce em `inserirPedidoSql`, sempre com item: todas as suítes dividem o banco, e
+ * um Pedido sem item quebraria as listas e a fila global do Operador para as outras.
  */
 import { randomInt, randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
@@ -106,33 +109,142 @@ export function carimbosDoStatus(status: StatusPedidoTeste): unknown[] {
   ];
 }
 
+/** Peso do único item dos Pedidos criados por SQL: é também o `peso_total_gramas` do Pedido. */
+const PESO_ITEM_GRAMAS = 100;
+/** Estoque inicial do Produto dos itens: nunca chega a zero, por mais Pedidos que a suíte cancele. */
+const ESTOQUE_PRODUTO_DOS_PEDIDOS = 100_000;
+
 /**
- * Pedido já no Status pedido por INSERT direto (o gatilho tg_pedidos_transicao só atua em UPDATE),
- * sem itens e sem Pagamento, com as colunas que os CHECK ck_pedidos_* exigem nesse Status.
- * Prazo de Pagamento de 30 minutos (PIX).
+ * Produto real para o item dos Pedidos criados por SQL (`inserirPedidoSql`), numa Categoria própria.
+ * Fica fora do catálogo (inativo) e nunca é apagado: `itens_pedido` o prende por FK RESTRICT. O Estoque
+ * nasce de uma ENTRADA do `autorId` (Administrador), para valer `estoque = SUM(movimentações)` (RN-EST-04)
+ * também depois das DEVOLUCAO que o cancelamento desses Pedidos grava. Não use um Produto cujo Estoque o
+ * teste confere: o cancelamento devolve o item a ele.
+ */
+export async function criarProdutoDosPedidos(executor: ExecutorSql, autorId: string): Promise<string> {
+  const sufixo = randomUUID();
+  const primeiroId = async (sql: string, params: unknown[]) =>
+    ((await executor.query(sql, params)) as Array<{ id: string }>)[0]!.id;
+  const raiz = await primeiroId('INSERT INTO categorias (nivel, nome, slug) VALUES (1, $1, $2) RETURNING id', [
+    `Pedidos por SQL ${sufixo}`,
+    `pedidos-sql-${sufixo}`,
+  ]);
+  const sub = await primeiroId(
+    "INSERT INTO categorias (categoria_pai_id, nivel, nivel_pai, nome, slug) VALUES ($1, 2, 1, 'Sub', $2) RETURNING id",
+    [raiz, `sub-pedidos-sql-${sufixo}`],
+  );
+  const produtoId = await primeiroId(
+    `INSERT INTO produtos (categoria_id, nome, slug, marca, descricao, preco_centavos, peso_gramas, estoque, ativo)
+     VALUES ($1, 'Produto dos Pedidos por SQL', $2, 'Marca Teste', 'Item dos Pedidos criados por SQL nos e2e', 20000, $3, 0, false)
+     RETURNING id`,
+    [sub, `produto-pedidos-sql-${sufixo}`, PESO_ITEM_GRAMAS],
+  );
+  // Um só comando: a atualização do Estoque e a Movimentação são atômicas.
+  await executor.query(
+    `WITH novo AS (UPDATE produtos SET estoque = estoque + $2::int WHERE id = $1 RETURNING estoque)
+     INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_resultante, motivo, autor_id)
+     SELECT $1, 'ENTRADA', $2::int, estoque, 'Estoque do Produto dos Pedidos por SQL', $3 FROM novo`,
+    [produtoId, ESTOQUE_PRODUTO_DOS_PEDIDOS, autorId],
+  );
+  return produtoId;
+}
+
+export interface PedidoSql {
+  clienteId: string;
+  /** Produto real do item (`criarProdutoDosPedidos`): o snapshot de nome e marca sai dele. */
+  produtoId: string;
+  /** Padrão AGUARDANDO_PAGAMENTO; os carimbos do Status vêm de `carimbosDoStatus`. */
+  status?: StatusPedidoTeste;
+  /** Padrão PIX. O Prazo de Pagamento é de 3 dias corridos no boleto e 30 minutos no PIX e no cartão. */
+  forma?: Forma;
+  parcelas?: number;
+  /** Padrão 20000: é o preço unitário do único item (quantidade 1). */
+  subtotalCentavos?: number;
+  /** Exige `cupomCodigo` (ck_pedidos_desconto) e vai inteiro para o item. */
+  descontoCupomCentavos?: number;
+  cupomCodigo?: string;
+  freteCentavos?: number;
+  destinatario?: string;
+  logradouro?: string;
+}
+
+/**
+ * Helper central dos e2e para criar Pedido por SQL (a exceção é eventos-expiracao, que grava vários
+ * itens com Reserva logo depois do Pedido). Em produção não existe Pedido sem item: as listas
+ * (`totalItens`, minimum 1 no contrato), a fila global do Operador e a elegibilidade de Avaliação
+ * dependem disso, e todas as suítes dividem o mesmo banco.
+ *
+ * Um só comando grava o Pedido (INSERT direto: o gatilho tg_pedidos_transicao só atua em UPDATE, e
+ * as colunas de carimbo cumprem os CHECK ck_pedidos_* do Status) e um item coerente com ele:
+ * quantidade 1, preço unitário (original igual, sem Promoção) = subtotal, desconto do Cupom inteiro
+ * no item, total do item = subtotal - desconto e peso unitário = peso total. Se o Produto não existir,
+ * o comando inteiro falha (produto_nome NOT NULL e FK): nunca sobra Pedido sem item. Sem Histórico,
+ * Pagamento nem Reserva de Estoque; o cancelamento devolve o item como DEVOLUCAO, com o invariante
+ * do Estoque preservado. Instantes truncados em segundos, para comparar com o que o Gateway devolve.
+ */
+export async function inserirPedidoSql(executor: ExecutorSql, dados: PedidoSql): Promise<PedidoTeste> {
+  const status = dados.status ?? 'AGUARDANDO_PAGAMENTO';
+  const subtotal = dados.subtotalCentavos ?? 20000;
+  const desconto = dados.descontoCupomCentavos ?? 0;
+  const frete = dados.freteCentavos ?? 0;
+  const totalCentavos = subtotal - desconto + frete;
+  const [linha] = (await executor.query(
+    `WITH pedido AS (
+       INSERT INTO pedidos (
+         cliente_id, status, forma_pagamento, parcelas, subtotal_centavos, desconto_cupom_centavos, cupom_codigo,
+         frete_centavos, total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
+         entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
+         entrega_cidade, entrega_uf, criado_em, prazo_pagamento_em,
+         pago_em, enviado_em, entregue_em, cancelado_em, motivo_cancelamento, transportadora, codigo_rastreio
+       ) VALUES (
+         $1::uuid, $2::status_pedido, $3::forma_pagamento, $4::smallint, $5::bigint, $6::bigint, $7::citext,
+         $8::bigint, $9::bigint, $10::int, '6', 2,
+         $11, '${CEP}', $12, '123', 'Centro', 'Fortaleza', 'CE', date_trunc('second', now()),
+         date_trunc('second', now()) + CASE WHEN $3::forma_pagamento = 'BOLETO' THEN interval '3 days' ELSE interval '30 minutes' END,
+         $13, $14, $15, $16, $17, $18, $19
+       ) RETURNING id
+     ), item AS (
+       INSERT INTO itens_pedido (
+         pedido_id, produto_id, produto_nome, produto_marca, quantidade, preco_unitario_original_centavos,
+         preco_unitario_centavos, desconto_cupom_centavos, total_centavos, peso_unitario_gramas
+       ) VALUES (
+         (SELECT id FROM pedido), $20::uuid,
+         (SELECT nome FROM produtos WHERE id = $20::uuid), (SELECT marca FROM produtos WHERE id = $20::uuid),
+         1, $5::bigint, $5::bigint, $6::bigint, $5::bigint - $6::bigint, $10::int
+       )
+     )
+     SELECT id FROM pedido`,
+    [
+      dados.clienteId,
+      status,
+      dados.forma ?? 'PIX',
+      dados.parcelas ?? 1,
+      subtotal,
+      desconto,
+      dados.cupomCodigo ?? null,
+      frete,
+      totalCentavos,
+      PESO_ITEM_GRAMAS,
+      dados.destinatario ?? 'Cliente Teste',
+      dados.logradouro ?? 'Rua Teste',
+      ...carimbosDoStatus(status),
+      dados.produtoId,
+    ],
+  )) as Array<{ id: string }>;
+  return { id: linha!.id, totalCentavos };
+}
+
+/**
+ * Pedido já no Status pedido, sem Pagamento, com um item do Produto dado (ver `inserirPedidoSql`).
+ * Total de R$ 200,00 no PIX, Prazo de Pagamento de 30 minutos.
  */
 export async function inserirPedidoNoStatus(
   executor: ExecutorSql,
   clienteId: string,
   status: StatusPedidoTeste,
-  totalCentavos = 20000,
+  produtoId: string,
 ): Promise<string> {
-  const [linha] = (await executor.query(
-    `INSERT INTO pedidos (
-      cliente_id, status, forma_pagamento, parcelas, subtotal_centavos, desconto_cupom_centavos, frete_centavos,
-      total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
-      entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
-      entrega_cidade, entrega_uf, criado_em, prazo_pagamento_em,
-      pago_em, enviado_em, entregue_em, cancelado_em, motivo_cancelamento, transportadora, codigo_rastreio
-    ) VALUES (
-      $1, $2::status_pedido, 'PIX', 1, $3, 0, 0, $3, 100, '6', 2,
-      'Cliente Matriz', '${CEP}', 'Rua Teste', '123', 'Centro', 'Fortaleza', 'CE',
-      date_trunc('second', now()), date_trunc('second', now()) + interval '30 minutes',
-      $4, $5, $6, $7, $8, $9, $10
-    ) RETURNING id`,
-    [clienteId, status, totalCentavos, ...carimbosDoStatus(status)],
-  )) as Array<{ id: string }>;
-  return linha!.id;
+  return (await inserirPedidoSql(executor, { clienteId, produtoId, status, destinatario: 'Cliente Matriz' })).id;
 }
 
 export class AmbientePagamentos {
@@ -143,6 +255,7 @@ export class AmbientePagamentos {
   private senhaHash!: string;
   private readonly usuarios: ClienteTeste[] = [];
   private readonly instancias: INestApplication[] = [];
+  private produtoPedidosSql: Promise<string> | undefined;
 
   /** `ajustar` vale para o app principal e para cada `novaInstancia()`. */
   constructor(private readonly ajustar: AjusteModulo = (modulo) => modulo) {}
@@ -263,38 +376,39 @@ export class AmbientePagamentos {
   }
 
   /**
-   * Pedido em AGUARDANDO_PAGAMENTO por SQL, como o e2e de consulta de Pedido faz.
+   * Pedido em AGUARDANDO_PAGAMENTO por SQL, com um item do Produto da suíte (`inserirPedidoSql`).
    * O Prazo de Pagamento segue a criação do Pedido (criacao-pedido.service.ts):
-   * 3 dias corridos para boleto e 30 minutos para PIX/cartão. Os instantes são
-   * truncados em segundos para comparar com o que o gateway devolve (precisão de ms).
+   * 3 dias corridos para boleto e 30 minutos para PIX/cartão.
    */
   async criarPedido(
     clienteId: string,
     forma: Forma,
     opcoes: { totalCentavos?: number; parcelas?: number } = {},
   ): Promise<PedidoTeste> {
-    const totalCentavos = opcoes.totalCentavos ?? 20000;
-    const parcelas = opcoes.parcelas ?? 1;
-    const id = await this.id(
-      `INSERT INTO pedidos (
-        cliente_id, forma_pagamento, parcelas, subtotal_centavos, desconto_cupom_centavos, frete_centavos,
-        total_centavos, peso_total_gramas, regiao_frete_digito, prazo_entrega_dias_uteis,
-        entrega_destinatario, entrega_cep, entrega_logradouro, entrega_numero, entrega_bairro,
-        entrega_cidade, entrega_uf, criado_em, prazo_pagamento_em
-      ) VALUES (
-        $1, $2::forma_pagamento, $3, $4, 0, 0, $4, 100, '6', 2,
-        'Cliente Pagamentos', $5, 'Rua Teste', '123', 'Centro', 'Fortaleza', 'CE',
-        date_trunc('second', now()),
-        date_trunc('second', now()) + CASE WHEN $2::forma_pagamento = 'BOLETO' THEN interval '3 days' ELSE interval '30 minutes' END
-      ) RETURNING id`,
-      [clienteId, forma, parcelas, totalCentavos, CEP],
-    );
-    return { id, totalCentavos };
+    return inserirPedidoSql(this.banco, {
+      clienteId,
+      produtoId: await this.produtoDosPedidos(),
+      forma,
+      parcelas: opcoes.parcelas ?? 1,
+      subtotalCentavos: opcoes.totalCentavos ?? 20000,
+      destinatario: 'Cliente Pagamentos',
+    });
   }
 
   /** Pedido já no Status pedido, por INSERT direto (ver `inserirPedidoNoStatus`). */
-  criarPedidoNoStatus(clienteId: string, status: StatusPedidoTeste): Promise<string> {
-    return inserirPedidoNoStatus(this.banco, clienteId, status);
+  async criarPedidoNoStatus(clienteId: string, status: StatusPedidoTeste): Promise<string> {
+    return inserirPedidoNoStatus(this.banco, clienteId, status, await this.produtoDosPedidos());
+  }
+
+  /**
+   * Produto do item dos Pedidos criados por SQL nesta suíte (`criarProdutoDosPedidos`), criado na
+   * primeira chamada e reaproveitado depois; a promessa guardada evita dois Produtos em chamadas paralelas.
+   */
+  produtoDosPedidos(): Promise<string> {
+    this.produtoPedidosSql ??= this.criarUsuarioInterno('ADMINISTRADOR', 'produto-pedidos-sql').then((autor) =>
+      criarProdutoDosPedidos(this.banco, autor),
+    );
+    return this.produtoPedidosSql;
   }
 
   /** POST /v1/pedidos/:id/pagamentos com uma Idempotency-Key (nova por padrão). */

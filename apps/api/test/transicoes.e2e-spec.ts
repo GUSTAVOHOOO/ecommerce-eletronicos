@@ -11,8 +11,8 @@
  * do helper: o teste não pode só conferir o mapa contra ele mesmo.
  *
  * Os Pedidos nascem por INSERT direto já no Status de origem (o gatilho só atua em UPDATE), com as
- * colunas que os CHECK ck_pedidos_* exigem (`inserirPedidoNoStatus`). Em 1a e 1b cada combinação roda
- * numa transação real da API (papel ecommerce_app) que é desfeita no fim, depois de conferir o estado
+ * colunas que os CHECK ck_pedidos_* exigem e um item do Produto da suíte (`inserirPedidoNoStatus`).
+ * Em 1a e 1b cada combinação roda numa transação real da API (papel ecommerce_app) que é desfeita no fim, depois de conferir o estado
  * DENTRO dela: um "não escreveu" conferido após o rollback não provaria nada. Em 1c os Pedidos são
  * gravados de verdade, porque a API os lê em outra conexão.
  */
@@ -147,6 +147,8 @@ executar('Matriz das 36 transições de Status por papel (PostgreSQL)', () => {
   let apiBanco: DataSource;
   let cliente: ClienteTeste;
   let autores: Record<PapelHumano, ClienteTeste>;
+  /** Produto do item de cada Pedido inserido (nenhum Pedido de teste fica sem item). */
+  let produto: string;
 
   beforeAll(async () => {
     await amb.iniciar();
@@ -158,6 +160,7 @@ executar('Matriz das 36 transições de Status por papel (PostgreSQL)', () => {
       ADMINISTRADOR: await amb.criarUsuarioInternoAutenticado('ADMINISTRADOR', 'matriz'),
       OPERADOR_LOGISTICO: await amb.criarUsuarioInternoAutenticado('OPERADOR_LOGISTICO', 'matriz'),
     };
+    produto = await amb.produtoDosPedidos();
   }, 60_000);
 
   afterAll(() => amb.encerrar(), 60_000);
@@ -175,7 +178,7 @@ executar('Matriz das 36 transições de Status por papel (PostgreSQL)', () => {
       for (const papel of PAPEIS) {
         const combinacao = `${de}>${para}>${papel}`;
         const { pedidoId, ...r } = await emTransacaoDesfeita(apiBanco, async (m) => {
-          const id = await inserirPedidoNoStatus(m, cliente.id, de);
+          const id = await inserirPedidoNoStatus(m, cliente.id, de, produto);
           const antes = await retratar(m, id);
           let resultado: string;
           try {
@@ -241,7 +244,7 @@ executar('Matriz das 36 transições de Status por papel (PostgreSQL)', () => {
     for (const [de, para] of PARES) {
       const par = `${de}>${para}`;
       const r = await emTransacaoDesfeita(apiBanco, async (m) => {
-        const pedidoId = await inserirPedidoNoStatus(m, cliente.id, de);
+        const pedidoId = await inserirPedidoNoStatus(m, cliente.id, de, produto);
         try {
           // Todas as colunas de carimbo vão ao valor do destino: nenhum CHECK ck_pedidos_* falha, então
           // uma recusa só pode vir do gatilho (BEFORE UPDATE, que ainda roda antes dos CHECK).
@@ -352,7 +355,7 @@ executar('Matriz das 36 transições de Status por papel (PostgreSQL)', () => {
       for (const de of STATUS_PEDIDO) {
         const caso = `${rota.nome} em ${de}`;
         // Pedido do Cliente que chama, para o 404 de Pedido alheio não esconder a matriz.
-        const pedidoId = await inserirPedidoNoStatus(amb.banco, cliente.id, de);
+        const pedidoId = await inserirPedidoNoStatus(amb.banco, cliente.id, de, produto);
         const antes = await retratar(amb.banco, pedidoId);
 
         // Papéis trocados primeiro: 403 sem tocar no Pedido.

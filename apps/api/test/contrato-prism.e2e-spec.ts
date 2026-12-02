@@ -21,8 +21,12 @@
  *
  * Marco 3 (plano 8.4 e 8.6, TC-SEG-04): as 18 operações novas, com sucesso e os erros de domínio
  * principais. O Pedido do fluxo do Marco 2 (Pago pelo webhook) segue pela separação, expedição e
- * entrega, e o Produto dele é avaliado; os demais Pedidos nascem por INSERT direto no Status de
- * origem. Os testes do Marco 3 ficam ANTES do SSE, que deixa a conexão do Prism com a API inutilizável.
+ * entrega. A Avaliação não depende dele: um Pedido próprio com o Produto chega a Entregue pelas rotas
+ * reais, direto na API (`AmbienteLogistica.pedidoEntregue`). Os demais Pedidos nascem por INSERT direto
+ * no Status de origem, sempre com item (`inserirPedidoSql`). A fila do Operador é global (Pedidos de
+ * todas as suítes): só o status e as violações do Prism são conferidos, e o contrato tem de valer para
+ * qualquer Pedido real nela. Os testes do Marco 3 ficam ANTES do SSE, que deixa a conexão do Prism com
+ * a API inutilizável.
  * O que o Prism recusa antes de encaminhar está em `FORA_DO_PRISM`, com o motivo, e é conferido.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
@@ -35,7 +39,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
 import { assinarWebhook } from '../src/common/webhook/hmac-webhook.js';
-import { AmbientePagamentos, type ClienteTeste, SENHA } from './apoio-pagamentos.js';
+import { AmbienteLogistica } from './apoio-logistica.js';
+import { type ClienteTeste, SENHA } from './apoio-pagamentos.js';
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 
@@ -211,7 +216,7 @@ class PrismProxy {
 }
 
 executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
-  const amb = new AmbientePagamentos();
+  const amb = new AmbienteLogistica();
   const prism = new PrismProxy();
   const cobertas = new Set<string>();
   const carrinhos = new Set<string>();
@@ -521,6 +526,8 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
       via().post(`/operacao/pedidos/${caminho}`).set('Authorization', autorizacao);
     const inexistente = randomUUID();
 
+    // Fila global: tem Pedidos de outras suítes e nenhuma contagem é suposta. Só valem o status e a
+    // ausência de violações, para qualquer Pedido real que esteja na página.
     conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', operador.auth), 200);
     conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', BEARER_INVALIDO), 401);
     conferir('operacaoListarPedidos', await via().get('/operacao/pedidos').set('Authorization', auth), 403);
@@ -609,6 +616,13 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
   it('Marco 3 Avaliações: criar (201, 403, 404, 409), listar as minhas e editar (200, 404)', async () => {
     const avaliar = (id: string, corpo: object, autorizacao = auth) =>
       via().post(`/produtos/${id}/avaliacoes`).set('Authorization', autorizacao).send(corpo);
+    // RN-AVA-01: Pedido Entregue do Cliente com o Produto, próprio deste teste e pelas rotas reais (carrinho,
+    // revisão, criação, cartão aprovado, separação, expedição e entrega), direto na API e sem depender do
+    // fluxo do Operador acima.
+    await amb.banco.query('UPDATE usuarios SET email_verificado_em = now() WHERE id = $1 AND email_verificado_em IS NULL', [
+      cliente.id,
+    ]);
+    await amb.pedidoEntregue({ ...cliente, enderecoId }, [{ produtoId, quantidade: 1 }]);
     // Cliente sem Pedido Entregue com o Produto: 403 AVALIACAO_NAO_PERMITIDA (RN-AVA-01).
     const semCompra = await amb.criarCliente('contrato-avaliacao');
     const naoPermitida = await avaliar(produtoId, { nota: 5 }, semCompra.auth);
