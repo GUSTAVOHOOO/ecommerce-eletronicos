@@ -89,7 +89,7 @@ Políticas, cálculos e restrições que o sistema precisa respeitar, qualquer q
 | RN-PED-03 | Um Pedido tem no máximo 5 unidades de um mesmo Produto **(configurável)**. | D-10 |
 | RN-PED-04 | Um Cliente pode ter no máximo 3 Pedidos em Aguardando Pagamento ao mesmo tempo **(configurável)**. | D-10, RNF-SEG-06 |
 | RN-PED-05 | Antes de criar o Pedido, o Cliente vê uma tela de revisão com itens, preços, desconto, Frete, prazo, Endereço de Entrega, forma de pagamento e total, e pode corrigir qualquer dado. | D-13, Decreto 7.962 art. 4º |
-| RN-PED-06 | Se preço, Promoção, Cupom, Frete ou Estoque mudaram entre a tela de revisão e a confirmação, o Pedido não é criado. O sistema mostra os novos valores e pede nova confirmação. | D-25 |
+| RN-PED-06 | Se preço, Promoção, Cupom ou Frete mudaram entre a tela de revisão e a confirmação, o Pedido não é criado. O sistema mostra os novos valores e pede nova confirmação. Uma mudança de Estoque só impede o Pedido quando o Estoque deixa de atender a quantidade (RN-PED-04); Estoque que mudou mas ainda atende não pede nova confirmação. | D-25, decisão de 01/12/2026 |
 | RN-PED-07 | A criação do Pedido é idempotente: repetir a mesma confirmação nunca cria um segundo Pedido. | ADR-0007 |
 | RN-PED-08 | Todo Pedido começa em Aguardando Pagamento. Os Status possíveis e quem pode mudá-los estão na tabela abaixo. Qualquer outra transição é recusada. | Glossário, D-09, pesquisa 02 |
 | RN-PED-09 | Toda mudança de Status entra no Histórico do Pedido, com data, autor e observação. | Glossário |

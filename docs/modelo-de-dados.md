@@ -1070,6 +1070,24 @@ Conforme RN-CAR-01 e RN-CAR-02, `preco_referencia_centavos` serve apenas para ex
 
 O teto de 100 Produtos (RN-CAR-06) é conferido pela API, que trava a linha do Cliente em `usuarios` com `FOR UPDATE` antes de contar, para que duas inclusões simultâneas não passem do limite.
 
+#### `revisoes_pedido`
+
+Retrato da tela de revisão guardado no servidor (Marco 3, decisão de 01/12/2026). Quando os valores mudam entre a revisão e a confirmação, o `409 VALORES_ALTERADOS` usa esse retrato para dizer o que mudou em `novosValores.alteracoes` (RN-PED-06). O dado é efêmero: expira em 30 minutos.
+
+| Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
+|---|---|---|---|---|---|
+| `id` | `uuid` | não | `uuidv7()` | PK | |
+| `cliente_id` | `uuid` | não | | FK `usuarios(id)` `ON DELETE CASCADE` | Cliente que revisou. |
+| `revisao_hash` | `text` | não | | | O `revisaoHash` devolvido pela revisão. |
+| `retrato` | `jsonb` | não | | | Itens (`produtoId`, `quantidade`, `precoUnitarioCentavos`, `promocaoId`) e os totais mostrados. |
+| `criado_em` | `timestamptz` | não | `now()` | | |
+| `expira_em` | `timestamptz` | não | | | A revisão grava ou renova o retrato por 30 minutos. |
+
+| Restrição ou índice | Definição | Garante |
+|---|---|---|
+| `uq_revisoes_pedido` | `UNIQUE (cliente_id, revisao_hash)` | Um retrato por revisão do Cliente (upsert). |
+| `ix_revisoes_pedido_expira_em` | `(expira_em)` | Limpeza dos retratos vencidos, feita pela própria revisão (até 100 por chamada). |
+
 ### 3.5 Pedido e Pagamento
 
 #### `pedidos`
