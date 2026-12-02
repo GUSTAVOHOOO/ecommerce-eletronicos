@@ -425,6 +425,13 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       const carrinhoId: string = carrinhoCriado.body.id;
       const consultaUso = 'SELECT ultimo_uso_em FROM carrinhos WHERE id = $1';
       const usoAntes = await banco.query(consultaUso, [carrinhoId]);
+      const consultaPedidos = 'SELECT id FROM pedidos WHERE cliente_id = $1 ORDER BY id';
+      const consultaMovimentacoes =
+        'SELECT id FROM movimentacoes_estoque WHERE produto_id = $1 ORDER BY id';
+      const consultaCupom = 'SELECT usos FROM cupons WHERE codigo = $1';
+      const pedidosAntes = await banco.query(consultaPedidos, [cliente]);
+      const movimentacoesAntes = await banco.query(consultaMovimentacoes, [produto]);
+      const cupomAntes = await banco.query(consultaCupom, [cupom]);
       const naoVerificado = await revisar().send(entrada).expect(403);
       expect(naoVerificado.body.codigo).toBe('EMAIL_NAO_VERIFICADO');
       await banco.query('UPDATE usuarios SET email_verificado_em = now() WHERE id = $1', [cliente]);
@@ -465,13 +472,10 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
       expect(await banco.query('SELECT estoque FROM produtos WHERE id = $1', [produto])).toEqual([
         { estoque: 1 },
       ]);
-      expect(await banco.query('SELECT id FROM pedidos WHERE cliente_id = $1', [cliente])).toEqual([]);
-      expect(
-        await banco.query('SELECT id FROM movimentacoes_estoque WHERE produto_id = $1', [produto]),
-      ).toEqual([]);
-      expect(await banco.query('SELECT usos FROM cupons WHERE codigo = $1', [cupom])).toEqual([
-        { usos: 0 },
-      ]);
+      // A revisão não cria Pedido, Movimentação nem uso de Cupom (comparado ao estado anterior).
+      expect(await banco.query(consultaPedidos, [cliente])).toEqual(pedidosAntes);
+      expect(await banco.query(consultaMovimentacoes, [produto])).toEqual(movimentacoesAntes);
+      expect(await banco.query(consultaCupom, [cupom])).toEqual(cupomAntes);
       expect(await banco.query(consultaUso, [carrinhoId])).toEqual(usoAntes);
       await banco.query('UPDATE produtos SET estoque = 0 WHERE id = $1', [produto]);
       const indisponivel = await revisar().send(entrada).expect(409);
