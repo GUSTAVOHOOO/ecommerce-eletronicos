@@ -108,3 +108,8 @@ Branch única: **`feat/backend-marco3`**, a partir da `main` (01/12/2026). Todo 
   - (4) Evento `PEDIDO_CRIADO` e evento próprio de expiração: exigem mudança de contrato (`TipoEventoOutbox`/`TipoNotificacao`) e ficam para uma fatia de contrato K1 no fim, com a aprovação dos dois.
   - (5) Bloqueio de `apps/api`: seguir liberando nas worktrees.
 - X1 (`ctx_e5421b5a37c8`) e X2 (`ctx_c817beeb4a85`) disparadas no Opus. Depois: R2 e G4, e por fim a X3.
+- X2 integrada (`dcf6995`). As 4 suítes (relay-sse consertado, logística, Avaliações, Lista e Notificações) passaram no PostgreSQL: 13 de 13.
+  - Achados para uma fatia pequena (F1):
+    - a Notificação de Enviado sai sem Transportadora e Rastreio;
+    - o 409 da corrida de separação é genérico, sem dizer quem assumiu.
+- R2 disparada no Opus (`be-r2`, `ctx_43de87af543e`).
