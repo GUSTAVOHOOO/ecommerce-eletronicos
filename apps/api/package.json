@@ -20,6 +20,7 @@
     "migration:create": "typeorm migration:create",
     "seed": "tsx src/database/seed.ts",
     "db:seed": "pnpm run seed",
+    "db:seed:carga": "tsx src/database/seed-carga.ts",
     "dev:simular-webhook": "tsx src/cli/simular-webhook.ts"
   },
   "dependencies": {
