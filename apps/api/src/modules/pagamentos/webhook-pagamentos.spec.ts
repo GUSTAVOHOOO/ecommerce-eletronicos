@@ -121,6 +121,16 @@ describe('controller do webhook de pagamentos', () => {
     expect(f.transaction).not.toHaveBeenCalled();
   });
 
+  it('aceita X-Webhook-Timestamp de 13 dígitos (milissegundos) e aplica a mesma janela (contrato ^[0-9]{10,13}$)', async () => {
+    const f = fixture();
+    await expect(f.enviar(JSON.stringify(evento()), { ts: Date.now() })).resolves.toEqual({ recebido: true, duplicado: false });
+    await expect(f.enviar(JSON.stringify(evento()), { ts: Date.now() - 301_000 })).rejects.toMatchObject({
+      status: 400,
+      codigo: 'WEBHOOK_TIMESTAMP_EXPIRADO',
+    });
+    expect(f.transaction).toHaveBeenCalledTimes(1);
+  });
+
   it('corpo assinado mas inválido responde 400 sem tocar o banco', async () => {
     const f = fixture();
     for (const bruto of [

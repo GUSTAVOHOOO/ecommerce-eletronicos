@@ -1,10 +1,14 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import type { DataSource, EntityManager } from 'typeorm';
 import type { SessaoAutenticada } from '../../common/auth/acesso.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { CriacaoPagamentoController } from './criacao-pagamento.controller.js';
 import { CriacaoPagamentoService } from './criacao-pagamento.service.js';
+import type { EnvioEstornosJob } from './envio-estornos.job.js';
+import { EstornosService } from './estornos.service.js';
+import type { EntradaGatewayPagamento } from './gateway-pagamento.js';
 import { GatewayPagamentoSimulado } from './gateway-simulado.js';
 
 const clienteId = '0190aaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa';
@@ -32,6 +36,8 @@ function setup(
     pagamentos?: Linha[];
     /** Outra transação pagou o Pedido depois da leitura: a trava da transição o encontra já PAGO. */
     corrida?: boolean;
+    /** O que outras transações gravam enquanto o Gateway responde, entre a T1 e a T2. */
+    entreT1eT2?: (estado: { pedido: NonNullable<Pedido>; pagamentos: Linha[] }) => void;
   } = {},
 ) {
   const pedido: Pedido =
@@ -40,6 +46,8 @@ function setup(
       : { status: 'AGUARDANDO_PAGAMENTO', forma_pagamento: 'CARTAO_CREDITO', no_prazo: true, ...opcoes.pedido };
   let pagamentos: Linha[] = [...(opcoes.pagamentos ?? [])];
   let idempotencia = new Map<unknown, Linha>();
+  const estornos: Linha[] = [];
+  const ordem: string[] = [];
   const persistido: unknown[] = [];
   const responder = (sql: string, params: unknown[]): unknown[] => {
     if (sql.startsWith('SHOW')) return [{ transaction_isolation: 'read committed' }];
@@ -61,11 +69,17 @@ function setup(
       return pedido
         ? [{ ...pedido, id: pedidoId, numero: '100042', total_centavos: '30000', prazo_pagamento_em: new Date('2099-01-01T00:00:00Z') }]
         : [];
+    if (sql.includes('INSERT INTO estornos')) {
+      const estorno = { id: '0190abab-abab-7bab-8bab-abababababab', pagamentoId: params[0], valorCentavos: '30000', status: 'SOLICITADO' };
+      estornos.push(estorno);
+      return [estorno];
+    }
     if (sql.includes('FROM configuracoes_loja')) return [{ parcela_minima_centavos: '5000' }];
     if (sql.includes('FROM pagamentos')) return pagamentos.filter((p) => p.status === 'PENDENTE');
     if (sql.includes('INSERT INTO pagamentos')) {
-      const [pid, forma, status, valor, parcelas, ref, bandeira, ultimos4, pix, boleto, expira, motivo, aprovado] = params;
+      const [pid, forma, status, valor, parcelas, ref, bandeira, ultimos4, pix, boleto, expira, motivo, aprovado, duplicado] = params;
       const linha = {
+        duplicado_para_estorno: duplicado,
         id: `0190eeee-eeee-7eee-8eee-00000000000${pagamentos.length}`,
         pedidoId: pid, forma, status, valorCentavos: String(valor), parcelas, referenciaExterna: ref,
         cartaoBandeira: bandeira, cartaoUltimos4: ultimos4, pixCopiaECola: pix, boletoLinhaDigitavel: boleto,
@@ -82,21 +96,52 @@ function setup(
     persistido.push(params);
     return comoTypeorm(sql, responder(sql, params));
   });
-  const manager = { query, queryRunner: { isTransactionActive: true } } as unknown as EntityManager;
+  let aberta = false;
+  const manager = {
+    query,
+    queryRunner: {
+      get isTransactionActive() {
+        return aberta;
+      },
+    },
+  } as unknown as EntityManager;
   const banco = {
     transaction: async (_nivel: string, fn: (m: EntityManager) => Promise<unknown>) => {
-      const antes = { pagamentos: [...pagamentos], idempotencia: new Map(idempotencia) };
+      const antes = { pagamentos: [...pagamentos], idempotencia: new Map(idempotencia), estornos: estornos.length };
+      aberta = true;
       try {
-        return await fn(manager);
+        const r = await fn(manager);
+        ordem.push('commit');
+        return r;
       } catch (e) {
         ({ pagamentos, idempotencia } = antes); // rollback simulado
+        estornos.length = antes.estornos;
+        ordem.push('rollback');
         throw e;
+      } finally {
+        aberta = false;
       }
     },
   } as unknown as DataSource;
   const gateway = new GatewayPagamentoSimulado();
-  const criarTentativa = jest.spyOn(gateway, 'criarTentativa');
-  const controller = new CriacaoPagamentoController(banco, new CriacaoPagamentoService(gateway));
+  const original = gateway.criarTentativa.bind(gateway);
+  /** O que o Gateway viu: transação aberta e SQL já executado na hora da chamada. */
+  const chamadasGateway: Array<{ aberta: boolean; sqlsAntes: string[] }> = [];
+  const criarTentativa = jest.spyOn(gateway, 'criarTentativa').mockImplementation((e: EntradaGatewayPagamento) => {
+    const antes = query.mock.calls.length;
+    chamadasGateway.push({ aberta, sqlsAntes: query.mock.calls.map(([sql]) => sql) });
+    ordem.push('gateway');
+    try {
+      return original(e);
+    } finally {
+      if (pedido) opcoes.entreT1eT2?.({ pedido, pagamentos });
+      // Nenhuma query do serviço pode acontecer enquanto o Gateway responde.
+      expect(query.mock.calls.length).toBe(antes);
+    }
+  });
+  const envio = { enviar: jest.fn(async (id: string) => (ordem.push(`enviar:${id}`), true)) };
+  const servico = new CriacaoPagamentoService(banco, gateway, new EstornosService(), envio as unknown as EnvioEstornosJob);
+  const controller = new CriacaoPagamentoController(servico);
   const chamar = async (body: unknown, chave = chave1, id = pedidoId) => {
     const headers: Record<string, string> = {};
     const res = { status: jest.fn(), setHeader: (k: string, v: string) => (headers[k] = v) };
@@ -113,7 +158,10 @@ function setup(
   const sqls = () => query.mock.calls.map(([sql]) => sql);
   const conta = (trecho: string) => sqls().filter((s) => s.includes(trecho)).length;
   const outbox = () => query.mock.calls.filter(([sql]) => sql.includes('INSERT INTO outbox_eventos')).map(([, p]) => p?.[0]);
-  return { chamar, query, sqls, conta, outbox, criarTentativa, persistido, pagamentos: () => pagamentos };
+  return {
+    chamar, query, sqls, conta, outbox, criarTentativa, persistido, pagamentos: () => pagamentos,
+    chamadasGateway, estornos, ordem, envio,
+  };
 }
 
 async function problema(p: Promise<unknown>) {
@@ -213,6 +261,8 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     const replay = await f.chamar(cartao('4242424242424242'));
     expect(replay.corpo).toEqual(r.corpo);
     expect(f.conta('INSERT INTO pagamentos')).toBe(1);
+    // O replay sai da T1, sem nova cobrança.
+    expect(f.criarTentativa).toHaveBeenCalledTimes(1);
   });
 
   it('cartão aprovado com o Pedido já fora de AGUARDANDO_PAGAMENTO na transição: desfaz tudo sem histórico nem outbox', async () => {
@@ -246,6 +296,76 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     await f.chamar(cartao('4000000000000069'));
     expect(f.pagamentos()).toHaveLength(1);
     expect(f.criarTentativa).toHaveBeenCalledTimes(2);
+    // Nada ficou PENDENTE no caminho: outra chave tenta de novo normalmente.
+    const g = setup();
+    await problema(g.chamar(cartao('4000000000000069')));
+    expect((await g.chamar({ forma: 'PIX' }, chave2)).corpo).toMatchObject({ forma: 'PIX', status: 'PENDENTE' });
+  });
+
+  it('chama o Gateway fora de transação: a T1 só lê e a T2 trava o Pedido de novo antes de gravar', async () => {
+    for (const body of [cartao('4242424242424242'), cartao('4000000000000002'), { forma: 'PIX' }]) {
+      const f = setup();
+      await f.chamar(body);
+      expect(f.chamadasGateway).toHaveLength(1);
+      const [chamada] = f.chamadasGateway;
+      expect(chamada?.aberta).toBe(false);
+      // Antes do Gateway: nenhuma escrita além da limpeza de chaves vencidas.
+      expect(chamada?.sqlsAntes.filter((s) => /^\s*(INSERT|UPDATE)/.test(s))).toEqual([]);
+      expect(f.ordem.slice(0, 3)).toEqual(['rollback', 'gateway', 'commit']);
+      expect(f.conta('FROM pedidos WHERE id = $1 AND cliente_id = $2 FOR UPDATE')).toBe(2);
+    }
+  });
+
+  it('PIX recusa no Gateway sem gravar se o Pedido foi cancelado entre a T1 e a T2', async () => {
+    const f = setup({ entreT1eT2: ({ pedido }) => (pedido.status = 'CANCELADO') });
+    expect(await problema(f.chamar({ forma: 'PIX' }))).toMatchObject({ status: 409, codigo: 'TRANSICAO_INVALIDA' });
+    expect(f.pagamentos()).toHaveLength(0);
+    expect(f.conta('INSERT INTO idempotency_keys')).toBe(0);
+  });
+
+  it('cartão recusado com o Pedido cancelado entre a T1 e a T2: 409 sem gravar nada', async () => {
+    const f = setup({ entreT1eT2: ({ pedido }) => (pedido.status = 'CANCELADO') });
+    expect(await problema(f.chamar(cartao('4000000000000002')))).toMatchObject({ status: 409, codigo: 'TRANSICAO_INVALIDA' });
+    expect(f.pagamentos()).toHaveLength(0);
+    expect(f.outbox()).toEqual([]);
+  });
+
+  it('PIX de outra requisição gravado entre a T1 e a T2 é reaproveitado, sem segundo pendente (RN-PAG-05)', async () => {
+    const outro = { id: '0190ffff-ffff-7fff-8fff-ffffffffffff', pedidoId, forma: 'PIX', status: 'PENDENTE', valorCentavos: '30000', parcelas: 1,
+      cartaoBandeira: null, cartaoUltimos4: null, pixCopiaECola: 'sandbox_pix_outro', boletoLinhaDigitavel: null,
+      expiraEm: new Date('2099-01-01T00:00:00Z'), motivoRecusa: null, aprovadoEm: null, criadoEm: new Date('2026-11-30T11:00:00Z') };
+    const f = setup({ entreT1eT2: ({ pagamentos }) => void pagamentos.push(outro) });
+    const r = await f.chamar({ forma: 'PIX' });
+    expect(r).toMatchObject({ status: 201, corpo: { id: outro.id, pixCopiaECola: 'sandbox_pix_outro' } });
+    expect(f.conta('INSERT INTO pagamentos')).toBe(0);
+  });
+
+  it('cartão aprovado com o Pedido cancelado entre a T1 e a T2: não paga o Pedido e estorna depois do commit (RN-PAG-08)', async () => {
+    const aviso = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const f = setup({ entreT1eT2: ({ pedido }) => (pedido.status = 'CANCELADO') });
+    const r = await f.chamar(cartao('4242424242424242'));
+    expect(r).toMatchObject({ status: 201, corpo: { status: 'APROVADO', cartaoUltimos4: '4242' } });
+    expect(aviso).toHaveBeenCalledWith(expect.objectContaining({ evento: 'PAGAMENTO_APROVADO_PEDIDO_ENCERRADO', statusPedido: 'CANCELADO' }));
+    expect(JSON.stringify(aviso.mock.calls)).not.toContain('4242424242424242');
+    aviso.mockRestore();
+    expect(f.pagamentos()).toEqual([expect.objectContaining({ status: 'APROVADO', duplicado_para_estorno: true })]);
+    expect(f.conta('UPDATE pedidos')).toBe(0);
+    expect(f.conta('INSERT INTO historico_pedido')).toBe(0);
+    expect(f.estornos).toEqual([expect.objectContaining({ pagamentoId: r.corpo.id })]);
+    // O Estorno é enviado ao Gateway só depois do commit, como no webhook.
+    expect(f.ordem.slice(-2)).toEqual(['commit', 'enviar:0190abab-abab-7bab-8bab-abababababab']);
+    expect(f.conta('INSERT INTO idempotency_keys')).toBe(1);
+    const replay = await f.chamar(cartao('4242424242424242'));
+    expect(replay.corpo).toEqual(r.corpo);
+    expect(f.envio.enviar).toHaveBeenCalledTimes(1);
+  });
+
+  it('cartão aprovado com o Pedido normal não pede Estorno', async () => {
+    const f = setup();
+    await f.chamar(cartao('4242424242424242'));
+    expect(f.pagamentos()).toEqual([expect.objectContaining({ duplicado_para_estorno: false })]);
+    expect(f.estornos).toEqual([]);
+    expect(f.envio.enviar).not.toHaveBeenCalled();
   });
 
   it('número completo e CVV não aparecem em nada persistido, respondido ou lançado', async () => {
