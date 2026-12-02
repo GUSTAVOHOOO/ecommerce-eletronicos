@@ -249,3 +249,10 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Atraso só para PAGO ou EM_SEPARACAO (RN-LOG-06). Busca do Cliente por nome, e-mail ou dígitos de CPF.
 - 02/12: AV1 disparada no Sonnet (`be4-av1`, `ctx_d2ffcc5611e6`).
 - 02/12: LG1 com a limpeza dos e2e (`84b2e92`): `test/apoio-usuarios.ts` (`removerUsuariosDeTeste`) anonimiza o Cliente autor, só desativa o interno autor e apaga os demais. Juntada numa fatia (`d924809`, rebaseada sobre a PE1).
+- 02/12: LG1 integrada (`97dbffb`).
+  - Verificação: 852 unitários e 102 e2e. A regressão de limpeza foi resolvida.
+- 02/12: AV1 integrada (`d067260`).
+  - O rebase sobre a LG1 e a PE1 conflitou na `PENDENTES_MARCO_4`; resolvido na worktree. Agora a lista só tem o `adminObterPainel`.
+  - Verificação: 873 unitários e 102 e2e.
+  - `travarProdutoAvaliado` e `recalcularNotaProduto` são exportadas e compartilhadas com o Cliente. Ocultar já oculta ou exibir já visível é 200 sem auditoria.
+  - A regra de limpeza do `_comum-m4-e2e.md` foi estendida às FKs RESTRICT do Administrador que agiu.
