@@ -239,3 +239,4 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 - 02/12: LG1 revisada (`977edff`) e devolvida com um ajuste: a exclusão com login bloqueado respondia 429, que o contrato não declara em `excluirMinhaConta`; passa a 401 `CREDENCIAIS_INVALIDAS`. Reaberta como `ctx_9c6d08f5357e`.
   - A anonimização confere com `ck_usuarios_anonimizado` e `ck_usuarios_credenciais`. Trava `tentativas_login` antes de `usuarios`, na ordem do login.
   - Para o dono: os payloads de `outbox_eventos` podem guardar o e-mail antigo (fora do §4.4).
+- 02/12: PE1 disparada no Sonnet (`be4-pe1`, `ctx_66fccab1cdd6`). A AV1 entra quando a LG1 sair (máximo de 2 workers).
