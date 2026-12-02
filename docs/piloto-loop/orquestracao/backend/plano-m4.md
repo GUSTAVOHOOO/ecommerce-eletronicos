@@ -276,3 +276,7 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
 - 02/12: decisão do dono sobre o e-mail antigo no outbox (pendência levantada pela LG1): incluir.
   - Conferi os 6 pontos que escrevem em `outbox_eventos`: nenhum payload leva e-mail, nome, CPF ou telefone (só ids, números, Status, motivo de recusa, rastreio e nome de Produto). As Notificações a exclusão já apaga.
   - Sem mudança de produção. A garantia virou checagem no TC-LEG-04 da X6, que confere por SQL que o outbox do Cliente excluído não contém nenhum dos dados dele.
+- 02/12: X5 entregue (`cb61699`), na fila de verificação depois da X4.
+  - TC-ADM-08 usa a Região 4, porque o `catalogo-frete` conta com a 0 vazia. TC-ADM-10 desativa os outros Administradores por SQL e os restaura.
+  - Achado: o 409 `ULTIMO_ADMINISTRADOR_ATIVO` só sai numa corrida. Virou o item 5 da X7: Promise.all, 2 Administradores, repetido 5 vezes.
+- 02/12: X7 disparada no Opus (`be4-x7`, `ctx_0309ad1abb03`).
