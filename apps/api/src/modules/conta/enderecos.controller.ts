@@ -51,7 +51,7 @@ const criarSchema = z.strictObject({
   padrao: z.boolean().optional(),
 });
 const atualizarSchema = criarSchema.partial().refine((v) => Object.keys(v).length > 0);
-const idSchema = z.uuid();
+const enderecoIdSchema = z.strictObject({ enderecoId: z.uuid() });
 
 @Controller('conta/enderecos')
 @Papeis('CLIENTE')
@@ -65,7 +65,7 @@ export class EnderecosController {
 
   @Post()
   criar(@SessaoAtual() sessao: SessaoAutenticada, @Body() entrada: unknown) {
-    return this.enderecos.criar(sessao.usuarioId, validarEntrada(criarSchema, entrada));
+    return this.enderecos.criar(sessao, validarEntrada(criarSchema, entrada));
   }
 
   @Patch(':enderecoId')
@@ -75,8 +75,8 @@ export class EnderecosController {
     @Body() entrada: unknown,
   ) {
     return this.enderecos.atualizar(
-      sessao.usuarioId,
-      validarEntrada(idSchema, id),
+      sessao,
+      validarEntrada(enderecoIdSchema, { enderecoId: id }).enderecoId,
       validarEntrada(atualizarSchema, entrada),
     );
   }
@@ -84,6 +84,9 @@ export class EnderecosController {
   @Delete(':enderecoId')
   @HttpCode(204)
   excluir(@SessaoAtual() sessao: SessaoAutenticada, @Param('enderecoId') id: string) {
-    return this.enderecos.excluir(sessao.usuarioId, validarEntrada(idSchema, id));
+    return this.enderecos.excluir(
+      sessao,
+      validarEntrada(enderecoIdSchema, { enderecoId: id }).enderecoId,
+    );
   }
 }

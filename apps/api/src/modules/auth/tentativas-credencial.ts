@@ -39,6 +39,7 @@ export async function registrarFalhaCredencial(
   tentativas: TentativasCredencial,
 ): Promise<void> {
   const reiniciar =
+    tentativas.falhas === 0 ||
     tentativas.agora.getTime() - tentativas.janela_inicio_em.getTime() >= 15 * 60_000 ||
     tentativas.bloqueado_ate !== null;
   const falhas = reiniciar ? 1 : Math.min(tentativas.falhas + 1, 5);

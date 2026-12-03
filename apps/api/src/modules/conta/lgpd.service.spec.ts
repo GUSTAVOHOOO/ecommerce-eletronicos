@@ -45,11 +45,19 @@ function criar(...rotas: Rota[]) {
     const rota = [...rotas, ...padrao].find(([re]) => re.test(normal(sql)));
     return rota ? rota[1] : [];
   });
-  const banco = { query, transaction: jest.fn((fn: (m: unknown) => unknown) => fn({ query })) };
+  let transacoesComitadas = 0;
+  const banco = {
+    query,
+    transaction: jest.fn(async (fn: (m: unknown) => Promise<unknown>) => {
+      const res = await fn({ query });
+      transacoesComitadas += 1;
+      return res;
+    }),
+  };
   const servico = new LgpdService(banco as unknown as DataSource);
   const sqls = () => query.mock.calls.map(([sql]) => normal(sql));
   const indice = (re: RegExp) => sqls().findIndex((s) => re.test(s));
-  return { servico, query, sqls, indice };
+  return { servico, query, sqls, indice, commitou: () => transacoesComitadas };
 }
 const erroDe = async (p: Promise<unknown>) => (await p.catch((e: unknown) => e)) as ProblemaException;
 const noContexto = <T>(fn: () => Promise<T>) =>
@@ -154,20 +162,37 @@ describe('LgpdService.excluir (UC-CON-09)', () => {
   });
 
   it.each(['senha-correta', 'senha-errada'])(
-    'login bloqueado (%s): 401 CREDENCIAIS_INVALIDAS (o contrato não declara 429), sem conferir a senha nem contar falha',
+    'login bloqueado (%s): 429 LOGIN_BLOQUEADO (M14), sem conferir a senha nem contar falha',
     async (senha) => {
       const futuro = new Date(Date.now() + 60_000);
-      const { servico, sqls } = criar(
+      const { servico, sqls, commitou } = criar(
         [/FROM tentativas_login/, [{ falhas: 5, janela_inicio_em: criado, bloqueado_ate: futuro, agora: new Date() }]],
         [/FROM pedidos/, pendentes],
       );
       const e = await erroDe(servico.excluir(SESSAO, senha));
-      expect([e.getStatus(), e.codigo]).toEqual([401, 'CREDENCIAIS_INVALIDAS']);
+      expect([e.getStatus(), e.codigo]).toEqual([429, 'LOGIN_BLOQUEADO']);
+      expect(commitou()).toBe(1);
       // Conferir a senha sempre escreve em tentativas_login (falha ou limpeza): nenhum UPDATE prova que não conferiu.
       expect(sqls().some((s) => /^UPDATE tentativas_login/.test(s))).toBe(false);
       expect(sqls().some((s) => /FROM pedidos/.test(s) || /^DELETE/.test(s) || /^UPDATE usuarios/.test(s))).toBe(false);
     },
   );
+
+  it.each([
+    ['usuário anonimizado/inativo após travarTentativasCredencial', [/FROM usuarios WHERE id = \$1 FOR UPDATE/, [{ id: CLIENTE, papel: 'CLIENTE', ativo: false, email: null }]] as Rota],
+    ['sessão revogada após travarTentativasCredencial', [/FROM tokens_renovacao/, []] as Rota],
+    ['e-mail alterado após travarTentativasCredencial', [/FROM usuarios WHERE id = \$1 FOR UPDATE/, [{ id: CLIENTE, papel: 'CLIENTE', ativo: true, email: 'outro@exemplo.com' }]] as Rota],
+  ])('lança SESSAO_REVOGADA dentro da transação (ROLLBACK) em exportar e excluir quando %s (M3)', async (_nome, rota) => {
+    const c1 = criar(rota);
+    const e1 = await erroDe(c1.servico.exportar(SESSAO, 'senha-correta'));
+    expect([e1.getStatus(), e1.codigo]).toEqual([401, 'SESSAO_REVOGADA']);
+    expect(c1.commitou()).toBe(0);
+
+    const c2 = criar(rota);
+    const e2 = await erroDe(c2.servico.excluir(SESSAO, 'senha-correta'));
+    expect([e2.getStatus(), e2.codigo]).toEqual([401, 'SESSAO_REVOGADA']);
+    expect(c2.commitou()).toBe(0);
+  });
 
   it('Pedido não finalizado: 409 PEDIDOS_NAO_FINALIZADOS com a lista e sem escrita', async () => {
     const { servico, sqls, query } = criar([/FROM pedidos/, pendentes]);

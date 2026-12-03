@@ -41,6 +41,7 @@ const FALHAS_CONTA = {
     status: 400,
     title: 'Dados de entrada inválidos',
     detail: 'Informe a senha atual.',
+    erros: [{ campo: 'senhaAtual', ponteiro: '/senhaAtual', mensagem: 'Informe a senha atual.' }],
   },
   TROCA_SENHA_OBRIGATORIA: {
     status: 403,
@@ -78,6 +79,7 @@ export async function travarUsuarioDaSessao(
 const consentimento = (u: Usuario) => ({
   consentimentoMarketing: u.consentimento_marketing,
   consentimentoMarketingEm: u.consentimento_marketing_em?.toISOString() ?? null,
+  versaoTermo: '1.0',
 });
 
 @Injectable()
@@ -133,13 +135,14 @@ export class ContaService {
     if (!inicial?.email) throw erro('SESSAO_REVOGADA');
     const email = inicial.email.normalize('NFC').toLowerCase();
     const resultado = await this.banco.transaction(
-      async (m): Promise<{ falha: Falha } | { usuario: Usuario }> => {
+      async (m): Promise<{ falha: 'CREDENCIAIS_INVALIDAS' | 'LOGIN_BLOQUEADO' } | { usuario: Usuario }> => {
         const tentativas = await travarTentativasCredencial(m, email);
         const u = await travarUsuarioDaSessao(m, sessao);
-        if (!u || u.email.normalize('NFC').toLowerCase() !== email) return { falha: 'SESSAO_REVOGADA' };
+        if (!u || !u.ativo || !u.email || u.email.normalize('NFC').toLowerCase() !== email)
+          throw erro('SESSAO_REVOGADA');
         if (credencialBloqueada(tentativas)) return { falha: 'LOGIN_BLOQUEADO' };
         const dispensada = u.papel !== 'CLIENTE' && u.troca_senha_obrigatoria;
-        if (!dispensada && !entrada.senhaAtual) return { falha: 'VALIDACAO_ENTRADA' };
+        if (!dispensada && !entrada.senhaAtual) throw erro('VALIDACAO_ENTRADA');
         if (
           !dispensada &&
           !(await argon2.verify(u.senha_hash, entrada.senhaAtual!.normalize('NFC')).catch(() => false))

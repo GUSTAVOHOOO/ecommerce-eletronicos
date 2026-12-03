@@ -57,6 +57,34 @@ describe('registrarAuditoria', () => {
     expect(params[6]).toBe('corr-2');
   });
 
+  it('autorId explícito sobrescreve contexto (string ou null) e undefined usa contexto', async () => {
+    const { m: m1, query: q1 } = fake();
+    await correlationIdStorage.run({ correlationId: 'corr-cad' }, () =>
+      registrarAuditoria(m1, {
+        autorId: ID,
+        entidade: 'usuarios',
+        entidadeId: ID,
+        acao: 'CRIACAO',
+        depois: { consentimentoMarketing: true },
+      }),
+    );
+    expect(q1.mock.calls[0]?.[1]?.[0]).toBe(ID);
+    expect(q1.mock.calls[0]?.[1]?.[6]).toBe('corr-cad');
+
+    const { m: m2, query: q2 } = fake();
+    await correlationIdStorage.run({ correlationId: 'corr-nulo', usuarioId: 'admin-1' }, () =>
+      registrarAuditoria(m2, {
+        autorId: null,
+        entidade: 'usuarios',
+        entidadeId: ID,
+        acao: 'DESATIVACAO',
+        antes: { ativo: true },
+        depois: { ativo: false },
+      }),
+    );
+    expect(q2.mock.calls[0]?.[1]?.[0]).toBeNull();
+  });
+
   it('conta cada chamada no contexto da requisição', async () => {
     const { m } = fake();
     const ctx: RequestContexto = { correlationId: 'c' };

@@ -21,7 +21,8 @@ import { colunas as COLUNAS_ENDERECO } from './enderecos.service.js';
 type S = components['schemas'];
 type Exportacao = S['ExportacaoDadosSaida'];
 type Pendente = S['ProblemaPedidosNaoFinalizados']['pedidosPendentes'][number];
-type Confirmacao = { falha: Falha } | { usuario: Usuario };
+type FalhaCredencial = 'CREDENCIAIS_INVALIDAS' | 'LOGIN_BLOQUEADO';
+type Confirmacao = { falha: FalhaCredencial } | { usuario: Usuario };
 
 /** RN-LEG-08 / UC-CON-09 2a: Status que impedem a exclusão. */
 const NAO_FINALIZADOS = "('AGUARDANDO_PAGAMENTO', 'PAGO', 'EM_SEPARACAO', 'ENVIADO')";
@@ -82,8 +83,7 @@ export class LgpdService {
   async excluir(sessao: SessaoAutenticada, senhaAtual: string): Promise<void> {
     const r = await this.banco.transaction(
       async (m): Promise<{ falha: Falha } | { pendentes: Pendente[] } | { ok: true }> => {
-        // O contrato não declara 429 na exclusão: conta bloqueada responde como senha errada (§4.5).
-        const c = await this.confirmar(m, sessao, senhaAtual, 'CREDENCIAIS_INVALIDAS');
+        const c = await this.confirmar(m, sessao, senhaAtual, 'LOGIN_BLOQUEADO');
         if ('falha' in c) return c;
         const id = c.usuario.id;
         // A linha do Cliente já está travada: a criação de Pedido trava a mesma (RN-PED-04).
@@ -143,12 +143,12 @@ export class LgpdService {
     const [inicial] = (await m.query('SELECT email FROM usuarios WHERE id = $1', [sessao.usuarioId])) as {
       email: string | null;
     }[];
-    if (!inicial?.email) return { falha: 'SESSAO_REVOGADA' };
+    if (!inicial?.email) throw erro('SESSAO_REVOGADA');
     const email = inicial.email.normalize('NFC').toLowerCase();
     const tentativas = await travarTentativasCredencial(m, email);
     const u = await travarUsuarioDaSessao(m, sessao);
-    if (!u || u.papel !== 'CLIENTE' || u.email.normalize('NFC').toLowerCase() !== email)
-      return { falha: 'SESSAO_REVOGADA' };
+    if (!u || !u.ativo || u.papel !== 'CLIENTE' || !u.email || u.email.normalize('NFC').toLowerCase() !== email)
+      throw erro('SESSAO_REVOGADA');
     if (credencialBloqueada(tentativas)) return { falha: seBloqueado };
     if (!(await argon2.verify(u.senha_hash, senha.normalize('NFC')).catch(() => false))) {
       await registrarFalhaCredencial(m, email, tentativas);

@@ -2,6 +2,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { DataSource, type EntityManager } from 'typeorm';
+import { registrarAuditoria } from '../../common/auditoria/registrar-auditoria.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { EmailService } from '../integracoes/email.service.js';
 import { AuthService } from './auth.service.js';
@@ -56,7 +57,7 @@ export class CadastroService {
         `INSERT INTO usuarios
           (papel, nome, cpf, email, telefone, senha_hash, consentimento_marketing, consentimento_marketing_em)
           VALUES ('CLIENTE', $1, $2, $3, $4, $5, $6, CASE WHEN $6 THEN clock_timestamp() ELSE NULL END)
-          ON CONFLICT DO NOTHING RETURNING id`,
+          ON CONFLICT DO NOTHING RETURNING id, consentimento_marketing_em`,
         [
           entrada.nome.normalize('NFC'),
           entrada.cpf,
@@ -65,7 +66,7 @@ export class CadastroService {
           senhaHash,
           entrada.consentimentoMarketing ?? false,
         ],
-      )) as { id: string }[];
+      )) as { id: string; consentimento_marketing_em: Date | null }[];
       if (!usuario) {
         const [conflito] = (await m.query(
           'SELECT id FROM usuarios WHERE email = $1 OR cpf = $2 LIMIT 1',
@@ -79,6 +80,19 @@ export class CadastroService {
             detail: 'Não foi possível concluir o cadastro com os dados informados.',
           });
         throw new Error('Falha ao criar usuário');
+      }
+      if (entrada.consentimentoMarketing === true) {
+        await registrarAuditoria(m, {
+          autorId: usuario.id,
+          entidade: 'usuarios',
+          entidadeId: usuario.id,
+          acao: 'CRIACAO',
+          depois: {
+            consentimentoMarketing: true,
+            consentimentoMarketingEm: usuario.consentimento_marketing_em?.toISOString() ?? null,
+            versaoTermo: '1.0',
+          },
+        });
       }
       await this.emitir(m, usuario.id, token);
       return this.auth.abrirSessao(m, usuario.id);
@@ -94,10 +108,12 @@ export class CadastroService {
         [hash(token)],
       )) as { id: string; usuario_id: string }[];
       if (!inicial) throw expirado();
-      const [usuario] = (await m.query('SELECT id FROM usuarios WHERE id = $1 FOR UPDATE', [
-        inicial.usuario_id,
-      ])) as { id: string }[];
-      if (!usuario) throw expirado();
+      const [usuario] = (await m.query(
+        'SELECT id, ativo, email_verificado_em FROM usuarios WHERE id = $1 FOR UPDATE',
+        [inicial.usuario_id],
+      )) as { id: string; ativo: boolean; email_verificado_em: Date | null }[];
+      if (!usuario?.ativo) throw expirado();
+      if (usuario.email_verificado_em) return;
       const [valido] = (await m.query(
         `SELECT id FROM tokens_verificacao_email WHERE id = $1 AND usuario_id = $2
         AND usado_em IS NULL AND invalidado_em IS NULL AND expira_em > clock_timestamp() FOR UPDATE`,
