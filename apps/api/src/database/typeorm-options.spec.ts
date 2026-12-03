@@ -38,4 +38,15 @@ describe('Configuração TypeORM (ADR-0011, D-70)', () => {
       }),
     );
   });
+
+  it('desliga o JIT do PostgreSQL em toda conexão de runtime, e não nas migrações (RNF-DES-02, D-69)', () => {
+    const runtime = criarOpcoesTypeOrmRuntime({
+      DATABASE_URL_API: 'postgresql://ecommerce_app:senha@localhost:5432/ecommerce',
+      NODE_ENV: 'production',
+    });
+    const migracoes = criarOpcoesTypeOrmMigracoes('postgresql://ecommerce_owner:senha@localhost:5432/ecommerce');
+
+    expect(runtime.extra).toEqual({ options: '-c jit=off' });
+    expect(migracoes.extra).toBeUndefined();
+  });
 });
