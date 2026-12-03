@@ -324,3 +324,8 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - fora do M4: `AmbientePedidos.encerrar` e `AmbientePagamentos.encerrar` sem finally;
   - o `guard-flags.mjs` barra a linha de gate padrão dos e2e em Write/Edit e até no texto de mensagens do `orca`: todo worker de e2e precisa do ajuste local.
   - Herdadas, não puxadas: K1 (evento `PEDIDO_CRIADO` e evento próprio de expiração) e as duas linhas do simulador no `.env.example`.
+- 02/12, decisões do dono para fechar na PR:
+  - K1 encerrada sem implementar: nenhuma regra a exige. A RN-NOT-01 notifica mudança de Status; a expiração já notifica pela transição normal (`PEDIDO_STATUS_ALTERADO` para `CANCELADO`), e a criação não é mudança de Status.
+  - `.env.example`: o dono inclui na PR `GATEWAY_SIMULADO_EMITIR_WEBHOOKS=true` e `# GATEWAY_SIMULADO_WEBHOOK_URL=http://127.0.0.1:3001/v1/webhooks/pagamentos`.
+  - Limpeza dos testes: fatia TL1 (`ctx_e6b78f84657e`), entra na mesma PR.
+  - PR aberta antes da TL1, a pedido do dono.
