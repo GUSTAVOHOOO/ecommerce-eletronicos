@@ -5,10 +5,10 @@ import type { DataSource, EntityManager } from 'typeorm';
 import type { SessaoAutenticada } from '../../common/auth/acesso.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { CriacaoPagamentoController } from './criacao-pagamento.controller.js';
-import { CriacaoPagamentoService } from './criacao-pagamento.service.js';
+import { CriacaoPagamentoService, traduzirErroGateway } from './criacao-pagamento.service.js';
 import type { EnvioEstornosJob } from './envio-estornos.job.js';
 import { EstornosService } from './estornos.service.js';
-import type { EntradaGatewayPagamento } from './gateway-pagamento.js';
+import { ErroGatewayPagamento, type EntradaGatewayPagamento } from './gateway-pagamento.js';
 import { GatewayPagamentoSimulado } from './gateway-simulado.js';
 
 const clienteId = '0190aaaa-aaaa-7aaa-8aaa-aaaaaaaaaaaa';
@@ -256,11 +256,29 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
       status: 409, codigo: 'PAGAMENTO_PENDENTE_EXISTENTE' });
   });
 
-  it('valida parcelas pela parcela mínima e PIX/BOLETO à vista', async () => {
+  it('valida parcelas pela parcela mínima e PIX/BOLETO à vista (mesmo com pendente existente)', async () => {
     expect(await problema(setup().chamar({ ...cartao('4242424242424242'), parcelas: 7 }))).toMatchObject({
       status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
     expect(await problema(setup().chamar({ forma: 'PIX', parcelas: 2 }))).toMatchObject({ status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
     expect((await setup().chamar({ ...cartao('4242424242424242'), parcelas: 6 })).corpo).toMatchObject({ parcelas: 6 });
+
+    const pendentePix = {
+      id: '0190ffff-ffff-7fff-8fff-ffffffffffff', pedidoId, forma: 'PIX', status: 'PENDENTE', valorCentavos: '30000', parcelas: 1,
+      cartaoBandeira: null, cartaoUltimos4: null, pixCopiaECola: 'sandbox_pix_x', boletoLinhaDigitavel: null,
+      expiraEm: new Date('2099-01-01T00:00:00Z'), motivoRecusa: null, aprovadoEm: null, criadoEm: new Date('2026-11-30T11:00:00Z'),
+    };
+    expect(
+      await problema(setup({ pedido: { forma_pagamento: 'PIX' }, pagamentos: [pendentePix] }).chamar({ forma: 'PIX', parcelas: 2 })),
+    ).toMatchObject({ status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
+
+    const pendenteBoleto = {
+      id: '0190ffff-ffff-7fff-8fff-fffffffffffe', pedidoId, forma: 'BOLETO', status: 'PENDENTE', valorCentavos: '30000', parcelas: 1,
+      cartaoBandeira: null, cartaoUltimos4: null, pixCopiaECola: null, boletoLinhaDigitavel: 'sandbox_boleto_x',
+      expiraEm: new Date('2099-01-01T00:00:00Z'), motivoRecusa: null, aprovadoEm: null, criadoEm: new Date('2026-11-30T11:00:00Z'),
+    };
+    expect(
+      await problema(setup({ pedido: { forma_pagamento: 'BOLETO' }, pagamentos: [pendenteBoleto] }).chamar({ forma: 'BOLETO', parcelas: 3 })),
+    ).toMatchObject({ status: 422, codigo: 'PARCELAMENTO_INVALIDO' });
   });
 
   it('recusa formato inválido com 400 sem ecoar o cartão', async () => {
@@ -490,5 +508,79 @@ describe('POST /pedidos/:pedidoId/pagamentos', () => {
     const replay = await outro.chamar(cartao('5555555555554242', { cvv: '9999' }));
     expect(replay.corpo).toMatchObject({ status: 'APROVADO', cartaoUltimos4: '4242' });
     expect(outro.conta('INSERT INTO pagamentos')).toBe(1);
+  });
+
+  it('traduzirErroGateway devolve 409 PRAZO_PAGAMENTO_EXPIRADO se o prazo venceu e não menciona cartão para PIX/BOLETO (M8)', async () => {
+    const agora = new Date('2026-12-01T12:00:00Z');
+    const vencido = new Date('2026-12-01T11:59:59Z');
+    const valido = new Date('2026-12-01T13:00:00Z');
+
+    const capturar = (fn: () => never) => {
+      try {
+        fn();
+      } catch (e) {
+        expect(e).toBeInstanceOf(ProblemaException);
+        const ex = e as ProblemaException;
+        return { status: ex.getStatus(), codigo: ex.codigo, detail: (ex.getResponse() as { detail: string }).detail };
+      }
+      throw new Error('Deveria lançar');
+    };
+
+    expect(
+      capturar(() =>
+        traduzirErroGateway(new ErroGatewayPagamento('VALIDACAO_ENTRADA'), {
+          forma: 'PIX',
+          prazoPagamentoEm: vencido,
+          agora,
+        }),
+      ),
+    ).toMatchObject({ status: 409, codigo: 'PRAZO_PAGAMENTO_EXPIRADO' });
+
+    expect(
+      capturar(() =>
+        traduzirErroGateway(new ErroGatewayPagamento('VALIDACAO_ENTRADA'), {
+          forma: 'CARTAO_CREDITO',
+          prazoPagamentoEm: vencido,
+          agora,
+        }),
+      ),
+    ).toMatchObject({ status: 409, codigo: 'PRAZO_PAGAMENTO_EXPIRADO' });
+
+    for (const forma of ['PIX', 'BOLETO'] as const) {
+      const r = capturar(() =>
+        traduzirErroGateway(new ErroGatewayPagamento('VALIDACAO_ENTRADA'), {
+          forma,
+          prazoPagamentoEm: valido,
+          agora,
+        }),
+      );
+      expect(r).toMatchObject({ status: 400, codigo: 'VALIDACAO_ENTRADA' });
+      expect(r.detail.toLowerCase()).not.toContain('cartão');
+    }
+
+    const rCartao = capturar(() =>
+      traduzirErroGateway(new ErroGatewayPagamento('VALIDACAO_ENTRADA'), {
+        forma: 'CARTAO_CREDITO',
+        prazoPagamentoEm: valido,
+        agora,
+      }),
+    );
+    expect(rCartao).toMatchObject({ status: 400, codigo: 'VALIDACAO_ENTRADA' });
+    expect(rCartao.detail).toContain('cartão');
+
+    // Simula prazo expirando entre T1 e a chamada do Gateway para PIX
+    const f = setup({ pedido: { forma_pagamento: 'PIX', no_prazo: true } });
+    const respostaOrig = f.query.getMockImplementation()!;
+    f.query.mockImplementation(async (sql, params, ...rest) => {
+      const res = await (respostaOrig as (...a: unknown[]) => Promise<unknown[]>)(sql, params, ...rest);
+      if (sql.includes('FROM pedidos') && Array.isArray(res) && res[0] && typeof res[0] === 'object') {
+        return [{ ...(res[0] as Record<string, unknown>), prazo_pagamento_em: new Date('2020-01-01T00:00:00Z') }];
+      }
+      return res;
+    });
+    expect(await problema(f.chamar({ forma: 'PIX' }))).toMatchObject({
+      status: 409,
+      codigo: 'PRAZO_PAGAMENTO_EXPIRADO',
+    });
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import type { EntityManager } from 'typeorm';
 import { CriacaoPedidoService } from './criacao-pedido.service.js';
+import { criarPedidoSchema } from './criacao-pedido.controller.js';
 import type { ConsultaPedidosService } from './consulta-pedidos.service.js';
 import type { RevisaoPedidoService } from './revisao-pedido.service.js';
 
@@ -242,14 +243,55 @@ describe('criação de pedido', () => {
     await f.service.criar(f.manager, 'cliente', entrada);
     expect(f.query.mock.calls.some(([sql]) => sql.includes('outbox_eventos'))).toBe(false);
   });
-  it('não consome cupom sem desconto efetivo', async () => {
-    const f = fixture({ desconto: 0 });
-    await f.service.criar(f.manager, 'cliente', entrada);
+  it('valida revisaoHash como 64 caracteres hexadecimais e normaliza para minúsculas (B6)', () => {
+    const base = {
+      enderecoEntregaId: '019a0e10-1111-7000-8000-000000000001',
+      formaPagamento: 'PIX',
+    };
+    const maiusculo = 'A1B2C3D4'.repeat(8);
+    expect(criarPedidoSchema.parse({ ...base, revisaoHash: maiusculo }).revisaoHash).toBe(
+      maiusculo.toLowerCase(),
+    );
+    for (const invalido of ['', 'a'.repeat(63), 'a'.repeat(65), 'g'.repeat(64), 'hash-invalido-com-mais-de-32-chars']) {
+      expect(criarPedidoSchema.safeParse({ ...base, revisaoHash: invalido }).success).toBe(false);
+    }
+  });
+  it('sem cupom não toca em cupons nem usos_cupom; com cupom e desconto zero recusa 422 CUPOM_INVALIDO (B8)', async () => {
+    const semCupom = fixture({ desconto: 0 });
+    semCupom.calcular.mockResolvedValueOnce({
+      ...valores,
+      cupomCodigo: null,
+      descontoCupomCentavos: 0,
+    } as Awaited<ReturnType<RevisaoPedidoService['calcular']>>);
+    await semCupom.service.criar(semCupom.manager, 'cliente', { ...entrada, cupomCodigo: undefined });
     expect(
-      f.query.mock.calls.some(
+      semCupom.query.mock.calls.some(
         ([sql]) => sql.includes('UPDATE cupons') || sql.includes('INSERT INTO usos_cupom'),
       ),
     ).toBe(false);
+
+    const comCupomZero = fixture({ desconto: 0 });
+    await expect(comCupomZero.service.criar(comCupomZero.manager, 'cliente', entrada)).rejects.toMatchObject({
+      status: 422,
+      codigo: 'CUPOM_INVALIDO',
+    });
+    expect(comCupomZero.query.mock.calls.some(([sql]) => sql.includes('INSERT INTO pedidos'))).toBe(false);
+    expect(comCupomZero.query.mock.calls.some(([sql]) => sql.includes('UPDATE cupons'))).toBe(false);
+  });
+  it('recusa com 422 CUPOM_INVALIDO quando o valor total do Pedido é zero (M8)', async () => {
+    const f = fixture();
+    f.calcular.mockResolvedValueOnce({
+      ...valores,
+      descontoCupomCentavos: 4000,
+      freteCentavos: 0,
+      totalCentavos: 0,
+    } as Awaited<ReturnType<RevisaoPedidoService['calcular']>>);
+    await expect(f.service.criar(f.manager, 'cliente', entrada)).rejects.toMatchObject({
+      status: 422,
+      codigo: 'CUPOM_INVALIDO',
+      detail: 'O desconto do Cupom não pode zerar o valor total do Pedido.',
+    });
+    expect(f.query.mock.calls.some(([sql]) => sql.includes('INSERT INTO pedidos'))).toBe(false);
   });
   it('propaga falha de reserva para rollback do chamador sem esvaziar o carrinho', async () => {
     const f = fixture({ semEstoque: true });

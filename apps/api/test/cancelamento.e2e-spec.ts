@@ -8,6 +8,7 @@
  * API, então `produtos.estoque = SUM(movimentacoes_estoque.quantidade)` vale no fim de cada teste.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { STORAGE_LIMITE_TAXA } from '../src/common/rate-limit/limite-global.service.js';
 import { AcoesLogisticasService } from '../src/modules/logistica/acoes-logisticas.service.js';
 import { AmbientePedidos } from './apoio-pedidos.js';
 import type { ClienteTeste } from './apoio-pagamentos.js';
@@ -128,6 +129,7 @@ executar('Cancelamento de Pedido (PostgreSQL)', () => {
     const cancelados: string[] = [];
 
     for (let rodada = 1; rodada <= RODADAS; rodada++) {
+      (amb.app.get(STORAGE_LIMITE_TAXA) as { onApplicationShutdown(): void }).onApplicationShutdown();
       const pedido = await amb.pedidoPagoNoCartao(cliente, [{ produtoId: produto, quantidade: 1 }]);
       await avancar(pedido.id, 'EM_SEPARACAO');
       // Rodadas pares cancelam pelo Cliente; ímpares pelo Administrador (as duas rotas).

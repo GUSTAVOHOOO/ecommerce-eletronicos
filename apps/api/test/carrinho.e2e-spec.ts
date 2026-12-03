@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -6,6 +6,7 @@ import * as argon2 from 'argon2';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { configurarAplicacao } from '../src/app.setup.js';
+import { STORAGE_LIMITE_TAXA } from '../src/common/rate-limit/limite-global.service.js';
 import { LimpezaCarrinhosJob } from '../src/modules/carrinho/limpeza-carrinhos.job.js';
 import { criarProdutoDosPedidos, inserirPedidoSql } from './apoio-pagamentos.js';
 
@@ -104,6 +105,10 @@ executar('Carrinho e Pedidos (PostgreSQL)', () => {
     configurarAplicacao(app);
     await app.init();
   }, 30_000);
+
+  beforeEach(() => {
+    (app.get(STORAGE_LIMITE_TAXA) as { onApplicationShutdown(): void }).onApplicationShutdown();
+  });
 
   afterAll(async () => {
     if (app) await app.close();

@@ -1,6 +1,7 @@
 ﻿import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
 import { z } from 'zod';
 import { Papeis, SessaoAtual, type SessaoAutenticada } from '../../common/auth/acesso.js';
+import { LimiteTaxa } from '../../common/rate-limit/limite-taxa.decorator.js';
 import { validarEntrada } from '../auth/validar-entrada.js';
 import { RevisaoPedidoService } from './revisao-pedido.service.js';
 
@@ -19,6 +20,7 @@ export class RevisaoPedidoController {
   @Post('revisao')
   @HttpCode(200)
   @Papeis('CLIENTE')
+  @LimiteTaxa('CUPOM_BODY')
   revisar(@SessaoAtual() sessao: SessaoAutenticada, @Body() body: unknown) {
     return this.service.revisar(sessao.usuarioId, validarEntrada(revisaoPedidoSchema, body));
   }

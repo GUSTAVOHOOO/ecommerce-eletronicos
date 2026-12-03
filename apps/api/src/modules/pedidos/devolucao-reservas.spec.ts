@@ -48,14 +48,15 @@ describe('devolverReservas (RN-EST-04, RN-PRC-14, RN-CAN-06)', () => {
     ]);
     const movs = f.chamadas('INSERT INTO movimentacoes_estoque');
     expect(movs[0]?.[0]).toContain("'DEVOLUCAO'");
+    expect(movs[0]?.[0]).toContain('autor_id');
     expect(movs.map(([, p]) => p)).toEqual([
-      ['prod-a', 3, 13, 'p1', 'Devolução por cancelamento do Pedido'],
-      ['prod-b', 2, 12, 'p1', 'Devolução por cancelamento do Pedido'],
-      ['prod-c', 1, 11, 'p1', 'Devolução por cancelamento do Pedido'],
+      ['prod-a', 3, 13, 'p1', 'Devolução por cancelamento do Pedido', null],
+      ['prod-b', 2, 12, 'p1', 'Devolução por cancelamento do Pedido', null],
+      ['prod-c', 1, 11, 'p1', 'Devolução por cancelamento do Pedido', null],
     ]);
   });
 
-  it('aceita o motivo da Movimentação informado pelo chamador', async () => {
+  it('aceita o motivo e o autorId informados pelo chamador', async () => {
     const f = fixture({ itens: [{ produto_id: 'prod-a', quantidade: 1 }] });
     await devolverReservas(f.m, 'p1', 'Devolução por expiração do Prazo de Pagamento');
     expect(f.chamadas('INSERT INTO movimentacoes_estoque')[0]?.[1]).toEqual([
@@ -64,6 +65,16 @@ describe('devolverReservas (RN-EST-04, RN-PRC-14, RN-CAN-06)', () => {
       11,
       'p1',
       'Devolução por expiração do Prazo de Pagamento',
+      null,
+    ]);
+    await devolverReservas(f.m, 'p1', undefined, 'usuario-1');
+    expect(f.chamadas('INSERT INTO movimentacoes_estoque')[1]?.[1]).toEqual([
+      'prod-a',
+      1,
+      12,
+      'p1',
+      'Devolução por cancelamento do Pedido',
+      'usuario-1',
     ]);
   });
 

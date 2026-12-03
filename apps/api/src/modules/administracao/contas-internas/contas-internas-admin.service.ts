@@ -85,7 +85,7 @@ export class ContasInternasAdminService {
       await m.query('SET TRANSACTION READ ONLY');
       const linhas = (await m.query(
         `SELECT ${COLUNAS} FROM usuarios WHERE ${onde} ORDER BY nome ASC, id ASC
-        LIMIT $3::int OFFSET $4::int`,
+        LIMIT $3::int OFFSET $4::bigint`,
         [...filtros, f.size, (f.page - 1) * f.size],
       )) as Linha[];
       const [contagem] = (await m.query(`SELECT count(*)::int AS total FROM usuarios WHERE ${onde}`, filtros)) as Array<{

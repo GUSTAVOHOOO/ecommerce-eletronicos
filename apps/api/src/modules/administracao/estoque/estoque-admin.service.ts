@@ -93,6 +93,15 @@ export class EstoqueAdminService {
       if (!produto) return naoEncontrado();
       const antes = Number(produto.estoque);
       const depois = antes + e.quantidade;
+      if (depois > 2_147_483_647) {
+        throw new ProblemaException({
+          status: 400,
+          codigo: 'VALIDACAO_ENTRADA',
+          title: 'Dados de entrada inválidos',
+          detail: 'A quantidade resultante excede o limite permitido.',
+          erros: [{ campo: 'quantidade', ponteiro: '/quantidade', mensagem: 'A quantidade resultante não pode exceder 2147483647.' }],
+        });
+      }
       if (depois < 0) {
         const detail = `O ajuste deixaria o Estoque negativo. Estoque atual: ${antes}.`;
         throw new ProblemaException({ status: 409, codigo: 'ESTOQUE_INSUFICIENTE', title: 'Estoque insuficiente', detail, extensoes: { estoqueAtual: antes } });

@@ -132,7 +132,7 @@ describe('revisão de pedido', () => {
       fixture().service.revisar('cliente', { ...entrada, parcelas: 2 }),
     ).rejects.toMatchObject({ codigo: 'PARCELAMENTO_INVALIDO' });
   });
-  it('aceita total zero à vista sem opções de parcelamento', async () => {
+  it('recusa com 422 CUPOM_INVALIDO quando o desconto zera o valor total do Pedido (M8)', async () => {
     const cupom = {
       id: 'cupom',
       codigo: 'GRATIS',
@@ -148,18 +148,13 @@ describe('revisão de pedido', () => {
       disponivel: true,
     };
     const f = fixture(5, cupom);
-    expect(await f.service.revisar('cliente', { ...entrada, cupomCodigo: 'GRATIS' })).toMatchObject({
-      totalCentavos: 0,
-      parcelas: 1,
-      opcoesParcelamento: [],
-    });
     await expect(
-      f.service.revisar('cliente', {
-        ...entrada,
-        formaPagamento: 'CARTAO_CREDITO',
-        parcelas: 2,
-        cupomCodigo: 'GRATIS',
-      }),
-    ).rejects.toMatchObject({ codigo: 'PARCELAMENTO_INVALIDO' });
+      f.service.revisar('cliente', { ...entrada, cupomCodigo: 'GRATIS' }),
+    ).rejects.toMatchObject({
+      status: 422,
+      codigo: 'CUPOM_INVALIDO',
+      detail: 'O desconto do Cupom não pode zerar o valor total do Pedido.',
+    });
+    expect(f.gravar).not.toHaveBeenCalled();
   });
 });

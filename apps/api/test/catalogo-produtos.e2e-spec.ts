@@ -110,6 +110,8 @@ executar('Catálogo de produtos (PostgreSQL)', () => {
     expect(r.body).toMatchObject({
       precoAtualCentavos: 10001,
       precoOriginalCentavos: 12000,
+      categoriaSlug: `cat-${sufixo}`,
+      subcategoriaSlug: `sub-${sufixo}`,
       estoqueDisponivel: 0,
       garantiaLegalDias: 90,
     });

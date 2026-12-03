@@ -326,7 +326,7 @@ sequenceDiagram
                 Note over API,PG: Job a cada minuto com SKIP LOCKED tenta de novo com a mesma chave (D-57).
             end
         else Gateway falha ou não responde
-            API->>PG: UPDATE estorno Falhou, para retentativa pelo job a cada minuto (D-57)
+            API->>PG: mantém estorno Solicitado (sem referencia_externa) para retentativa pelo job a cada minuto (D-57, UC-SIS-03 3a)
         end
     end
 
@@ -335,7 +335,7 @@ sequenceDiagram
     API->>PG: BEGIN, INSERT webhook_eventos UNIQUE e SELECT pedido FOR UPDATE
     Note over API,PG: Pedido está Cancelado (pelo Cliente ou pelo prazo)
     API->>PG: UPDATE pagamento Aprovado (D-55), Pedido continua Cancelado (RN-PAG-08)
-    API->>PG: INSERT estorno Solicitado e Histórico com observação, COMMIT
+    API->>PG: INSERT estorno Solicitado e COMMIT
     API-->>GW: 200
     API->>GW: solicita Estorno, chave = id do Estorno
     GW-->>API: 202 Estorno aceito (segue Solicitado até o webhook, D-46)

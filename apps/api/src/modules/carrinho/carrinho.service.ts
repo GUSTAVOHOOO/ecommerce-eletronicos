@@ -200,12 +200,19 @@ export class CarrinhoService {
         (n, i) => n + (i.precoPromocionalCentavos ?? i.precoCentavos) * i.quantidade,
         0n,
       );
+      const semPromocao = calculoItens.reduce(
+        (n, i) => n + (i.precoPromocionalCentavos == null ? i.precoCentavos * i.quantidade : 0n),
+        0n,
+      );
+      const baseElegivel = cupom?.acumulaComPromocao ? subtotal : semPromocao;
       falha(
         422,
         'CUPOM_INVALIDO',
         cupom?.valorMinimoPedidoCentavos && subtotal < cupom.valorMinimoPedidoCentavos
           ? 'O valor mínimo do Cupom não foi atingido.'
-          : 'Nenhum item do Carrinho é elegível para este Cupom.',
+          : baseElegivel === 0n
+            ? 'Nenhum item do Carrinho é elegível para este Cupom.'
+            : 'O Cupom não gera desconto para este Carrinho.',
       );
     }
     let frete: components['schemas']['CalculoFreteSaida'] | null = null;

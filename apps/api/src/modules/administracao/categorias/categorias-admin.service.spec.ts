@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { QueryFailedError, type DataSource, type EntityManager } from 'typeorm';
 import { ProblemaException } from '../../../common/errors/problema.exception.js';
+import { CategoriasAdminController } from './categorias-admin.controller.js';
 import { CategoriasAdminService } from './categorias-admin.service.js';
 
 const RAIZ = '019a0e10-0000-7000-8000-000000000001';
@@ -142,6 +143,24 @@ describe('CategoriasAdminService', () => {
     });
   });
 
+  it('id malformado em exclusão responde 404 sem consultar banco', async () => {
+    const { service, query } = fixture();
+    expect(await codigoDe(service.excluir('abc'))).toMatchObject({ status: 404, codigo: 'RECURSO_NAO_ENCONTRADO' });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('atualização sem mudança efetiva não atualiza nem audita', async () => {
+    const { service, query, auditorias } = fixture({ 'FOR UPDATE': [linha({})], 'FROM categorias': [linha({})] });
+    await service.atualizar(RAIZ, {});
+    expect(query.mock.calls.some(([sql]) => sql.includes('UPDATE categorias'))).toBe(false);
+    expect(auditorias()).toEqual([]);
+  });
+
+  it('rejeita ordem acima do limite int4 no schema de entrada', () => {
+    const controller = new CategoriasAdminController({ criar: jest.fn() } as unknown as CategoriasAdminService);
+    expect(() => controller.criar({ nome: 'Áudio', ordem: 2_147_483_648 })).toThrow(ProblemaException);
+  });
+
   it('exclusão de Categoria com Subcategoria ou Produto (inclusive Desativado) responde CATEGORIA_NAO_VAZIA com as contagens', async () => {
     const { service, query, auditorias } = fixture({
       'FOR UPDATE': [linha({})],
@@ -155,6 +174,9 @@ describe('CategoriasAdminService', () => {
     });
     expect(query.mock.calls.some(([sql]) => sql.includes('DELETE'))).toBe(false);
     expect(auditorias()).toEqual([]);
+    const sqlContagem = query.mock.calls.find(([sql]) => sql.includes('total_subcategorias'))?.[0] ?? '';
+    expect(sqlContagem).toContain('JOIN categorias c ON c.id = p.categoria_id');
+    expect(sqlContagem).toContain('p.categoria_id = $1 OR c.categoria_pai_id = $1');
   });
 
   it('exclui vazia, audita EXCLUSAO sem depois e trata a FK da corrida como não vazia', async () => {

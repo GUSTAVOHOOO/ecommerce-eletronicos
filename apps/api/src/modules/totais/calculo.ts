@@ -56,7 +56,8 @@ export function descontoCupom(subtotal: bigint, semPromocao: bigint, cupom: Cupo
     naoNegativo(cupom.tetoDescontoCentavos);
     if (desconto > cupom.tetoDescontoCentavos) desconto = cupom.tetoDescontoCentavos;
   }
-  return desconto > base ? base : desconto;
+  const efetivo = desconto > base ? base : desconto;
+  return efetivo === 0n ? null : efetivo;
 }
 
 export function calcularFreteGratis(

@@ -160,13 +160,13 @@ export class AuthService {
     const email = entrada.email.normalize('NFC').toLowerCase();
     const resultado = await this.banco.transaction<ResultadoSessao>(async (m) => {
       const tentativas = await travarTentativasCredencial(m, email);
+      if (credencialBloqueada(tentativas)) return { falha: 'LOGIN_BLOQUEADO' };
       const [u] = (await m.query('SELECT * FROM usuarios WHERE email = $1 FOR UPDATE', [
         email,
       ])) as Usuario[];
       const senhaCorreta = await argon2
         .verify(u?.ativo ? u.senha_hash : SENTINELA, entrada.senha.normalize('NFC'))
         .catch(() => false);
-      if (credencialBloqueada(tentativas)) return { falha: 'LOGIN_BLOQUEADO' };
       if (!u?.ativo || !senhaCorreta) {
         await registrarFalhaCredencial(m, email, tentativas);
         return { falha: 'CREDENCIAIS_INVALIDAS' };
@@ -188,22 +188,28 @@ export class AuthService {
       const [u] = (await m.query('SELECT * FROM usuarios WHERE id = $1 FOR UPDATE', [
         inicial.usuario_id,
       ])) as Usuario[];
-      const [t] = (await m.query('SELECT * FROM tokens_renovacao WHERE id = $1 FOR UPDATE', [
-        inicial.id,
-      ])) as Token[];
-      if (!t || t.expira_em.getTime() <= Date.now())
+      const [t] = (await m.query(
+        'SELECT *, clock_timestamp() AS agora FROM tokens_renovacao WHERE id = $1 FOR UPDATE',
+        [inicial.id],
+      )) as (Token & { agora: Date })[];
+      if (!t || t.expira_em.getTime() <= t.agora.getTime())
         return { falha: 'TOKEN_RENOVACAO_INVALIDO' };
       if (!u?.ativo || t.revogado_em) return { falha: 'SESSAO_REVOGADA' };
       if (t.usado_em) {
         if (
-          Date.now() - t.usado_em.getTime() <=
+          t.agora.getTime() - t.usado_em.getTime() <=
             this.config.get('REFRESH_CONCURRENCY_WINDOW_SECONDS', { infer: true }) * 1000 &&
           t.substituido_por_id
         ) {
           const [sucessor] = (await m.query('SELECT * FROM tokens_renovacao WHERE id = $1', [
             t.substituido_por_id,
           ])) as Token[];
-          if (sucessor && !sucessor.revogado_em && sucessor.expira_em.getTime() > Date.now())
+          if (
+            sucessor &&
+            !sucessor.revogado_em &&
+            !sucessor.usado_em &&
+            sucessor.expira_em.getTime() > t.agora.getTime()
+          )
             return {
               sessao: await this.montarSessao(u, sucessor, this.derivarRefresh(refresh, sucessor.id)),
             };

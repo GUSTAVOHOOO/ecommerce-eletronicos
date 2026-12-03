@@ -5,6 +5,7 @@ import type { AuthService } from '../../modules/auth/auth.service.js';
 import { correlationIdStorage, type RequestContexto } from '../context/correlation-id.context.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
+import { LimiteTaxa, type EscopoLimiteTaxa } from '../rate-limit/limite-taxa.decorator.js';
 import { AcessoGuard } from './acesso.guard.js';
 import { ClienteOuVisitante, Papeis, PermitirTrocaSenhaObrigatoria, Publico, type SessaoAutenticada } from './acesso.js';
 
@@ -41,12 +42,22 @@ function preparar(decorators: MethodDecorator[] = [], atual = sessao, classe?: C
   const verificarLimite = jest
     .fn<(request: unknown, response: unknown, sessao?: SessaoAutenticada) => Promise<void>>()
     .mockResolvedValue(undefined);
+  const verificarEspecifico = jest
+    .fn<
+      (
+        escopo: EscopoLimiteTaxa,
+        request: unknown,
+        response: unknown,
+        sessao?: SessaoAutenticada,
+      ) => Promise<void>
+    >()
+    .mockResolvedValue(undefined);
   const guard = new AcessoGuard(
     new Reflector(),
     { verificarSessao } as unknown as AuthService,
-    { verificar: verificarLimite } as unknown as LimiteGlobalService,
+    { verificar: verificarLimite, verificarEspecifico } as unknown as LimiteGlobalService,
   );
-  return { guard, contexto, request, response, verificarSessao, verificarLimite };
+  return { guard, contexto, request, response, verificarSessao, verificarLimite, verificarEspecifico };
 }
 
 describe('AcessoGuard', () => {
@@ -157,5 +168,25 @@ describe('AcessoGuard', () => {
       await correlationIdStorage.run(ctx, () => t.guard.canActivate(t.contexto));
       expect(ctx).toEqual({ correlationId: 'corr-2' });
     }
+  });
+
+  it('aciona verificarEspecifico quando a rota declara @LimiteTaxa (visitante e autenticado) após checar papel', async () => {
+    const visitante = preparar([ClienteOuVisitante(), LimiteTaxa('CUPOM_QUERY')]);
+    delete visitante.request.headers.authorization;
+    await expect(visitante.guard.canActivate(visitante.contexto)).resolves.toBe(true);
+    expect(visitante.verificarEspecifico).toHaveBeenCalledWith('CUPOM_QUERY', visitante.request, visitante.response);
+
+    const cliente = preparar([Papeis('CLIENTE'), LimiteTaxa('CRIAR_PEDIDO')]);
+    await expect(cliente.guard.canActivate(cliente.contexto)).resolves.toBe(true);
+    expect(cliente.verificarEspecifico).toHaveBeenCalledWith(
+      'CRIAR_PEDIDO',
+      cliente.request,
+      cliente.response,
+      sessao,
+    );
+
+    const negado = preparar([Papeis('ADMINISTRADOR'), LimiteTaxa('CRIAR_PEDIDO')]);
+    await expect(negado.guard.canActivate(negado.contexto)).rejects.toMatchObject({ codigo: 'ACESSO_NEGADO' });
+    expect(negado.verificarEspecifico).not.toHaveBeenCalled();
   });
 });

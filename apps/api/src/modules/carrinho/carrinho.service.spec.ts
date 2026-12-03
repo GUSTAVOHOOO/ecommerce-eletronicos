@@ -84,4 +84,34 @@ describe('CarrinhoService', () => {
       detail: 'Cupom fora da validade.',
     });
   });
+  it('recusa cupom cujo desconto arredonda para 0 centavos com 422 CUPOM_INVALIDO (B8)', async () => {
+    const { service } = setup((sql) => {
+      if (sql.startsWith('SELECT id FROM carrinhos')) return [{ id: 'cart' }];
+      if (sql.includes('FROM itens_carrinho i JOIN produtos'))
+        return [{ ...ativo, quantidade: 1, preco_referencia_centavos: '10', preco_centavos: '10', estoque: 5 }];
+      if (sql.includes('FROM configuracoes_loja')) return [config];
+      if (sql.includes('FROM cupons'))
+        return [
+          {
+            id: 'c1',
+            codigo: 'UMPORCENTO',
+            tipo: 'PERCENTUAL',
+            valor_centavos: null,
+            percentual: 1,
+            teto_desconto_centavos: null,
+            valor_minimo_pedido_centavos: null,
+            acumula_com_promocao: true,
+            um_uso_por_cliente: false,
+            ativo: true,
+            em_vigencia: true,
+            disponivel: true,
+          },
+        ];
+      return [];
+    });
+    await expect(service.obter('cliente', undefined, { cupomCodigo: 'UMPORCENTO' })).rejects.toMatchObject({
+      status: 422,
+      codigo: 'CUPOM_INVALIDO',
+    });
+  });
 });

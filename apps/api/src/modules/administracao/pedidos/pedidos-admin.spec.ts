@@ -93,6 +93,7 @@ describe('PedidosAdminService.listar', () => {
     });
     expect(f.sqls().join('\n')).not.toContain('DROP');
     const [, params] = f.chamada('LIMIT $10');
+    expect(f.chamada('LIMIT $10')[0]).toContain('OFFSET $11::bigint');
     expect(params!.slice(1)).toEqual([
       'PAGO',
       '2026-01-01T00:00:00Z',

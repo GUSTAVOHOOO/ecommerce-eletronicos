@@ -7,6 +7,7 @@ import { ConsultaPedidosController } from './consulta-pedidos.controller.js';
 import { ConsultaPedidosService } from './consulta-pedidos.service.js';
 import { CriacaoPedidoController } from './criacao-pedido.controller.js';
 import { CriacaoPedidoService } from './criacao-pedido.service.js';
+import { LimpezaIdempotenciaJob } from './limpeza-idempotencia.job.js';
 import { RevisaoPedidoController } from './revisao-pedido.controller.js';
 import { RevisaoPedidoService } from './revisao-pedido.service.js';
 
@@ -24,7 +25,13 @@ import { RevisaoPedidoService } from './revisao-pedido.service.js';
     CancelamentoPedidoController,
     AdminCancelamentoPedidoController,
   ],
-  providers: [RevisaoPedidoService, ConsultaPedidosService, CriacaoPedidoService, CancelamentoPedidoService],
+  providers: [
+    RevisaoPedidoService,
+    ConsultaPedidosService,
+    CriacaoPedidoService,
+    CancelamentoPedidoService,
+    LimpezaIdempotenciaJob,
+  ],
   exports: [ConsultaPedidosService],
 })
 export class PedidosModule {}

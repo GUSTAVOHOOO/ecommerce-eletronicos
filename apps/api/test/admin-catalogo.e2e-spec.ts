@@ -134,7 +134,7 @@ executar('Painel: Categorias e Produtos (PostgreSQL)', () => {
       expect(comSubcategorias.body).toMatchObject({
         codigo: 'CATEGORIA_NAO_VAZIA',
         totalSubcategorias: 2,
-        totalProdutos: 0,
+        totalProdutos: 1,
       });
       expect(
         await amb.contar('SELECT count(*) AS n FROM categorias WHERE id = ANY($1::uuid[])', [[notebooksId, informaticaId]]),

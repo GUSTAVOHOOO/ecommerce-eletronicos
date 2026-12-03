@@ -1526,7 +1526,7 @@ A linha só é inserida na conclusão da transação de negócio, sem estado `EM
 
 #### `auditoria`
 
-Trilha futura das alterações feitas no painel, com autor, data, valor anterior e valor novo (UC-ADM, introdução; pesquisa 04). No Marco 1, o consentimento atual fica em `usuarios.consentimento_marketing` e `usuarios.consentimento_marketing_em`; o histórico das mudanças será registrado em `auditoria` quando essa trilha for implementada. Não há tabela `consentimentos_marketing` neste recorte.
+Trilha imutável (append-only) das alterações feitas no painel administrativo e dos eventos auditáveis da conta (consentimento de marketing e desativação/anonimização LGPD), com autor, data, valor anterior e valor novo (UC-ADM, introdução; RNF-SEG-17, RNF-SEG-22). O estado atual do consentimento fica em `usuarios.consentimento_marketing` e `usuarios.consentimento_marketing_em`; o histórico de aceites e retiradas é gravado em `auditoria`. Não há tabela `consentimentos_marketing` neste recorte.
 
 | Coluna | Tipo | Nulo? | Padrão | Restrições | Descrição |
 |---|---|---|---|---|---|
@@ -1654,6 +1654,7 @@ DELETE FROM exportacoes_dados   WHERE cliente_id = $1;
 DELETE FROM idempotency_keys    WHERE usuario_id = $1;
 DELETE FROM tokens_verificacao_email WHERE usuario_id = $1;
 DELETE FROM tokens_recuperacao_senha WHERE usuario_id = $1;
+DELETE FROM revisoes_pedido WHERE cliente_id = $1;
 UPDATE tokens_renovacao SET revogado_em = now(), motivo_revogacao = 'EXCLUSAO_CONTA'
  WHERE usuario_id = $1 AND revogado_em IS NULL;
 
@@ -1677,19 +1678,7 @@ O e-mail e o CPF ficam nulos, o que os libera para um novo cadastro (UC-CON-09, 
 
 ### 4.5 Bloqueio de login (RN-CON-10)
 
-Antes de conferir a senha, a API lê a linha do e-mail em `tentativas_login`. Se `bloqueado_ate > now()`, responde com a mesma mensagem de senha errada, sem conferir a senha (UC-CON-03 2b, RN-CON-13). A cada falha:
-
-```sql
-INSERT INTO tentativas_login (email, falhas, janela_inicio_em)
-VALUES ($email, 1, now())
-ON CONFLICT (email) DO UPDATE SET
-  falhas = CASE WHEN tentativas_login.janela_inicio_em < now() - interval '15 minutes'
-                THEN 1 ELSE tentativas_login.falhas + 1 END,
-  janela_inicio_em = CASE WHEN tentativas_login.janela_inicio_em < now() - interval '15 minutes'
-                THEN now() ELSE tentativas_login.janela_inicio_em END
-RETURNING falhas;
--- Se falhas chegou a 5: UPDATE ... SET bloqueado_ate = now() + interval '15 minutes', falhas = 0.
-```
+Antes de conferir a senha, a API lê a linha do e-mail em `tentativas_login` sob lock transacional. Se `bloqueado_ate > clock_timestamp()`, responde `429 LOGIN_BLOQUEADO` com `Retry-After` sem conferir a senha nem contar nova falha (UC-CON-03 2b, RNF-SEG-14). A cada falha, reinicia a janela de 15 minutos quando `falhas = 0`, quando a janela anterior venceu ou quando havia bloqueio prévio; ao atingir 5 falhas, grava `bloqueado_ate = clock_timestamp() + interval '15 minutes'`. No login bem-sucedido, limpa o contador (`falhas = 0`, `bloqueado_ate = NULL`).
 
 ---
 

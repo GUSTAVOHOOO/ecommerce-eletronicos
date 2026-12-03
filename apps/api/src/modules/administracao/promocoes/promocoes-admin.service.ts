@@ -116,13 +116,15 @@ export class PromocoesAdminService {
       const atual = await this.travar(m, id);
       if (!atual.vigente) problema(409, 'PROMOCAO_NAO_VIGENTE', 'Só a Promoção vigente pode ser encerrada.');
       const [nova] = (await m.query(
-        `WITH x AS (UPDATE promocoes SET fim_em = now(), atualizado_em = now() WHERE id = $1 RETURNING *)
+        `WITH x AS (UPDATE promocoes SET fim_em = GREATEST(clock_timestamp(), inicio_em + interval '1 microsecond'), atualizado_em = now() WHERE id = $1 RETURNING *)
          SELECT ${COLUNAS} FROM x`,
         [id],
       )) as Linha[];
       const [antes, depois] = [{ fim_em: iso(atual.fim_em) }, { fim_em: iso(nova!.fim_em) }];
       await registrarAuditoria(m, { entidade: 'promocoes', entidadeId: id, acao: 'ALTERACAO', antes, depois });
-      return saida(nova!);
+      // `now()` permanece no início da transação; no limite de início imediato, fim_em pode ficar
+      // um microssegundo à frente desse instante. A operação já encerrou a promoção mesmo assim.
+      return saida({ ...nova!, vigente: false });
     });
   }
 

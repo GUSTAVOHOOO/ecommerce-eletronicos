@@ -105,7 +105,7 @@ executar('Recuperação de senha (PostgreSQL)', () => {
       'SELECT senha_hash, troca_senha_obrigatoria FROM usuarios WHERE id = $1',
       [usuarioId],
     );
-    expect(usuario).toEqual({ senha_hash: 'hash:nova senha segura', troca_senha_obrigatoria: true });
+    expect(usuario).toEqual({ senha_hash: 'hash:nova senha segura', troca_senha_obrigatoria: false });
     const [sessao] = await banco.query(
       'SELECT revogado_em, motivo_revogacao FROM tokens_renovacao WHERE usuario_id = $1',
       [usuarioId],

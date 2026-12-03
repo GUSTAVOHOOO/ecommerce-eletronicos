@@ -66,7 +66,7 @@ function fixture(opcoes: { replay?: (params: unknown[]) => Promise<Linha[]> } = 
     const ids = () => escritos().flatMap((t) => /^id: (\d+)/.exec(t)?.[1] ?? []).map(Number);
     return { req, res, escritos, ids };
   };
-  return { barramento, query, abrir, controller };
+  return { barramento, query, abrir, controller, servico };
 }
 
 const aguardarReplay = () => new Promise((resolve) => setImmediate(resolve));
@@ -160,6 +160,22 @@ describe('fluxo SSE de Notificações (UC-SIS-04, ADR-0006, D-45, D-52)', () => 
     expect(c.ids()).toEqual([11, 12, 13, 14]);
   });
 
+  it('na emenda replay -> vivo entrega evento fora de ordem com sequência menor sem perder e sem duplicar (M5)', async () => {
+    const f = fixture({
+      replay: async () => {
+        // Sequência 11 comitou depois da leitura do replay que só viu a 12; 12 também veio no barramento.
+        f.barramento.publicar(vivo(12));
+        f.barramento.publicar(vivo(11));
+        f.barramento.publicar(vivo(13));
+        return [linhaReplay(12)];
+      },
+    });
+    const c = f.abrir(EU, '10');
+    await aguardarReplay();
+    f.barramento.publicar(vivo(14));
+    expect(c.ids()).toEqual([12, 11, 13, 14]);
+  });
+
   it('no vivo entrega tudo na ordem de chegada, mesmo com sequência fora da ordem de COMMIT', async () => {
     const f = fixture({ replay: async () => [linhaReplay(11)] });
     const semReplay = f.abrir();
@@ -240,5 +256,23 @@ describe('fluxo SSE de Notificações (UC-SIS-04, ADR-0006, D-45, D-52)', () => 
     f.barramento.publicar(vivo(50));
     await jest.advanceTimersByTimeAsync(60_000);
     expect(c.escritos()).toHaveLength(2);
+  });
+
+  it('encerra todas as conexões SSE abertas no shutdown gracioso via onModuleDestroy (B9)', async () => {
+    jest.useFakeTimers();
+    const f = fixture();
+    const c1 = f.abrir(EU);
+    const c2 = f.abrir(OUTRO);
+    f.servico.onModuleDestroy();
+    expect(c1.res.end).toHaveBeenCalledTimes(1);
+    expect(c2.res.end).toHaveBeenCalledTimes(1);
+    expect(jest.getTimerCount()).toBe(0);
+    f.barramento.publicar(vivo(99, [EU, OUTRO]));
+    expect(c1.escritos()).toEqual([]);
+    expect(c2.escritos()).toEqual([]);
+    // Vagas liberadas: pode abrir 5 conexões novamente se necessário
+    const novas = Array.from({ length: 5 }, () => f.abrir(EU));
+    expect(novas).toHaveLength(5);
+    f.servico.onModuleDestroy();
   });
 });

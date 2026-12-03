@@ -136,10 +136,16 @@ describe('PromocoesAdminService', () => {
     const f = fixture();
     const fim = '2026-06-01T00:00:00.000Z';
     await expect(f.service.encerrar(PROMO)).resolves.toEqual({ ...saidaEsperada, fimEm: fim, vigente: false });
-    expect(f.chamadas('UPDATE promocoes')[0]![0]).toMatch(/^WITH[\s\S]*fim_em = now\(\)/);
+    expect(f.chamadas('UPDATE promocoes')[0]![0]).toMatch(/^WITH[\s\S]*fim_em = GREATEST\(clock_timestamp\(\), inicio_em \+ interval '1 microsecond'\)/);
     expect(f.auditorias()).toEqual([
       { entidade: 'promocoes', entidadeId: PROMO, acao: 'ALTERACAO', antes: { fim_em: saidaEsperada.fimEm }, depois: { fim_em: fim } },
     ]);
+  });
+
+  it('força vigente=false na resposta quando o fim em clock_timestamp fica após now() da transação', async () => {
+    const fimDepoisDoInicioDaTransacao = '2026-06-01T00:00:00.000001Z';
+    const f = fixture({ 'UPDATE promocoes': [{ ...linha, fim_em: fimDepoisDoInicioDaTransacao, vigente: true }] });
+    await expect(f.service.encerrar(PROMO)).resolves.toMatchObject({ vigente: false });
   });
 
   it('recusa encerrar Promoção que não está vigente', async () => {

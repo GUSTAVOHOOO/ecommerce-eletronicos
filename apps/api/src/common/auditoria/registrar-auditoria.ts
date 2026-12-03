@@ -5,6 +5,8 @@ export type AcaoAuditoria = 'CRIACAO' | 'ALTERACAO' | 'ATIVACAO' | 'DESATIVACAO'
 type Valores = Record<string, unknown>;
 
 export type EntradaAuditoria = {
+  /** Autor explícito (ex.: cadastro público); quando omitido, usa o usuário do contexto da requisição. */
+  autorId?: string | null;
   /** Tabela afetada (ex.: `produtos`, `regioes_frete`). */
   entidade: string;
   entidadeId: string;
@@ -44,7 +46,7 @@ export async function registrarAuditoria(m: EntityManager, e: EntradaAuditoria):
     `INSERT INTO auditoria (autor_id, entidade, entidade_id, acao, antes, depois, correlation_id)
      VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7)`,
     [
-      contexto?.usuarioId ?? null,
+      e.autorId !== undefined ? e.autorId : (contexto?.usuarioId ?? null),
       e.entidade,
       e.entidadeId,
       e.acao,

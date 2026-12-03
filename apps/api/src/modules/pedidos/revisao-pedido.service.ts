@@ -225,11 +225,10 @@ export class RevisaoPedidoService {
       freteGratisAcimaDeCentavos: BigInt(config.frete_gratis_acima_de_centavos),
     });
     if (!totais) falha(422, 'CUPOM_INVALIDO', 'Cupom não aplicável ao carrinho.');
+    if (totais.totalCentavos < 1n)
+      falha(422, 'CUPOM_INVALIDO', 'O desconto do Cupom não pode zerar o valor total do Pedido.');
     const parcelas = entrada.parcelas ?? 1;
-    const opcoes =
-      totais.totalCentavos === 0n
-        ? []
-        : opcoesParcelamento(totais.totalCentavos, BigInt(config.parcela_minima_centavos));
+    const opcoes = opcoesParcelamento(totais.totalCentavos, BigInt(config.parcela_minima_centavos));
     if (
       parcelas !== 1 &&
       (entrada.formaPagamento !== 'CARTAO_CREDITO' || !opcoes.some((o) => o.parcelas === parcelas))

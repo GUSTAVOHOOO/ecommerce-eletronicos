@@ -84,10 +84,10 @@ export class RecuperacaoSenhaService {
         )) as { id: string }[];
         if (!token) return 'invalido' as const;
         if (usuario.papel !== candidato.papel) return 'papel_alterado' as const;
-        await m.query('UPDATE usuarios SET senha_hash = $2 WHERE id = $1', [
-          candidato.usuario_id,
-          senhaHash,
-        ]);
+        await m.query(
+          'UPDATE usuarios SET senha_hash = $2, troca_senha_obrigatoria = false WHERE id = $1',
+          [candidato.usuario_id, senhaHash],
+        );
         await m.query('UPDATE tokens_recuperacao_senha SET usado_em = clock_timestamp() WHERE id = $1', [
           token.id,
         ]);

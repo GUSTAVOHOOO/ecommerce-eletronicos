@@ -6,13 +6,17 @@
  * - 3 Pedidos em Aguardando Pagamento por Cliente: o vencedor de cada rodada tem o
  *   Pedido vencido e cancelado pelo job de expiração antes da rodada seguinte, o que
  *   também devolve a unidade (DEVOLUCAO) e mantém o invariante de Estoque.
- * - 300 requisições por minuto por usuário (e por IP sem sessão): Carrinho por SQL e
- *   revisão calculada uma vez por Cliente; nas rodadas só o POST /v1/pedidos passa pela
- *   API. Toda resposta 429 (LIMITE_REQUISICOES_EXCEDIDO) reprova o teste.
+ * - 300 requisições por minuto por usuário (e por IP sem sessão) e 10 criações de
+ *   Pedido por minuto por usuário (D-52): Carrinho por SQL e revisão calculada uma vez
+ *   por Cliente; nas rodadas só o POST /v1/pedidos passa pela API e o storage do
+ *   throttler é reiniciado entre rodadas dos testes de carga (100 rodadas / 10 ondas)
+ *   para o rate limit de D-52 não mascarar a disputa no banco. Toda resposta 429
+ *   (LIMITE_REQUISICOES_EXCEDIDO) reprova o teste.
  */
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'supertest';
+import { STORAGE_LIMITE_TAXA } from '../src/common/rate-limit/limite-global.service.js';
 import { AmbientePedidos, type ClienteCompra, type ItemCarrinhoTeste } from './apoio-pedidos.js';
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
@@ -79,6 +83,7 @@ executar('Concorrência na criação de Pedido (PostgreSQL)', () => {
     const clientes = await compradores('ped05-p1', 10, () => [{ produtoId: p1, quantidade: 1 }]);
 
     for (let rodada = 1; rodada <= 100; rodada++) {
+      (amb.app.get(STORAGE_LIMITE_TAXA) as { onApplicationShutdown(): void }).onApplicationShutdown();
       const respostas = await disparar(clientes);
       semErroDeInfra(respostas);
       const criados = respostas.filter((r) => r.status === 201);
@@ -128,6 +133,7 @@ executar('Concorrência na criação de Pedido (PostgreSQL)', () => {
     let criadosTotal = 0;
     // 10 ondas de 5 pares (10 requisições simultâneas) = 50 pares.
     for (let onda = 1; onda <= 10; onda++) {
+      (amb.app.get(STORAGE_LIMITE_TAXA) as { onApplicationShutdown(): void }).onApplicationShutdown();
       const respostas = await disparar(clientes);
       semErroDeInfra(respostas);
       for (const r of respostas) {

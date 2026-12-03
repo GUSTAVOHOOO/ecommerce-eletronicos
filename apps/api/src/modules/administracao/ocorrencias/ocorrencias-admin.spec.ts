@@ -239,7 +239,7 @@ describe('listar e detalhar Ocorrências', () => {
     const saida = await f.ctrl.listar({ status: 'ABERTA', tipo: 'AVARIA', pedidoId: PEDIDO, page: '3', size: '10' });
     expect(f.transaction).toHaveBeenCalledWith('REPEATABLE READ', expect.any(Function));
     const [sql, params] = f.achar('FROM ocorrencias o') ?? [];
-    expect(sql).toMatch(/ORDER BY o\.criado_em DESC, o\.id DESC\s+LIMIT \$4::int OFFSET \$5::int$/);
+    expect(sql).toMatch(/ORDER BY o\.criado_em DESC, o\.id DESC\s+LIMIT \$4::int OFFSET \$5::bigint$/);
     expect(params).toEqual(['ABERTA', 'AVARIA', PEDIDO, 10, 20]);
     expect(f.achar('count(*)')?.[1]).toEqual(['ABERTA', 'AVARIA', PEDIDO]);
     expect(saida).toEqual({

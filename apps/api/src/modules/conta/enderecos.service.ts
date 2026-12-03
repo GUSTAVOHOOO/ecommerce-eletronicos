@@ -1,7 +1,9 @@
-﻿import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+﻿import { Inject, Injectable } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { DataSource, type EntityManager } from 'typeorm';
+import type { SessaoAutenticada } from '../../common/auth/acesso.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
+import { erro, travarUsuarioDaSessao } from './conta.service.js';
 
 type CriarEndereco = Omit<components['schemas']['CriarEnderecoEntregaEntrada'], 'padrao'> & {
   padrao?: boolean;
@@ -12,6 +14,14 @@ type Endereco = components['schemas']['EnderecoEntregaSaida'];
 /** Colunas de `EnderecoEntregaSaida`; reusadas pela exportação LGPD. */
 export const colunas = `id, apelido, destinatario, cep, logradouro, numero, complemento,
   bairro, cidade, uf, padrao, left(cep::text, 1) AS "regiaoFreteDigito"`;
+
+const naoEncontrado = () =>
+  new ProblemaException({
+    status: 404,
+    codigo: 'RECURSO_NAO_ENCONTRADO',
+    title: 'Recurso não encontrado',
+    detail: 'Endereço de Entrega não encontrado.',
+  });
 
 @Injectable()
 export class EnderecosService {
@@ -25,9 +35,11 @@ export class EnderecosService {
     return { itens };
   }
 
-  async criar(clienteId: string, entrada: CriarEndereco): Promise<Endereco> {
+  async criar(sessao: SessaoAutenticada, entrada: CriarEndereco): Promise<Endereco> {
     return this.banco.transaction(async (m) => {
-      await this.travarCliente(m, clienteId);
+      const usuario = await travarUsuarioDaSessao(m, sessao);
+      if (!usuario) throw erro('SESSAO_REVOGADA');
+      const clienteId = usuario.id;
       const [contagem] = (await m.query(
         'SELECT count(*)::int AS total FROM enderecos_entrega WHERE cliente_id = $1',
         [clienteId],
@@ -64,14 +76,16 @@ export class EnderecosService {
     });
   }
 
-  async atualizar(clienteId: string, id: string, entrada: AtualizarEndereco): Promise<Endereco> {
+  async atualizar(sessao: SessaoAutenticada, id: string, entrada: AtualizarEndereco): Promise<Endereco> {
     return this.banco.transaction(async (m) => {
-      await this.travarCliente(m, clienteId);
+      const usuario = await travarUsuarioDaSessao(m, sessao);
+      if (!usuario) throw erro('SESSAO_REVOGADA');
+      const clienteId = usuario.id;
       const [atual] = (await m.query(
         `SELECT ${colunas} FROM enderecos_entrega WHERE cliente_id = $1 AND id = $2`,
         [clienteId, id],
       )) as Endereco[];
-      if (!atual) throw new NotFoundException();
+      if (!atual) throw naoEncontrado();
       if (entrada.padrao === true && !atual.padrao) await this.limparPadrao(m, clienteId);
       if (entrada.padrao === false && atual.padrao) {
         const [outro] = (await m.query(
@@ -114,14 +128,16 @@ export class EnderecosService {
     });
   }
 
-  async excluir(clienteId: string, id: string): Promise<void> {
+  async excluir(sessao: SessaoAutenticada, id: string): Promise<void> {
     await this.banco.transaction(async (m) => {
-      await this.travarCliente(m, clienteId);
+      const usuario = await travarUsuarioDaSessao(m, sessao);
+      if (!usuario) throw erro('SESSAO_REVOGADA');
+      const clienteId = usuario.id;
       const [atual] = (await m.query(
         'SELECT padrao FROM enderecos_entrega WHERE cliente_id = $1 AND id = $2',
         [clienteId, id],
       )) as { padrao: boolean }[];
-      if (!atual) throw new NotFoundException();
+      if (!atual) throw naoEncontrado();
       await m.query('DELETE FROM enderecos_entrega WHERE cliente_id = $1 AND id = $2', [clienteId, id]);
       if (atual.padrao) {
         await m.query(
@@ -131,10 +147,6 @@ export class EnderecosService {
         );
       }
     });
-  }
-
-  private async travarCliente(m: EntityManager, clienteId: string): Promise<void> {
-    await m.query('SELECT id FROM usuarios WHERE id = $1 FOR UPDATE', [clienteId]);
   }
 
   private async limparPadrao(m: EntityManager, clienteId: string): Promise<void> {

@@ -1718,6 +1718,8 @@ export interface paths {
          * @description Cancela qualquer Pedido antes de `ENVIADO` (`AGUARDANDO_PAGAMENTO`, `PAGO` ou `EM_SEPARACAO`),
          *     exigindo motivo obrigatório registrado no Histórico do Pedido (RN-CAN-02), devolvendo Estoque e uso
          *     do Cupom e solicitando o Estorno automaticamente se já estava pago (o Estorno não possui rota própria, ADR-0007).
+         *     Se existir Ocorrência `ABERTA` no Pedido, ela é resolvida como `PEDIDO_CANCELADO` com o mesmo motivo na
+         *     mesma transação (decisão P1).
          *     UC-ADM-08 (passos 4 e 5); RN-CAN-01, RN-CAN-02, RN-CAN-03, RN-CAN-05, RN-CAN-06, RN-PED-08, RN-PED-09, ADR-0007.
          */
         post: operations["adminCancelarPedido"];
@@ -1782,7 +1784,8 @@ export interface paths {
          * Resolver Ocorrência aberta liberando a separação ou cancelando o Pedido
          * @description Resolve uma Ocorrência aberta uma única vez: `SEPARACAO_LIBERADA` (registra observação no Histórico e
          *     libera o Pedido para avançar) ou `PEDIDO_CANCELADO` (cancela o Pedido com motivo, devolve Estoque/Cupom
-         *     e dispara Estorno se pago).
+         *     e dispara Estorno se pago; se o Pedido já tiver sido cancelado antes pelo Cliente, apenas encerra a
+         *     Ocorrência com `PEDIDO_CANCELADO` sem cancelar novamente — decisão P1).
          *     UC-ADM-09; RN-LOG-03, RN-LOG-04, RN-CAN-02, RN-CAN-03, RN-PED-09.
          */
         post: operations["adminResolverOcorrencia"];
@@ -2347,9 +2350,11 @@ export interface components {
             /** Format: uuid */
             categoriaId: string;
             categoriaNome: string;
+            categoriaSlug: string;
             /** Format: uuid */
             subcategoriaId: string;
             subcategoriaNome: string;
+            subcategoriaSlug: string;
             /** Format: int64 */
             precoOriginalCentavos: number;
             /** Format: int64 */
@@ -4132,6 +4137,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemaPedidosNaoFinalizados"];
                 };
             };
+            429: components["responses"]["ErroLimiteRequisicoes429"];
         };
     };
     listarCategoriasPublicas: {
@@ -4378,6 +4384,8 @@ export interface operations {
                 headers: {
                     /** @description Proteção contra MIME sniffing (RNF-SEG-19). */
                     "X-Content-Type-Options"?: "nosniff";
+                    /** @description Cache imutável de 1 ano para imagens WebP nomeadas por UUID (RNF-DES-07). */
+                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -5903,7 +5911,11 @@ export interface operations {
             401: components["responses"]["ErroNaoAutenticado401"];
             403: components["responses"]["ErroAcessoNegado403"];
             404: components["responses"]["ErroNaoEncontrado404"];
-            /** @description Categoria informada não é uma Subcategoria de nível 2 (RN-CAT-02). */
+            /**
+             * @description Categoria informada não é uma Subcategoria de nível 2 (RN-CAT-02), ou o novo `precoCentavos`
+             *     ficou menor ou igual ao preço promocional de uma Promoção vigente ou futura do Produto
+             *     (`PRECO_PROMOCIONAL_INVALIDO`, RN-PRC-01).
+             */
             422: {
                 headers: {
                     [name: string]: unknown;

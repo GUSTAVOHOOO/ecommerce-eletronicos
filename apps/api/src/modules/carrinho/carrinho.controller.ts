@@ -18,6 +18,7 @@ import {
   SessaoAtual,
   type SessaoAutenticada,
 } from '../../common/auth/acesso.js';
+import { LimiteTaxa } from '../../common/rate-limit/limite-taxa.decorator.js';
 import { validarEntrada } from '../auth/validar-entrada.js';
 import { CarrinhoService } from './carrinho.service.js';
 
@@ -42,6 +43,7 @@ export class CarrinhoController {
   }
   @Get()
   @ClienteOuVisitante()
+  @LimiteTaxa('CUPOM_QUERY')
   obter(
     @SessaoAtual() sessao: SessaoAutenticada | undefined,
     @Headers('x-carrinho-id') token: string | undefined,

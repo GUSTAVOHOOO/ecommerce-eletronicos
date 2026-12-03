@@ -1,5 +1,7 @@
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
+
+z.config(z.locales.ptBR());
 
 export function validarEntrada<T>(schema: ZodType<T>, entrada: unknown): T {
   const resultado = schema.safeParse(entrada);
