@@ -5,7 +5,7 @@ import { validarEntrada } from '../../auth/validar-entrada.js';
 import { CategoriasAdminService } from './categorias-admin.service.js';
 
 const nome = z.string().trim().min(2).max(80);
-const ordem = z.number().int().min(0);
+const ordem = z.number().int().min(0).max(2_147_483_647);
 const idSchema = z.uuid();
 const criarSchema = z.strictObject({ nome, categoriaPaiId: z.uuid().nullish(), ordem: ordem.optional() });
 const atualizarSchema = z
@@ -36,6 +36,6 @@ export class CategoriasAdminController {
   @Delete(':categoriaId')
   @HttpCode(204)
   excluir(@Param('categoriaId') id: string) {
-    return this.service.excluir(validarEntrada(idSchema, id));
+    return this.service.excluir(id);
   }
 }

@@ -38,7 +38,7 @@ export class OcorrenciasAdminService {
       await m.query('SET TRANSACTION READ ONLY');
       const linhas = (await m.query(
         `${SELECT_OCORRENCIA} WHERE ${onde} ORDER BY o.criado_em DESC, o.id DESC
-        LIMIT $4::int OFFSET $5::int`,
+        LIMIT $4::int OFFSET $5::bigint`,
         [...filtros, f.size, (f.page - 1) * f.size],
       )) as LinhaOcorrencia[];
       const [contagem] = (await m.query(`SELECT count(*)::int AS total FROM ocorrencias o WHERE ${onde}`, filtros)) as Array<{ total: number }>;

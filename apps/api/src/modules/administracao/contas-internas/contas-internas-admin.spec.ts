@@ -119,6 +119,7 @@ describe('listar contas internas', () => {
     const [sql, params] = f.query.mock.calls[1]!;
     expect(sql).toContain("papel IN ('ADMINISTRADOR', 'OPERADOR_LOGISTICO')");
     expect(sql).toMatch(/ORDER BY .*id ASC\s+LIMIT/);
+    expect(sql).toContain('OFFSET $4::bigint');
     expect(params).toEqual(['OPERADOR_LOGISTICO', false, 10, 10]);
     expect(f.query.mock.calls[2]![1]).toEqual(['OPERADOR_LOGISTICO', false]);
     expect(r).toEqual({

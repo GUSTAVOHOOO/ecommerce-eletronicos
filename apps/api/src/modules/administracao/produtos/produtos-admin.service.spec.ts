@@ -65,6 +65,7 @@ function fixture(respostas: Record<string, unknown[]> = {}) {
     'FROM categorias WHERE': [{ nivel: 2 }],
     'INSERT INTO produtos': [{ id: ID }],
     'FOR UPDATE': [colunas],
+    'SELECT 1 FROM promocoes': [],
     'count(*)::int AS total FROM imagens_produto': [{ total: 1 }],
     'SELECT nome, valor, ordem FROM especificacoes_produto': [{ nome: 'Cor', valor: 'Preto', ordem: 0 }],
     'count(*)::int AS total FROM produtos': [{ total: 41 }],
@@ -192,10 +193,32 @@ describe('ProdutosAdminService', () => {
     });
   });
 
-  it('reenviar os mesmos valores não inventa diferença no diff', async () => {
-    const { service, auditorias } = fixture();
+  it('reenviar os mesmos valores não executa UPDATE nem audita', async () => {
+    const { service, auditorias, chamadas } = fixture();
     await service.atualizar(ID, { precoCentavos: 19900, especificacoes: [{ valor: 'Preto', nome: 'Cor' }] });
-    expect(auditorias()[0]).toMatchObject({ antes: {}, depois: {} });
+    expect(chamadas('UPDATE produtos')).toEqual([]);
+    expect(chamadas('DELETE FROM especificacoes_produto')).toEqual([]);
+    expect(auditorias()).toEqual([]);
+  });
+
+  it.each([
+    ['promoção vigente bloqueia', [{ id: OUTRA }], 14000, true],
+    ['promoção futura bloqueia', [{ id: OUTRA }], 14000, true],
+    ['promoção encerrada permite', [], 14000, false],
+    ['preço acima do promocional permite', [], 16000, false],
+  ])('redução de preço: %s', async (_caso, promocoes, preco, bloqueia) => {
+    const f = fixture({ 'SELECT 1 FROM promocoes': promocoes as unknown[] });
+    const erro = await f.service.atualizar(ID, { precoCentavos: preco as number }).then(() => null, (e: unknown) => e);
+    expect(f.chamadas('SELECT 1 FROM promocoes')[0]?.[0]).toContain('fim_em > now()');
+    if (bloqueia) {
+      expect(erro).toBeInstanceOf(ProblemaException);
+      const problema = erro as ProblemaException;
+      expect([problema.getStatus(), problema.codigo, problema.erros]).toEqual([422, 'PRECO_PROMOCIONAL_INVALIDO', [{
+        campo: 'precoCentavos', ponteiro: '/precoCentavos',
+        mensagem: 'O novo preço não pode ser menor ou igual ao preço de uma Promoção vigente ou agendada. Encerre ou exclua a Promoção antes.',
+      }]]);
+      expect(f.chamadas('UPDATE produtos')).toEqual([]);
+    } else expect(f.chamadas('UPDATE produtos')).toHaveLength(1);
   });
 
   it('ativa com imagem: trava o Produto antes de contar, e audita ATIVACAO', async () => {

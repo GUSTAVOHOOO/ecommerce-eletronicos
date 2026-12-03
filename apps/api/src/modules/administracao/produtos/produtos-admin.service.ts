@@ -138,22 +138,43 @@ export class ProdutosAdminService {
       const atual: Colunas = { ...lido, preco_centavos: Number(lido.preco_centavos) }; // bigint chega como texto
       const novo: Colunas = { ...atual, ...paraColunas(e) };
       if (e.categoriaId && e.categoriaId !== atual.categoria_id) await this.exigirSubcategoria(m, e.categoriaId);
-      const atribuicoes = NOMES.map((coluna, i) => `${coluna} = $${i + 2}`).join(', ');
-      await m.query(`UPDATE produtos SET ${atribuicoes}, atualizado_em = now() WHERE id = $1`, [id, ...NOMES.map((c) => novo[c])]);
+      if (Number(novo.preco_centavos) < Number(atual.preco_centavos)) {
+        const [promocao] = (await m.query(
+          'SELECT 1 FROM promocoes WHERE produto_id = $1 AND fim_em > now() AND preco_promocional_centavos >= $2 LIMIT 1',
+          [id, novo.preco_centavos],
+        )) as unknown[];
+        if (promocao) {
+          const mensagem = 'O novo preço não pode ser menor ou igual ao preço de uma Promoção vigente ou agendada. Encerre ou exclua a Promoção antes.';
+          throw new ProblemaException({
+            status: 422,
+            codigo: 'PRECO_PROMOCIONAL_INVALIDO',
+            title: mensagem,
+            detail: mensagem,
+            erros: [{ campo: 'precoCentavos', ponteiro: '/precoCentavos', mensagem }],
+          });
+        }
+      }
       let antes = atual;
       let depois = novo;
+      let novas: ReturnType<typeof normalizar> | undefined;
       if (e.especificacoes) {
         const anteriores = (await m.query(
           'SELECT nome, valor, ordem FROM especificacoes_produto WHERE produto_id = $1 ORDER BY ordem, id',
           [id],
         )) as Especificacao[];
-        const novas = normalizar(e.especificacoes);
-        await m.query('DELETE FROM especificacoes_produto WHERE produto_id = $1', [id]);
-        await this.gravarEspecificacoes(m, id, novas);
+        novas = normalizar(e.especificacoes);
         antes = { ...antes, especificacoes: normalizar(anteriores) };
         depois = { ...depois, especificacoes: novas };
       }
-      await registrarAuditoria(m, { entidade: 'produtos', entidadeId: id, acao: 'ALTERACAO', ...diffAlteracao(antes, depois) });
+      const diff = diffAlteracao(antes, depois);
+      if (Object.keys(diff.depois).length === 0) return this.obter(m, id);
+      const atribuicoes = NOMES.map((coluna, i) => `${coluna} = $${i + 2}`).join(', ');
+      await m.query(`UPDATE produtos SET ${atribuicoes}, atualizado_em = now() WHERE id = $1`, [id, ...NOMES.map((c) => novo[c])]);
+      if (novas) {
+        await m.query('DELETE FROM especificacoes_produto WHERE produto_id = $1', [id]);
+        await this.gravarEspecificacoes(m, id, novas);
+      }
+      await registrarAuditoria(m, { entidade: 'produtos', entidadeId: id, acao: 'ALTERACAO', ...diff });
       return this.obter(m, id);
     });
   }

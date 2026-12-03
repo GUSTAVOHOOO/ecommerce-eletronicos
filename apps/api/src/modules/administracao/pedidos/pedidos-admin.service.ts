@@ -75,7 +75,7 @@ export class PedidosAdminService {
         COALESCE(${ATRASADO}, false) AS atrasado, ${OCORRENCIA_ABERTA} AS "temOcorrenciaAberta", p.criado_em AS "criadoEm",
         p.pago_em AS "pagoEm"
         ${ORIGEM} WHERE ${ONDE}
-        ORDER BY p.criado_em DESC, p.id DESC LIMIT $10::int OFFSET $11::int`,
+        ORDER BY p.criado_em DESC, p.id DESC LIMIT $10::int OFFSET $11::bigint`,
         [...filtros, f.size, (f.page - 1) * f.size],
       )) as Linha[];
       const [contagem] = (await m.query(`SELECT count(*)::int AS total ${ORIGEM} WHERE ${ONDE}`, filtros)) as Array<{ total: number }>;

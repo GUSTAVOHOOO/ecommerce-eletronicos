@@ -21,6 +21,7 @@ interface Linha {
 const COLUNAS = `c.id, c.categoria_pai_id, c.nivel, c.nome, c.slug, c.ordem,
   (SELECT count(*)::int FROM produtos AS p WHERE p.categoria_id = c.id) AS total_produtos
   FROM categorias AS c`;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function problema(status: number, codigo: CodigoErro, detail: string, extensoes?: Record<string, unknown>): never {
   throw new ProblemaException({ status, codigo, title: detail, detail, extensoes });
@@ -110,21 +111,24 @@ export class CategoriasAdminService {
   }
 
   atualizar(id: string, entrada: AtualizarCategoria): Promise<S['CategoriaAdminSaida']> {
+    if (!UUID.test(id)) problema(404, 'RECURSO_NAO_ENCONTRADO', 'Categoria não encontrada.');
     return this.dataSource.transaction('READ COMMITTED', async (m) => {
       const atual = await this.travar(m, id);
       const novo = { ...atual, nome: entrada.nome?.trim() ?? atual.nome, ordem: entrada.ordem ?? atual.ordem };
+      const { antes, depois } = diffAlteracao(valores(atual), valores(novo));
+      if (Object.keys(depois).length === 0) return this.obter(m, id);
       try {
         await m.query('UPDATE categorias SET nome = $2, ordem = $3, atualizado_em = now() WHERE id = $1', [id, novo.nome, novo.ordem]);
       } catch (erro) {
         this.traduzir(erro);
       }
-      const { antes, depois } = diffAlteracao(valores(atual), valores(novo));
       await registrarAuditoria(m, { entidade: 'categorias', entidadeId: id, acao: 'ALTERACAO', antes, depois });
       return this.obter(m, id);
     });
   }
 
   async excluir(id: string): Promise<void> {
+    if (!UUID.test(id)) problema(404, 'RECURSO_NAO_ENCONTRADO', 'Categoria não encontrada.');
     await this.dataSource.transaction('READ COMMITTED', async (m) => {
       const atual = await this.travar(m, id);
       await this.exigirVazia(m, id);
@@ -149,7 +153,8 @@ export class CategoriasAdminService {
   private async exigirVazia(m: EntityManager, id: string, forcar = false): Promise<void> {
     const [c] = (await m.query(
       `SELECT (SELECT count(*)::int FROM categorias WHERE categoria_pai_id = $1) AS total_subcategorias,
-              (SELECT count(*)::int FROM produtos WHERE categoria_id = $1) AS total_produtos`,
+              (SELECT count(*)::int FROM produtos p JOIN categorias c ON c.id = p.categoria_id
+               WHERE p.categoria_id = $1 OR c.categoria_pai_id = $1) AS total_produtos`,
       [id],
     )) as Array<{ total_subcategorias: number; total_produtos: number }>;
     if (!forcar && !c!.total_subcategorias && !c!.total_produtos) return;

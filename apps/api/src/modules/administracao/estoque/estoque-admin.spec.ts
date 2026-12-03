@@ -95,6 +95,17 @@ describe('EstoqueAdminService.registrar', () => {
     expect(f.produto!.estoque).toBe(8);
   });
 
+  it('recusa quantidade resultante acima de int4 com erro no campo quantidade', async () => {
+    const f = fixture({ estoque: 2_147_483_640, estoque_minimo: 0 });
+    const erro = await f.service.registrar(ADMIN, PRODUTO, { tipo: 'ENTRADA', quantidade: 10, motivo: 'Compra' }).then(() => null, (e: unknown) => e);
+    expect(erro).toBeInstanceOf(ProblemaException);
+    expect((erro as ProblemaException).getResponse()).toMatchObject({
+      codigo: 'VALIDACAO_ENTRADA', erros: [{ campo: 'quantidade', ponteiro: '/quantidade' }],
+    });
+    expect(f.chamadas('UPDATE produtos')).toEqual([]);
+    expect(f.chamadas('INSERT INTO movimentacoes_estoque')).toEqual([]);
+  });
+
   it('notifica uma única vez ao cruzar o Estoque Mínimo: 8->5 avisa, 5->4 não, 4->9->5 avisa de novo', async () => {
     const f = fixture();
     const eventos = () => f.chamadas('INSERT INTO outbox_eventos').length;

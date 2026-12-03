@@ -19,8 +19,10 @@ interface Linha {
   ativo: boolean;
   categoria_id: string;
   categoria_nome: string;
+  categoria_slug: string;
   subcategoria_id: string;
   subcategoria_nome: string;
+  subcategoria_slug: string;
   preco_original: string;
   preco_atual: string;
   promocao_id: string | null;
@@ -37,7 +39,8 @@ interface Linha {
   especificacoes: Detalhe['especificacoes'];
 }
 const campos = `p.id, p.nome, p.slug, p.marca, p.descricao, p.ativo,
-  c.id AS categoria_id, c.nome AS categoria_nome, s.id AS subcategoria_id, s.nome AS subcategoria_nome,
+  c.id AS categoria_id, c.nome AS categoria_nome, c.slug AS categoria_slug,
+  s.id AS subcategoria_id, s.nome AS subcategoria_nome, s.slug AS subcategoria_slug,
   p.preco_centavos AS preco_original, COALESCE(pp.preco_promocional_centavos, p.preco_centavos) AS preco_atual,
   pp.id AS promocao_id, pp.inicio_em, pp.fim_em, p.peso_gramas, p.estoque, p.garantia_contratual_meses,
   p.nota_media, p.total_avaliacoes, cfg.parcela_minima_centavos AS parcela_minima,
@@ -85,8 +88,10 @@ function detalhe(l: Linha): Detalhe {
     descricao: l.descricao,
     categoriaId: r.categoriaId,
     categoriaNome: r.categoriaNome,
+    categoriaSlug: l.categoria_slug,
     subcategoriaId: r.subcategoriaId,
     subcategoriaNome: r.subcategoriaNome,
+    subcategoriaSlug: l.subcategoria_slug,
     precoOriginalCentavos: r.precoOriginalCentavos,
     precoAtualCentavos: preco,
     promocaoVigente:
