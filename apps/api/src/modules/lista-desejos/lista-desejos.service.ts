@@ -6,7 +6,7 @@ import { SQL_PROMOCAO_VIGENTE } from '../catalogo/preco-vigente.js';
 
 type ItemSaida = components['schemas']['ItemListaDesejosSaida'];
 type PaginaSaida = components['schemas']['ListaDesejosPaginadaSaida'];
-interface Linha {
+export interface Linha {
   id: string;
   produto_id: string;
   nome: string;
@@ -19,7 +19,7 @@ interface Linha {
 }
 
 const LIMITE = 100;
-const SELECT_ITEM = `SELECT i.id, i.produto_id, p.nome, p.slug, img.arquivo, i.criado_em, p.ativo, p.estoque,
+export const SELECT_ITEM = `SELECT i.id, i.produto_id, p.nome, p.slug, img.arquivo, i.criado_em, p.ativo, p.estoque,
   COALESCE(pp.preco_promocional_centavos, p.preco_centavos) AS preco
   FROM itens_lista_desejos i JOIN produtos p ON p.id = i.produto_id ${SQL_PROMOCAO_VIGENTE}
   LEFT JOIN imagens_produto img ON img.produto_id = p.id AND img.principal`;
@@ -34,7 +34,7 @@ function falha(status: 404 | 409, codigo: CodigoErro, detail: string): never {
 }
 const jaNaLista = () => falha(409, 'ITEM_JA_NA_LISTA_DESEJOS', 'O Produto já está na Lista de Desejos.');
 
-function mapear(l: Linha): ItemSaida {
+export function mapear(l: Linha): ItemSaida {
   return {
     id: l.id,
     produtoId: l.produto_id,

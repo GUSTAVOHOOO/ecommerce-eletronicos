@@ -47,7 +47,7 @@ type Item = Omit<
   descontoCupomCentavos: string;
   totalCentavos: string;
 };
-type Resumo = Omit<S['PedidoResumoSaida'], 'numero' | 'totalCentavos' | 'prazoPagamentoEm' | 'criadoEm'> & {
+export type Resumo = Omit<S['PedidoResumoSaida'], 'numero' | 'totalCentavos' | 'prazoPagamentoEm' | 'criadoEm'> & {
   numero: string;
   totalCentavos: string;
   prazoPagamentoEm: DataBanco;
@@ -87,6 +87,21 @@ function data(valor: DataBanco): string {
 function dataOpcional(valor: DataBanco | null): string | null {
   return valor === null ? null : data(valor);
 }
+/** `PedidoResumoSaida` (UC-COM-04); reusado pela exportação LGPD. */
+export const SELECT_RESUMO = `SELECT p.id, p.numero, p.status, p.forma_pagamento AS "formaPagamento", p.total_centavos AS "totalCentavos",
+        (SELECT COALESCE(SUM(i.quantidade), 0)::int FROM itens_pedido i WHERE i.pedido_id = p.id) AS "totalItens",
+        p.prazo_pagamento_em AS "prazoPagamentoEm", p.criado_em AS "criadoEm"
+        FROM pedidos p`;
+export function mapearResumo(l: Resumo): S['PedidoResumoSaida'] {
+  return {
+    ...l,
+    numero: numero(l.numero),
+    totalCentavos: numero(l.totalCentavos),
+    prazoPagamentoEm: data(l.prazoPagamentoEm),
+    criadoEm: data(l.criadoEm),
+  };
+}
+export { numero as numeroBanco };
 function naoEncontrado(): never {
   throw new ProblemaException({
     status: 404,
@@ -115,10 +130,7 @@ export class ConsultaPedidosService {
       await m.query('SET TRANSACTION READ ONLY');
       const status = f.status ?? null;
       const linhas = (await m.query(
-        `SELECT p.id, p.numero, p.status, p.forma_pagamento AS "formaPagamento", p.total_centavos AS "totalCentavos",
-        (SELECT COALESCE(SUM(i.quantidade), 0)::int FROM itens_pedido i WHERE i.pedido_id = p.id) AS "totalItens",
-        p.prazo_pagamento_em AS "prazoPagamentoEm", p.criado_em AS "criadoEm"
-        FROM pedidos p WHERE p.cliente_id = $1 AND ($2::text IS NULL OR p.status = $2::text)
+        `${SELECT_RESUMO} WHERE p.cliente_id = $1 AND ($2::text IS NULL OR p.status = $2::text)
         ORDER BY p.criado_em DESC, p.id DESC LIMIT $3::int OFFSET $4::int`,
         [clienteId, status, f.size, (f.page - 1) * f.size],
       )) as Resumo[];
@@ -127,13 +139,7 @@ export class ConsultaPedidosService {
         [clienteId, status],
       )) as Array<{ total: number }>;
       return {
-        itens: linhas.map((l) => ({
-          ...l,
-          numero: numero(l.numero),
-          totalCentavos: numero(l.totalCentavos),
-          prazoPagamentoEm: data(l.prazoPagamentoEm),
-          criadoEm: data(l.criadoEm),
-        })),
+        itens: linhas.map(mapearResumo),
         page: f.page,
         size: f.size,
         total: contagem?.total ?? 0,

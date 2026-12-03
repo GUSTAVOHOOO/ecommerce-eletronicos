@@ -12,9 +12,9 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 
 ## 2. Branches
 
-- **A partir do Marco 3: uma branch só por Marco**, a partir da `main`, e um PR só no fim. Hoje: **`feat/backend-marco3`** (plano em `plano-m3.md`).
+- **A partir do Marco 3: uma branch só por Marco**, a partir da `main`, e um PR só no fim. Hoje: **`feat/backend-marco4`** (plano em `plano-m4.md`), empilhada na `feat/backend-marco3` enquanto o #34 não entra na `main`.
   - O Marco 2 usou uma stack de 13 branches. Ela divergiu da `main` e precisou de uma integração à parte (#33, ver `resumo-integracao-marco2.md`); não repita.
-- Workers: `--worktree new-child --name <nome> --base-branch feat/backend-marco3`. Sem `--base-branch`, o Orca usa `main`.
+- Workers: `--worktree new-child --name <nome> --base-branch feat/backend-marco4`. Sem `--base-branch`, o Orca usa `main`.
 - Integração: cherry-pick do commit do worker na branch da entrega (`integrar-backend.ps1`).
 - Push só quando o dono pedir.
 
@@ -26,6 +26,7 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 | Antes de integrar | coordenador | `verificar-backend.ps1 -Caminho <worktree>`: lint, typecheck, unitários, `migration:run` e `test:e2e` no PostgreSQL 18 local | uma worktree por vez (trava em `.git/verify-api.lock`) |
 | Gate do Marco 2 | coordenador | plano §7.6 (Prism `--errors`, `dev:simular-webhook`, Playwright do front) | no fim do Marco 2 |
 | Gate do Marco 3 | coordenador | plano §8.6 (55 operações sob Prism `--errors`, matriz das 36 transições, Estorno com sentinela `99907`) | no fim do Marco 3 |
+| Gate do Marco 4 | coordenador | plano §9.6 (98 operações sob Prism `--errors`, cobertura da auditoria, seed de carga e k6 em banco separado) | no fim do Marco 4 |
 
 - O `pnpm` não está no PATH desta máquina: use sempre `npx -y pnpm@10.19.0`.
 - Os e2e da API usam o mesmo banco `localhost:5432/ecommerce` (serviço Windows `postgresql-x64-18`). Por isso **workers não rodam e2e, migrações nem seed**.
@@ -36,7 +37,7 @@ Versão do fluxo de `docs/piloto-loop/fluxo-do-loop.html` (seção 5, "Orquestra
 # spec = cabeça da tarefa + spec comum
 $base = "docs/piloto-loop/orquestracao/backend"
 Set-Content "$env:TEMP/tarefa.md" ((Get-Content "$base/tarefas/<id>.md" -Raw) + (Get-Content "$base/spec-comum-backend.md" -Raw)) -Encoding utf8
-orca orchestration worker-start --environment local --spec-file "$env:TEMP/tarefa.md" --worktree new-child --name be-xxx --base-branch feat/backend-marco3 --agent claude --model claude-opus-5-5 --task-title "..." --json
+orca orchestration worker-start --environment local --spec-file "$env:TEMP/tarefa.md" --worktree new-child --name be-xxx --base-branch feat/backend-marco4 --agent claude --model claude-opus-5-5 --task-title "..." --json
 ```
 
 **Logo depois do `worker-start`, libere `apps/api` na worktree do worker.**

@@ -339,16 +339,28 @@ export class AmbientePagamentos {
     }
   }
 
+  /**
+   * Fecha tudo mesmo com falha no meio (senão o Jest fica pendurado): cada instância, a app e o banco
+   * fecham independentemente; os erros são juntados e o primeiro é relançado no fim.
+   */
   async encerrar(): Promise<void> {
-    for (const instancia of this.instancias.splice(0)) await instancia.close();
-    if (this.app) await this.app.close();
-    if (!this.banco?.isInitialized) return;
-    const ids = this.usuarios.map((u) => u.id);
-    const emails = this.usuarios.map((u) => u.email);
-    await this.banco.query('DELETE FROM idempotency_keys WHERE usuario_id = ANY($1::uuid[])', [ids]);
-    await this.banco.query('DELETE FROM tokens_renovacao WHERE usuario_id = ANY($1::uuid[])', [ids]);
-    await this.banco.query('DELETE FROM tentativas_login WHERE email = ANY($1::text[])', [emails]);
-    await this.banco.destroy();
+    const erros: unknown[] = [];
+    for (const instancia of this.instancias.splice(0)) await instancia.close().catch((e: unknown) => erros.push(e));
+    if (this.app) await this.app.close().catch((e: unknown) => erros.push(e));
+    if (this.banco?.isInitialized) {
+      try {
+        const ids = this.usuarios.map((u) => u.id);
+        const emails = this.usuarios.map((u) => u.email);
+        await this.banco.query('DELETE FROM idempotency_keys WHERE usuario_id = ANY($1::uuid[])', [ids]);
+        await this.banco.query('DELETE FROM tokens_renovacao WHERE usuario_id = ANY($1::uuid[])', [ids]);
+        await this.banco.query('DELETE FROM tentativas_login WHERE email = ANY($1::text[])', [emails]);
+      } catch (e) {
+        erros.push(e);
+      } finally {
+        await this.banco.destroy().catch((e: unknown) => erros.push(e));
+      }
+    }
+    if (erros.length > 0) throw erros[0];
   }
 
   async id(sql: string, params: unknown[]): Promise<string> {

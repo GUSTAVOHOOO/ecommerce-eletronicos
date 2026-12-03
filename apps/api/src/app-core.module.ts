@@ -12,7 +12,6 @@ import { AppLoggerService } from './common/logger/app-logger.service.js';
 import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware.js';
 import { criarValidationPipeGlobal } from './common/pipes/validacao-global.pipe.js';
 import { SaudeController } from './health/saude.controller.js';
-import { AdministracaoModule } from './modules/administracao/administracao.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
 
 /**
@@ -27,7 +26,6 @@ import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    AdministracaoModule,
     IntegracoesModule,
   ],
   controllers: [SaudeController],

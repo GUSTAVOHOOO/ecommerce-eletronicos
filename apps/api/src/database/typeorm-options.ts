@@ -20,6 +20,8 @@ export function criarOpcoesTypeOrmRuntime(env: Pick<ApiEnv, 'DATABASE_URL_API' |
     autoLoadEntities: true,
     // O logger padrão do TypeORM inclui parâmetros da consulta, inclusive hashes de senha.
     logging: false,
+    // JIT desligado em toda conexão do pool: na busca de catálogo a compilação custava mais que a consulta (D-69).
+    extra: { options: '-c jit=off' },
   };
 }
 

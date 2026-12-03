@@ -2,6 +2,7 @@
 import { type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { AuthService } from '../../modules/auth/auth.service.js';
+import { correlationIdStorage, type RequestContexto } from '../context/correlation-id.context.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
 import { AcessoGuard } from './acesso.guard.js';
@@ -140,5 +141,21 @@ describe('AcessoGuard', () => {
     await expect(papelIncorreto.guard.canActivate(papelIncorreto.contexto)).rejects.toMatchObject({
       codigo: 'ACESSO_NEGADO',
     });
+  });
+
+  it('grava o usuarioId autenticado no contexto da requisição (autor da auditoria)', async () => {
+    const t = preparar([Papeis('CLIENTE')]);
+    const ctx: RequestContexto = { correlationId: 'corr-1' };
+    await correlationIdStorage.run(ctx, () => t.guard.canActivate(t.contexto));
+    expect(ctx).toEqual({ correlationId: 'corr-1', usuarioId: 'usuario' });
+  });
+
+  it('rota pública e visitante não tocam no contexto', async () => {
+    for (const t of [preparar([Publico()]), preparar([ClienteOuVisitante()])]) {
+      delete t.request.headers.authorization;
+      const ctx: RequestContexto = { correlationId: 'corr-2' };
+      await correlationIdStorage.run(ctx, () => t.guard.canActivate(t.contexto));
+      expect(ctx).toEqual({ correlationId: 'corr-2' });
+    }
   });
 });

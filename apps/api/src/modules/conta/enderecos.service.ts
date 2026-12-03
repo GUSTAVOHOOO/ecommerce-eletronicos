@@ -9,7 +9,8 @@ type CriarEndereco = Omit<components['schemas']['CriarEnderecoEntregaEntrada'], 
 type AtualizarEndereco = components['schemas']['AtualizarEnderecoEntregaEntrada'];
 type Endereco = components['schemas']['EnderecoEntregaSaida'];
 
-const colunas = `id, apelido, destinatario, cep, logradouro, numero, complemento,
+/** Colunas de `EnderecoEntregaSaida`; reusadas pela exportação LGPD. */
+export const colunas = `id, apelido, destinatario, cep, logradouro, numero, complemento,
   bairro, cidade, uf, padrao, left(cep::text, 1) AS "regiaoFreteDigito"`;
 
 @Injectable()

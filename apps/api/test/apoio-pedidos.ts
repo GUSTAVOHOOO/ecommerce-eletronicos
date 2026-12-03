@@ -93,7 +93,16 @@ export class AmbientePedidos extends AmbientePagamentos {
     }
   }
 
+  /** Falha na limpeza não pode deixar a app e o banco abertos (o Jest ficaria pendurado). */
   override async encerrar(): Promise<void> {
+    try {
+      await this.limparPedidos();
+    } finally {
+      await super.encerrar();
+    }
+  }
+
+  private async limparPedidos(): Promise<void> {
     if (this.app && this.banco?.isInitialized) {
       const pendentes = (await this.banco.query(
         "SELECT id FROM pedidos WHERE cliente_id = ANY($1::uuid[]) AND status = 'AGUARDANDO_PAGAMENTO'",
@@ -104,7 +113,6 @@ export class AmbientePedidos extends AmbientePagamentos {
       await this.banco.query('UPDATE produtos SET ativo = false WHERE id = ANY($1::uuid[])', [this.produtos]);
       if (this.faixa) await this.banco.query('DELETE FROM faixas_frete WHERE id = $1', [this.faixa]);
     }
-    await super.encerrar();
   }
 
   /** Produto ativo do teste; o Estoque inicial entra por Movimentação de ENTRADA. */

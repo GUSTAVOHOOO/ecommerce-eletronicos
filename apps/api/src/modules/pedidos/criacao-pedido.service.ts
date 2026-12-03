@@ -3,6 +3,7 @@ import type { components } from '@loja/contrato';
 import type { EntityManager } from 'typeorm';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { ConsultaPedidosService } from './consulta-pedidos.service.js';
+import { avisarEstoqueMinimo } from './estoque-minimo.js';
 import type { RevisaoPedidoEntrada } from './revisao-pedido.controller.js';
 import { RevisaoPedidoService, type RetratoRevisao } from './revisao-pedido.service.js';
 
@@ -232,9 +233,9 @@ export class CriacaoPedidoService {
         ],
       );
       const [estoque] = (await m.query(
-        `WITH atualizados AS (UPDATE produtos SET estoque = estoque - $2 WHERE id = $1 AND estoque >= $2 RETURNING estoque) SELECT estoque FROM atualizados`,
+        `WITH atualizados AS (UPDATE produtos SET estoque = estoque - $2 WHERE id = $1 AND estoque >= $2 RETURNING estoque, estoque_minimo) SELECT estoque, estoque_minimo FROM atualizados`,
         [item.produtoId, item.quantidade],
-      )) as Array<{ estoque: number }>;
+      )) as Array<{ estoque: number; estoque_minimo: number }>;
       if (!estoque) {
         const [atual] = (await m.query('SELECT estoque FROM produtos WHERE id = $1', [
           item.produtoId,
@@ -255,6 +256,8 @@ export class CriacaoPedidoService {
         "INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_resultante, motivo, pedido_id, autor_id) VALUES ($1,'RESERVA',$2,$3,'Reserva para pedido',$4,$5)",
         [item.produtoId, -item.quantidade, estoque.estoque, pedido.id, clienteId],
       );
+      const [depois, minimo] = [Number(estoque.estoque), Number(estoque.estoque_minimo)];
+      await avisarEstoqueMinimo(m, { produtoId: item.produtoId, nomeProduto: item.produtoNome, antes: depois + item.quantidade, depois, minimo });
     }
     await m.query('DELETE FROM itens_carrinho WHERE carrinho_id = $1', [carrinho.id]);
     return this.consulta.obterDetalhe(m, clienteId, pedido.id);

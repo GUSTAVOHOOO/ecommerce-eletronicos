@@ -4,6 +4,7 @@ import { AuthService } from '../../modules/auth/auth.service.js';
 import type { Request, Response } from 'express';
 import { SaudeController } from '../../health/saude.controller.js';
 import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
+import { correlationIdStorage } from '../context/correlation-id.context.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import {
   CLIENTE_OU_VISITANTE,
@@ -54,6 +55,8 @@ export class AcessoGuard implements CanActivate {
     }
     await this.limite.verificar(requisicao, resposta, sessao);
     requisicao.sessao = sessao;
+    const contextoRequisicao = correlationIdStorage.getStore();
+    if (contextoRequisicao) contextoRequisicao.usuarioId = sessao.usuarioId;
     const permitirTroca = this.reflector.getAllAndOverride<boolean>(PERMITIR_TROCA_SENHA, [
       rota,
       controlador,

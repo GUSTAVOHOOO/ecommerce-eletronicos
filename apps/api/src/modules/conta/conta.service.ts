@@ -3,6 +3,7 @@ import type { components } from '@loja/contrato';
 import * as argon2 from 'argon2';
 import { DataSource, type EntityManager } from 'typeorm';
 import type { SessaoAutenticada } from '../../common/auth/acesso.js';
+import { registrarAuditoria } from '../../common/auditoria/registrar-auditoria.js';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
 import { SenhaService } from '../auth/senha.service.js';
 import {
@@ -15,7 +16,11 @@ import { mapearUsuarioConta, type UsuarioContaLinha } from '../auth/usuario-cont
 
 type PerfilEntrada = components['schemas']['AtualizarContaEntrada'];
 type SenhaEntrada = components['schemas']['AlterarSenhaEntrada'];
-type Usuario = UsuarioContaLinha & { senha_hash: string; ativo: boolean };
+export type Usuario = UsuarioContaLinha & {
+  senha_hash: string;
+  ativo: boolean;
+  consentimento_marketing_em: Date | null;
+};
 const FALHAS_CONTA = {
   SESSAO_REVOGADA: {
     status: 401,
@@ -48,11 +53,32 @@ const FALHAS_CONTA = {
     detail: 'Apenas Clientes podem alterar o consentimento de marketing.',
   },
 };
-type Falha = keyof typeof FALHAS_CONTA;
+export type Falha = keyof typeof FALHAS_CONTA;
 
-function erro(codigo: Falha): ProblemaException {
+export function erro(codigo: Falha): ProblemaException {
   return new ProblemaException({ codigo, ...FALHAS_CONTA[codigo] });
 }
+
+/** Trava a linha do Usuário da sessão (FOR UPDATE); nulo se a conta ou a sessão não estão ativas. */
+export async function travarUsuarioDaSessao(
+  m: EntityManager,
+  sessao: SessaoAutenticada,
+): Promise<Usuario | undefined> {
+  const [u] = (await m.query('SELECT * FROM usuarios WHERE id = $1 FOR UPDATE', [
+    sessao.usuarioId,
+  ])) as Usuario[];
+  if (!u?.ativo) return undefined;
+  const [ativa] = (await m.query(
+    `SELECT 1 FROM tokens_renovacao WHERE usuario_id = $1 AND sessao_id = $2 AND revogado_em IS NULL AND usado_em IS NULL AND expira_em > clock_timestamp() LIMIT 1`,
+    [sessao.usuarioId, sessao.sessaoId],
+  )) as unknown[];
+  return ativa ? u : undefined;
+}
+
+const consentimento = (u: Usuario) => ({
+  consentimentoMarketing: u.consentimento_marketing,
+  consentimentoMarketingEm: u.consentimento_marketing_em?.toISOString() ?? null,
+});
 
 @Injectable()
 export class ContaService {
@@ -60,18 +86,6 @@ export class ContaService {
     @Inject(DataSource) private readonly banco: DataSource,
     @Inject(SenhaService) private readonly senha: SenhaService,
   ) {}
-
-  private async usuario(m: EntityManager, sessao: SessaoAutenticada): Promise<Usuario | undefined> {
-    const [u] = (await m.query('SELECT * FROM usuarios WHERE id = $1 FOR UPDATE', [
-      sessao.usuarioId,
-    ])) as Usuario[];
-    if (!u?.ativo) return undefined;
-    const [ativa] = (await m.query(
-      `SELECT 1 FROM tokens_renovacao WHERE usuario_id = $1 AND sessao_id = $2 AND revogado_em IS NULL AND usado_em IS NULL AND expira_em > clock_timestamp() LIMIT 1`,
-      [sessao.usuarioId, sessao.sessaoId],
-    )) as unknown[];
-    return ativa ? u : undefined;
-  }
 
   async obter(sessao: SessaoAutenticada) {
     const [u] = (await this.banco.query('SELECT * FROM usuarios WHERE id = $1 AND ativo', [
@@ -83,7 +97,7 @@ export class ContaService {
 
   async atualizar(sessao: SessaoAutenticada, entrada: PerfilEntrada) {
     return this.banco.transaction(async (m) => {
-      const u = await this.usuario(m, sessao);
+      const u = await travarUsuarioDaSessao(m, sessao);
       if (!u) throw erro('SESSAO_REVOGADA');
       if (u.troca_senha_obrigatoria) throw erro('TROCA_SENHA_OBRIGATORIA');
       if (entrada.consentimentoMarketing !== undefined && u.papel !== 'CLIENTE')
@@ -99,6 +113,15 @@ export class ContaService {
       );
       const [atualizado] = (await m.query('SELECT * FROM usuarios WHERE id = $1', [u.id])) as Usuario[];
       if (!atualizado) throw erro('SESSAO_REVOGADA');
+      // P4 (plano M4): só o consentimento e a data, autor o Cliente da sessão.
+      if (atualizado.consentimento_marketing !== u.consentimento_marketing)
+        await registrarAuditoria(m, {
+          entidade: 'usuarios',
+          entidadeId: u.id,
+          acao: 'ALTERACAO',
+          antes: consentimento(u),
+          depois: consentimento(atualizado),
+        });
       return mapearUsuarioConta(atualizado);
     });
   }
@@ -112,7 +135,7 @@ export class ContaService {
     const resultado = await this.banco.transaction(
       async (m): Promise<{ falha: Falha } | { usuario: Usuario }> => {
         const tentativas = await travarTentativasCredencial(m, email);
-        const u = await this.usuario(m, sessao);
+        const u = await travarUsuarioDaSessao(m, sessao);
         if (!u || u.email.normalize('NFC').toLowerCase() !== email) return { falha: 'SESSAO_REVOGADA' };
         if (credencialBloqueada(tentativas)) return { falha: 'LOGIN_BLOQUEADO' };
         const dispensada = u.papel !== 'CLIENTE' && u.troca_senha_obrigatoria;
@@ -132,7 +155,7 @@ export class ContaService {
     const snapshot = resultado.usuario;
     const hash = await this.senha.gerarHash(entrada.novaSenha, snapshot.papel);
     const sucesso = await this.banco.transaction(async (m) => {
-      const u = await this.usuario(m, sessao);
+      const u = await travarUsuarioDaSessao(m, sessao);
       if (
         !u ||
         u.senha_hash !== snapshot.senha_hash ||

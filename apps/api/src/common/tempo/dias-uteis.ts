@@ -24,6 +24,14 @@ function instante(p: number): number {
   return t;
 }
 
+/** Início e fim (exclusivo) do dia e do mês de `agora` no relógio de America/Sao_Paulo (UC-ADM-11). */
+export function periodosDoPainel(agora: Date) {
+  const hoje = new Date(parede(agora.getTime()));
+  const [a, m, d] = [hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate()];
+  const meiaNoite = (mes: number, dia: number) => new Date(instante(Date.UTC(a, mes, dia)));
+  return { inicioDia: meiaNoite(m, d), fimDia: meiaNoite(m, d + 1), inicioMes: meiaNoite(m, 1), fimMes: meiaNoite(m + 1, 1) };
+}
+
 /**
  * Instante limite do atraso (RN-LOG-06): volta `dias` dias úteis (segunda a sexta, no relógio de
  * America/Sao_Paulo) a partir de `agora`, pulando sábados e domingos. Pedido pago antes dele está atrasado.
