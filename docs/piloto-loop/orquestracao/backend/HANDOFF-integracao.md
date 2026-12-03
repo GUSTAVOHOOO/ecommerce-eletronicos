@@ -25,7 +25,31 @@ Antes de qualquer ação ou resposta técnica neste chat, **ative e siga estas s
 
 ---
 
-## 2. Estado atual do repositório (pronto para integrar)
+## 2. O Self-Improving Loop utilizado no projeto
+
+Todo o desenvolvimento e a revisão seguiram o **loop de orquestração com melhoria contínua** documentado em `docs/piloto-loop/fluxo-do-loop.html`, `docs/piloto-loop/niveis-de-verificacao.md` e `docs/piloto-loop/go-no-go-T20.md`. Mantenha o mesmo ciclo durante a integração:
+
+```text
+1. Fatiar (coordenador) ──▶ spec = cabeça da tarefa + spec comum (arquivos disjuntos)
+2. Executar (worker Orca em worktree filha) ──▶ TDD + até 3–5 voltas de verificação rápida
+3. Reportar (`worker_done`) ──▶ 1 commit sem push + evidências reais + até 3 "traços"
+4. Verificar e Integrar (coordenador) ──▶ revisão do diff + verificação completa com trava + cherry-pick + fechar worktree
+5. Curadoria (com o dono) ──▶ traços recorrentes promovidos para skills/rules/ESLint/README
+```
+
+- **Por volta (worker):**
+  - **Back (`apps/api`):** usa `spec-comum-backend.md` + skill `backend-api` (`.claude/skills/backend-api/SKILL.md`); roda apenas `typecheck`, `lint` e `test` unitário (fakes sem banco; **nunca** roda `test:e2e`, `migration:run` ou `db:seed`).
+  - **Front (`apps/web`):** usa `spec-comum-feature-com-loop.md` (tarefas de risco/complexidade: integração real, checkout, `Idempotency-Key`/409, SSE, união de carrinhos) ou `spec-comum-feature-sem-loop.md` (telas simples), validando IDs antes com `pnpm --filter web run check:ids -- <spec>`; roda apenas `verify:tarefa` + `build`.
+  - Se travar **2 vezes no mesmo erro**, aplica `systematic-debugging` ou para e pergunta ao coordenador via `ask`.
+- **Antes de integrar (coordenador, máquina quieta e 1 worktree por vez):**
+  - **Back:** `verificar-backend.ps1 -Caminho <worktree>` (trava `.git/verify-api.lock`) → `integrar-backend.ps1`.
+  - **Front:** `verify:main` (trava `.git/verify-main.lock`, portas 3000/3100/4010/4011) → `integrar.ps1`.
+  - **Contrato tocado:** sempre validar também `@loja/contrato` (`lint`, `verificar`, `typecheck`) + `apps/web` (`typecheck` e `test`).
+- **Memória viva e curadoria:** toda armadilha nova descoberta na integração vira traço (registrado em `docs/piloto-loop/tracos-*.md` ou `README.md` §8) e, com o ok do dono, é promovida para `.claude/skills/**`, `.claude/rules/**`, `apps/web/AGENTS.md` ou regras automáticas (como a regra ESLint de CTE em `UPDATE ... RETURNING`).
+
+---
+
+## 3. Estado atual do repositório (pronto para integrar)
 
 - **Back-end (`apps/api`) na `main`:**
   - **100% dos 4 Marcos** (98/98 operações OpenAPI) + **auditoria geral completa concluída e corrigida** (todos os 34 achados únicos: 2 críticos, 15 médios, 12 baixos e 5 de doc/OpenAPI) + **P-38** (`categoriaSlug` e `subcategoriaSlug` em `ProdutoDetalheSaida`).
@@ -49,7 +73,7 @@ Antes de qualquer ação ou resposta técnica neste chat, **ative e siga estas s
 
 ---
 
-## 3. Como subir o ambiente integrado (API real + Front)
+## 4. Como subir o ambiente integrado (API real + Front)
 
 1. **Infraestrutura (`docker-compose.yml`):**
    ```powershell
@@ -74,7 +98,7 @@ Antes de qualquer ação ou resposta técnica neste chat, **ative e siga estas s
 
 ---
 
-## 4. Roteiro de integração incremental (Marco por Marco)
+## 5. Roteiro de integração incremental (Marco por Marco)
 
 A estratégia combinada é **integrar e isolar problemas um Marco de cada vez**:
 
@@ -91,7 +115,7 @@ A estratégia combinada é **integrar e isolar problemas um Marco de cada vez**:
 
 ---
 
-## 5. Ferramentas e armadilhas já conhecidas
+## 6. Ferramentas e armadilhas já conhecidas
 
 | Recurso / Armadilha | Referência / Como lidar |
 |---|---|
