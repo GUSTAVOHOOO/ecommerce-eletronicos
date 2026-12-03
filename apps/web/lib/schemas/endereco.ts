@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+export const LIMITE_ENDERECOS = 5;
 export const UFS_BRASIL = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'] as const;
 export const cepSchema = z.string().transform((v) => v.replace(/\D/g, '')).pipe(z.string().regex(/^[0-9]{8}$/, 'Informe um CEP válido com 8 dígitos.'));
 export const consultaCepSaidaSchema = z.object({ cep: z.string(), logradouro: z.string(), bairro: z.string(), cidade: z.string(), uf: z.enum(UFS_BRASIL) });

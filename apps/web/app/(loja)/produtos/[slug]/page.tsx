@@ -2,9 +2,12 @@ import { cache } from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ShieldCheck, ShoppingCart, Star } from 'lucide-react';
+import { ShieldCheck, Star } from 'lucide-react';
 import { z } from 'zod';
+import { alternarListaDesejos } from '@/app/(cliente)/lista-desejos/actions';
+import { BotaoDesejosCard } from '@/components/AcoesCardProduto';
 import { AvaliacoesProduto, type AvaliacaoPublicaItem } from '@/components/AvaliacoesProduto';
+import { BotaoAdicionarCarrinho } from '@/components/carrinho/BotaoAdicionarCarrinho';
 import { BotaoCompararProduto } from '@/components/BotaoCompararProduto';
 import { CalculadoraFreteCep } from '@/components/CalculadoraFreteCep';
 import { EspecificacoesProduto } from '@/components/EspecificacoesProduto';
@@ -14,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
+import { idsNaListaDesejos } from '@/lib/lista-desejos';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<Record<string, string | string[] | undefined>> };
@@ -44,6 +48,7 @@ export default async function PaginaProduto({ params, searchParams }: Props) {
   if (UUID_VALIDO.test(produto.id)) {
     try { avaliacoes = (await requisitarApi({ metodo: 'get', caminho: '/produtos/{produtoId}/avaliacoes', parametrosCaminho: { produtoId: produto.id }, consulta: { page: paginaAvaliacoes, size: TAMANHO_AVALIACOES }, next: { revalidate: 60, tags: [`avaliacoes:${produto.id}`] } })).dados; } catch { /* mantém PDP resiliente se avaliações falharem */ }
   }
+  const idsDesejos = await idsNaListaDesejos();
   const disponivel = produto.emEstoque && produto.estoqueDisponivel > 0;
   const esgotado = produto.estoqueDisponivel === 0;
   const emPromocao = produto.promocaoVigente !== null && produto.precoOriginalCentavos > produto.precoAtualCentavos;
@@ -68,8 +73,9 @@ export default async function PaginaProduto({ params, searchParams }: Props) {
             <p className="text-sm font-medium text-muted-foreground">à vista no PIX, boleto ou cartão de crédito</p>
             <TabelaParcelas precoAtualCentavos={produto.precoAtualCentavos} opcoes={produto.opcoesParcelamento} />
           </div>
-          <div className="mt-5 space-y-3">{disponivel ? <><p className="num text-xs text-muted-foreground">Máximo de {maxQtd} {maxQtd === 1 ? 'unidade' : 'unidades'} por Pedido.</p><Button type="button" className="w-full"><ShoppingCart aria-hidden="true" className="size-4" strokeWidth={1.75} /><span>Adicionar ao Carrinho</span></Button></> : <div role="status" className="rounded-xl border border-border-strong bg-background p-4"><p className="text-sm font-semibold text-foreground">{esgotado ? 'Produto esgotado no momento.' : 'Produto indisponível para venda no momento.'}</p><Button type="button" className="mt-3 w-full" disabled>{esgotado ? 'Esgotado' : 'Produto indisponível'}</Button><Link href="/busca" className="tap mt-2 inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver produtos em Estoque</Link></div>}</div>
-          <div className="mt-4 border-t border-border pt-4">
+          <div className="mt-5 space-y-3">{disponivel ? <><p className="num text-xs text-muted-foreground">Máximo de {maxQtd} {maxQtd === 1 ? 'unidade' : 'unidades'} por Pedido.</p><BotaoAdicionarCarrinho produtoId={produto.id} /></> : <div role="status" className="rounded-xl border border-border-strong bg-background p-4"><p className="text-sm font-semibold text-foreground">{esgotado ? 'Produto esgotado no momento.' : 'Produto indisponível para venda no momento.'}</p><Button type="button" className="mt-3 w-full" disabled>{esgotado ? 'Esgotado' : 'Produto indisponível'}</Button><Link href="/busca" className="tap mt-2 inline-flex w-full items-center justify-center rounded-lg border border-border-strong bg-card px-4 text-sm font-medium hover:bg-muted">Ver produtos em Estoque</Link></div>}</div>
+          <div className="mt-4 flex flex-wrap items-start gap-2 border-t border-border pt-4">
+            <BotaoDesejosCard produtoId={produto.id} produtoNome={produto.nome} naListaDesejos={idsDesejos.has(produto.id)} variante="rotulo" acaoAlternarDesejos={alternarListaDesejos} />
             <BotaoCompararProduto item={{ id: produto.id, nome: produto.nome, slug: produto.slug, categoriaId: produto.categoriaId, categoriaNome: produto.categoriaNome }} />
           </div>
           <CalculadoraFreteCep produtoId={produto.id} pesoGramas={produto.pesoGramas} />

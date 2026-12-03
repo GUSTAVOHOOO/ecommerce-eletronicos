@@ -111,12 +111,14 @@ const portaEscapada = String(PORTA).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /**
  * Lighthouse CI (LHCI) calibrado para `apps/web` — executado SOMENTE no nível `verify:main`.
  *
- * Calibração medida em 29/11/2026 sobre build de produção (`next build && next start`):
- * - `/`:              resource-summary:script:size = 153.727 bytes (9 scripts) -> teto 185.000 bytes (~+20,3%)
- * - `/design-system`: resource-summary:script:size = 158.579 bytes (9 scripts) -> teto 191.000 bytes (~+20,4%)
+ * Calibração medida em 01/12/2026 (M4-31, 5 corridas mobile × 4 rotas = 20 execuções, tempo total
+ * `lhci:autorun`: 299,1 s / ~5 min) sobre build de produção (`next build && next start`) com CSP
+ * imposta por nonce e stub+Prism:
+ * - `/`:                                     JS = 181.311 B (13 scripts, teto 185.000 B), LCP = 826 ms (p75 831 ms), TBT = 203,5 ms, CLS = 0
+ * - `/design-system`:                        JS = 182.104 B (14 scripts, teto 191.000 B), LCP = 909 ms (p75 910 ms), TBT = 305,0 ms, CLS = 0
+ * - `/categorias/informatica`:               JS = 182.755 B (13 scripts), LCP = 806 ms (p75 814 ms), TBT = 138,0 ms, CLS = 0
+ * - `/produtos/notebook-eletronico-pro-14-16gb`: JS = 253.680 B (16 scripts), LCP = 833 ms (p75 836 ms), TBT = 218,0 ms, CLS = 0
  *
- * `numberOfRuns: 3` (reduzido de 5): 5 corridas × 2 rotas (10 corridas) levaram 163,1 s (> 120 s)
- * localmente; 3 corridas mantêm a agregação por mediana dentro do orçamento de tempo do `verify:main`.
  * Relatórios gravados apenas em disco local (`apps/web/.lighthouseci/`, ignorado no git).
  */
 module.exports = {
@@ -125,8 +127,13 @@ module.exports = {
       startServerCommand: `pnpm exec next start -p ${PORTA} -H 127.0.0.1`,
       startServerReadyPattern: 'Ready in|started server|listening',
       startServerReadyTimeout: 30_000,
-      url: [`${BASE_URL}/`, `${BASE_URL}/design-system`],
-      numberOfRuns: 3,
+      url: [
+        `${BASE_URL}/`,
+        `${BASE_URL}/design-system`,
+        `${BASE_URL}/categorias/informatica`,
+        `${BASE_URL}/produtos/notebook-eletronico-pro-14-16gb`,
+      ],
+      numberOfRuns: 5,
       ...(chromePath ? { chromePath } : {}),
       ...(process.platform === 'linux'
         ? { settings: { chromeFlags: '--no-sandbox --disable-dev-shm-usage' } }
@@ -135,11 +142,11 @@ module.exports = {
     assert: {
       assertMatrix: [
         {
-          // Rota inicial (Marco 0; expandir assertMatrix ao entregar PLP/PDP/checkout no Marco 1)
+          // Rota inicial (Home)
           matchingUrlPattern: `^http://127\\.0\\.0\\.1:${portaEscapada}/$`,
           aggregationMethod: 'median',
           assertions: {
-            // Medido: 153.727 bytes -> teto ~+20% (185.000 bytes), agregação pessimistic
+            // Medido em 01/12/2026: 181.311 bytes (13 scripts) -> teto mantido em 185.000 bytes (pessimistic)
             'resource-summary:script:size': [
               'error',
               { maxNumericValue: 185_000, aggregationMethod: 'pessimistic' },
@@ -153,11 +160,29 @@ module.exports = {
           matchingUrlPattern: `^http://127\\.0\\.0\\.1:${portaEscapada}/design-system$`,
           aggregationMethod: 'median',
           assertions: {
-            // Medido: 158.579 bytes -> teto ~+20% (191.000 bytes), agregação pessimistic
+            // Medido em 01/12/2026: 182.104 bytes (14 scripts) -> teto mantido em 191.000 bytes (pessimistic)
             'resource-summary:script:size': [
               'error',
               { maxNumericValue: 191_000, aggregationMethod: 'pessimistic' },
             ],
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
+            'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
+            'total-blocking-time': ['warn', { maxNumericValue: 200 }],
+          },
+        },
+        {
+          matchingUrlPattern: `^http://127\\.0\\.0\\.1:${portaEscapada}/categorias/informatica$`,
+          aggregationMethod: 'median',
+          assertions: {
+            'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
+            'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
+            'total-blocking-time': ['warn', { maxNumericValue: 200 }],
+          },
+        },
+        {
+          matchingUrlPattern: `^http://127\\.0\\.0\\.1:${portaEscapada}/produtos/notebook-eletronico-pro-14-16gb$`,
+          aggregationMethod: 'median',
+          assertions: {
             'cumulative-layout-shift': ['error', { maxNumericValue: 0.1 }],
             'largest-contentful-paint': ['warn', { maxNumericValue: 2500 }],
             'total-blocking-time': ['warn', { maxNumericValue: 200 }],

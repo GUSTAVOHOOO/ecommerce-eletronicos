@@ -96,11 +96,29 @@ describe('BarraBusca e LayoutLoja', () => {
   });
 
   it('CabecalhoVitrine omite /design-system e o link duplicado /enderecos, mantendo /conta', () => {
-    render(<CabecalhoVitrine categorias={CATEGORIAS} rotaAtiva="conta" />);
+    const { rerender } = render(
+      <CabecalhoVitrine categorias={CATEGORIAS} rotaAtiva="conta" clienteLogado={false} quantidadeCarrinho={0} />,
+    );
     expect(screen.queryByRole('link', { name: /design system|tokens/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Endereços' })).not.toBeInTheDocument();
     const linkConta = screen.getByRole('link', { name: 'Conta' });
     expect(linkConta).toHaveAttribute('href', '/conta');
     expect(linkConta).toHaveAttribute('aria-current', 'page');
+
+    rerender(
+      <CabecalhoVitrine categorias={CATEGORIAS} rotaAtiva="enderecos" clienteLogado={false} quantidadeCarrinho={0} />,
+    );
+    expect(screen.queryByRole('link', { name: 'Endereços' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Conta' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.queryByRole('link', { name: /Painel|Operação|Meus pedidos/ })).not.toBeInTheDocument();
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="ADMINISTRADOR" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Painel' })).toHaveAttribute('href', '/admin');
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="OPERADOR_LOGISTICO" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Operação' })).toHaveAttribute('href', '/operacao/pedidos');
+
+    rerender(<CabecalhoVitrine categorias={CATEGORIAS} papel="CLIENTE" clienteLogado={false} quantidadeCarrinho={0} />);
+    expect(screen.getByRole('link', { name: 'Meus pedidos' })).toHaveAttribute('href', '/pedidos');
   });
 });

@@ -5,6 +5,7 @@ import { notFound, redirect } from 'next/navigation';
 import { PackageOpen } from 'lucide-react';
 import { z } from 'zod';
 import type { components } from '@loja/contrato';
+import { alternarListaDesejos } from '@/app/(cliente)/lista-desejos/actions';
 import { CardProduto } from '@/components/CardProduto';
 import { ChipsFiltrosAtivos } from '@/components/ChipsFiltrosAtivos';
 import { FiltrosCatalogo } from '@/components/FiltrosCatalogo';
@@ -12,6 +13,7 @@ import { PaginacaoExplicita } from '@/components/PaginacaoExplicita';
 import { requisitarApi } from '@/lib/api';
 import { ehApiError } from '@/lib/api-error';
 import { calcularUltimaPaginaValida, construirChipsFiltros, montarUrlCatalogo } from '@/lib/catalogo-url';
+import { idsNaListaDesejos } from '@/lib/lista-desejos';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type CategoriaPublica = components['schemas']['CategoriaPublicaSaida'];
@@ -92,6 +94,7 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
   const marcas = [...new Set(busca.itens.map((p) => p.marca).filter(Boolean))];
   const chips = construirChipsFiltros({ caminhoBase, parametros: paramsUrl, ocultarCategoria: true });
   const temFiltros = chips.length > 0;
+  const idsDesejos = busca.itens.length > 0 ? await idsNaListaDesejos() : new Set<string>();
 
   return (
     <div className="space-y-6">
@@ -117,7 +120,7 @@ export default async function PaginaCategoria({ params, searchParams }: Props) {
         <aside aria-label="Filtros do catálogo" className="lg:col-span-3"><Suspense fallback={null}><FiltrosCatalogo categorias={categorias} caminhoBase={caminhoBase} ocultarCategoria marcasSugeridas={marcas} /></Suspense></aside>
         <section aria-label="Lista de produtos" className="lg:col-span-9">
           {busca.itens.length > 0 ? (<>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{busca.itens.map((p) => <CardProduto key={p.id} produto={p} />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{busca.itens.map((p) => <CardProduto key={p.id} produto={p} naListaDesejos={idsDesejos.has(p.id)} acaoAlternarDesejos={alternarListaDesejos} />)}</div>
             <PaginacaoExplicita paginaAtual={busca.page} totalItens={busca.total} itensPorPagina={busca.size} caminhoBase={caminhoBase} parametros={paramsUrl} />
           </>) : (
             <div role="status" className="flex flex-col items-center rounded-xl bg-card p-8 text-center shadow-hairline">

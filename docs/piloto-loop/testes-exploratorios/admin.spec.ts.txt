@@ -1,0 +1,1064 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test, type APIRequestContext, type Page, type TestInfo } from '@playwright/test';
+import { verificarSemOverflowHorizontal } from './helpers/a11y';
+import { adquirirTravaStub, liberarTravaStub } from './helpers/trava-stub';
+
+const STUB_URL = process.env.STUB_API_URL ?? `http://127.0.0.1:${process.env.STUB_API_PORT ?? '4011'}`;
+const SENHA_ADMIN_TEMP = process.env.SEED_ADMIN_TEMP_PASSWORD || 'AdminTempDev2026!';
+const SENHA_ADMIN = 'AdminExploratorio2026!';
+const DIR_EVIDENCIAS = path.resolve(__dirname, '../../../docs/piloto-loop/testes-exploratorios/admin');
+
+const IDS = {
+  notebookPro: '40000000-0000-4000-8000-000000000001',
+  hubUsbC: '40000000-0000-4000-8000-000000000008',
+  tecladoMecanico: '40000000-0000-4000-8000-000000000004',
+  mouseOptico: '40000000-0000-4000-8000-000000000005',
+  enderecoClienteA: '20000000-0000-4000-8000-000000000001',
+  enderecoClienteB: '20000000-0000-4000-8000-000000000003',
+  catInformatica: '30000000-0000-4000-8000-000000000001',
+  subNotebooks: '31000000-0000-4000-8000-000000000001',
+};
+
+const WEBP_VALIDO = Buffer.from('UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==', 'base64');
+const PNG_VALIDO = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const SVG_INVALIDO = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>');
+
+function salvarEvidencia(nome: string, testInfo: TestInfo): string {
+  fs.mkdirSync(DIR_EVIDENCIAS, { recursive: true });
+  const prefixo = testInfo.project.name === 'mobile' ? 'mobile-' : '';
+  return path.join(DIR_EVIDENCIAS, `${prefixo}${nome}`);
+}
+
+async function capturar(page: Page, testInfo: TestInfo, nome: string, fullPage = true): Promise<void> {
+  const isMobile = testInfo.project.name === 'mobile';
+  if (isMobile && !nome.startsWith('key-mobile-')) return;
+  const limpo = nome.replace(/^key-mobile-/, '');
+  await page.screenshot({ path: salvarEvidencia(limpo, testInfo), fullPage });
+}
+
+async function resetarStub(request: APIRequestContext): Promise<void> {
+  const res = await request.post(`${STUB_URL}/__reset`);
+  expect(res.ok(), `Stub indisponível em ${STUB_URL}`).toBe(true);
+}
+
+async function postarStub(
+  request: APIRequestContext,
+  rota: '/__webhook' | '/__cenario',
+  data: Record<string, unknown>,
+): Promise<void> {
+  const res = await request.post(`${STUB_URL}${rota}`, { data });
+  expect(res.ok(), `POST ${rota} falhou (${res.status()})`).toBe(true);
+}
+
+async function autenticarApi(request: APIRequestContext, email: string, senha: string): Promise<string> {
+  const res = await request.post(`${STUB_URL}/auth/login`, { data: { email, senha } });
+  expect(res.ok(), `Login API falhou para ${email} (${res.status()})`).toBe(true);
+  const { accessToken } = (await res.json()) as { accessToken?: string };
+  expect(accessToken).toBeTruthy();
+  return accessToken as string;
+}
+
+async function habilitarAdminNoStub(request: APIRequestContext): Promise<string> {
+  const token = await autenticarApi(request, 'admin@loja-eletronicos.local', SENHA_ADMIN_TEMP);
+  const troca = await request.put(`${STUB_URL}/conta/senha`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { novaSenha: SENHA_ADMIN },
+  });
+  expect(troca.status(), 'Falha ao trocar senha temporária inicial do admin no stub').toBe(204);
+  return autenticarApi(request, 'admin@loja-eletronicos.local', SENHA_ADMIN);
+}
+
+async function entrarComoAdmin(page: Page, request: APIRequestContext, destino = '/admin'): Promise<void> {
+  await habilitarAdminNoStub(request);
+  await page.goto('/login');
+  await page.getByLabel('E-mail').fill('admin@loja-eletronicos.local');
+  await page.getByLabel('Senha').fill(SENHA_ADMIN);
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await expect(page).toHaveURL(/\/(conta|admin)$/);
+  if (!page.url().endsWith(destino)) {
+    await page.goto(destino);
+  }
+  await expect(page).toHaveURL(new RegExp(`${destino.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+}
+
+async function criarPedidoApi(
+  request: APIRequestContext,
+  tokenCliente: string,
+  opcoes: {
+    produtoId?: string;
+    quantidade?: number;
+    enderecoEntregaId?: string;
+    cupomCodigo?: string;
+    aprovar?: boolean;
+    tentarCartaoRecusadoAntes?: boolean;
+  } = {},
+): Promise<{ id: string; numero: number; totalCentavos: number }> {
+  const auth = { Authorization: `Bearer ${tokenCliente}` };
+  const produtoId = opcoes.produtoId ?? IDS.hubUsbC;
+  const quantidade = opcoes.quantidade ?? 1;
+  const enderecoEntregaId = opcoes.enderecoEntregaId ?? IDS.enderecoClienteA;
+
+  expect(
+    (
+      await request.post(`${STUB_URL}/carrinho/itens`, {
+        headers: auth,
+        data: { produtoId, quantidade },
+      })
+    ).ok(),
+  ).toBe(true);
+
+  const rRev = await request.post(`${STUB_URL}/pedidos/revisao`, {
+    headers: auth,
+    data: {
+      enderecoEntregaId,
+      formaPagamento: opcoes.tentarCartaoRecusadoAntes ? 'CARTAO_CREDITO' : 'PIX',
+      parcelas: 1,
+      ...(opcoes.cupomCodigo ? { cupomCodigo: opcoes.cupomCodigo } : {}),
+    },
+  });
+  expect(rRev.ok(), `Falha na revisão do pedido (${rRev.status()})`).toBe(true);
+  const { revisaoHash } = (await rRev.json()) as { revisaoHash: string };
+
+  const rPed = await request.post(`${STUB_URL}/pedidos`, {
+    headers: { ...auth, 'Idempotency-Key': randomUUID() },
+    data: {
+      enderecoEntregaId,
+      formaPagamento: opcoes.tentarCartaoRecusadoAntes ? 'CARTAO_CREDITO' : 'PIX',
+      parcelas: 1,
+      revisaoHash,
+      ...(opcoes.cupomCodigo ? { cupomCodigo: opcoes.cupomCodigo } : {}),
+    },
+  });
+  expect(rPed.status()).toBe(201);
+  const pedido = (await rPed.json()) as { id: string; numero: number; totalCentavos: number };
+
+  if (opcoes.tentarCartaoRecusadoAntes) {
+    const rRec = await request.post(`${STUB_URL}/pedidos/${pedido.id}/pagamentos`, {
+      headers: { ...auth, 'Idempotency-Key': randomUUID() },
+      data: {
+        forma: 'CARTAO_CREDITO',
+        parcelas: 1,
+        cartao: {
+          numero: '4000000000000002',
+          nomeTitular: 'ANA OLIVEIRA',
+          validadeMes: 12,
+          validadeAno: 2030,
+          cvv: '123',
+        },
+      },
+    });
+    expect(rRec.status()).toBe(201);
+  }
+
+  if (opcoes.aprovar !== false) {
+    const rPag = await request.post(`${STUB_URL}/pedidos/${pedido.id}/pagamentos`, {
+      headers: { ...auth, 'Idempotency-Key': randomUUID() },
+      data: { forma: 'PIX', parcelas: 1 },
+    });
+    expect(rPag.status()).toBe(201);
+    await postarStub(request, '/__webhook', { pedidoId: pedido.id, tipo: 'PAGAMENTO_APROVADO' });
+  }
+
+  return pedido;
+}
+
+function formatarDateTimeLocal(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+test.describe('Exploratório Administrador — Marco 4', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeEach(async ({ request }) => {
+    await adquirirTravaStub();
+    try {
+      await resetarStub(request);
+    } catch (erro) {
+      await liberarTravaStub();
+      throw erro;
+    }
+  });
+
+  test.afterEach(async () => {
+    await liberarTravaStub();
+  });
+
+  test('01 - Primeiro acesso e troca obrigatória de senha (UC-CON-03 ext 3a / TC-CON-08)', async ({ page }, testInfo) => {
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login\?retorno=%2Fadmin$/);
+
+    await page.getByLabel('E-mail').fill('admin@loja-eletronicos.local');
+    await page.getByLabel('Senha').fill(SENHA_ADMIN_TEMP);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria/);
+    await expect(page.getByRole('heading', { level: 1, name: /Troque sua senha/i })).toBeVisible();
+    await capturar(page, testInfo, '01-troca-senha-obrigatoria.png');
+
+    // Tenta navegar diretamente para /admin e /admin/produtos antes de trocar a senha
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria/);
+    await page.goto('/admin/produtos');
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria/);
+
+    // Tenta definir senha com 11 caracteres (< 12)
+    await page.getByLabel('Nova senha', { exact: true }).fill('Abc12345678');
+    await page.getByLabel('Confirmar nova senha').fill('Abc12345678');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page.locator('#novaSenha-erro')).toBeVisible();
+
+    // Tenta divergência na confirmação
+    await page.getByLabel('Nova senha', { exact: true }).fill(SENHA_ADMIN);
+    await page.getByLabel('Confirmar nova senha').fill('SenhaDiferente2026!');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page.locator('#confirmacao-erro')).toBeVisible();
+
+    // Senha válida de 12+ caracteres sem informar senha atual
+    await page.getByLabel('Nova senha', { exact: true }).fill(SENHA_ADMIN);
+    await page.getByLabel('Confirmar nova senha').fill(SENHA_ADMIN);
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+
+    await expect(page).not.toHaveURL(/\/trocar-senha-obrigatoria/);
+    const urlPosTroca = page.url();
+    console.log(`[INFO] Destino após troca obrigatória de senha do admin: ${urlPosTroca}`);
+
+    // Acessa /admin normalmente após troca
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Painel do Administrador' })).toBeVisible();
+  });
+
+  test('02 - RBAC: acesso negado ao tentar rotas de Operador e Cliente', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin');
+
+    const rotasRestritas = [
+      '/operacao/pedidos',
+      '/operacao/notificacoes',
+      '/pedidos',
+      '/enderecos',
+      '/lista-desejos',
+      '/avaliacoes',
+      '/notificacoes',
+      '/checkout',
+    ];
+
+    for (const rota of rotasRestritas) {
+      await page.goto(rota, { waitUntil: 'domcontentloaded' });
+      try {
+        await page.waitForURL(/\/acesso-negado$/, { timeout: 4000 });
+      } catch {
+        // segue para registrar a URL efetiva
+      }
+      const urlAtual = new URL(page.url()).pathname;
+      const heading = (await page.locator('h1').first().textContent().catch(() => ''))?.trim() ?? '';
+      console.log(`[RBAC] Admin acessando ${rota} -> ${urlAtual} (h1="${heading}")`);
+      if (urlAtual !== '/acesso-negado') {
+        console.log(`[DEFEITO] Admin deveria receber /acesso-negado em ${rota}, mas ficou em ${urlAtual} (h1="${heading}")`);
+        await capturar(page, testInfo, `defeito-rbac-${rota.replace(/[^a-z0-9]/gi, '_')}.png`);
+      }
+      if (rota === '/operacao/pedidos') {
+        await expect(page.getByRole('heading', { level: 1, name: 'Acesso negado' })).toBeVisible();
+        await capturar(page, testInfo, '02-acesso-negado-operacao.png');
+      }
+    }
+
+    // Verifica também /conta (M4-FIX-04) e /carrinho
+    await page.goto('/conta');
+    console.log(`[RBAC] Admin acessando /conta -> ${new URL(page.url()).pathname}`);
+    await page.goto('/carrinho');
+    console.log(`[RBAC] Admin acessando /carrinho -> ${new URL(page.url()).pathname}`);
+
+    // Logout e tenta acessar /admin como Cliente
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login\?retorno=%2Fadmin$/);
+  });
+
+  test('03 - Dashboard /admin: KPIs vazios, links de drill-down e KPIs populados (UC-ADM-11 / TC-ADM-13)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin');
+    await verificarSemOverflowHorizontal(page);
+
+    const kpis = page.getByRole('region', { name: 'Indicadores principais' });
+    await expect(kpis).toContainText('Receita do dia (menos Estornos)');
+    await expect(kpis).toContainText('Receita do mês (menos Estornos)');
+    await expect(kpis).toContainText('Ticket médio do mês');
+    await expect(kpis).toContainText('Sem pedidos pagos no mês');
+    await expect(kpis).toContainText('R$ 0,00');
+
+    const listaEstoque = page.getByRole('list', { name: 'Produtos abaixo do Estoque Mínimo' });
+    await expect(listaEstoque.getByRole('listitem')).toHaveCount(3);
+    await capturar(page, testInfo, '03-dashboard-vazio.png');
+    await capturar(page, testInfo, 'key-mobile-01-dashboard.png');
+
+    // Testa navegação pelos links do painel
+    await kpis.getByRole('link', { name: 'Ver pedidos atrasados' }).click();
+    await expect(page).toHaveURL(/\/admin\/pedidos\?atrasado=true$/);
+    await page.goto('/admin');
+    await kpis.getByRole('link', { name: 'Ver ocorrências abertas' }).click();
+    await expect(page).toHaveURL(/\/admin\/ocorrencias\?status=ABERTA$/);
+    await page.goto('/admin');
+    await page.getByRole('link', { name: 'Filtrar Pago' }).click();
+    await expect(page).toHaveURL(/\/admin\/pedidos\?status=PAGO$/);
+
+    // Popula pedidos pagos, estorno concluído, atraso e ocorrência
+    const tokenCliA = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenCliB = await autenticarApi(request, 'cliente.b@loja-eletronicos.local', 'ClienteBDev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+
+    const ped1 = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.tecladoMecanico, quantidade: 1 });
+    const ped2 = await criarPedidoApi(request, tokenCliB, {
+      produtoId: IDS.mouseOptico,
+      quantidade: 1,
+      enderecoEntregaId: IDS.enderecoClienteB,
+    });
+    const ped3 = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.notebookPro, quantidade: 1 });
+    expect(ped3.id).toBeTruthy();
+    // Cancela ped2 como cliente (gera estorno) e conclui estorno
+    expect((await request.post(`${STUB_URL}/pedidos/${ped2.id}/cancelamento`, { headers: { Authorization: `Bearer ${tokenCliB}` } })).ok()).toBe(true);
+    await postarStub(request, '/__cenario', { tipo: 'ESTORNO_CONCLUIDO', pedidoId: ped2.id });
+
+    // Marca ped1 como atrasado e abre ocorrência
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_ATRASADO', pedidoId: ped1.id, diasUteis: 3 });
+    expect(
+      (
+        await request.post(`${STUB_URL}/operacao/pedidos/${ped1.id}/ocorrencias`, {
+          headers: { Authorization: `Bearer ${tokenOp}` },
+          data: { tipo: 'ESTOQUE_DIVERGENTE', descricao: 'Divergência detectada na conferência.' },
+        })
+      ).status(),
+    ).toBe(201);
+
+    await page.goto('/admin');
+    await expect(kpis).not.toContainText('Sem pedidos pagos no mês');
+    const textoKpis = await kpis.innerText();
+    console.log(`[KPIs populados]\n${textoKpis}`);
+    await expect(kpis).toContainText('Receita líquida ÷ Pedidos pagos');
+    await expect(kpis).toContainText('Pedidos atrasados (> 2 dias úteis)');
+    await expect(kpis).toContainText('Ocorrências abertas');
+    await capturar(page, testInfo, '04-dashboard-populado.png');
+  });
+
+  test('04 - Categorias: 2 níveis, unicidade, edição, reordenação, exclusão e vitrine (UC-ADM-01 / TC-ADM-01)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/categorias');
+    await verificarSemOverflowHorizontal(page);
+
+    // Verifica que select de categoria pai só lista Nível 1 (nunca Nível 2 como "Notebooks")
+    const opcoesPai = await page.locator('#cat-pai option').allTextContents();
+    expect(opcoesPai).not.toContain('Notebooks');
+    expect(opcoesPai).toContain('Informática');
+
+    // Tenta criar duplicata case-insensitive no Nível 1
+    await page.getByLabel('Nome').fill('informática');
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('alert').first()).toContainText(/Já existe|duplicad/i);
+
+    // Cria Categoria Nível 1 e Subcategoria Nível 2
+    await page.getByLabel('Nome').fill('Acessórios Pro');
+    await page.getByLabel('Ordem').fill('1');
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Acessórios Pro" criada com sucesso.');
+
+    await page.getByLabel('Nome').fill('Webcams');
+    await page.getByLabel('Categoria pai (opcional)').selectOption({ label: 'Acessórios Pro' });
+    await page.getByLabel('Ordem').fill('1');
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Webcams" criada com sucesso.');
+
+    // Duplicata entre irmãs ("webcams" dentro de "Acessórios Pro") deve falhar
+    await page.getByLabel('Nome').fill('webcams');
+    await page.getByLabel('Categoria pai (opcional)').selectOption({ label: 'Acessórios Pro' });
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('alert').first()).toContainText(/Já existe|duplicad/i);
+
+    // Mesmo nome sob pai diferente ("Informática") deve ser aceito
+    await page.getByLabel('Nome').fill('Webcams');
+    await page.getByLabel('Categoria pai (opcional)').selectOption({ label: 'Informática' });
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Webcams" criada com sucesso.');
+
+    // Edita / renomeia "Acessórios Pro" para "Automação & Vídeo" ordem 0
+    await page.getByRole('button', { name: 'Editar Acessórios Pro' }).click();
+    await page.locator('#cat-edit-nome').fill('Automação & Vídeo');
+    await page.locator('#cat-edit-ordem').fill('0');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Automação & Vídeo" atualizada com sucesso.');
+    await capturar(page, testInfo, '05-categorias.png');
+    await capturar(page, testInfo, 'key-mobile-04-categorias.png');
+
+    // Tenta excluir "Notebooks" (contém 2 ativos + 1 desativado = 3 produtos) -> deve recusar informando contagem
+    await page.getByRole('button', { name: 'Excluir Notebooks' }).click();
+    await page.getByRole('button', { name: 'Confirmar exclusão de Notebooks' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText(/3 produto/i);
+
+    // Tenta excluir "Informática" (tem subcategorias e produtos) -> deve recusar
+    await page.getByRole('button', { name: 'Excluir Informática' }).click();
+    await page.getByRole('button', { name: 'Confirmar exclusão de Informática' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText(/subcategoria/i);
+
+    // Cria subcategoria vazia "Cabos Teste" e exclui
+    await page.getByLabel('Nome').fill('Cabos Teste');
+    await page.getByLabel('Categoria pai (opcional)').selectOption({ label: 'Automação & Vídeo' });
+    await page.getByRole('button', { name: 'Criar categoria' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Cabos Teste" criada com sucesso.');
+
+    await page.getByRole('button', { name: 'Excluir Cabos Teste' }).click();
+    await page.getByRole('button', { name: 'Confirmar exclusão de Cabos Teste' }).click();
+    await expect(page.getByRole('status')).toContainText('Categoria "Cabos Teste" excluída com sucesso.');
+
+    // Verifica reflexo na vitrine /
+    await page.goto('/');
+    await expect(page.locator('body')).toContainText('Automação & Vídeo');
+  });
+
+  test('05 - Produtos: criar, validação, upload imagem, reordenar, ativar/desativar e reflexo na vitrine (UC-ADM-02)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/produtos');
+    await verificarSemOverflowHorizontal(page);
+
+    // Testa filtros na lista
+    await page.getByLabel('Situação').selectOption('false');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page).toHaveURL(/\/admin\/produtos\?.*ativo=false/);
+    await expect(page.getByRole('region', { name: 'Tabela de Produtos do catálogo' })).toContainText('Notebook Legado 2022 8GB');
+    await page.getByRole('link', { name: 'Limpar' }).click();
+    await expect(page).toHaveURL(/\/admin\/produtos$/);
+    const valSituacaoPosLimpar = await page.getByLabel('Situação').inputValue();
+    console.log(`[Produtos] Valor do select Situação após Limpar: "${valSituacaoPosLimpar}"`);
+    if (valSituacaoPosLimpar !== '') {
+      console.log(`[DEFEITO] Clicar em "Limpar" em /admin/produtos não limpou o select Situação (manteve "${valSituacaoPosLimpar}").`);
+      await page.getByLabel('Situação').selectOption('');
+    }
+
+    await page.getByLabel('Estoque mínimo').check();
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.getByRole('region', { name: 'Tabela de Produtos do catálogo' })).toContainText('SSD NVMe 2TB');
+
+    // Novo produto: testa validação com campos vazios / zero
+    await page.goto('/admin/produtos/novo');
+    await page.getByLabel('Preço (centavos)').fill('0');
+    await page.getByLabel('Peso (gramas)').fill('0');
+    await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+    try {
+      await expect(page.locator('#prod-nome-erro')).toBeVisible({ timeout: 2000 });
+    } catch {
+      console.log('[DEFEITO UX] Em /admin/produtos/novo, ao sair do campo com erro onBlur clicando direto em "Cadastrar produto", o aviso de erro deslocou o botão e o clique não submeteu.');
+      await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+      await expect(page.locator('#prod-nome-erro')).toBeVisible();
+    }
+    await expect(page.locator('#prod-preco-erro')).toBeVisible();
+    await expect(page.locator('#prod-peso-erro')).toBeVisible();
+
+    // Cria produto válido
+    await page.getByLabel('Nome do produto').fill('Placa de Captura 4K Pro');
+    await page.getByLabel('Marca').fill('StreamLab');
+    await page.getByLabel('Subcategoria (nível 2)').selectOption({ label: 'Periféricos' });
+    await page.getByLabel('Descrição').fill('Placa de captura HDMI 4K60 USB-C de baixa latência para streaming.');
+    await page.getByLabel('Preço (centavos)').fill('79900');
+    await page.getByLabel('Peso (gramas)').fill('250');
+    await page.getByLabel('Estoque mínimo').fill('5');
+    await page.getByLabel('Garantia (meses, opcional)').fill('12');
+    await page.getByRole('button', { name: 'Adicionar especificação' }).click();
+    await page.getByLabel('Nome da especificação 1').fill('Resolução máxima');
+    await page.getByLabel('Valor da especificação 1').fill('4K 60fps');
+    await page.getByRole('button', { name: 'Cadastrar produto' }).click();
+
+    await expect(page).toHaveURL(/\/admin\/produtos\/[0-9a-f-]{36}$/);
+    const produtoId = new URL(page.url()).pathname.split('/').pop()!;
+    await expect(page.getByText('Desativado', { exact: true })).toBeVisible();
+    await capturar(page, testInfo, '06-produto-criado-desativado.png');
+
+    // Tenta ativar sem imagem -> bloqueia
+    await page.getByRole('button', { name: 'Ativar produto' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/produtos/${produtoId}\\?erro=sem-imagem$`));
+    await expect(page.getByRole('main').getByRole('alert')).toContainText('Envie pelo menos uma imagem antes de ativar este produto.');
+
+    // Tenta upload de SVG inválido
+    const galeria = page.getByRole('region', { name: 'Galeria de imagens do produto' });
+    await galeria.getByLabel('Enviar nova imagem').setInputFiles({
+      name: 'malicioso.svg',
+      mimeType: 'image/svg+xml',
+      buffer: SVG_INVALIDO,
+    });
+    await expect(galeria.getByRole('alert')).toContainText('Envie uma imagem JPEG, PNG ou WebP.');
+
+    // Upload de 2 imagens válidas (WebP e PNG)
+    const up1 = page.waitForResponse((r) => r.url().endsWith(`/api/admin/produtos/${produtoId}/imagens`) && r.request().method() === 'POST');
+    await galeria.getByLabel('Enviar nova imagem').setInputFiles({ name: 'capa.webp', mimeType: 'image/webp', buffer: WEBP_VALIDO });
+    expect((await up1).status()).toBe(201);
+    await expect(galeria.getByRole('heading', { level: 2, name: 'Imagens do Produto (1/8)' })).toBeVisible();
+
+    const up2 = page.waitForResponse((r) => r.url().endsWith(`/api/admin/produtos/${produtoId}/imagens`) && r.request().method() === 'POST');
+    await galeria.getByLabel('Enviar nova imagem').setInputFiles({ name: 'detalhe.png', mimeType: 'image/png', buffer: PNG_VALIDO });
+    const statusPng = (await up2).status();
+    console.log(`[Produtos] Upload de PNG válido retornou HTTP ${statusPng}`);
+    if (statusPng !== 201) {
+      console.log(`[DEFEITO/AMBIENTE] Upload de PNG válido via /api/admin/produtos/${produtoId}/imagens retornou ${statusPng} (esperado 201; provável corrupção de bytes > 0x7F no Prism proxy). Enviando 2º WebP para seguir o fluxo.`);
+      const up2Fallback = page.waitForResponse((r) => r.url().endsWith(`/api/admin/produtos/${produtoId}/imagens`) && r.request().method() === 'POST');
+      await galeria.getByLabel('Enviar nova imagem').setInputFiles({ name: 'detalhe.webp', mimeType: 'image/webp', buffer: WEBP_VALIDO });
+      expect((await up2Fallback).status()).toBe(201);
+    }
+    await expect(galeria.getByRole('heading', { level: 2, name: 'Imagens do Produto (2/8)' })).toBeVisible();
+
+    // Define 2ª imagem como principal e reordena
+    await galeria.getByRole('button', { name: 'Definir principal' }).click();
+    await expect(galeria.getByRole('status')).toContainText('Imagem principal atualizada.');
+
+    // Edita dados do produto
+    await page.getByLabel('Preço (centavos)').fill('74900');
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByRole('status').first()).toContainText(/sucesso/i);
+
+    // Ativa o produto
+    await page.getByRole('button', { name: 'Ativar produto' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/produtos/${produtoId}\\?status=ativado$`));
+    await expect(page.getByText('Ativo', { exact: true })).toBeVisible();
+    await capturar(page, testInfo, '07-produto-ativo-galeria.png');
+
+    // Coloca 3 unidades em estoque para aparecer disponível na vitrine
+    await page.getByRole('link', { name: 'Estoque', exact: true }).click();
+    await page.getByLabel('Tipo de movimentação').selectOption('ENTRADA');
+    await page.getByLabel('Quantidade').fill('3');
+    await page.getByLabel('Motivo obrigatório').fill('Lote inicial vitrine');
+    await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+    await expect(page.getByText('3 un.', { exact: true })).toBeVisible();
+
+    // Reflexo na loja: busca e PDP devem exibir o produto ativo
+    await page.goto('/busca?q=Placa+de+Captura');
+    await expect(page.locator('main')).toContainText('Placa de Captura 4K Pro');
+    await page.goto('/produtos/placa-de-captura-4k-pro');
+    await expect(page.getByRole('heading', { level: 1, name: 'Placa de Captura 4K Pro' })).toBeVisible();
+    await expect(page.locator('main')).toContainText('R$ 749,00');
+
+    // Desativa o produto e confirma que sumiu da busca e PDP
+    await page.goto(`/admin/produtos/${produtoId}`);
+    await page.getByRole('button', { name: 'Desativar produto' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/produtos/${produtoId}\\?status=desativado$`));
+    await expect(page.getByText('Desativado', { exact: true })).toBeVisible();
+
+    await page.goto('/busca?q=Placa+de+Captura');
+    await expect(page.locator('main')).not.toContainText('Placa de Captura 4K Pro');
+    await page.goto('/produtos/placa-de-captura-4k-pro');
+    await expect(page.getByRole('heading', { level: 1, name: 'Placa de Captura 4K Pro' })).toHaveCount(0);
+    await capturar(page, testInfo, '08-produto-desativado-vitrine.png');
+
+    await page.goto('/admin/produtos');
+    await capturar(page, testInfo, 'key-mobile-03-produtos.png');
+  });
+
+  test('06 - Estoque: entrada, ajuste, bloqueio negativo, ledger imutável e notificação de estoque mínimo (UC-ADM-03)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, `/admin/produtos/${IDS.tecladoMecanico}/estoque`);
+    // Teclado Mecânico começa com 15 un. e estoqueMinimo padrão 5
+    await expect(page.getByText('15 un.', { exact: true })).toBeVisible();
+
+    // Tentativa de quantidade 0 e sem motivo
+    await page.getByLabel('Tipo de movimentação').selectOption('AJUSTE');
+    await page.getByLabel('Quantidade').fill('0');
+    await page.getByLabel('Motivo obrigatório').fill('');
+    await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+    await expect(page.locator('#mov-quantidade-erro')).toBeVisible();
+    await expect(page.locator('#mov-motivo-erro')).toBeVisible();
+
+    // Tentativa de ajuste que deixaria estoque negativo (-20 sobre 15)
+    await page.getByLabel('Quantidade').fill('-20');
+    await page.getByLabel('Motivo obrigatório').fill('Teste saldo negativo');
+    await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+    try {
+      await expect(page.getByRole('main').getByRole('alert').first()).toContainText(/negativo/i, { timeout: 2500 });
+    } catch {
+      console.log('[DEFEITO UX] Em /admin/produtos/[id]/estoque, ao corrigir o último campo com erro onBlur e clicar direto em "Gravar movimentação", a remoção do erro deslocou o botão e o clique não submeteu.');
+      await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+      await expect(page.getByRole('main').getByRole('alert').first()).toContainText(/negativo/i);
+    }
+
+    // Entrada válida (+5 -> 20)
+    await page.getByLabel('Tipo de movimentação').selectOption('ENTRADA');
+    await page.getByLabel('Quantidade').fill('5');
+    await page.getByLabel('Motivo obrigatório').fill('Nota fiscal de entrada 5050');
+    await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+    await expect(page.getByText('20 un.', { exact: true })).toBeVisible();
+
+    // Ajuste cruzando o estoque mínimo para baixo (-15 -> 5, <= mínimo 5)
+    await page.getByLabel('Tipo de movimentação').selectOption('AJUSTE');
+    await page.getByLabel('Quantidade').fill('-15');
+    await page.getByLabel('Motivo obrigatório').fill('Transferência para estoque físico');
+    await page.getByRole('button', { name: 'Gravar movimentação' }).click();
+    await expect(page.getByText('5 un.', { exact: true })).toBeVisible();
+    await expect(page.locator('main')).toContainText(/abaixo do mínimo|igual ou abaixo/i);
+
+    // Verifica que histórico não possui botões de editar ou excluir
+    const tabelaLedger = page.getByRole('region', { name: 'Tabela de Movimentações de Estoque' });
+    await expect(tabelaLedger.locator('tbody tr')).toHaveCount(2);
+    await expect(tabelaLedger.getByRole('button')).toHaveCount(0);
+    await capturar(page, testInfo, '09-estoque-movimentacao.png');
+
+    // Confirma que Notificação de Estoque Mínimo foi gerada para o Admin
+    await page.goto('/admin/notificacoes');
+    await expect(page.locator('main')).toContainText('Estoque mínimo atingido');
+    await expect(page.locator('main')).toContainText('Teclado Mecânico ABNT2');
+  });
+
+  test('07 - Promoções: criar, validação, conflito 409, futura, excluir, encerrar e reflexo na loja (UC-ADM-04)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, `/admin/produtos/${IDS.notebookPro}/promocoes`);
+
+    const agora = new Date();
+    const ontem = new Date(agora.getTime() - 60 * 60 * 1000);
+    const depoisAmanha = new Date(agora.getTime() + 48 * 60 * 60 * 1000);
+    const futIni = new Date(agora.getTime() + 5 * 24 * 60 * 60 * 1000);
+    const futFim = new Date(agora.getTime() + 10 * 24 * 60 * 60 * 1000);
+
+    // Preço >= preço normal (449900) deve ser recusado
+    await page.getByLabel('Preço promocional (centavos)').fill('449900');
+    await page.getByLabel('Início (America/Sao_Paulo)').fill(formatarDateTimeLocal(ontem));
+    await page.getByLabel('Fim (America/Sao_Paulo)').fill(formatarDateTimeLocal(depoisAmanha));
+    await page.getByRole('button', { name: 'Criar promoção' }).click();
+    await expect(page.locator('#promo-preco-erro')).toBeVisible();
+
+    // Cria promoção vigente (R$ 3.999,00)
+    await page.getByLabel('Preço promocional (centavos)').fill('399900');
+    await page.getByRole('button', { name: 'Criar promoção' }).click();
+    await expect(page.getByRole('status')).toContainText('Promoção criada com sucesso.');
+    await expect(page.getByRole('region', { name: 'Tabela de Promoções' })).toContainText('Vigente');
+
+    // Tenta criar promoção sobreposta -> 409 conflito
+    await page.getByLabel('Preço promocional (centavos)').fill('389900');
+    await page.getByLabel('Início (America/Sao_Paulo)').fill(formatarDateTimeLocal(agora));
+    await page.getByLabel('Fim (America/Sao_Paulo)').fill(formatarDateTimeLocal(depoisAmanha));
+    await page.getByRole('button', { name: 'Criar promoção' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText(/sobrepõe|Conflito/i);
+
+    // Cria promoção futura e exclui
+    await page.getByLabel('Preço promocional (centavos)').fill('379900');
+    await page.getByLabel('Início (America/Sao_Paulo)').fill(formatarDateTimeLocal(futIni));
+    await page.getByLabel('Fim (America/Sao_Paulo)').fill(formatarDateTimeLocal(futFim));
+    await page.getByRole('button', { name: 'Criar promoção' }).click();
+    await expect(page.getByRole('region', { name: 'Tabela de Promoções' })).toContainText('Futura');
+    await page.getByRole('button', { name: 'Excluir futura' }).click();
+    await expect(page.getByRole('status')).toContainText('Promoção futura excluída');
+
+    // Verifica reflexo na vitrine /produtos/notebook-eletronico-pro-14-16gb
+    await page.goto('/produtos/notebook-eletronico-pro-14-16gb');
+    await expect(page.locator('main')).toContainText('R$ 3.999,00');
+    await expect(page.locator('main')).toContainText('R$ 4.499,00');
+    await capturar(page, testInfo, '10-promocao-vitrine.png');
+
+    // Encerra promoção vigente antecipadamente e verifica volta ao preço normal
+    await page.goto(`/admin/produtos/${IDS.notebookPro}/promocoes`);
+    await page.getByRole('button', { name: 'Encerrar agora' }).click();
+    await expect(page.getByRole('status')).toContainText('Promoção vigente encerrada');
+    await expect(page.getByRole('region', { name: 'Tabela de Promoções' })).toContainText('Encerrada');
+    await capturar(page, testInfo, '11-promocoes-admin.png');
+
+    await page.goto('/produtos/notebook-eletronico-pro-14-16gb');
+    await expect(page.locator('main')).toContainText('R$ 4.499,00');
+    await expect(page.locator('main')).not.toContainText('R$ 3.999,00');
+  });
+
+  test('08 - Cupons: criar, duplicado, filtros, trava pós-uso e histórico de usos/devoluções (UC-ADM-05)', async ({ page, request }, testInfo) => {
+    const tokenCliA = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    // Usa PERC10 em um pedido ativo e FIXO50 em um pedido cancelado
+    await criarPedidoApi(request, tokenCliA, { produtoId: IDS.tecladoMecanico, cupomCodigo: 'PERC10' });
+    const pedCancelado = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.mouseOptico, cupomCodigo: 'FIXO50' });
+    expect((await request.post(`${STUB_URL}/pedidos/${pedCancelado.id}/cancelamento`, { headers: { Authorization: `Bearer ${tokenCliA}` } })).ok()).toBe(true);
+
+    await entrarComoAdmin(page, request, '/admin/cupons');
+
+    const agora = new Date();
+    const amanha = new Date(agora.getTime() + 24 * 60 * 60 * 1000);
+    const mes = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+    // Tenta criar código duplicado case-insensitive (fixo50)
+    await page.getByLabel('Código', { exact: true }).fill('fixo50');
+    await page.getByLabel('Percentual (%)').fill('15');
+    await page.getByLabel('Válido de').fill(formatarDateTimeLocal(agora));
+    await page.getByLabel('Válido até').fill(formatarDateTimeLocal(mes));
+    await page.getByRole('button', { name: 'Criar cupom' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText(/Já existe|código/i);
+
+    // Tenta criar percentual 101% -> erro
+    await page.getByLabel('Código', { exact: true }).fill('EXPLORA15');
+    await page.getByLabel('Percentual (%)').fill('101');
+    await page.getByRole('button', { name: 'Criar cupom' }).click();
+    await expect(page.locator('#cupom-perc-erro')).toBeVisible();
+
+    // Cria cupom válido
+    await page.getByLabel('Percentual (%)').fill('15');
+    await page.getByLabel('Teto de desconto (centavos, opcional)').fill('5000');
+    await page.getByLabel('Limite de usos (opcional)').fill('20');
+    await page.getByLabel('Pedido mínimo (centavos, opcional)').fill('10000');
+    await page.getByLabel('Um uso por cliente').check();
+    await page.getByRole('button', { name: 'Criar cupom' }).click();
+    await expect(page.getByRole('status')).toContainText('Cupom EXPLORA15 criado com sucesso.');
+
+    // Filtra por código PERC10 e abre detalhe
+    await page.getByLabel('Buscar por código').fill('PERC10');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.getByRole('region', { name: 'Tabela de Cupons' })).toContainText('PERC10');
+    await capturar(page, testInfo, '12-cupons-lista.png');
+
+    await page.getByRole('region', { name: 'Tabela de Cupons' }).getByRole('link', { name: 'Detalhes' }).click();
+    await expect(page).toHaveURL(/\/admin\/cupons\/[0-9a-f-]{36}$/);
+    await expect(page.getByRole('note')).toContainText('Trava pós-uso (RN-PRC-15)');
+    await expect(page.getByLabel('Código', { exact: true })).toBeDisabled();
+    await expect(page.getByLabel('Tipo')).toBeDisabled();
+    await expect(page.getByLabel('Percentual (%)')).toBeDisabled();
+    await expect(page.getByRole('region', { name: 'Tabela de usos do cupom' })).toContainText('Ana Oliveira');
+    await capturar(page, testInfo, '13-cupom-trava-pos-uso.png');
+
+    // Altera validade, limite de usos e desativa PERC10
+    await page.getByLabel('Válido até').fill(formatarDateTimeLocal(amanha));
+    await page.getByLabel('Limite de usos (opcional)').fill('5');
+    await page.getByLabel('Cupom ativo').uncheck();
+    await page.getByRole('button', { name: 'Salvar alterações' }).click();
+    await expect(page.getByRole('status')).toContainText('Cupom PERC10 atualizado com sucesso.');
+
+    // Confirma que FIXO50 exibe devolução por cancelamento no histórico de usos
+    await page.goto('/admin/cupons?busca=FIXO50');
+    await page.getByRole('region', { name: 'Tabela de Cupons' }).getByRole('link', { name: 'FIXO50', exact: true }).click();
+    await expect(page.getByRole('region', { name: 'Tabela de usos do cupom' })).toContainText(/Devolvido em/i);
+  });
+
+  test('09 - Frete e Limites da loja: 10 regiões, validação de faixas e parâmetros globais (UC-ADM-06)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/frete');
+
+    // Verifica que existem 10 regiões (0 a 9)
+    const tabelaRegioes = page.getByRole('region', { name: 'Tabela das 10 Regiões de Frete' });
+    await expect(tabelaRegioes.locator('tbody tr')).toHaveCount(10);
+
+    // Tenta salvar parâmetro global com valor 0 -> erro
+    await page.getByLabel(/Frete grátis acima de R\$/).fill('0');
+    await page.getByRole('button', { name: 'Salvar parâmetros' }).click();
+    await expect(page.locator('#param-frete-gratis-erro')).toBeVisible();
+
+    // Salva parâmetros globais válidos
+    await page.getByLabel(/Máx. unidades por Produto/).fill('6');
+    await page.getByLabel(/Máx. Pedidos Aguardando Pagamento/).fill('4');
+    await page.getByLabel(/Frete grátis acima de R\$/).fill('350,00');
+    await page.getByLabel(/Parcela mínima no cartão/).fill('60,00');
+    await page.getByRole('button', { name: 'Salvar parâmetros' }).click();
+    await expect(page.getByRole('status').first()).toContainText('Parâmetros da loja atualizados');
+
+    // Testa validação de faixa com buraco na Região 0
+    await page.getByLabel('Faixa 1: Peso mín. (g)').fill('100');
+    await page.getByRole('button', { name: 'Salvar região 0xxxx-xxx' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText('começar em 0 g');
+
+    // Corrige faixa 1 (0 a 500), cria buraco na faixa 2 (600)
+    await page.getByLabel('Faixa 1: Peso mín. (g)').fill('0');
+    await page.getByLabel('Faixa 2: Peso mín. (g)').fill('600');
+    await page.getByRole('button', { name: 'Salvar região 0xxxx-xxx' }).click();
+    await expect(page.locator('main').getByRole('alert').first()).toContainText(/Buraco nas faixas/i);
+
+    // Salva região 0 válida com prazo alterado para 3 dias úteis
+    await page.getByLabel('Faixa 2: Peso mín. (g)').fill('500');
+    await page.getByLabel('Prazo de entrega (dias úteis)').fill('3');
+    await page.getByRole('button', { name: 'Salvar região 0xxxx-xxx' }).click();
+    await expect(page.getByRole('status').last()).toContainText('Região 0xxxx-xxx atualizada');
+    await expect(tabelaRegioes.locator('tbody tr').first()).toContainText('3 dias úteis');
+    await capturar(page, testInfo, '14-frete-limites.png');
+  });
+
+  test('10 - Pedidos e Estornos: filtros, detalhe completo, estorno com falha, cancelamento admin e bloqueio em Enviado (UC-ADM-08)', async ({ page, request }, testInfo) => {
+    const tokenCliA = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenCliB = await autenticarApi(request, 'cliente.b@loja-eletronicos.local', 'ClienteBDev2026!');
+
+    const ped1 = await criarPedidoApi(request, tokenCliA, {
+      produtoId: IDS.tecladoMecanico,
+      tentarCartaoRecusadoAntes: true,
+    });
+    const ped2Falha = await criarPedidoApi(request, tokenCliB, {
+      produtoId: IDS.mouseOptico,
+      enderecoEntregaId: IDS.enderecoClienteB,
+    });
+    const ped3Enviado = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.hubUsbC });
+
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_ATRASADO', pedidoId: ped1.id, diasUteis: 3 });
+    await postarStub(request, '/__cenario', { tipo: 'ESTORNO_FALHA', pedidoId: ped2Falha.id, motivo: 'Timeout no gateway' });
+    await postarStub(request, '/__cenario', { tipo: 'PEDIDO_STATUS', pedidoId: ped3Enviado.id, status: 'ENVIADO' });
+
+    await entrarComoAdmin(page, request, '/admin/pedidos');
+    await verificarSemOverflowHorizontal(page);
+
+    // Verifica presença ou ausência do filtro de período (criadoDe / criadoAte) exigido em UC-ADM-08 passo 1
+    const formFiltros = page.getByRole('form', { name: 'Filtros de pedidos' });
+    const qtdDateInputs = await formFiltros.locator('input[type="date"]').count();
+    console.log(`[UC-ADM-08] Quantidade de inputs de período (date) em /admin/pedidos: ${qtdDateInputs}`);
+    if (qtdDateInputs < 2) {
+      console.log('[DEFEITO] UC-ADM-08 passo 1 / TC-ADM-11 exige filtro por período em /admin/pedidos, mas não há campos de data na UI.');
+    }
+
+    // Testa filtro por CPF do Cliente A (52998224725), número, status e atrasado
+    await page.getByLabel('Buscar pedido ou cliente').fill('52998224725');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    const tabela = page.getByRole('region', { name: 'Tabela de pedidos administrativos' });
+    await expect(tabela).toContainText(`#${ped1.numero}`);
+    await expect(tabela).not.toContainText(`#${ped2Falha.numero}`);
+
+    await page.getByRole('link', { name: 'Limpar' }).click();
+    await expect(page).toHaveURL(/\/admin\/pedidos$/);
+    const buscaPosLimpar = await page.getByLabel('Buscar pedido ou cliente').inputValue();
+    console.log(`[Pedidos] Valor da busca após Limpar: "${buscaPosLimpar}"`);
+    if (buscaPosLimpar !== '') {
+      console.log(`[DEFEITO] Clicar em "Limpar" em /admin/pedidos não limpou o campo de busca (manteve "${buscaPosLimpar}").`);
+      await page.getByLabel('Buscar pedido ou cliente').fill('');
+    }
+    await page.getByLabel('Atrasados (> 2 dias úteis)').check();
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(tabela).toContainText(`#${ped1.numero}`);
+    await expect(tabela).toContainText('Atrasado');
+    await capturar(page, testInfo, '15-pedidos-filtros.png');
+    await capturar(page, testInfo, 'key-mobile-02-pedidos.png');
+
+    // Abre detalhe do pedido 1 (com tentativa recusada + aprovada + atrasado)
+    await tabela.getByRole('link', { name: 'Ver detalhe' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/pedidos/${ped1.id}$`));
+    await expect(page.locator('main')).toContainText('RECUSADO');
+    await expect(page.locator('main')).toContainText('Saldo insuficiente');
+    await expect(page.locator('main')).toContainText('APROVADO');
+    await expect(page.locator('main')).toContainText('Ana Oliveira');
+    await capturar(page, testInfo, '16-pedido-detalhe.png');
+
+    // Tenta cancelar sem motivo -> erro
+    await page.getByRole('button', { name: 'Confirmar cancelamento' }).click();
+    await expect(page.locator('#motivo-cancelamento-erro')).toBeVisible();
+
+    // Cancela com motivo válido
+    const motivo = 'Solicitação de cancelamento administrativo por conferência.';
+    await page.getByLabel('Motivo obrigatório do cancelamento').fill(motivo);
+    await page.getByRole('button', { name: 'Confirmar cancelamento' }).click();
+    await expect(page.locator('main')).toContainText(`Motivo do cancelamento: ${motivo}`);
+    await expect(page.locator('main')).toContainText('Solicitado');
+    await expect(page.getByRole('button', { name: 'Confirmar cancelamento' })).toHaveCount(0);
+
+    // Pedido ENVIADO não deve exibir opção de cancelamento
+    await page.goto(`/admin/pedidos/${ped3Enviado.id}`);
+    await expect(page.getByRole('button', { name: 'Confirmar cancelamento' })).toHaveCount(0);
+    await expect(page.locator('main')).toContainText('Pedidos enviados ou entregues não podem ser cancelados');
+
+    // Pedido com Estorno com falha
+    await page.goto('/admin/pedidos?estornoComFalha=true');
+    await expect(page.getByRole('region', { name: 'Tabela de pedidos administrativos' })).toContainText(`#${ped2Falha.numero}`);
+  });
+
+  test('11 - Ocorrências: lista, filtros, liberar separação, cancelar pedido e conflito 409 (UC-ADM-09)', async ({ page, request }, testInfo) => {
+    const tokenCliA = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+
+    const ped1 = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.tecladoMecanico });
+    const ped2 = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.mouseOptico });
+    const ped3 = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.hubUsbC });
+
+    const criarOc = async (pedidoId: string, tipo: string, descricao: string) => {
+      const r = await request.post(`${STUB_URL}/operacao/pedidos/${pedidoId}/ocorrencias`, {
+        headers: { Authorization: `Bearer ${tokenOp}` },
+        data: { tipo, descricao },
+      });
+      expect(r.status()).toBe(201);
+      return (await r.json()) as { id: string };
+    };
+
+    const oc1 = await criarOc(ped1.id, 'ESTOQUE_DIVERGENTE', 'Falta 1 unidade na prateleira.');
+    const oc2 = await criarOc(ped2.id, 'AVARIA', 'Caixa amassada na doca.');
+    const oc3 = await criarOc(ped3.id, 'ENDERECO_INVALIDO', 'Número não localizado.');
+
+    await entrarComoAdmin(page, request, '/admin/ocorrencias');
+    await expect(page.getByText('Mostrando 3 de 3 ocorrências')).toBeVisible();
+    await capturar(page, testInfo, '17-ocorrencias-lista.png');
+
+    // Abre oc1 e tenta enviar sem observação
+    await page.goto(`/admin/ocorrencias/${oc1.id}`);
+    await page.getByRole('radio', { name: /Liberar separação/i }).check();
+    await page.getByRole('button', { name: 'Confirmar liberação da separação' }).click();
+    await expect(page.locator('#occ-observacao-erro')).toBeVisible();
+
+    // Libera separação com observação
+    await page.getByLabel('Observação obrigatória da liberação').fill('Estoque reabastecido e conferido.');
+    await page.getByRole('button', { name: 'Confirmar liberação da separação' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /Ocorrência resolvida: Separação liberada/i })).toBeVisible();
+
+    // Oc3: resolve cancelando o pedido
+    await page.goto(`/admin/ocorrencias/${oc3.id}`);
+    await page.getByRole('radio', { name: /Cancelar pedido/i }).check();
+    await page.getByLabel('Motivo obrigatório do cancelamento').fill('Endereço inexistente confirmado.');
+    await page.getByRole('button', { name: 'Confirmar cancelamento do pedido' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: /Ocorrência resolvida: Pedido cancelado/i })).toBeVisible();
+
+    // Oc2: simula resolução concorrente (409)
+    await page.goto(`/admin/ocorrencias/${oc2.id}`);
+    await postarStub(request, '/__cenario', {
+      tipo: 'OCORRENCIA_JA_RESOLVIDA',
+      ocorrenciaId: oc2.id,
+      resolucao: 'SEPARACAO_LIBERADA',
+      observacao: 'Liberada por outro admin.',
+      resolvidaPorNome: 'Admin Concorrente',
+    });
+    await page.getByRole('radio', { name: /Cancelar pedido/i }).check();
+    await page.getByLabel('Motivo obrigatório do cancelamento').fill('Tentativa concorrente.');
+    await page.getByRole('button', { name: 'Confirmar cancelamento do pedido' }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/ocorrencias/${oc2.id}\\?conflito=ja-resolvida$`));
+    await expect(page.locator('main').getByRole('alert')).toContainText(/já foi resolvida/i);
+    await capturar(page, testInfo, '18-ocorrencia-conflito-409.png');
+
+    // Filtro Resolvidas mostra 3
+    await page.goto('/admin/ocorrencias?status=RESOLVIDA');
+    await expect(page.getByText('Mostrando 3 de 3 ocorrências')).toBeVisible();
+  });
+
+  test('12 - Avaliações (moderar/ocultar/reexibir), Notificações do Admin e Sino (UC-ADM-10 / UC-SIS-04)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/avaliacoes');
+    await expect(page.getByText('Mostrando 5 de 5 avaliações')).toBeVisible();
+
+    // Verifica filtros da página de avaliações (UC-ADM-10 passo 1: nota, Produto e período)
+    const formAval = page.getByRole('form', { name: 'Filtros de avaliações' });
+    const temSelectProduto = (await formAval.locator('select[name="produtoId"], input[type="search"][name="produtoId"], input[type="text"][name="produtoId"]').count()) > 0;
+    console.log(`[UC-ADM-10] Filtro visível de Produto em /admin/avaliacoes: ${temSelectProduto}`);
+    if (!temSelectProduto) {
+      console.log('[DEFEITO] UC-ADM-10 passo 1 exige filtro por Produto em /admin/avaliacoes, mas o formulário só tem input hidden produtoId.');
+    }
+
+    // Filtra por Publicadas e Nota 4
+    await page.getByLabel('Visibilidade').selectOption('visiveis');
+    await page.getByLabel('Nota').selectOption('4');
+    await page.getByRole('button', { name: 'Filtrar' }).click();
+    await expect(page.locator('main')).toContainText('Bruno Santos');
+    await capturar(page, testInfo, '19-avaliacoes-lista.png');
+
+    // Oculta avaliação de Bruno Santos no Notebook Pro (nota 4 -> média deve ir de 4.5 para 5.0)
+    const cardBruno = page.getByRole('article', { name: /Avaliação de Bruno Santos sobre Notebook Eletrônico Pro/ });
+    await cardBruno.getByRole('button', { name: 'Ocultar' }).click();
+
+    // Tenta confirmar sem motivo -> erro
+    await page.getByRole('button', { name: 'Confirmar ocultação' }).click();
+    await expect(page.locator('#ava-motivo-erro')).toBeVisible();
+
+    // Oculta com motivo válido
+    await page.getByLabel('Motivo obrigatório da ocultação').fill('Comentário fora das diretrizes de avaliação.');
+    await page.getByRole('button', { name: 'Confirmar ocultação' }).click();
+    await expect(page.getByRole('status')).toContainText('ocultada com motivo registrado');
+
+    // Vai para o filtro de ocultas e confirma o card e motivo
+    await page.goto('/admin/avaliacoes?visibilidade=ocultas');
+    const cardOculto = page.getByRole('article', { name: /Avaliação de Bruno Santos sobre Notebook Eletrônico Pro/ });
+    await expect(cardOculto).toContainText('Oculta');
+    await expect(cardOculto).toContainText('Comentário fora das diretrizes de avaliação.');
+    await capturar(page, testInfo, '20-avaliacao-oculta.png');
+
+    // Confirma recálculo da nota média na PDP do Notebook Pro (apenas Ana nota 5 => 5,0 / 1 avaliação)
+    await page.goto('/produtos/notebook-eletronico-pro-14-16gb');
+    await expect(page.locator('main')).toContainText('5,0');
+    await expect(page.locator('main')).not.toContainText('Ótimo desempenho para compilação');
+
+    // Reexibe a avaliação e confirma restauração
+    await page.goto('/admin/avaliacoes?visibilidade=ocultas');
+    await cardOculto.getByRole('button', { name: 'Reexibir' }).click();
+    await expect(page.getByRole('status')).toContainText('publicada novamente');
+
+    await page.goto('/produtos/notebook-eletronico-pro-14-16gb');
+    await expect(page.locator('main')).toContainText('4,5');
+
+    // Notificações do Admin: verifica sino no header do /admin vs /admin/notificacoes
+    await page.goto('/admin');
+    const sinoNoHeaderAdmin = await page.locator('header').getByRole('button', { name: /^Notificações/ }).count();
+    console.log(`[UC-SIS-04 / UC-COM-08] Sino de notificações no header do /admin: ${sinoNoHeaderAdmin}`);
+
+    // Gera 1 notificação de OCORRENCIA_ABERTA e 1 de ESTOQUE_MINIMO
+    const tokenCliA = await autenticarApi(request, 'cliente.a@loja-eletronicos.local', 'ClienteADev2026!');
+    const tokenOp = await autenticarApi(request, 'operador@loja-eletronicos.local', 'OperadorDev2026!');
+    const ped = await criarPedidoApi(request, tokenCliA, { produtoId: IDS.tecladoMecanico });
+    await request.post(`${STUB_URL}/operacao/pedidos/${ped.id}/ocorrencias`, {
+      headers: { Authorization: `Bearer ${tokenOp}` },
+      data: { tipo: 'AVARIA', descricao: 'Embalagem danificada.' },
+    });
+
+    await page.goto('/admin/notificacoes');
+    await expect(page.locator('main')).toContainText('Ocorrência aberta');
+    await capturar(page, testInfo, '21-admin-notificacoes.png');
+
+    // Marca todas como lidas
+    await page.getByRole('button', { name: 'Marcar todas como lidas' }).click();
+    await expect(page.getByRole('status')).toContainText('Todas as notificações foram marcadas como lidas.');
+  });
+
+  test('13 - Contas internas: criar Operador e Admin, senha única, troca de papel, desativar, reativar, redefinir senha e 1º acesso (UC-ADM-07)', async ({ page, request }, testInfo) => {
+    await entrarComoAdmin(page, request, '/admin/contas-internas');
+    await verificarSemOverflowHorizontal(page);
+
+    // Tenta criar com e-mail já existente
+    await page.getByLabel('Nome completo').fill('Duplicado');
+    await page.getByLabel('E-mail corporativo').fill('operador@loja-eletronicos.local');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(page.locator('#conta-email-erro, main [role="alert"]').first()).toContainText(/já está em uso|cadastrado/i);
+
+    // Cria Operador Logístico e captura senha temporária única
+    await page.getByLabel('Nome completo').fill('Lucas Operador Novo');
+    await page.getByLabel('E-mail corporativo').fill('lucas.op@loja-eletronicos.local');
+    await page.locator('#conta-papel').selectOption('OPERADOR_LOGISTICO');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+
+    const dialogo = page.getByRole('dialog');
+    await expect(dialogo).toBeVisible();
+    const senhaTempOp = (await dialogo.getByTestId('senha-temporaria-valor').textContent())?.trim() ?? '';
+    expect(senhaTempOp).toBeTruthy();
+    await capturar(page, testInfo, '22-contas-internas-senha-temp.png');
+    await dialogo.getByRole('button', { name: 'Fechar e ocultar senha' }).click();
+    await expect(dialogo).toBeHidden();
+    await expect(page.locator('body')).not.toContainText(senhaTempOp);
+
+    // Cria 2º Administrador
+    await page.getByLabel('Nome completo').fill('Beatriz Admin Dois');
+    await page.getByLabel('E-mail corporativo').fill('beatriz.admin@loja-eletronicos.local');
+    await page.locator('#conta-papel').selectOption('ADMINISTRADOR');
+    await page.getByRole('button', { name: 'Criar conta' }).click();
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Fechar e ocultar senha' }).click();
+
+    // Tenta auto-desativar Administrador Inicial -> bloqueado
+    await page.getByRole('button', { name: 'Desativar Administrador Inicial' }).click();
+    await expect(page.locator('main').getByRole('alert')).toContainText('Você não pode desativar a própria conta.');
+
+    // Muda papel de Beatriz Admin Dois para Operador Logístico e depois desativa Lucas Operador Novo
+    await page.getByLabel('Papel de Beatriz Admin Dois').selectOption('OPERADOR_LOGISTICO');
+    await expect(page.getByRole('status').first()).toContainText('Papel de Beatriz Admin Dois atualizado');
+
+    await page.getByRole('button', { name: 'Desativar Lucas Operador Novo' }).click();
+    await expect(page.getByRole('status').first()).toContainText('Conta de Lucas Operador Novo desativada');
+
+    // Reativa Lucas Operador Novo -> gera nova senha temporária
+    await page.getByRole('button', { name: 'Reativar Lucas Operador Novo' }).click();
+    await expect(dialogo).toBeVisible();
+    const novaSenhaTempOp = (await dialogo.getByTestId('senha-temporaria-valor').textContent())?.trim() ?? '';
+    expect(novaSenhaTempOp).toBeTruthy();
+    expect(novaSenhaTempOp).not.toBe(senhaTempOp);
+    await dialogo.getByRole('button', { name: 'Fechar e ocultar senha' }).click();
+
+    // Redefine senha de Carlos Operador
+    await page.getByRole('button', { name: 'Redefinir senha de Carlos Operador' }).click();
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByRole('button', { name: 'Fechar e ocultar senha' }).click();
+    await capturar(page, testInfo, 'key-mobile-05-contas.png');
+
+    // Faz logout e testa 1º acesso de Lucas Operador Novo com a nova senha temporária
+    await page.getByRole('button', { name: 'Sair' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+
+    await page.goto('/login');
+    await page.getByLabel('E-mail').fill('lucas.op@loja-eletronicos.local');
+    await page.getByLabel('Senha').fill(novaSenhaTempOp);
+    await page.getByRole('button', { name: 'Entrar' }).click();
+    await expect(page).toHaveURL(/\/trocar-senha-obrigatoria/);
+
+    // Troca senha para acessar operação
+    await page.getByLabel('Nova senha', { exact: true }).fill('OperadorLucas2026!');
+    await page.getByLabel('Confirmar nova senha').fill('OperadorLucas2026!');
+    await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+    await expect(page).not.toHaveURL(/\/trocar-senha-obrigatoria/);
+    await page.goto('/operacao/pedidos');
+    await expect(page).toHaveURL(/\/operacao\/pedidos$/);
+  });
+});

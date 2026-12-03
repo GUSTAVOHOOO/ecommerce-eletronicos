@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { verificarSessao } from '@/lib/dal';
 import { PerfilForm } from './perfil-form';
+import { PrivacidadeLgpd } from './privacidade-lgpd';
 import { SenhaForm } from './senha-form';
 
 export const metadata: Metadata = { title: 'Minha conta' };
@@ -75,6 +76,16 @@ export default async function Conta() {
             <CartaoSessaoConta className="xl:col-span-5" />
           </div>
         </section>
+
+        {usuario.papel === 'CLIENTE' && (
+          <section id="privacidade" aria-labelledby="h-privacidade" className="scroll-mt-24">
+            <h2 id="h-privacidade" className="text-xl font-semibold tracking-tight text-foreground">Privacidade e LGPD</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Controle seu consentimento de comunicações, exporte uma cópia dos seus dados pessoais ou solicite a exclusão da conta (LGPD art. 18).
+            </p>
+            <PrivacidadeLgpd consentimentoMarketingInicial={Boolean(usuario.consentimentoMarketing)} />
+          </section>
+        )}
       </div>
     </AreaConta>
   );

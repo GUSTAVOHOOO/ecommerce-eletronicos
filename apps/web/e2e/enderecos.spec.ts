@@ -52,7 +52,13 @@ test.describe('Tela /enderecos — visual do protótipo, fluxos e WCAG 2.2 AA', 
 
     await expect(page.getByText('2 de 5 endereços')).toBeVisible();
     await expect(page.getByRole('list', { name: 'Endereços de Entrega cadastrados' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Casa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Trabalho' })).toBeVisible();
     await expect(page.getByText('Endereço padrão', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('2 de 5 endereços')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Casa' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'Trabalho' })).toBeVisible();
     await expect(page.getByText(/Estados do protótipo/i)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Simular/i })).toHaveCount(0);
 
@@ -76,6 +82,7 @@ test.describe('Tela /enderecos — visual do protótipo, fluxos e WCAG 2.2 AA', 
     // 1. Novo endereço via ViaCEP (3/5)
     await page.getByRole('button', { name: 'Novo endereço' }).click();
     await expect(page.getByLabel('Logradouro')).toBeDisabled();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await executarAuditoriaA11y(page, testInfo, 'enderecos-formulario-claro');
     await verificarAlvosMinimos(page);
 

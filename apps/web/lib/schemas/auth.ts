@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { retornoSeguro } from '@/lib/retorno';
+import type { PapelConta } from '@/lib/schemas/conta';
 
 export const loginSchema = z.object({
   email: z
@@ -45,8 +46,47 @@ export const cadastroSchema = z.object({
   consentimentoMarketing: z.boolean().default(false),
 });
 
-export function destinoAutenticado(valor?: string | null): string {
-  const destino = retornoSeguro(valor, '/conta');
+const DESTINO_PADRAO_PAPEL: Record<PapelConta, string> = {
+  CLIENTE: '/conta',
+  ADMINISTRADOR: '/admin',
+  OPERADOR_LOGISTICO: '/operacao/pedidos',
+};
+
+const ROTAS_BLOQUEADAS_RETORNO = new Set([
+  '/login',
+  '/cadastro',
+  '/sessao-expirada',
+  '/trocar-senha-obrigatoria',
+]);
+
+const PREFIXOS_AREA_CLIENTE = [
+  '/pedidos',
+  '/enderecos',
+  '/lista-desejos',
+  '/avaliacoes',
+  '/notificacoes',
+  '/checkout',
+  '/carrinho',
+] as const;
+
+export function destinoPadraoPorPapel(papel: PapelConta = 'CLIENTE'): string {
+  return DESTINO_PADRAO_PAPEL[papel] ?? '/conta';
+}
+
+function correspondePrefixo(caminho: string, prefixo: string): boolean {
+  return caminho === prefixo || caminho.startsWith(`${prefixo}/`);
+}
+
+function ehAreaDeOutroPapel(caminho: string, papel: PapelConta): boolean {
+  if (papel === 'CLIENTE') return false;
+  if (PREFIXOS_AREA_CLIENTE.some((prefixo) => correspondePrefixo(caminho, prefixo))) return true;
+  if (papel === 'ADMINISTRADOR') return correspondePrefixo(caminho, '/operacao');
+  return correspondePrefixo(caminho, '/admin');
+}
+
+export function destinoAutenticado(valor?: string | null, papel: PapelConta = 'CLIENTE'): string {
+  const padrao = destinoPadraoPorPapel(papel);
+  const destino = retornoSeguro(valor, padrao);
   let caminho = (destino.split(/[?#]/, 1)[0] ?? '').replace(/\/+$/, '') || '/';
   for (let i = 0; i < 8 && /%[\da-f]{2}/i.test(caminho); i++) {
     try {
@@ -54,13 +94,14 @@ export function destinoAutenticado(valor?: string | null): string {
       if (decodificado === caminho) break;
       caminho = decodificado;
     } catch {
-      return '/conta';
+      return padrao;
     }
   }
-  caminho = caminho.replace(/\/+$/, '') || '/';
-  return ['/login', '/cadastro', '/sessao-expirada', '/trocar-senha-obrigatoria'].includes(caminho)
-    ? '/conta'
-    : destino;
+  caminho = (caminho.replace(/\/+$/, '') || '/').toLowerCase();
+  if (ROTAS_BLOQUEADAS_RETORNO.has(caminho) || ehAreaDeOutroPapel(caminho, papel)) {
+    return padrao;
+  }
+  return destino;
 }
 
 export const solicitarRecuperacaoSchema = z.object({

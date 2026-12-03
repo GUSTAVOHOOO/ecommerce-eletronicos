@@ -1,0 +1,27 @@
+tarefa,modo,modelo,inicio,fim_integracao,lead_time_min,voltas_verify_tarefa,duracao_agente_min,loc,aprovado_primeira,testes_instaveis,obs
+M2-01,sem_loop,neon,16:15,16:56,41,,22,248,1,0,lead inclui ~30 min de espera da trava (front:stub do dono 16:11-16:46); verify:main da leva 0 PASS 558s
+M2-02,com_loop,neon,16:16,16:56,40,3,13,209,1,0,idem espera da trava; voltas 1-2 so por teto de LOC
+M2-03,sem_loop,hydrogen,16:16,16:56,40,,9,170,1,0,idem espera da trava
+M2-15,com_loop,neon,16:17,16:56,39,2,10,191,1,0,idem espera da trava; volta 1 typecheck em espiao vi.fn
+M2-04,sem_loop,neon,16:40,17:14,34,,16,244,1,0,verify:main vm-leva1a PASS 435s (com 4 agentes rodando)
+M2-05,sem_loop,neon,16:41,17:14,33,,17,247,0,0,primeira versao 354 LOC compactada pelo proprio agente; defeito a11y (progress aninhado em role=progressbar) achado depois pelo E2E da M2-10 e corrigido no fix 1969d69
+M2-08,com_loop,neon,16:42,17:14,32,3,18,199,0,0,volta 1 sem node_modules; volta 3 so por LOC medida contra integracao/marcos; defeito RN-CAR-05 (avisos transitorios perdidos no redirect) achado depois pelo E2E da M2-08b e corrigido em 3421023
+M2-11,com_loop,neon,16:42,17:49,67,3,20,224,0,0,brief embaralhado: retry 16:47; agente pronto 17:07; esperou verify vm-leva1b (trava do Marco 1 17:31-17:40) PASS 498s; defeito Next 16 RSC re-render em checkout/page.tsx:30,33 achado pela M2-22
+M2-04b,sem_loop,neon,16:58,17:49,51,,17,248,0,0,1a tentativa com brief embaralhado (16:58); recomecada 17:05 com brief curto; pronta 17:22; defeito SSE sem flushHeaders/comentario inicial achado depois pela M2-22/23
+M2-06,sem_loop,neon,17:06,17:49,43,,22,218,1,0,pronta 17:28; espera da trava do Marco 1
+M2-07,sem_loop,hydrogen,17:06,17:49,43,,17,171,1,0,pronta 17:23; espera da trava do Marco 1
+M2-20,com_loop,neon,17:08,18:05,57,2,26,216,1,0,verify vm-leva3a PASS 323s; espera do verify em lote
+M2-12,com_loop,neon,17:24,18:05,41,2,24,238,0,0,estado do checkout em memoria (cartao nunca persiste); defeito P0 RSC (import runtime LIMITE_ENDERECOS de arquivo use client em checkout/page.tsx) achado depois pela Leva 4 (M2-22/23/24)
+M2-19,sem_loop,hydrogen,17:31,18:05,34,,17,178,1,0,
+M2-17,com_loop,neon,17:29,18:05,36,4,25,237,1,0,QR Code e SVG ilustrativo (contrato sem imagem; sem lib de QR)
+M2-10,sem_loop,hydrogen,17:36,19:21,105,,18,160,0,1,achou defeito a11y M2-05 (26ded26); 1 flaky no mobile por corrida otimista no teste corrigido em 136077b (M2-10-FIX); verify vm-m2-18-r2 PASS 288s
+M2-13,com_loop,neon,17:50,19:21,91,2,24,232,1,0,esperou verify em lote + troca de sessao; vm-m2-18-r2 PASS
+M2-21,com_loop,neon,17:57,19:21,84,2,27,205,0,0,corrida SSR vs abertura do EventSource achada na revisao do orquestrador e corrigida em a11afcc (+5 LOC autorizado)
+M2-08b,sem_loop,hydrogen,18:08,19:21,73,,39,138,1,0,achou defeito RN-CAR-05 da M2-08 e entregou o fix em 3421023 (+133 LOC, 3 voltas)
+M2-14,com_loop,neon,18:16,19:21,65,4,26,229,1,0,esperou troca de sessao e verify em lote; vm-m2-18-r2 PASS
+M2-18,com_loop,neon,18:17,19:21,64,3,28,236,1,0,mock de useRouter ajustado em 014298d apos merge com M2-21 (sem defeito proprio)
+M2-16,com_loop,neon,19:00,20:36,96,3,19,239,1,0,verify vm-m2-l4 PASS 284s (53 suites/278 unit + 58 E2E + LHCI); esperou leva 4 para verify em lote
+M2-22,com_loop,neon,19:25,20:36,71,4,26,209,1,0,E2E TC-PED-10 revelou bugs reais M2-12/M2-04b/M2-11 corrigidos em 3450762 e 701a3f0; 2/2 PASS desktop+mobile
+M2-24,com_loop,neon,19:25,20:36,71,4,28,229,1,0,E2E TC-PAG-03 confirmou bugs reais e passou 4/4 de primeira apos 3450762 e 701a3f0
+M2-09,sem_loop,neon,20:40,21:24,44,,17,145,1,0,100% Server Component com Suspense CLS=0 e 0 B JS cliente extra na Home; verify vm-m2-completo-r3 PASS 263s (LHCI verde)
+M2-23,com_loop,neon,19:25,21:24,119,4,34,210,1,1,E2E TC-PED-11+TC-PAG-01 revelou P-43 (oneOf 409 em openapi.yaml) contornado no stub (f118c83) e disputa da trava do stub corrigida em c9d0aa4; 1 flaky isolado em erros-bff.spec.ts no r2 seguido de 62/62 E2E PASS no vm-m2-completo-r3

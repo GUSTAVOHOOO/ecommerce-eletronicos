@@ -1,0 +1,29 @@
+tarefa,modo,modelo,inicio,fim_integracao,lead_time_min,voltas_verify_tarefa,duracao_agente_min,loc,aprovado_primeira,testes_instaveis,obs
+M3-01,sem_loop,neon,21:40,22:12,32,,16,221,1,0,lead inclui ~4 min de pnpm install na worktree marco3 (sem node_modules) + verify:main da leva 0 PASS 393s
+M3-02,sem_loop,neon,21:40,22:12,32,,16,198,1,0,idem; test:run do agente teve timeout do Prism em stub-pedidos.test.ts sob carga (passou isolado)
+M3-03,sem_loop,neon,21:41,22:12,31,,22,229,0,0,defeito de rotulo (paginacao mostrava 'produtos' em /pedidos) achado na revisao do orquestrador; fix 81d45b6 (+10/-3)
+M3-04,sem_loop,neon,21:41,22:12,31,,18,238,1,0,idem M3-01
+M3-05,com_loop,neon,22:13,22:41,28,2,16,245,1,0,volta 1 perdida (sem node_modules + 266/250 LOC); verify:main leva 1 PASS 380s (319 unit, 62 E2E)
+M3-06,com_loop,neon,22:14,22:41,27,3,16,250,1,0,voltas: sem node_modules/278 LOC; teste tratarRota com token expirado vs Date.now()
+M3-07,sem_loop,neon,22:15,22:41,26,,17,216,1,0,
+M3-08,com_loop,neon,22:16,22:41,25,3,16,240,1,0,voltas: sem node_modules/346 LOC; aviso 256/240
+M3-09,com_loop,neon,22:42,23:57,75,1,10,171,1,0,lead inflado: verify:main da leva 2 falhou 2x no erros-bff (flaky do M1) ate o fix a815396; verify vm-leva234 PASS 461s (362 unit, 62 E2E)
+M3-10,com_loop,neon,22:43,23:57,74,2,12,212,1,0,idem; volta extra so por LOC 233/230
+M3-11,com_loop,neon,22:44,23:57,73,2,14,237,1,0,idem; volta 1 sem node_modules; P-43 nao precisou de contorno
+M3-12,sem_loop,neon,22:45,23:57,72,,14,237,1,0,idem
+M3-13,com_loop,neon,22:55,23:57,62,3,14,229,1,0,idem; voltas por LOC 302/249
+M3-15,sem_loop,neon,22:58,23:57,59,,17,235,1,0,contorno de slug -> pendencia P-44
+M3-E2E-ERROS-BFF,com_loop,neon,23:15,23:57,42,1,31,15,1,0,correcao do flaky (prefetch de Link / -> GET /conta extra); 420/420 sob carga
+M3-14,sem_loop,neon,23:17,23:57,40,,19,175,1,0,Home JS 176.421 B gzip (+530)
+M3-17,com_loop,neon,23:19,23:57,38,3,13,199,1,0,voltas: sem node_modules/LOC 233 e 205
+M3-19,sem_loop,neon,23:27,23:57,30,,20,212,1,0,
+M3-20,sem_loop,hydrogen,23:45,03:29,224,,7,117,1,0,fim_integracao = verify:main verde m3-final2 (lead time inflado pela espera do verify decisivo)
+M3-18,com_loop,neon,23:37,03:29,232,3,18,236,1,0,idem
+M3-22,com_loop,neon,23:59,03:29,210,2,21,213,1,0,2 voltas + 1 de ambiente; idem
+M3-21,com_loop,neon,00:03,03:29,206,3,32,226,1,0,idem
+M3-23,com_loop,neon,01:03,03:29,146,3,17,236,1,0,reiniciada apos queda do Orca as 01:03; idem
+M3-25,com_loop,neon,01:06,03:29,143,3,20,240,0,0,1o defeito real barrado pelo loop (WCAG 2.5.3) + follow-up 3f4aa47; idem
+M3-26,sem_loop,hydrogen,01:06,03:29,143,,25,154,1,0,1 pergunta nao entregue (precisou de terminal send); idem
+M3-16,com_loop,neon,01:45,03:29,104,4,58,240,0,0,follow-up de corte de JS (LHCI 186.157 -> 184.967 B; margem 33 B); o loop nao pegou o estouro (achado no build do agente e na revisao)
+M3-24,com_loop,neon,02:46,03:29,43,2,16,233,1,0,18/18 com --repeat-each=3
+M3-FIX-02,sem_loop,hydrogen,03:05,03:29,24,,11,29,1,0,correcao do flaky P-43 de stub-pedidos (M3-T9); 5/5 isolado

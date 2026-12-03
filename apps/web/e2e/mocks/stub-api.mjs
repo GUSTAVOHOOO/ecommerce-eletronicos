@@ -6,8 +6,9 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CEPS_CONHECIDOS,
   CONFIGURACAO_LOJA_INICIAL,
@@ -16,6 +17,21 @@ import {
   WEBP_MINIMO_BUFFER,
   criarEstadoInicialMarco1,
 } from './fixtures-marco1.mjs';
+import { aplicarCenarioCarrinho, obterEstadoEstoque, tratarRotaCarrinho } from './stub-carrinho.mjs';
+import { aplicarCenarioPedidos, tratarRotaPedidos } from './stub-pedidos.mjs';
+import { aplicarCenarioPagamentos, tratarRotaPagamentos } from './stub-pagamentos.mjs';
+const dirMocks = path.dirname(fileURLToPath(import.meta.url));
+const MODULOS_CENARIO = [aplicarCenarioCarrinho, aplicarCenarioPedidos, aplicarCenarioPagamentos];
+const MODULOS_ROTAS = [tratarRotaCarrinho, tratarRotaPagamentos, tratarRotaPedidos];
+const cenariosM3 = [];
+const rotasM3 = [];
+for (const arquivo of fs.readdirSync(dirMocks).filter((f) => /^stub-m[34]-.*\.mjs$/.test(f)).sort((a, b) => (a.startsWith('stub-m4-') === b.startsWith('stub-m4-') ? a.localeCompare(b) : a.startsWith('stub-m4-') ? -1 : 1))) {
+  const mod = await import(pathToFileURL(path.join(dirMocks, arquivo)).href);
+  if (typeof mod.tratarRota === 'function') rotasM3.push(mod.tratarRota);
+  if (typeof mod.aplicarCenario === 'function') cenariosM3.push(mod.aplicarCenario);
+}
+MODULOS_ROTAS.unshift(...rotasM3);
+MODULOS_CENARIO.unshift(...cenariosM3);
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -344,16 +360,30 @@ function normalizarCaminho(pathname) {
   return pathname;
 }
 
-function enviarJson(res, status, corpo, correlationId, headersExtras = {}) {
+const TTL_409_MS = 30_000, ROTAS_POST_PEDIDOS_P43 = new Set(['/pedidos', '/v1/pedidos', '/pedidos/revisao', '/v1/pedidos/revisao']), RE_OCORRENCIA_RESOLUCAO_P43 = /^(\/v1)?\/admin\/ocorrencias\/[^/]+\/resolucao$/;
+const ehRotaPostP43 = (pathname) => ROTAS_POST_PEDIDOS_P43.has(pathname) || RE_OCORRENCIA_RESOLUCAO_P43.test(pathname);
+const registrar409 = (mapa, corrId, status, headers, corpoSerializado) => {
+  if (!mapa || status !== 409) return;
+  const agora = Date.now();
+  for (const [k, v] of mapa) if (v.expiraEm <= agora) mapa.delete(k);
+  mapa.set(corrId, { status: 409, headers, corpoSerializado, expiraEm: agora + TTL_409_MS });
+};
+const consumir409 = (mapa, corrId) => {
+  const e = mapa && corrId ? mapa.get(corrId) : null;
+  if (!e) return null;
+  mapa.delete(corrId);
+  return e.expiraEm > Date.now() ? e : null;
+};
+
+function escreverJson(res, status, corpo, correlationId, headersExtras = {}, aoEnviar = null) {
   const payload = JSON.stringify(corpo);
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Content-Length': Buffer.byteLength(payload),
-    'X-Correlation-Id': correlationId,
-    ...headersExtras,
-  });
+  const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload), 'X-Correlation-Id': correlationId, ...headersExtras };
+  aoEnviar?.(status, headers, payload);
+  res.writeHead(status, headers);
   res.end(payload);
 }
+
+const enviarJson = (res, status, corpo, correlationId, headersExtras = {}) => escreverJson(res, status, corpo, correlationId, headersExtras);
 
 function enviarSemConteudo(res, correlationId) {
   res.writeHead(204, {
@@ -362,7 +392,7 @@ function enviarSemConteudo(res, correlationId) {
   res.end();
 }
 
-function enviarProblema(res, { status, codigo, title, detail, instance, correlationId, erros = [], headersExtras = {} }) {
+function enviarProblema(res, { status, codigo, title, detail, instance, correlationId, erros = [], headersExtras = {}, aoEnviar = null }) {
   const slugErro = codigo.toLowerCase().replace(/_/g, '-');
   const problema = {
     type: `https://loja-eletronicos.local/erros/${slugErro}`,
@@ -374,14 +404,7 @@ function enviarProblema(res, { status, codigo, title, detail, instance, correlat
     codigo,
     erros,
   };
-  const payload = JSON.stringify(problema);
-  res.writeHead(status, {
-    'Content-Type': 'application/problem+json',
-    'Content-Length': Buffer.byteLength(payload),
-    'X-Correlation-Id': correlationId,
-    ...headersExtras,
-  });
-  res.end(payload);
+  escreverJson(res, status, problema, correlationId, { 'Content-Type': 'application/problem+json', ...headersExtras }, aoEnviar);
 }
 
 function lerCorpoJson(req) {
@@ -669,7 +692,7 @@ function encontrarCenarioCorrespondente(cenarios, metodo, caminho) {
   return melhorIndice;
 }
 
-function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId) {
+function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId, aoEnviar = null) {
   const indice = encontrarCenarioCorrespondente(estado.cenariosErro, metodo, caminho);
   if (indice === -1) return false;
 
@@ -704,12 +727,14 @@ function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correla
     correlationId,
     erros: cenario.erros,
     headersExtras,
+    aoEnviar,
   });
   return true;
 }
 
 export function criarServidorStub(opcoes = {}) {
   let estado = inicializarEstadoStub();
+  const respostas409Pedidos = opcoes.respostas409Pedidos ?? new Map();
 
   async function tratarRequisicao(req, res) {
     const correlationId = resolverCorrelationId(req);
@@ -786,6 +811,13 @@ export function criarServidorStub(opcoes = {}) {
           return;
         }
 
+        for (const aplicar of MODULOS_CENARIO) {
+          const r = aplicar(corpo, estado);
+          if (!r) continue;
+          if (r.erro) enviarProblema(res, { status: r.status ?? 400, codigo: r.codigo ?? 'VALIDACAO_ENTRADA', title: 'Cenário inválido', detail: r.erro, instance, correlationId });
+          else enviarJson(res, 200, r, correlationId);
+          return;
+        }
         const resultado = validarECriarCenarioErro(corpo, estado);
         if (resultado.erro) {
           enviarProblema(res, {
@@ -846,9 +878,18 @@ export function criarServidorStub(opcoes = {}) {
       return;
     }
 
+    const aoEnviar = metodo === 'POST' && ehRotaPostP43(caminho)
+      ? (st, hdr, pay) => registrar409(respostas409Pedidos, correlationId, st, hdr, pay)
+      : null;
+
     // Injeção determinística de falhas HTTP / indisponibilidade (T11)
-    if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId)) {
+    if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId, aoEnviar)) {
       return;
+    }
+    const enviarJsonRota = aoEnviar ? (r, st, cp, corrId, hx = {}) => escreverJson(r, st, cp, corrId, hx, aoEnviar) : enviarJson;
+    const enviarProblemaRota = aoEnviar ? (r, op) => enviarProblema(r, { ...op, aoEnviar }) : enviarProblema;
+    for (const tratar of MODULOS_ROTAS) {
+      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson: enviarJsonRota, enviarProblema: enviarProblemaRota, lerCorpoJson })) return;
     }
 
     // =========================================================================
@@ -2529,6 +2570,8 @@ export function criarServidorStub(opcoes = {}) {
 
   return {
     servidor,
+    obterEstado: () => estado,
+    obterEstadoEstoque: () => obterEstadoEstoque(estado),
     resetarEstado() {
       estado = inicializarEstadoStub();
     },
@@ -2588,6 +2631,90 @@ function iniciarPrismProxy({ upstreamUrl, prismHost, prismPort }) {
   });
 }
 
+function obterPortaLivre(host) {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.once('error', reject);
+    srv.listen(0, host, () => {
+      const addr = srv.address();
+      const porta = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((erro) => (erro ? reject(erro) : resolve(porta)));
+    });
+  });
+}
+
+const RE_UPLOAD_IMAGEM_PRODUTO = /^(?:\/v1)?\/admin\/produtos\/[^/]+\/imagens$/;
+
+function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stubPort, respostas409Pedidos }) {
+  return http.createServer((req, res) => {
+    const metodo = (req.method ?? 'GET').toUpperCase();
+    const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+    const ehSse = metodo === 'GET' && (pathname === '/notificacoes/stream' || pathname === '/v1/notificacoes/stream');
+    // TODO(DEF-08): encaminhar POST multipart de imagens de produto direto ao stub porque o Prism proxy corrompe bytes > 0x7F (PNG/JPEG) no corpo multipart; remover quando o Prism preservar payloads binários.
+    const ehUploadImagemMultipart = metodo === 'POST' && RE_UPLOAD_IMAGEM_PRODUTO.test(pathname);
+    const bypassPrism = ehSse || ehUploadImagemMultipart;
+    const ehPostPedidosP43 = metodo === 'POST' && ehRotaPostP43(pathname);
+    const hostAlvo = bypassPrism ? stubHost : prismHost;
+    const portAlvo = bypassPrism ? stubPort : obterPortaPrism();
+    if (!portAlvo) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 503, title: 'Service Unavailable', detail: 'Prism ainda inicializando.' }));
+      return;
+    }
+    const headers = { ...req.headers, host: `${hostAlvo}:${portAlvo}` };
+    const hdrCorr = req.headers['x-correlation-id'], valCorr = Array.isArray(hdrCorr) ? hdrCorr[0] : hdrCorr;
+    const correlationIdReq = ehPostPedidosP43 ? (typeof valCorr === 'string' && UUID_REGEX.test(valCorr) ? valCorr : !valCorr ? (headers['x-correlation-id'] = randomUUID()) : null) : null;
+    const upReq = http.request(
+      { hostname: hostAlvo, port: portAlvo, method: req.method, path: req.url, headers },
+      (upRes) => {
+        if (ehPostPedidosP43 && upRes.statusCode === 500) {
+          const chunks = [];
+          upRes.on('data', (c) => chunks.push(c));
+          upRes.on('error', () => { if (!res.writableEnded) res.destroy(); });
+          upRes.on('end', () => {
+            const corpoPrism = Buffer.concat(chunks), corrResp = Array.isArray(upRes.headers['x-correlation-id']) ? upRes.headers['x-correlation-id'][0] : upRes.headers['x-correlation-id'];
+            // TODO(P-43): remover quando openapi.yaml trocar oneOf por anyOf em 409
+            const r409 = corpoPrism.toString('utf8').includes('must match exactly one schema in oneOf') ? (consumir409(respostas409Pedidos, corrResp) ?? consumir409(respostas409Pedidos, correlationIdReq)) : null;
+            if (r409) { res.writeHead(r409.status, r409.headers); res.end(r409.corpoSerializado); return; }
+            consumir409(respostas409Pedidos, corrResp ?? correlationIdReq);
+            res.writeHead(upRes.statusCode ?? 500, upRes.headers); res.end(corpoPrism);
+          });
+          return;
+        }
+        if (ehPostPedidosP43 && correlationIdReq) respostas409Pedidos?.delete(correlationIdReq);
+        res.writeHead(upRes.statusCode ?? 502, upRes.headers);
+        if (ehSse) res.flushHeaders?.();
+        upRes.on('error', () => {
+          if (!res.writableEnded) res.destroy();
+        });
+        upRes.pipe(res);
+      },
+    );
+    upReq.on('error', () => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 502, title: 'Bad Gateway', detail: 'Upstream indisponível.' }));
+      } else if (!res.writableEnded) {
+        res.destroy();
+      }
+    });
+    if (ehSse) {
+      const abortar = () => {
+        if (!upReq.destroyed) upReq.destroy();
+      };
+      req.on('close', abortar);
+      res.on('close', abortar);
+      upReq.end();
+      return;
+    }
+    res.on('close', () => {
+      if (!res.writableEnded && !upReq.destroyed) upReq.destroy();
+    });
+    req.pipe(upReq);
+  });
+}
+
 const ehExecucaoDireta =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 
@@ -2598,29 +2725,63 @@ if (ehExecucaoDireta) {
   const prismHost = process.env.PRISM_HOST || '127.0.0.1';
   const prismPort = Number(process.env.PRISM_PORT || '4010');
 
-  const instancia = criarServidorStub({ host: stubHost, port: stubPort });
+  const respostas409Pedidos = new Map();
+  const instancia = criarServidorStub({ host: stubHost, port: stubPort, respostas409Pedidos });
   await instancia.iniciar(stubPort, stubHost);
   const upstreamUrl = `http://${stubHost}:${stubPort}`;
   console.log(`[stub-api] Marco 1 stateful ativo em ${upstreamUrl} (reset: POST ${upstreamUrl}/__reset)`);
 
   let processoPrism = null;
+  let proxyFrontal = null;
+  let encerrando = false;
+  const fecharServidores = () => {
+    const fecharProxy = proxyFrontal
+      ? new Promise((resolve) => {
+          proxyFrontal.close(() => resolve());
+          proxyFrontal.closeAllConnections?.();
+        })
+      : Promise.resolve();
+    instancia.servidor.closeAllConnections?.();
+    return Promise.allSettled([fecharProxy, instancia.encerrar()]);
+  };
+
   if (comPrism) {
+    let portaPrismInterna = 0;
+    proxyFrontal = criarProxyPrismComBypassSse({
+      prismHost,
+      obterPortaPrism: () => portaPrismInterna,
+      stubHost,
+      stubPort,
+      respostas409Pedidos,
+    });
+    await new Promise((resolve, reject) => {
+      proxyFrontal.once('error', reject);
+      proxyFrontal.listen(prismPort, prismHost, () => {
+        proxyFrontal.off('error', reject);
+        resolve();
+      });
+    });
+    portaPrismInterna = await obterPortaLivre(prismHost);
     console.log(
-      `[stub-api] Iniciando Prism proxy (--errors) em http://${prismHost}:${prismPort} -> ${upstreamUrl}`,
+      `[stub-api] Proxy público http://${prismHost}:${prismPort} (REST -> Prism --errors :${portaPrismInterna}, SSE -> ${upstreamUrl})`,
     );
-    processoPrism = iniciarPrismProxy({ upstreamUrl, prismHost, prismPort });
+    processoPrism = iniciarPrismProxy({ upstreamUrl, prismHost, prismPort: portaPrismInterna });
     processoPrism.on('exit', (codigo) => {
-      void instancia.encerrar().finally(() => {
+      if (encerrando) return;
+      encerrando = true;
+      void fecharServidores().finally(() => {
         process.exit(codigo ?? 0);
       });
     });
   }
 
   const encerrarTudo = () => {
+    if (encerrando) return;
+    encerrando = true;
     if (processoPrism && !processoPrism.killed) {
       processoPrism.kill('SIGTERM');
     }
-    void instancia.encerrar().finally(() => {
+    void fecharServidores().finally(() => {
       process.exit(0);
     });
   };

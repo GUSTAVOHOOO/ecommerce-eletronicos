@@ -57,6 +57,19 @@ describe('rota /enderecos (listagem, padrão e remoção)', () => {
     mocks.exigirPapel.mockRejectedValueOnce(new Error('REDIRECT:/login?retorno=%2Fenderecos'));
     await expect(EnderecosPage()).rejects.toThrow('REDIRECT:/login?retorno=%2Fenderecos');
   });
+  it('renderiza endereços pré-existentes da conta (Casa e Trabalho) com contagem 2 de 5 e menu 2/5', async () => {
+    const casa = { ...criar(1, true), apelido: 'Casa' };
+    const trabalho = { ...criar(2, false), apelido: 'Trabalho' };
+    mocks.requisitar.mockResolvedValueOnce({ dados: { itens: [casa, trabalho] }, status: 200, correlationId: 'cid-2' });
+    render(await EnderecosPage());
+    expect(screen.getByText('2 de 5 endereços')).toBeInTheDocument();
+    expect(within(screen.getByRole('navigation', { name: 'Menu da conta' })).getByRole('link', { name: /Endereços.*2\/5/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByRole('heading', { level: 2, name: 'Casa' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Trabalho' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Nenhum Endereço de Entrega cadastrado' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo endereço' })).toBeEnabled();
+  });
   it('exibe estado vazio acessível com botão de criação habilitado', async () => {
     const user = userEvent.setup();
     render(<ListaEnderecos enderecosIniciais={[]} />);

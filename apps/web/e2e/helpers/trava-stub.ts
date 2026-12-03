@@ -2,8 +2,21 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-export const CAMINHO_TRAVA_STUB = path.join(os.tmpdir(), 'loja-eletronicos-stub-4011.lock');
-export const ESPERA_MAXIMA_TRAVA_MS = 30_000;
+function resolverPortaStub(): string {
+  const url = process.env.STUB_API_URL?.trim();
+  if (url) {
+    try {
+      const { port, protocol } = new URL(url);
+      return port || (protocol === 'https:' ? '443' : '80');
+    } catch {
+      // Ignora URL inválida e usa fallback de STUB_API_PORT ou '4011'.
+    }
+  }
+  return process.env.STUB_API_PORT?.trim() || '4011';
+}
+
+export const CAMINHO_TRAVA_STUB = path.join(os.tmpdir(), `loja-eletronicos-stub-${resolverPortaStub()}.lock`);
+export const ESPERA_MAXIMA_TRAVA_MS = 90_000;
 
 const INTERVALO_ESPERA_MS = 25;
 const ESPERA_MAXIMA_LIBERACAO_MS = 2_000;

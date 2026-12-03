@@ -6,6 +6,7 @@ import { requisitarApi } from '@/lib/api';
 import { usuarioContaSchema, type UsuarioConta } from '@/lib/auth';
 import { lerCookie } from '@/lib/cookie';
 import { retornoSeguro } from '@/lib/retorno';
+import { destinoAutenticado } from '@/lib/schemas/auth';
 import { tratarErroDeLeitura } from '@/lib/tratar-erro';
 
 type Papel = UsuarioConta['papel'];
@@ -40,8 +41,14 @@ export async function obterUsuarioOpcional(
   } catch (erro) {
     tratarErroDeLeitura(erro, opcoes.retorno);
   }
-  if (usuario?.trocaSenhaObrigatoria && !opcoes.permitirTrocaSenhaObrigatoria)
-    redirect('/trocar-senha-obrigatoria');
+  if (usuario?.trocaSenhaObrigatoria && !opcoes.permitirTrocaSenhaObrigatoria) {
+    const destino = opcoes.retorno ? destinoAutenticado(opcoes.retorno, usuario.papel) : undefined;
+    redirect(
+      destino
+        ? `/trocar-senha-obrigatoria?retorno=${encodeURIComponent(destino)}`
+        : '/trocar-senha-obrigatoria',
+    );
+  }
   return usuario;
 }
 

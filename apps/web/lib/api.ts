@@ -237,7 +237,7 @@ async function lerErroResposta(
 }
 
 async function abrirRespostaApi<Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
-  opcoes: OpcoesRequisicaoApi<Caminho, Metodo> & { accept?: string },
+  opcoes: OpcoesRequisicaoApi<Caminho, Metodo> & { accept?: string; corpoFormData?: FormData },
 ): Promise<{ resposta: Response; correlationResposta: string; timer: ReturnType<typeof setTimeout> }> {
   const env = obterEnv();
   const correlationId = opcoes.correlationId ?? randomUUID();
@@ -272,8 +272,10 @@ async function abrirRespostaApi<Caminho extends CaminhoContrato, Metodo extends 
     headers.set('X-Carrinho-Id', opcoes.carrinhoId);
   }
 
-  let body: string | undefined;
-  if (opcoes.corpo !== undefined) {
+  let body: BodyInit | undefined;
+  if (opcoes.corpoFormData !== undefined) {
+    body = opcoes.corpoFormData;
+  } else if (opcoes.corpo !== undefined) {
     headers.set('Content-Type', 'application/json');
     body = JSON.stringify(opcoes.corpo);
   }
@@ -351,3 +353,9 @@ export async function requisitarBinarioApi<Caminho extends CaminhoContrato, Meto
   clearTimeout(timer);
   return { resposta, status: resposta.status, correlationId: correlationResposta };
 }
+
+/** Executa envio multipart/form-data via cliente único do BFF. */
+export const requisitarMultipartApi = <Caminho extends CaminhoContrato, Metodo extends MetodoHttp>(
+  opcoes: Omit<OpcoesRequisicaoApi<Caminho, Metodo>, 'corpo'> & { corpoFormData: FormData },
+): Promise<ResultadoApi<RespostaSucessoContrato<Caminho, Metodo>>> =>
+  requisitarApi(opcoes as OpcoesRequisicaoApi<Caminho, Metodo> & { corpoFormData: FormData });

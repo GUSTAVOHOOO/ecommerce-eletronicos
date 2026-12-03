@@ -6,6 +6,10 @@ A modelagem, a arquitetura e as três fases da pré-implementação estão concl
 
 Consulte o [contrato OpenAPI](packages/contrato/openapi.yaml), o [plano de implementação](docs/plano-de-implementacao.md), o [guia de Front-end e BFF](docs/frontend.md), o [Design System](DESIGN.md) e o [glossário](GLOSSARY.md). As decisões e os protótipos estão em [`docs/`](docs/).
 
+## Recados para o back-end
+
+O front deixa os pedidos para o back (Caio) em [`docs/mensagens-para-o-caio.md`](docs/mensagens-para-o-caio.md). Os agentes do back leem esse arquivo no início de cada sessão; veja também o aviso no topo de `AGENTS.md` e `CLAUDE.md`.
+
 ## Como rodar
 
 ```bash

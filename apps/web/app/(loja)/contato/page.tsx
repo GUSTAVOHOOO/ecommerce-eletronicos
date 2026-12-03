@@ -1,31 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { DADOS_LOJA } from '@/components/RodapeInstitucional';
 import { CLS_BTN_OUTLINE, CLS_BTN_PRIMARIO } from '@/components/estados/erro-util';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 
-// TODO: confirmar com o dono os dados oficiais (razão social, CNPJ, endereço, e-mail, telefone, horário e DPO).
-const DADOS_LOJA = {
-  razaoSocial: 'Volt Eletrônicos Comércio de Tecnologia Ltda.',
-  cnpj: '12.345.678/0001-99',
-  endereco: 'Av. Engenharia de Sistemas, 1420, Bloco B — São Paulo/SP',
-  cep: '04538-132',
-  emailAtendimento: 'atendimento@volteletronicos.exemplo',
-  telefone: '(11) 4002-8922',
+const CONTATO_EXTRA = {
   telefoneHref: '+551140028922',
-  horario: 'Segunda a sexta, das 8h às 18h (horário de Brasília)',
   emailDpo: 'privacidade@volteletronicos.exemplo',
 } as const;
 
 const POLITICAS_LEGAIS = [
-  ['Garantia legal (CDC art. 26, II)', '90 dias corridos', 'Somada à garantia contratual do fabricante informada na página de cada Produto.'],
-  ['Arrependimento (CDC art. 49)', 'Até 7 dias corridos', 'Direito após o recebimento (devolução física fora do escopo do MVP).'],
+  ['Garantia legal de 90 dias (CDC art. 26, II)', '90 dias corridos', 'Somada à garantia contratual do fabricante informada na página de cada Produto.'],
+  ['Arrependimento (CDC art. 49)', 'Arrependimento em até 7 dias corridos', 'Direito após o recebimento (devolução física fora do escopo do MVP).'],
   ['Cancelamento e Estorno', 'Antes do envio', 'Disponível em Aguardando Pagamento, Pago e Em Separação com Estorno automático.'],
-  ['Privacidade e LGPD', 'Exportação e exclusão', 'Exportação JSON (1x a cada 24 h), gestão de marketing e retenção fiscal de Pedidos por 5 anos.'],
+  ['Privacidade e LGPD', 'Exportação e exclusão', 'LGPD: exportação de dados e exclusão de conta com retenção fiscal de Pedidos por 5 anos. Exportação JSON (1x a cada 24 h) e gestão de marketing.'],
 ] as const;
 
 export const metadata: Metadata = {
-  title: 'Contato',
+  title: 'Contato e Informações Legais',
   description: 'Identificação da loja, canais de atendimento, Encarregado de Dados (DPO) e políticas legais.',
 };
 
@@ -44,8 +37,8 @@ export default function PaginaContato() {
           <dl className="mt-5 space-y-3 text-sm">
             <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Razão social e CNPJ</dt><dd className="mt-1 font-semibold text-foreground">{DADOS_LOJA.razaoSocial}</dd><dd className="mt-0.5 text-muted-foreground">CNPJ <span className="code text-foreground">{DADOS_LOJA.cnpj}</span></dd></div>
             <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Endereço comercial</dt><dd className="mt-1 text-foreground">{DADOS_LOJA.endereco}</dd><dd className="mt-0.5 text-muted-foreground">CEP <span className="code text-foreground">{DADOS_LOJA.cep}</span> · Fuso oficial: <span className="code text-foreground">America/Sao_Paulo</span></dd></div>
-            <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Atendimento ao Cliente</dt><dd className="mt-1"><a href={`mailto:${DADOS_LOJA.emailAtendimento}`} className="tap code inline-flex items-center [overflow-wrap:anywhere] font-medium text-primary-text underline">{DADOS_LOJA.emailAtendimento}</a></dd><dd className="mt-1 text-foreground">Telefone: <a href={`tel:${DADOS_LOJA.telefoneHref}`} className="tap num inline-flex items-center font-semibold text-foreground underline">{DADOS_LOJA.telefone}</a></dd><dd className="mt-0.5 text-muted-foreground">{DADOS_LOJA.horario}</dd></div>
-            <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Encarregado de Dados Pessoais (DPO · LGPD art. 41)</dt><dd className="mt-1"><a href={`mailto:${DADOS_LOJA.emailDpo}`} className="tap code inline-flex items-center [overflow-wrap:anywhere] font-medium text-primary-text underline">{DADOS_LOJA.emailDpo}</a></dd></div>
+            <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Atendimento ao Cliente</dt><dd className="mt-1"><a href={`mailto:${DADOS_LOJA.email}`} className="tap code inline-flex items-center [overflow-wrap:anywhere] font-medium text-primary-text underline">{DADOS_LOJA.email}</a></dd><dd className="mt-1 text-foreground">Telefone: <a href={`tel:${CONTATO_EXTRA.telefoneHref}`} className="tap num inline-flex items-center font-semibold text-foreground underline">{DADOS_LOJA.telefone}</a></dd><dd className="mt-0.5 text-muted-foreground">{DADOS_LOJA.horario}</dd></div>
+            <div className="rounded-lg bg-background p-3.5"><dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Encarregado de Dados Pessoais (DPO · LGPD art. 41)</dt><dd className="mt-1"><a href={`mailto:${CONTATO_EXTRA.emailDpo}`} className="tap code inline-flex items-center [overflow-wrap:anywhere] font-medium text-primary-text underline">{CONTATO_EXTRA.emailDpo}</a></dd></div>
           </dl>
         </Card>
         <Card className="flex flex-col justify-between gap-0 p-6 lg:col-span-6">
