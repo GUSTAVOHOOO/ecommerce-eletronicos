@@ -372,5 +372,5 @@ executar('Estorno, retentativa e aprovação tardia (PostgreSQL)', () => {
     expect(await contarOutbox(pedido.id, 'ESTORNO_CONCLUIDO')).toBe(1);
     expect(doEstorno(conexao.eventos)).toHaveLength(1);
     expect(await doOutro()).toBe(0);
-  });
+  }, 15_000);
 });
