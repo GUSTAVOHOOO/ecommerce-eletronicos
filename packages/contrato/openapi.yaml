@@ -662,6 +662,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemaPedidosNaoFinalizados'
+        '429':
+          $ref: '#/components/responses/ErroLimiteRequisicoes429'
 
   # ============================================================================
   # CATÁLOGO PÚBLICO, FRETE E CEP (UC-CAT-01 a UC-CAT-03)
@@ -936,7 +938,7 @@ paths:
           description: Nome do arquivo WebP em formato `<uuid>.webp`.
           schema:
             type: string
-            pattern: '^[0-9a-fA-F-]{36}\.webp$'
+            pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.webp$'
       responses:
         '200':
           description: Conteúdo binário da imagem WebP.
@@ -946,6 +948,11 @@ paths:
               schema:
                 type: string
                 const: nosniff
+            Cache-Control:
+              description: Cache imutável de 1 ano para imagens WebP nomeadas por UUID (RNF-DES-07).
+              schema:
+                type: string
+                example: public, max-age=31536000, immutable
           content:
             image/webp:
               schema:
@@ -2785,7 +2792,10 @@ paths:
         '404':
           $ref: '#/components/responses/ErroNaoEncontrado404'
         '422':
-          description: Categoria informada não é uma Subcategoria de nível 2 (RN-CAT-02).
+          description: |
+            Categoria informada não é uma Subcategoria de nível 2 (RN-CAT-02), ou o novo `precoCentavos`
+            ficou menor ou igual ao preço promocional de uma Promoção vigente ou futura do Produto
+            (`PRECO_PROMOCIONAL_INVALIDO`, RN-PRC-01).
           content:
             application/problem+json:
               schema:
@@ -3763,6 +3773,8 @@ paths:
         Cancela qualquer Pedido antes de `ENVIADO` (`AGUARDANDO_PAGAMENTO`, `PAGO` ou `EM_SEPARACAO`),
         exigindo motivo obrigatório registrado no Histórico do Pedido (RN-CAN-02), devolvendo Estoque e uso
         do Cupom e solicitando o Estorno automaticamente se já estava pago (o Estorno não possui rota própria, ADR-0007).
+        Se existir Ocorrência `ABERTA` no Pedido, ela é resolvida como `PEDIDO_CANCELADO` com o mesmo motivo na
+        mesma transação (decisão P1).
         UC-ADM-08 (passos 4 e 5); RN-CAN-01, RN-CAN-02, RN-CAN-03, RN-CAN-05, RN-CAN-06, RN-PED-08, RN-PED-09, ADR-0007.
       x-papeis:
         - administrador
@@ -3879,7 +3891,8 @@ paths:
       description: |
         Resolve uma Ocorrência aberta uma única vez: `SEPARACAO_LIBERADA` (registra observação no Histórico e
         libera o Pedido para avançar) ou `PEDIDO_CANCELADO` (cancela o Pedido com motivo, devolve Estoque/Cupom
-        e dispara Estorno se pago).
+        e dispara Estorno se pago; se o Pedido já tiver sido cancelado antes pelo Cliente, apenas encerra a
+        Ocorrência com `PEDIDO_CANCELADO` sem cancelar novamente — decisão P1).
         UC-ADM-09; RN-LOG-03, RN-LOG-04, RN-CAN-02, RN-CAN-03, RN-PED-09.
       x-papeis:
         - administrador
@@ -5542,8 +5555,10 @@ components:
         - descricao
         - categoriaId
         - categoriaNome
+        - categoriaSlug
         - subcategoriaId
         - subcategoriaNome
+        - subcategoriaSlug
         - precoOriginalCentavos
         - precoAtualCentavos
         - promocaoVigente
@@ -5575,10 +5590,14 @@ components:
           format: uuid
         categoriaNome:
           type: string
+        categoriaSlug:
+          type: string
         subcategoriaId:
           type: string
           format: uuid
         subcategoriaNome:
+          type: string
+        subcategoriaSlug:
           type: string
         precoOriginalCentavos:
           type: integer

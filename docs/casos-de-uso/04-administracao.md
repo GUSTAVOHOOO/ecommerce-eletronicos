@@ -334,7 +334,7 @@ flowchart TD
 2. O sistema lista os Pedidos com número, data, Cliente, total, Status e indicação de Ocorrência aberta.
 3. O Administrador abre um Pedido e vê itens, valores, Cliente, Endereço, Pagamentos (com as tentativas recusadas), Histórico, Ocorrências e Estornos (inclusive os com falha, D-57).
 4. O Administrador escolhe cancelar e informa o motivo.
-5. O sistema aplica o mesmo cancelamento do UC-COM-06, passos 4 a 6, registrando o Administrador como autor e o motivo no Histórico.
+5. O sistema aplica o mesmo cancelamento do UC-COM-06, passos 4 a 6, registrando o Administrador como autor e o motivo no Histórico. Se o Pedido tiver uma Ocorrência aberta, ela é resolvida como `PEDIDO_CANCELADO` com o mesmo motivo na mesma transação (decisão P1).
 
 **Extensões**
 
@@ -380,7 +380,7 @@ flowchart TD
 
 **Extensões**
 
-- **3a.** O Administrador escolhe "cancelar o Pedido": o sistema pede o motivo, marca a Ocorrência como resolvida e cancela o Pedido como no UC-ADM-08, passo 5.
+- **3a.** O Administrador escolhe "cancelar o Pedido": o sistema pede o motivo, marca a Ocorrência como resolvida e cancela o Pedido como no UC-ADM-08, passo 5. Se o Pedido já tiver sido cancelado antes pelo Cliente, o sistema apenas marca a Ocorrência como resolvida (`PEDIDO_CANCELADO`) sem cancelar o Pedido novamente (decisão P1).
 - **3b.** A Ocorrência é de estoque divergente e o Administrador precisa corrigir o Estoque: ele registra o ajuste (UC-ADM-03) antes de decidir.
 - **4a.** Outro Administrador resolveu a Ocorrência antes: o sistema recusa e mostra a decisão já tomada.
 
