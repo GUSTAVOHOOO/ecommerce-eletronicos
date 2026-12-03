@@ -308,3 +308,11 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - os outros 2 (cobertura das 98 e auditoria) são cascata.
 - 02/12, ~22:05: X8 corrigida pelo worker (`58905ae` e `7bf1f40`): Produtos sob raízes diferentes no `compararProdutos` e a Região 8 com estado próprio e faixas contíguas.
   - `test:contrato` sozinho: 21 de 24. Restam só o 409 do `adminResolverOcorrencia` (contrato, com o dono) e as cascatas dele (`adminOcultarAvaliacao` e `adminExibirAvaliacao`, que rodam depois no mesmo teste).
+- 02/12: contrato corrigido com o aval do dono (`c48cd17`): o 409 de `adminResolverOcorrencia` passou de `oneOf` para `anyOf`. Lint do contrato verde e tipos gerados iguais. Falta o ok do segundo dev na revisão do PR.
+- 02/12: X8 integrada (`987b19d`). Verificação: 891 unitários e 143 e2e (35 suítes), com as 98 operações sob `prism proxy --errors`.
+- 02/12, gate final na ponta (`987b19d`): lint, typecheck, build, unit (891), `test:rate-limit`, `migration:run` e e2e (143) verdes. O revert e a reaplicação da `AuditoriaEExportacoes` passaram.
+- 02/12, carga (decisão P3): banco próprio no container `loja-carga-pg` (postgres:18-alpine, porta 5433, init do `infra/postgres/init`), seed padrão, 10.000 Produtos (semente 20261127) e k6 pelo `grafana/k6`, 20 VUs por 2 min.
+  - p95: listagem 195 ms, detalhe 66 ms, `criar_pedido` 240 ms, zero 5xx. **Busca: 2,2 s (mínimo 921 ms), acima dos 300 ms.**
+  - Um POST /v1/pedidos de 250 deu 409 `ESTOQUE_INSUFICIENTE` (Produto sorteado esgotado na carga): regra de negócio, não defeito.
+  - Causa da busca: o JIT do PostgreSQL (615 ms de compilação para uma consulta de ~28 ms). O Postgres nativo dos e2e não tem JIT; a imagem do docker-compose tem. Com `jit = off` no papel da API, a busca caiu para 90-126 ms.
+  - Correção: fatia DS1 (JIT desligado na conexão da API), dispatch `ctx_8660f0041f9a`.
