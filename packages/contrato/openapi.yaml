@@ -3912,7 +3912,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                oneOf:
+                anyOf:
                   - $ref: '#/components/schemas/ProblemaOcorrenciaJaResolvida'
                   - $ref: '#/components/schemas/Problema'
 
