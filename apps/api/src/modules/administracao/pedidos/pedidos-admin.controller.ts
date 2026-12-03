@@ -17,6 +17,7 @@ const listaSchema = z.strictObject({
   numero: positivo.refine((v) => BigInt(v) <= 9_223_372_036_854_775_807n, 'Número fora do intervalo.').optional(),
   atrasado: booleano.optional(),
   ocorrenciaAberta: booleano.optional(),
+  estornoComFalha: booleano.optional(),
   page: inteiro.pipe(z.number().int().max(Number.MAX_SAFE_INTEGER / 50)).default(1),
   size: inteiro.pipe(z.number().int().min(1).max(50)).default(20),
 });

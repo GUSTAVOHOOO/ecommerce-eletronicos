@@ -60,6 +60,8 @@ export class OperacaoPedidosService {
       const linhas = (await m.query(
         `SELECT p.id, p.numero, p.status, p.pago_em AS "pagoEm", p.enviado_em AS "enviadoEm",
         (SELECT COALESCE(SUM(i.quantidade), 0)::int FROM itens_pedido i WHERE i.pedido_id = p.id) AS "totalItens",
+        COALESCE((SELECT jsonb_agg(jsonb_build_object('nomeProduto', i.produto_nome, 'quantidade', i.quantidade) ORDER BY i.criado_em ASC, i.id ASC) FROM itens_pedido i WHERE i.pedido_id = p.id), '[]'::jsonb) AS itens,
+        p.entrega_cidade AS cidade, p.entrega_uf AS uf, p.entrega_cep AS cep,
         ${ATRASADO} AS atrasado, ${OCORRENCIA_ABERTA} AS "temOcorrenciaAberta", p.transportadora, p.codigo_rastreio AS "codigoRastreio"
         FROM pedidos p WHERE ${onde}
         ORDER BY CASE p.status WHEN 'PAGO' THEN 0 WHEN 'EM_SEPARACAO' THEN 1 ELSE 2 END, p.pago_em ASC, p.id ASC

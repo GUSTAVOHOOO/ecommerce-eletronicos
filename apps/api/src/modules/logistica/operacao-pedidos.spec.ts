@@ -45,6 +45,10 @@ function fixture(pedido: Record<string, unknown> | null = {}) {
             totalItens: 3,
             atrasado: true,
             temOcorrenciaAberta: false,
+            itens: [{ nomeProduto: 'Fone', quantidade: 2 }, { nomeProduto: 'Cabo', quantidade: 1 }],
+            cidade: 'Campinas',
+            uf: 'SP',
+            cep: '13000-000',
             transportadora: null,
             codigoRastreio: null,
           },
@@ -93,6 +97,8 @@ describe('fila do Operador Logístico', () => {
       /ORDER BY CASE p\.status WHEN 'PAGO' THEN 0 WHEN 'EM_SEPARACAO' THEN 1 ELSE 2 END, p\.pago_em ASC, p\.id ASC/,
     );
     expect(sql).toContain("EXISTS (SELECT 1 FROM ocorrencias o WHERE o.pedido_id = p.id AND o.status = 'ABERTA')");
+    expect(sql).toContain('p.entrega_cidade AS cidade, p.entrega_uf AS uf, p.entrega_cep AS cep');
+    expect(sql).toContain("jsonb_agg(jsonb_build_object('nomeProduto', i.produto_nome, 'quantidade', i.quantidade) ORDER BY i.criado_em ASC, i.id ASC)");
     expect(params).toEqual([limite, null, null, null, 10, 10]);
     expect(f.query).toHaveBeenCalledTimes(3); // sem N+1: SET, página e total
     expect(r).toEqual({
@@ -106,6 +112,10 @@ describe('fila do Operador Logístico', () => {
           totalItens: 3,
           atrasado: true,
           temOcorrenciaAberta: false,
+          itens: [{ nomeProduto: 'Fone', quantidade: 2 }, { nomeProduto: 'Cabo', quantidade: 1 }],
+          cidade: 'Campinas',
+          uf: 'SP',
+          cep: '13000-000',
           transportadora: null,
           codigoRastreio: null,
         },

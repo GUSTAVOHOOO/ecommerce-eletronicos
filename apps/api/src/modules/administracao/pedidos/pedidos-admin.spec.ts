@@ -12,7 +12,7 @@ const quando = new Date('2026-01-02T03:04:05Z');
 const SEGUNDA = new Date('2026-01-12T13:00:00Z');
 type Query = (sql: string, params?: unknown[]) => Promise<unknown[]>;
 
-function fixture(opcoes: { existe?: boolean; anonimizado?: boolean } = {}) {
+function fixture(opcoes: { existe?: boolean; anonimizado?: boolean; temEstornoComFalha?: boolean } = {}) {
   const cliente = opcoes.anonimizado
     ? { id: 'cli-1', nome: 'Cliente', email: null, anonimizado: true }
     : { id: 'cli-1', nome: 'Ana', email: 'ana@exemplo.test', anonimizado: false };
@@ -20,9 +20,9 @@ function fixture(opcoes: { existe?: boolean; anonimizado?: boolean } = {}) {
     if (sql.startsWith('SET TRANSACTION')) return [];
     if (sql.startsWith('SELECT p.cliente_id')) return opcoes.existe === false ? [] : [{ cliente_id: 'cli-1', atrasado: true }];
     if (sql.includes('FROM usuarios WHERE id = $1')) return [cliente];
-    if (sql.includes('FROM estornos'))
+    if (sql.startsWith('SELECT e.id, e.pagamento_id'))
       return [{ id: 'est-1', pagamentoId: 'pg-2', valorCentavos: '1000', status: 'FALHOU', motivo: 'x', concluidoEm: null, criadoEm: quando }];
-    if (sql.includes('FROM pagamentos'))
+    if (sql.startsWith('SELECT id, pedido_id AS "pedidoId"'))
       return ['RECUSADO', 'APROVADO'].map((status, i) => ({
         id: `pg-${i + 1}`,
         status,
@@ -62,6 +62,7 @@ function fixture(opcoes: { existe?: boolean; anonimizado?: boolean } = {}) {
         totalCentavos: '1000',
         atrasado: true,
         temOcorrenciaAberta: true,
+        temEstornoComFalha: opcoes.temEstornoComFalha ?? true,
         criadoEm: quando,
         pagoEm: quando,
       },
@@ -88,12 +89,14 @@ describe('PedidosAdminService.listar', () => {
       numero: '100001',
       atrasado: 'true',
       ocorrenciaAberta: 'false',
+      estornoComFalha: 'true',
       page: '2',
       size: '10',
     });
     expect(f.sqls().join('\n')).not.toContain('DROP');
-    const [, params] = f.chamada('LIMIT $10');
-    expect(f.chamada('LIMIT $10')[0]).toContain('OFFSET $11::bigint');
+    const [, params] = f.chamada('LIMIT $11');
+    expect(f.chamada('LIMIT $11')[0]).toContain('OFFSET $12::bigint');
+    expect(f.chamada('LIMIT $11')[0]).toContain('EXISTS (SELECT 1 FROM estornos e JOIN pagamentos pg ON pg.id = e.pagamento_id WHERE pg.pedido_id = p.id AND e.status = \'FALHOU\') AS "temEstornoComFalha"');
     expect(params!.slice(1)).toEqual([
       'PAGO',
       '2026-01-01T00:00:00Z',
@@ -103,10 +106,11 @@ describe('PedidosAdminService.listar', () => {
       '100001',
       true,
       false,
+      true,
       10,
       10,
     ]);
-    expect(f.chamada('SELECT count(*)')[1]).toEqual(params!.slice(0, 9));
+    expect(f.chamada('SELECT count(*)')[1]).toEqual(params!.slice(0, 10));
   });
 
   it.each([
@@ -117,13 +121,13 @@ describe('PedidosAdminService.listar', () => {
   ])('busca por Cliente %j: CPF só quando a entrada é numérica', async (clienteBusca, esperado) => {
     const f = fixture();
     await f.controller.listar({ clienteBusca });
-    expect(f.chamada('LIMIT $10')[1]!.slice(4, 6)).toEqual(esperado);
+    expect(f.chamada('LIMIT $11')[1]!.slice(4, 6)).toEqual(esperado);
   });
 
   it('atraso pula o fim de semana: na segunda às 10h o limite é a quinta às 10h (RN-LOG-06)', async () => {
     const f = fixture();
     await f.service.listar({ atrasado: true, page: 1, size: 20 }, SEGUNDA);
-    const [sql, params] = f.chamada('LIMIT $10');
+    const [sql, params] = f.chamada('LIMIT $11');
     expect(params![0]).toEqual(new Date('2026-01-08T13:00:00Z'));
     expect(sql).toContain("p.status IN ('PAGO', 'EM_SEPARACAO') AND p.pago_em < $1::timestamptz");
   });
@@ -142,6 +146,7 @@ describe('PedidosAdminService.listar', () => {
           totalCentavos: 1000,
           atrasado: true,
           temOcorrenciaAberta: true,
+          temEstornoComFalha: true,
           criadoEm: quando.toISOString(),
           pagoEm: quando.toISOString(),
         },
@@ -156,6 +161,24 @@ describe('PedidosAdminService.listar', () => {
   });
 
   it.each([
+    ['true', true],
+    ['false', false],
+    [undefined, null],
+  ] as const)('filtra estorno com falha %s no controller e na página/contagem', async (valor, esperado) => {
+    const f = fixture({ temEstornoComFalha: false });
+    await f.controller.listar(valor === undefined ? {} : { estornoComFalha: valor });
+    expect(f.chamada('LIMIT $11')[1]![9]).toBe(esperado);
+    expect(f.chamada('SELECT count(*)')[1]![9]).toBe(esperado);
+    expect(f.chamada('LIMIT $11')[0]).toContain("AND ($10::boolean IS NULL OR EXISTS (SELECT 1 FROM estornos e JOIN pagamentos pg ON pg.id = e.pagamento_id WHERE pg.pedido_id = p.id AND e.status = 'FALHOU') = $10::boolean)");
+  });
+
+  it.each([[true], [false]])('retorna temEstornoComFalha=%s', async (temEstornoComFalha) => {
+    const f = fixture({ temEstornoComFalha });
+    const r = await f.controller.listar({});
+    expect(r.itens[0]?.temEstornoComFalha).toBe(temEstornoComFalha);
+  });
+
+  it.each([
     { extra: '1' },
     { status: 'OUTRO' },
     { criadoDe: '2026-01-01' },
@@ -163,6 +186,7 @@ describe('PedidosAdminService.listar', () => {
     { numero: '9223372036854775808' },
     { clienteBusca: 'a'.repeat(121) },
     { atrasado: '1' },
+    { estornoComFalha: '1' },
     { size: '51' },
   ])('recusa com 400 a consulta %j', async (consulta) => {
     const f = fixture();

@@ -21,7 +21,14 @@ executar('Pedidos e Ocorrências do Administrador (PostgreSQL)', () => {
   beforeAll(() => amb.iniciar(), 60_000);
   afterAll(() => amb.encerrar(), 120_000);
 
-  type Resumo = { id: string; clienteId: string; atrasado: boolean; temOcorrenciaAberta: boolean; status: string };
+  type Resumo = {
+    id: string;
+    clienteId: string;
+    atrasado: boolean;
+    temOcorrenciaAberta: boolean;
+    temEstornoComFalha: boolean;
+    status: string;
+  };
 
   async function listar(query: Record<string, string | number | boolean>): Promise<Resumo[]> {
     const resposta = await amb.ler(amb.adm1.auth, '/v1/admin/pedidos', { size: 50, ...query }).expect(200);
@@ -56,6 +63,10 @@ executar('Pedidos e Ocorrências do Administrador (PostgreSQL)', () => {
       const todos = await listar(doCliente);
       expect(ids(todos)).toEqual([aguardando, atrasado, cancelado].sort());
       expect(todos.every((p) => p.clienteId === cliente.id)).toBe(true);
+      expect(todos.find((p) => p.id === cancelado)?.temEstornoComFalha).toBe(true);
+      expect(todos.filter((p) => p.id !== cancelado).every((p) => !p.temEstornoComFalha)).toBe(true);
+      expect(ids(await listar({ ...doCliente, estornoComFalha: true }))).toEqual([cancelado]);
+      expect(ids(await listar({ ...doCliente, estornoComFalha: false }))).toEqual([aguardando, atrasado].sort());
 
       // Passo 1: cada filtro, sempre restrito ao Cliente do teste.
       expect(ids(await listar({ ...doCliente, status: 'PAGO' }))).toEqual([atrasado]);

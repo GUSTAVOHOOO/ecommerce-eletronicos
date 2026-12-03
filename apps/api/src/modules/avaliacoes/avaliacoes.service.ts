@@ -10,6 +10,7 @@ export interface LinhaAvaliacao {
   id: string;
   produto_id: string;
   produto_nome: string;
+  produto_slug: string;
   nota: number;
   comentario: string | null;
   oculta: boolean;
@@ -18,7 +19,7 @@ export interface LinhaAvaliacao {
   atualizado_em: Date;
 }
 
-export const SELECIONAR = `SELECT a.id, a.produto_id, p.nome AS produto_nome, a.nota, a.comentario, a.oculta,
+export const SELECIONAR = `SELECT a.id, a.produto_id, p.nome AS produto_nome, p.slug AS produto_slug, a.nota, a.comentario, a.oculta,
        a.motivo_ocultacao, a.criado_em, a.atualizado_em
   FROM avaliacoes AS a JOIN produtos AS p ON p.id = a.produto_id`;
 
@@ -31,6 +32,7 @@ export function saida(l: LinhaAvaliacao): S['AvaliacaoClienteSaida'] {
     id: l.id,
     produtoId: l.produto_id,
     produtoNome: l.produto_nome,
+    produtoSlug: l.produto_slug,
     nota: l.nota,
     comentario: l.comentario,
     oculta: l.oculta,
@@ -116,7 +118,7 @@ export class AvaliacoesService {
       `WITH minhas AS (${SELECIONAR} WHERE a.cliente_id = $1)
        SELECT (SELECT count(*)::integer FROM minhas) AS total,
               COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                'id', t.id, 'produtoId', t.produto_id, 'produtoNome', t.produto_nome, 'nota', t.nota,
+                'id', t.id, 'produtoId', t.produto_id, 'produtoNome', t.produto_nome, 'produtoSlug', t.produto_slug, 'nota', t.nota,
                 'comentario', t.comentario, 'oculta', t.oculta, 'motivoOcultacao', t.motivo_ocultacao,
                 'criadoEm', t.criado_em, 'atualizadoEm', t.atualizado_em) ORDER BY t.criado_em DESC, t.id DESC)
                 FROM (SELECT * FROM minhas ORDER BY criado_em DESC, id DESC LIMIT $3::integer OFFSET ($2::integer - 1) * $3::integer) AS t
