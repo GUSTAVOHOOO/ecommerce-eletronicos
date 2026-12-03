@@ -58,12 +58,16 @@ executar('Problem Details com a API em NODE_ENV=production (PostgreSQL)', () => 
         await amb.banco.query('DELETE FROM tokens_renovacao WHERE usuario_id = ANY($1::uuid[])', [internos]);
         await removerUsuariosDeTeste(amb.banco, internos);
       }
-      await amb.encerrar();
     } finally {
-      await stubs?.encerrar();
-      for (const [nome, valor] of original) {
-        if (valor === undefined) delete process.env[nome];
-        else process.env[nome] = valor;
+      // Falha na limpeza não pode deixar a app nem os stubs abertos (o Jest ficaria pendurado).
+      try {
+        await amb.encerrar();
+      } finally {
+        await stubs?.encerrar();
+        for (const [nome, valor] of original) {
+          if (valor === undefined) delete process.env[nome];
+          else process.env[nome] = valor;
+        }
       }
     }
   }, 60_000);

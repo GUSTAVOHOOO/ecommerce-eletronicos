@@ -527,12 +527,16 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
         await amb.banco.query('DELETE FROM notificacoes WHERE usuario_id = ANY($1::uuid[])', [usuariosPelasRotas]);
         await removerUsuariosDeTeste(amb.banco, limpar);
       }
-      await amb.encerrar();
     } finally {
-      await stubs?.encerrar();
-      for (const [chave, valor] of Object.entries(ambienteOriginal)) {
-        if (valor === undefined) delete process.env[chave];
-        else process.env[chave] = valor;
+      // Falha na limpeza não pode deixar a app nem os stubs abertos (o Jest ficaria pendurado).
+      try {
+        await amb.encerrar();
+      } finally {
+        await stubs?.encerrar();
+        for (const [chave, valor] of Object.entries(ambienteOriginal)) {
+          if (valor === undefined) delete process.env[chave];
+          else process.env[chave] = valor;
+        }
       }
     }
   }, 60_000);
