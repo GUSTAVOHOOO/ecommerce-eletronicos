@@ -316,3 +316,11 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - Um POST /v1/pedidos de 250 deu 409 `ESTOQUE_INSUFICIENTE` (Produto sorteado esgotado na carga): regra de negócio, não defeito.
   - Causa da busca: o JIT do PostgreSQL (615 ms de compilação para uma consulta de ~28 ms). O Postgres nativo dos e2e não tem JIT; a imagem do docker-compose tem. Com `jit = off` no papel da API, a busca caiu para 90-126 ms.
   - Correção: fatia DS1 (JIT desligado na conexão da API), dispatch `ctx_8660f0041f9a`.
+- 02/12: DS1 integrada (`8654ccd`): `extra: { options: '-c jit=off' }` nas opções de runtime do TypeORM (as de migração não mudam). Verificação: 892 unitários e 144 e2e (36 suítes).
+- 02/12, ~23:20: carga refeita na ponta (`8654ccd`), mesmo banco e mesmo k6. **Todos os limites passaram:**
+  - p95: busca 81 ms, listagem 16 ms, detalhe 6 ms (limite 300 ms, RNF-DES-02); `criar_pedido` 82 ms (limite 800 ms, RNF-DES-03); zero 5xx; checks 6798 de 6798; 283 Pedidos criados e cancelados.
+- **Marco 4 do back fechado na `feat/backend-marco4`**, sem push. Pendências para o PR:
+  - ok do segundo dev na mudança de contrato `c48cd17`;
+  - fora do M4: `AmbientePedidos.encerrar` e `AmbientePagamentos.encerrar` sem finally;
+  - o `guard-flags.mjs` barra a linha de gate padrão dos e2e em Write/Edit e até no texto de mensagens do `orca`: todo worker de e2e precisa do ajuste local.
+  - Herdadas, não puxadas: K1 (evento `PEDIDO_CRIADO` e evento próprio de expiração) e as duas linhas do simulador no `.env.example`.
