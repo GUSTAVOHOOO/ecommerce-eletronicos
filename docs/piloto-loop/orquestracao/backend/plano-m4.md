@@ -295,3 +295,14 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - A corrida do último Administrador usa uma barreira (`FOR UPDATE` e `pg_blocking_pids`), porque o guard confere a sessão no banco e a perdedora podia receber 401 em vez do 409.
 - 02/12: X5 integrada (`faa40c0`).
   - Verificação: 891 unitários e 113 e2e (27 suítes).
+- 02/12, ~21:30: a verificação da X6 pendurou o Jest por 50 min.
+  - Os 121 testes passaram, mas o afterAll do `lgpd.e2e-spec.ts` falhou em `fk_notificacoes_usuario`: `removerUsuariosDeTeste` só apagava as Notificações dos autores de auditoria, e os outros Administradores do teste recebem Notificações pelo relay.
+  - Correção do worker (`d494026`): a lista APAGAR vale para todos os ids, e `AmbienteAdminOperacao.encerrar` fecha a app num finally. Juntada à X6 num commit só.
+  - Pendente fora do M4: `AmbientePedidos.encerrar` e `AmbientePagamentos.encerrar` ainda não fecham a app num finally.
+- 02/12: X7 integrada (`4e95f13`). Verificação: 891 unitários e 122 e2e (30 suítes).
+- 02/12: X6 integrada (`a3cfe2f`). Verificação: 891 unitários e 130 e2e (34 suítes).
+- 02/12: X8 entregue (`21eb94f`), rebaseada como `f35aa80`. A verificação falhou em 5 testes do `contrato-prism`:
+  - `compararProdutos` esperava 422 e veio 200 (da suíte, voltou ao worker);
+  - a suíte supunha uma Região de Frete além da 6 com Faixas (da suíte, voltou ao worker);
+  - `adminResolverOcorrencia` 409: **defeito do contrato**. O `oneOf [ProblemaOcorrenciaJaResolvida, Problema]` casa os dois esquemas, porque o primeiro é `allOf` do segundo, e o Prism recusa a resposta. Levado ao dono (mudança de contrato pede os dois devs);
+  - os outros 2 (cobertura das 98 e auditoria) são cascata.
