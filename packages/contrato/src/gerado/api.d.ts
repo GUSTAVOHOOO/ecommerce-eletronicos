@@ -1670,8 +1670,8 @@ export interface paths {
         /**
          * Consultar e filtrar todos os Pedidos
          * @description Lista de forma paginada todos os Pedidos com filtros por Status, período, Cliente (nome, e-mail ou CPF),
-         *     número do Pedido, indicador de atraso (RN-LOG-06) e Ocorrência aberta.
-         *     UC-ADM-08 (passos 1 e 2); RN-LOG-06, D-30.
+         *     número do Pedido, indicador de atraso (RN-LOG-06), Ocorrência aberta e Estorno com falha (D-57).
+         *     UC-ADM-08 (passos 1 e 2); RN-LOG-06, D-30, D-57.
          */
         get: operations["adminListarPedidos"];
         put?: never;
@@ -2786,6 +2786,7 @@ export interface components {
             /** Format: uuid */
             produtoId: string;
             produtoNome: string;
+            produtoSlug: string;
             nota: number;
             comentario: string | null;
             oculta: boolean;
@@ -2878,6 +2879,10 @@ export interface components {
             transportadora: components["schemas"]["Transportadora"];
             codigoRastreio: string;
         };
+        ItemPedidoOperacaoResumoSaida: {
+            nomeProduto: string;
+            quantidade: number;
+        };
         PedidoOperacaoResumoSaida: {
             /** Format: uuid */
             id: string;
@@ -2885,6 +2890,11 @@ export interface components {
             numero: number;
             status: components["schemas"]["StatusPedido"];
             totalItens: number;
+            /** @description Resumo dos produtos e quantidades do Pedido para o card da fila operacional (P-46). */
+            itens: components["schemas"]["ItemPedidoOperacaoResumoSaida"][];
+            cidade: string;
+            uf: components["schemas"]["UfBrasil"];
+            cep: string;
             /** Format: date-time */
             pagoEm: string | null;
             /** Format: date-time */
@@ -3343,6 +3353,8 @@ export interface components {
             totalCentavos: number;
             atrasado: boolean;
             temOcorrenciaAberta: boolean;
+            /** @description Verdadeiro quando o Pedido possui ao menos um Estorno com status `FALHOU` (D-57). */
+            temEstornoComFalha: boolean;
             /** Format: date-time */
             criadoEm: string;
             /** Format: date-time */
@@ -6830,6 +6842,8 @@ export interface operations {
                 atrasado?: boolean;
                 /** @description Filtra Pedidos com Ocorrência aberta. */
                 ocorrenciaAberta?: boolean;
+                /** @description Filtra Pedidos que possuem ao menos um Estorno com falha (D-57). */
+                estornoComFalha?: boolean;
                 /** @description Número da página (base 1, D-30). */
                 page?: components["parameters"]["PageQuery"];
                 /** @description Quantidade de itens por página (mínimo 1, máximo 50, D-30, RNF-DES-06). */
