@@ -71,7 +71,7 @@ describe('stub-pedidos', () => {
     expect([lim?.status, lim?.corpo.codigo, lim?.corpo.limite, lim?.corpo.pedidosPendentes.length]).toEqual([409, 'LIMITE_PEDIDOS_PENDENTES', 3, 3]);
   });
 
-  it('contorna P-43 no proxy frontal de stub-api.mjs --prism devolvendo 409 e preservando 404/500 do Prism', async () => {
+  it('valida 409 pelo contrato anyOf no proxy frontal e preserva 404/500 do Prism', async () => {
     type Resp = { status: number; body: Record<string, unknown> };
     const livre = () => new Promise<number>((res, rej) => { const s = net.createServer(); s.once('error', rej); s.listen(0, '127.0.0.1', () => { const p = (s.address() as net.AddressInfo).port; s.close((e) => (e ? rej(e) : res(p))); }); });
     const reqHttp = (port: number, method: string, p: string, corpo?: unknown, hdrs: Record<string, string> = {}) => new Promise<Resp>((res, rej) => {

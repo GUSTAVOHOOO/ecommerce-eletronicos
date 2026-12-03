@@ -51,7 +51,7 @@ function validarEntrada(corpo) {
     : { nota: corpo.nota, temComentario, comentario: temComentario ? corpo.comentario : null };
 }
 
-const serializarAvaliacao = (e, av) => ({ id: av.id, produtoId: av.produtoId, produtoNome: e.produtos?.find((p) => p.id === av.produtoId)?.nome ?? 'Produto indisponível', nota: av.nota, comentario: av.comentario ?? null, oculta: Boolean(av.oculta), motivoOcultacao: av.oculta ? (av.motivoOcultacao ?? 'Ocultada pela moderação.') : null, criadoEm: av.criadoEm, atualizadoEm: av.atualizadoEm });
+const serializarAvaliacao = (e, av) => ({ id: av.id, produtoId: av.produtoId, produtoSlug: e.produtos?.find((p) => p.id === av.produtoId)?.slug ?? 'produto-indisponivel', produtoNome: e.produtos?.find((p) => p.id === av.produtoId)?.nome ?? 'Produto indisponível', nota: av.nota, comentario: av.comentario ?? null, oculta: Boolean(av.oculta), motivoOcultacao: av.oculta ? (av.motivoOcultacao ?? 'Ocultada pela moderação.') : null, criadoEm: av.criadoEm, atualizadoEm: av.atualizadoEm });
 const possuiPedidoEntregue = (e, uid, pid) => e.pedidos instanceof Map && [...e.pedidos.values()].some((r) => r?.usuarioId === uid && r.pedido?.status === 'ENTREGUE' && r.pedido.itens?.some((i) => i.produtoId === pid));
 
 /** @param {Record<string, unknown> | null} corpo @param {ReturnType<typeof import('./fixtures-marco1.mjs').criarEstadoInicialMarco1>} estado */

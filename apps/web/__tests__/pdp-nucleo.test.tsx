@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({ notFound: notFoundMock, redirect: vi.fn() })
 const criarImagens = (n: number): ImagemGaleriaItem[] => Array.from({ length: n }, (_, i) => ({ id: `img-${i + 1}`, url: `/imagens/00000000-0000-4000-8000-00000000000${i}.webp`, ordem: i + 1, principal: i === 0, larguraPx: 800, alturaPx: 800 }));
 const PRODUTO = {
   id: 'prod-1', nome: 'Notebook ProBook X16', slug: 'notebook-probook-x16', marca: 'ApexTech', descricao: 'Notebook para desenvolvimento.',
-  categoriaId: 'cat-1', categoriaNome: 'Informática', subcategoriaId: 'sub-1', subcategoriaNome: 'Notebooks', precoOriginalCentavos: 549900, precoAtualCentavos: 469900,
+  categoriaId: 'cat-1', categoriaNome: 'Informática', categoriaSlug: 'informatica', subcategoriaId: 'sub-1', subcategoriaNome: 'Notebooks', subcategoriaSlug: 'notebooks', precoOriginalCentavos: 549900, precoAtualCentavos: 469900,
   promocaoVigente: { id: 'p1', precoPromocionalCentavos: 469900, inicioEm: '2026-11-20T03:00:00Z', fimEm: '2026-11-30T23:59:00Z' }, opcoesParcelamento: [],
   pesoGramas: 1680, emEstoque: true, estoqueDisponivel: 14, maxUnidadesPorPedido: 5, garantiaLegalDias: 90 as const, garantiaContratualMeses: 12,
   notaMedia: 4.8, totalAvaliacoes: 128, imagens: criarImagens(3), especificacoes: [],
@@ -57,6 +57,8 @@ describe('PDP núcleo comercial, galeria com zoom e estados de estoque', () => {
     requisitarApiMock.mockResolvedValueOnce({ dados: PRODUTO, status: 200, correlationId: 'c2' });
     const { rerender } = render(await PaginaProduto({ params: Promise.resolve({ slug: PRODUTO.slug }) }));
     expect(requisitarApiMock).toHaveBeenCalledWith(expect.objectContaining({ metodo: 'get', caminho: '/produtos/{slug}', parametrosCaminho: { slug: PRODUTO.slug }, next: { revalidate: 60, tags: ['catalogo', `produto:${PRODUTO.slug}`] } }));
+    expect(screen.getByRole('link', { name: /^Inform/ })).toHaveAttribute('href', '/categorias/informatica');
+    expect(screen.getByRole('link', { name: 'Notebooks' })).toHaveAttribute('href', '/categorias/notebooks');
     expect(screen.getByText(/R\$\s*5\.499,00/)).toHaveClass('line-through');
     expect(screen.getByText(/^R\$\s*4\.699,00$/)).toBeInTheDocument();
     expect(screen.getByText(/90 dias/)).toBeInTheDocument();

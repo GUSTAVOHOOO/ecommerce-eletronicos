@@ -20,7 +20,7 @@ const AVALIACOES = [
 ];
 const PRODUTO = {
   id: PRODUTO_ID, nome: 'Notebook ProBook X16', slug: 'notebook-probook-x16', marca: 'ApexTech', descricao: 'Notebook técnico.',
-  categoriaId: 'cat-1', categoriaNome: 'Informática', subcategoriaId: 'sub-1', subcategoriaNome: 'Notebooks', precoOriginalCentavos: 549900, precoAtualCentavos: 469900,
+  categoriaId: 'cat-1', categoriaNome: 'Informática', categoriaSlug: 'informatica', subcategoriaId: 'sub-1', subcategoriaNome: 'Notebooks', subcategoriaSlug: 'notebooks', precoOriginalCentavos: 549900, precoAtualCentavos: 469900,
   promocaoVigente: null, opcoesParcelamento: [], pesoGramas: 1680, emEstoque: true, estoqueDisponivel: 10, maxUnidadesPorPedido: 5,
   garantiaLegalDias: 90 as const, garantiaContratualMeses: 12, notaMedia: 4.5, totalAvaliacoes: 8, imagens: [],
   especificacoes: [{ nome: 'Armazenamento', valor: '512 GB SSD', ordem: 2 }, { nome: 'Memória RAM', valor: '16 GB', ordem: 1 }],

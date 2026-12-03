@@ -62,6 +62,7 @@ export function buscarPedidoOperacao(estado, pedidoId) {
 
 const montarResumoOperacao = (estado, p, agoraMs) => ({
   id: p.id, numero: p.numero, status: p.status, totalItens: Math.max(1, p.itens.reduce((acc, it) => acc + it.quantidade, 0)),
+  itens: p.itens.map((it) => ({ nomeProduto: it.produtoNome, quantidade: it.quantidade })), cidade: p.enderecoEntrega.cidade, uf: p.enderecoEntrega.uf, cep: String(p.enderecoEntrega.cep).replace(/\D/g, '').padStart(8, '0').slice(-8),
   pagoEm: p.pagoEm ?? null, enviadoEm: p.enviadoEm ?? null, atrasado: pedidoAtrasado(p, agoraMs),
   temOcorrenciaAberta: temOcorrenciaAberta(estado, p.id), transportadora: p.transportadora ?? null, codigoRastreio: p.codigoRastreio ?? null,
 });

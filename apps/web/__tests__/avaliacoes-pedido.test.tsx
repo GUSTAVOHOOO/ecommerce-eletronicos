@@ -12,7 +12,7 @@ import { AvaliacoesPedido } from '@/components/avaliacoes/AvaliacoesPedido';
 import type { AvaliacaoClienteSaida } from '@/lib/avaliacoes';
 
 const [PED, P1, P2, AV1, AV2] = ['123e4567-e89b-42d3-a456-426614174010', '40000000-0000-4000-8000-000000000001', '40000000-0000-4000-8000-000000000002', '90000000-0000-4000-8000-000000000001', '90000000-0000-4000-8000-000000000002'];
-const AV_SAIDA: AvaliacaoClienteSaida = { id: AV1, produtoId: P1, produtoNome: 'Monitor IPS 27', nota: 5, comentario: 'Excelente!', oculta: false, motivoOcultacao: null, criadoEm: '2026-11-28T10:00:00Z', atualizadoEm: '2026-11-28T10:00:00Z' };
+const AV_SAIDA: AvaliacaoClienteSaida = { id: AV1, produtoId: P1, produtoSlug: 'monitor-ips-27', produtoNome: 'Monitor IPS 27', nota: 5, comentario: 'Excelente!', oculta: false, motivoOcultacao: null, criadoEm: '2026-11-28T10:00:00Z', atualizadoEm: '2026-11-28T10:00:00Z' };
 const AV_EDITADA: AvaliacaoClienteSaida = { ...AV_SAIDA, nota: 4, comentario: 'Muito bom.' };
 const resJson = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': status >= 400 ? 'application/problem+json' : 'application/json' } });
 
@@ -52,7 +52,7 @@ describe('Server Actions criarAvaliacao e editarAvaliacao (M3-19)', () => {
 });
 
 describe('AvaliacoesPedido (M3-19)', () => {
-  const ITENS = [{ id: '1', produtoId: P1, produtoNome: 'Monitor IPS 27' }, { id: '2', produtoId: P2, produtoNome: 'Cabo DP 2m' }];
+  const ITENS = [{ id: '1', produtoId: P1, produtoSlug: 'monitor-ips-27', produtoNome: 'Monitor IPS 27' }, { id: '2', produtoId: P2, produtoNome: 'Cabo DP 2m' }];
   it.each(['AGUARDANDO_PAGAMENTO', 'PAGO', 'EM_SEPARACAO', 'ENVIADO', 'CANCELADO'] as const)('omite botão Avaliar quando status é %s', (status) => {
     render(<AvaliacoesPedido pedidoId={PED} status={status} itens={ITENS} />);
     expect(screen.queryByRole('button', { name: /Avaliar/i })).not.toBeInTheDocument();
