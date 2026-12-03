@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { calcularTotais, opcoesParcelamento, type Cupom, type ItemCalculo } from './calculo.js';
+import { calcularTotais, descontoCupom, opcoesParcelamento, type Cupom, type ItemCalculo } from './calculo.js';
 
 const fixo = (valorCentavos: bigint, minimo?: bigint): Cupom => ({
   tipo: 'VALOR_FIXO',
@@ -99,6 +99,22 @@ describe('motor de totais', () => {
       totalCentavos: 11000n,
     });
     expect(calcularTotais(entrada)).toEqual(calcularTotais(entrada));
+  });
+
+  it('retorna null quando desconto do cupom arredonda para 0 centavos (B8)', () => {
+    // 1% de 10 centavos = 0.1 -> half-even arredonda para 0n
+    expect(descontoCupom(10n, 10n, percentual(1n))).toBeNull();
+    expect(
+      calcularTotais({
+        itens: [item(10n)],
+        cupom: percentual(1n),
+        freteBaseCentavos: 1000n,
+        freteGratisAcimaDeCentavos: 29900n,
+      }),
+    ).toBeNull();
+    // Cupom de valor fixo 0 ou teto 0 também retorna null
+    expect(descontoCupom(1000n, 1000n, fixo(0n))).toBeNull();
+    expect(descontoCupom(1000n, 1000n, percentual(10n, true, 0n))).toBeNull();
   });
 
   it('divide 1.000 totais determinísticos sem perda e mantém uma parcela legada', () => {

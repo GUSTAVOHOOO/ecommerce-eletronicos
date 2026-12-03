@@ -32,10 +32,25 @@ export function dtoIdempotente(dto: CriarPagamentoDto) {
 }
 
 /** Único ponto de tradução de erros do gateway (GATEWAY_TIMEOUT -> 503). */
-export function traduzirErroGateway(erro: unknown): never {
+export function traduzirErroGateway(
+  erro: unknown,
+  contexto?: { forma?: CriarPagamentoDto['forma']; prazoPagamentoEm?: Date; agora?: Date },
+): never {
   if (!(erro instanceof ErroGatewayPagamento)) throw erro;
-  if (erro.codigo === 'VALIDACAO_ENTRADA')
-    falha(400, 'VALIDACAO_ENTRADA', 'Dados do cartão recusados pelo gateway. Confira número, validade e CVV.');
+  if (erro.codigo === 'VALIDACAO_ENTRADA') {
+    const agora = contexto?.agora ?? new Date();
+    if (
+      contexto?.prazoPagamentoEm instanceof Date &&
+      Number.isFinite(contexto.prazoPagamentoEm.getTime()) &&
+      contexto.prazoPagamentoEm.getTime() <= agora.getTime()
+    ) {
+      falha(409, 'PRAZO_PAGAMENTO_EXPIRADO', 'O Prazo de Pagamento do Pedido venceu.');
+    }
+    if (contexto?.forma === 'CARTAO_CREDITO') {
+      falha(400, 'VALIDACAO_ENTRADA', 'Dados do cartão recusados pelo gateway. Confira número, validade e CVV.');
+    }
+    falha(400, 'VALIDACAO_ENTRADA', 'Dados do pagamento recusados pelo gateway.');
+  }
   throw new ProblemaException({
     status: 503,
     codigo: 'GATEWAY_PAGAMENTO_INDISPONIVEL',
@@ -124,9 +139,11 @@ export class CriacaoPagamentoService {
       // O sinal desfaz a T1 de propósito: ela só leu (e limpou chaves vencidas).
       return await transacao(async (m) => {
         const { pedido: p, pendente } = await this.validar(m, clienteId, pedidoId, dto.forma);
+        if (dto.forma !== 'CARTAO_CREDITO' && dto.parcelas !== 1)
+          falha(422, 'PARCELAMENTO_INVALIDO', 'Parcelamento inválido para este Pedido.');
         if (pendente) return resposta(pendente);
         const total = Number(p.total_centavos);
-        if (dto.forma === 'CARTAO_CREDITO' ? !(await this.parcelasValidas(m, total, dto.parcelas)) : dto.parcelas !== 1)
+        if (dto.forma === 'CARTAO_CREDITO' && !(await this.parcelasValidas(m, total, dto.parcelas)))
           falha(422, 'PARCELAMENTO_INVALIDO', 'Parcelamento inválido para este Pedido.');
         throw new SeguirParaGateway(p);
       });
@@ -148,13 +165,14 @@ export class CriacaoPagamentoService {
 
   private chamarGateway(pedido: PedidoLinha, chave: string, dto: CriarPagamentoDto): ResultadoGatewayPagamento {
     const valorCentavos = Number(pedido.total_centavos);
-    const base = { pedidoId: pedido.id, idempotencyKey: chave, valorCentavos, prazoPagamentoEm: new Date(pedido.prazo_pagamento_em) };
+    const prazoPagamentoEm = new Date(pedido.prazo_pagamento_em);
+    const base = { pedidoId: pedido.id, idempotencyKey: chave, valorCentavos, prazoPagamentoEm };
     try {
       return this.gateway.criarTentativa(
         dto.forma === 'CARTAO_CREDITO' ? { ...base, forma: dto.forma, parcelas: dto.parcelas, cartao: dto.cartao } : { ...base, forma: dto.forma },
       );
     } catch (erro) {
-      return traduzirErroGateway(erro);
+      return traduzirErroGateway(erro, { forma: dto.forma, prazoPagamentoEm });
     }
   }
 

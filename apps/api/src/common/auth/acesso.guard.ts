@@ -4,6 +4,7 @@ import { AuthService } from '../../modules/auth/auth.service.js';
 import type { Request, Response } from 'express';
 import { SaudeController } from '../../health/saude.controller.js';
 import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
+import { LIMITE_TAXA, type EscopoLimiteTaxa } from '../rate-limit/limite-taxa.decorator.js';
 import { correlationIdStorage } from '../context/correlation-id.context.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import {
@@ -41,8 +42,10 @@ export class AcessoGuard implements CanActivate {
       return true;
     }
 
+    const escopoLimite = this.reflector.get<EscopoLimiteTaxa>(LIMITE_TAXA, rota);
     if (clienteOuVisitante && requisicao.headers.authorization === undefined) {
       await this.limite.verificar(requisicao, resposta);
+      if (escopoLimite) await this.limite.verificarEspecifico(escopoLimite, requisicao, resposta);
       return true;
     }
 
@@ -78,6 +81,7 @@ export class AcessoGuard implements CanActivate {
         detail: 'Você não tem permissão para acessar este recurso.',
       });
     }
+    if (escopoLimite) await this.limite.verificarEspecifico(escopoLimite, requisicao, resposta, sessao);
     return true;
   }
 }

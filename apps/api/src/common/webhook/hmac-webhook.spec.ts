@@ -31,7 +31,24 @@ describe('validarWebhook: X-Webhook-Timestamp (ADR-0008, RNF-SEG-16)', () => {
     expect(validar(String((AGORA_S + 300) * 1000 + 1))).toEqual(EXPIRADO);
   });
 
-  it('recusa com 400 qualquer outro formato, antes de conferir a assinatura', () => {
+  it('recusa com 401 assinatura ausente ou malformada antes de qualquer checagem de timestamp (UC-SIS-01)', () => {
+    const INVALIDA = { ok: false, status: 401, codigo: 'WEBHOOK_ASSINATURA_INVALIDA' };
+    for (const sig of [undefined, '', 'abc', 'g'.repeat(64), 'a'.repeat(63), 'a'.repeat(65)]) {
+      for (const ts of [String(AGORA_S), String(AGORA_S - 301), undefined, 'invalido']) {
+        expect(
+          validarWebhook({ rawBody: corpo, timestampHeader: ts, signatureHeader: sig, secret: SEGREDO, agoraSegundos: AGORA_S }),
+        ).toEqual(INVALIDA);
+      }
+    }
+  });
+
+  it('recusa com 401 HMAC inválido com timestamp sintaticamente válido mesmo fora da janela de 5 min (UC-SIS-01)', () => {
+    const INVALIDA = { ok: false, status: 401, codigo: 'WEBHOOK_ASSINATURA_INVALIDA' };
+    expect(validar(String(AGORA_S - 301), 'a'.repeat(64))).toEqual(INVALIDA);
+    expect(validar(String((AGORA_S + 301) * 1000), 'b'.repeat(64))).toEqual(INVALIDA);
+  });
+
+  it('recusa com 400 timestamp ausente ou sintaticamente inválido quando a assinatura tem formato válido', () => {
     for (const ts of [undefined, '', '176430000', '17643000000', '176430000000', '17643000000000', '1764300000.5', '-176430000', ' 1764300000', '176430000a', '1764300000000\n'])
       expect(validar(ts, 'a'.repeat(64))).toEqual(EXPIRADO);
   });

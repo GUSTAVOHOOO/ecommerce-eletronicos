@@ -34,7 +34,7 @@ export async function cancelarPedidoNaTransacao(
     const estorno = await estornos.solicitar(m, { pagamentoId: id, motivo: motivo ?? MOTIVO_CLIENTE, solicitadoPorId: ator.usuarioId });
     if (estorno) criados.push(estorno.id);
   }
-  await devolverReservas(m, pedidoId);
+  await devolverReservas(m, pedidoId, undefined, ator.usuarioId);
   // RF-ADM-14: só o cancelamento pelo Administrador entra na trilha.
   if (ator.papel === 'ADMINISTRADOR')
     await registrarAuditoria(m, { entidade: 'pedidos', entidadeId: pedidoId, acao: 'ALTERACAO', antes: { status: r.de },

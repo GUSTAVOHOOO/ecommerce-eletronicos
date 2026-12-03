@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleDestroy } from '@nestjs/common';
 import type { components } from '@loja/contrato';
 import { DataSource } from 'typeorm';
 import { ProblemaException } from '../../common/errors/problema.exception.js';
@@ -50,14 +50,21 @@ export function ultimoEventoValido(cabecalho: string | undefined): string | null
 
 /** Fluxo SSE do Usuário (UC-SIS-04, ADR-0006): replay por Last-Event-ID emendado ao vivo do barramento. */
 @Injectable()
-export class FluxoNotificacoesService {
+export class FluxoNotificacoesService implements OnModuleDestroy {
   private readonly conexoes = new Map<string, number>();
+  private readonly encerradoresAtivos = new Set<() => void>();
   private readonly logger = new Logger(FluxoNotificacoesService.name);
 
   constructor(
     @Inject(DataSource) private readonly banco: DataSource,
     @Inject(BarramentoEventos) private readonly barramento: BarramentoEventos,
   ) {}
+
+  onModuleDestroy(): void {
+    for (const fechar of [...this.encerradoresAtivos]) {
+      fechar();
+    }
+  }
 
   /** Abre a conexão (429 antes de abrir se exceder o limite) e devolve o encerramento idempotente. */
   conectar(usuarioId: string, lastEventId: string | undefined, saida: SaidaSse): () => void {
@@ -73,21 +80,19 @@ export class FluxoNotificacoesService {
 
     let fechado = false;
     const desde = ultimoEventoValido(lastEventId);
-    let ultimo = Number(desde ?? 0);
     let pendentes: EventoSseSaida[] | null = desde === null ? null : [];
-    // Só a emenda descarta `<= ultimo`: no vivo a sequência não segue a ordem de COMMIT, e o barramento já entrega uma vez.
-    const enviar = (e: EventoSseSaida, emenda = true) => {
-      if (fechado || (emenda && e.sequencia <= ultimo)) return;
-      ultimo = Math.max(ultimo, e.sequencia);
+    const enviadosNoReplay = new Set<number>();
+    const enviar = (e: EventoSseSaida) => {
+      if (fechado) return;
       saida.escrever(quadroSse(e));
     };
 
     saida.abrir();
-    // Assina ANTES de ler o replay: o que chegar durante a leitura fica pendente e é filtrado por `ultimo`.
+    // Assina ANTES de ler o replay: o que chegar durante a leitura fica pendente e só pula o que já saiu no replay.
     const assinatura = this.barramento.eventos$.subscribe((evento) => {
       const meu = paraUsuario(evento, usuarioId);
       if (meu && pendentes) pendentes.push(meu);
-      else if (meu) enviar(meu, false);
+      else if (meu) enviar(meu);
     });
     const batimento = setInterval(() => {
       if (!fechado) saida.escrever(': ping\n\n');
@@ -97,6 +102,7 @@ export class FluxoNotificacoesService {
     const encerrar = () => {
       if (fechado) return;
       fechado = true;
+      this.encerradoresAtivos.delete(fecharNoShutdown);
       assinatura.unsubscribe();
       clearInterval(batimento);
       const restantes = (this.conexoes.get(usuarioId) ?? 1) - 1;
@@ -104,12 +110,30 @@ export class FluxoNotificacoesService {
       else this.conexoes.delete(usuarioId);
     };
 
+    const fecharNoShutdown = () => {
+      encerrar();
+      saida.fechar();
+    };
+    this.encerradoresAtivos.add(fecharNoShutdown);
+
     if (desde !== null)
-      this.reproduzir(usuarioId, desde, (e) => enviar(e), () => fechado).then(
+      this.reproduzir(
+        usuarioId,
+        desde,
+        (e) => {
+          if (fechado) return;
+          enviadosNoReplay.add(e.sequencia);
+          enviar(e);
+        },
+        () => fechado,
+      ).then(
         () => {
           const fila = pendentes ?? [];
           pendentes = null;
-          for (const e of fila) enviar(e);
+          for (const e of fila) {
+            if (!enviadosNoReplay.has(e.sequencia)) enviar(e);
+          }
+          enviadosNoReplay.clear();
         },
         (erro: unknown) => {
           this.logger.error(`Falha no replay do SSE: ${erro instanceof Error ? erro.message : 'erro desconhecido'}`);

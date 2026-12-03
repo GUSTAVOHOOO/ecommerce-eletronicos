@@ -140,6 +140,10 @@ export class CriacaoPedidoService {
           )) as Array<{ id: string; um_uso_por_cliente: boolean }>);
 
     const valores = await this.revisao.calcular(m, clienteId, entrada);
+    if (valores.totalCentavos < 1)
+      erro(422, 'CUPOM_INVALIDO', 'O desconto do Cupom não pode zerar o valor total do Pedido.');
+    if (valores.cupomCodigo !== null && valores.descontoCupomCentavos <= 0)
+      erro(422, 'CUPOM_INVALIDO', 'O Cupom não gera desconto para este Pedido.');
     if (valores.revisaoHash !== entrada.revisaoHash) {
       const [guardada] = (await m.query(
         'SELECT retrato FROM revisoes_pedido WHERE cliente_id = $1 AND revisao_hash = $2 AND expira_em > now()',

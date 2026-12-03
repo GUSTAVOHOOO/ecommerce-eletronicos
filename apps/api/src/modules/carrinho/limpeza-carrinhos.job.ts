@@ -1,13 +1,19 @@
 import { Inject, Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import type { ApiEnv } from '../../config/env.js';
 
 @Injectable()
 export class LimpezaCarrinhosJob implements OnModuleInit, OnModuleDestroy {
   private timer?: ReturnType<typeof setInterval>;
   private executando = false;
   private readonly logger = new Logger(LimpezaCarrinhosJob.name);
-  constructor(@Inject(DataSource) private readonly banco: DataSource) {}
+  constructor(
+    @Inject(DataSource) private readonly banco: DataSource,
+    @Inject(ConfigService) private readonly config: ConfigService<ApiEnv, true>,
+  ) {}
   onModuleInit() {
+    if (!this.config.get('JOBS_HABILITADOS', { infer: true })) return;
     void this.executar();
     this.timer = setInterval(
       () => {

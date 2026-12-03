@@ -42,18 +42,26 @@ describe('cancelarPedidoNaTransacao', () => {
     expect(r).toEqual(expect.objectContaining({ mudou: true, de: 'PAGO', estornos: ['est-pag-1'] }));
     expect(b.achar("status = 'PENDENTE'")?.[1]).toEqual([PEDIDO]);
     expect(b.solicitar.mock.calls[0]?.[1]).toEqual({ pagamentoId: 'pag-1', motivo: 'Cancelamento pelo Cliente', solicitadoPorId: 'cli-1' });
-    expect(b.achar('INSERT INTO movimentacoes_estoque')).toBeDefined();
+    expect(b.achar('INSERT INTO movimentacoes_estoque')?.[1]).toEqual([
+      'prod-1',
+      2,
+      7,
+      PEDIDO,
+      'Devolução por cancelamento do Pedido',
+      'cli-1',
+    ]);
     expect(b.achar('outbox_eventos')?.[1]?.[0]).toBe('PEDIDO_STATUS_ALTERADO');
     expect(b.achar('INSERT INTO auditoria')).toBeUndefined();
   });
 
-  it('Administrador: a auditoria do Pedido vai junto na função extraída', async () => {
+  it('Administrador: a auditoria do Pedido vai junto na função extraída e autor_id vai na devolução', async () => {
     const b = banco('EM_SEPARACAO');
     await cancelarPedidoNaTransacao(b.m, b.estornos, {
       pedidoId: PEDIDO,
       ator: { papel: 'ADMINISTRADOR', usuarioId: ADMIN },
       motivo: 'Fraude suspeita',
     });
+    expect(b.achar('INSERT INTO movimentacoes_estoque')?.[1]?.[5]).toBe(ADMIN);
     expect(b.achar('INSERT INTO auditoria')?.[1]?.slice(1, 6)).toEqual([
       'pedidos',
       PEDIDO,

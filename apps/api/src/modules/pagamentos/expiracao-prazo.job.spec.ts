@@ -128,7 +128,7 @@ describe('job de expiração do Prazo de Pagamento (UC-SIS-02)', () => {
     expect(achar('UPDATE produtos')?.params).toEqual(['prod-a', 2]);
     const mov = achar('INSERT INTO movimentacoes_estoque');
     expect(mov?.sql).toContain("'DEVOLUCAO'");
-    expect(mov?.params).toEqual(['prod-a', 2, 12, 'p1', EXPIRACAO]);
+    expect(mov?.params).toEqual(['prod-a', 2, 12, 'p1', EXPIRACAO, null]);
     expect(achar('UPDATE usos_cupom')?.sql).toContain('devolvido_em = now()');
     expect(achar('UPDATE cupons')?.params).toEqual(['cupom-1']);
     expect(achar('UPDATE cupons')?.sql).toContain('usos = usos - 1');
@@ -194,8 +194,8 @@ describe('job de expiração do Prazo de Pagamento (UC-SIS-02)', () => {
       expect(de.find((c) => c.sql.includes(trecho))?.sql).toMatch(/^WITH \w+ AS \(UPDATE .* RETURNING .*\) SELECT .* FROM \w+$/);
     const movs = de.filter((c) => c.sql.includes('INSERT INTO movimentacoes_estoque')).map((c) => c.params);
     expect(movs).toEqual([
-      ['prod-a', 1, 11, 'p1', EXPIRACAO],
-      ['prod-b', 4, 14, 'p1', EXPIRACAO],
+      ['prod-a', 1, 11, 'p1', EXPIRACAO, null],
+      ['prod-b', 4, 14, 'p1', EXPIRACAO, null],
     ]);
     expect(de.filter((c) => c.sql.startsWith('UPDATE cupons')).map((c) => c.params)).toEqual([['cupom-9']]);
   });

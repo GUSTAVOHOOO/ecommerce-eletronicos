@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ThrottlerStorageService } from '@nestjs/throttler';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AppCoreModule } from './app-core.module.js';
-import { LimiteGlobalService } from './common/rate-limit/limite-global.service.js';
+import { LimiteGlobalService, STORAGE_LIMITE_TAXA } from './common/rate-limit/limite-global.service.js';
 import { AcessoGuard } from './common/auth/acesso.guard.js';
 import { AuditoriaObrigatoriaInterceptor } from './common/auditoria/auditoria-obrigatoria.interceptor.js';
 import { DatabaseModule } from './database/database.module.js';
@@ -40,6 +40,7 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
   ],
   providers: [
     ThrottlerStorageService,
+    { provide: STORAGE_LIMITE_TAXA, useExisting: ThrottlerStorageService },
     { provide: 'LIMITE_GLOBAL', useClass: LimiteGlobalService },
     { provide: APP_GUARD, useClass: AcessoGuard },
     { provide: APP_INTERCEPTOR, useClass: AuditoriaObrigatoriaInterceptor },

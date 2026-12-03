@@ -25,7 +25,8 @@ export function assinarWebhook(
 }
 
 /**
- * Valida a janela de tolerância de 5 minutos e a assinatura HMAC-SHA256 em tempo constante.
+ * Valida a presença/formato da assinatura, a assinatura HMAC-SHA256 em tempo constante
+ * (quando o timestamp é sintaticamente válido) e a janela de tolerância de 5 minutos (UC-SIS-01 passo 2).
  */
 export function validarWebhook(params: {
   rawBody: Buffer;
@@ -39,18 +40,12 @@ export function validarWebhook(params: {
   const agoraMs = params.agoraSegundos === undefined ? Date.now() : params.agoraSegundos * 1000;
   const tolerancia = params.toleranciaSegundos ?? JANELA_TOLERANCIA_WEBHOOK_SEGUNDOS;
 
-  if (!timestampHeader || !TIMESTAMP.test(timestampHeader)) {
-    return { ok: false, status: 400, codigo: 'WEBHOOK_TIMESTAMP_EXPIRADO' };
-  }
-
-  // 13 dígitos são milissegundos; 10, segundos. A janela vale igual nos dois.
-  const tsMs = Number(timestampHeader) * (timestampHeader.length === 13 ? 1 : 1000);
-  if (Math.abs(agoraMs - tsMs) > tolerancia * 1000) {
-    return { ok: false, status: 400, codigo: 'WEBHOOK_TIMESTAMP_EXPIRADO' };
-  }
-
   if (!signatureHeader || !/^[0-9a-fA-F]{64}$/.test(signatureHeader)) {
     return { ok: false, status: 401, codigo: 'WEBHOOK_ASSINATURA_INVALIDA' };
+  }
+
+  if (!timestampHeader || !TIMESTAMP.test(timestampHeader)) {
+    return { ok: false, status: 400, codigo: 'WEBHOOK_TIMESTAMP_EXPIRADO' };
   }
 
   const esperadaHex = assinarWebhook(rawBody, secret, timestampHeader).signature;
@@ -59,6 +54,12 @@ export function validarWebhook(params: {
 
   if (recebidaBuf.length !== esperadaBuf.length || !timingSafeEqual(recebidaBuf, esperadaBuf)) {
     return { ok: false, status: 401, codigo: 'WEBHOOK_ASSINATURA_INVALIDA' };
+  }
+
+  // 13 dígitos são milissegundos; 10, segundos. A janela vale igual nos dois.
+  const tsMs = Number(timestampHeader) * (timestampHeader.length === 13 ? 1 : 1000);
+  if (Math.abs(agoraMs - tsMs) > tolerancia * 1000) {
+    return { ok: false, status: 400, codigo: 'WEBHOOK_TIMESTAMP_EXPIRADO' };
   }
 
   return { ok: true };

@@ -1,7 +1,7 @@
 ﻿import './setup-e2e-env.js';
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, it, mock } from 'node:test';
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import { Controller, Get, HttpCode, Post, type INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorageService } from '@nestjs/throttler';
@@ -9,10 +9,11 @@ import request from 'supertest';
 import { AppCoreModule } from '../src/app-core.module.js';
 import { configurarAplicacao } from '../src/app.setup.js';
 import { AcessoGuard } from '../src/common/auth/acesso.guard.js';
-import { Papeis, Publico } from '../src/common/auth/acesso.js';
+import { ClienteOuVisitante, Papeis, Publico } from '../src/common/auth/acesso.js';
 import { ProblemaException } from '../src/common/errors/problema.exception.js';
 import { AppLoggerService } from '../src/common/logger/app-logger.service.js';
-import { LimiteGlobalService } from '../src/common/rate-limit/limite-global.service.js';
+import { LimiteGlobalService, STORAGE_LIMITE_TAXA } from '../src/common/rate-limit/limite-global.service.js';
+import { LimiteTaxa } from '../src/common/rate-limit/limite-taxa.decorator.js';
 import { AuthService } from '../src/modules/auth/auth.service.js';
 
 @Controller('limite-teste')
@@ -27,6 +28,15 @@ class TesteController {
     return 'ok';
   }
   @Papeis('ADMINISTRADOR') @Get('negada') negada() {
+    return 'ok';
+  }
+  @ClienteOuVisitante() @LimiteTaxa('CUPOM_QUERY') @Get('carrinho') carrinho() {
+    return 'ok';
+  }
+  @Papeis('CLIENTE') @HttpCode(200) @LimiteTaxa('CUPOM_BODY') @Post('revisao') revisao() {
+    return 'ok';
+  }
+  @Papeis('CLIENTE') @LimiteTaxa('CRIAR_PEDIDO') @Post('pedidos') pedidos() {
     return 'ok';
   }
 }
@@ -58,6 +68,7 @@ describe('Limite global HTTP', () => {
       controllers: [TesteController],
       providers: [
         ThrottlerStorageService,
+        { provide: STORAGE_LIMITE_TAXA, useExisting: ThrottlerStorageService },
         { provide: 'LIMITE_GLOBAL', useClass: LimiteGlobalService },
         { provide: AuthService, useValue: { verificarSessao } },
         { provide: APP_GUARD, useClass: AcessoGuard },
@@ -141,5 +152,64 @@ describe('Limite global HTTP', () => {
       .set('X-Forwarded-For', '198.51.100.1, 198.51.100.2')
       .set('X-BFF-Proxy-Secret', process.env.BFF_PROXY_SHARED_SECRET!)
       .expect(429);
+  });
+
+  it('aplica limites de 10/min de D-52 para cupom (query/body) e criação de pedido em buckets separados', async () => {
+    // Visitante em carrinho: sem cupomCodigo não consome bucket de cupom
+    for (let i = 0; i < 12; i++)
+      await request(app.getHttpServer()).get('/v1/limite-teste/carrinho').expect(200);
+    // Visitante com cupomCodigo: 10 passam, 11a dá 429 com Retry-After
+    for (let i = 0; i < 10; i++)
+      await request(app.getHttpServer()).get('/v1/limite-teste/carrinho?cupomCodigo=DESC10').expect(200);
+    const cupomVisitante = await request(app.getHttpServer())
+      .get('/v1/limite-teste/carrinho?cupomCodigo=DESC10')
+      .expect(429);
+    assert.equal(cupomVisitante.body.codigo, 'LIMITE_REQUISICOES_EXCEDIDO');
+    assert.ok(Number(cupomVisitante.headers['retry-after']) >= 1);
+
+    // Autenticado compartilha bucket de cupom entre carrinho e revisão (5 + 5 = 10; 11a dá 429)
+    for (let i = 0; i < 5; i++)
+      await request(app.getHttpServer())
+        .get('/v1/limite-teste/carrinho?cupomCodigo=DESC10')
+        .set('Authorization', 'Bearer valido')
+        .expect(200);
+    for (let i = 0; i < 5; i++)
+      await request(app.getHttpServer())
+        .post('/v1/limite-teste/revisao')
+        .set('Authorization', 'Bearer valido')
+        .send({ cupomCodigo: 'DESC10' })
+        .expect(200);
+    const cupomCliente = await request(app.getHttpServer())
+      .post('/v1/limite-teste/revisao')
+      .set('Authorization', 'Bearer valido')
+      .send({ cupomCodigo: 'DESC10' })
+      .expect(429);
+    assert.equal(cupomCliente.body.codigo, 'LIMITE_REQUISICOES_EXCEDIDO');
+    // Revisão sem cupomCodigo continua liberada
+    await request(app.getHttpServer())
+      .post('/v1/limite-teste/revisao')
+      .set('Authorization', 'Bearer valido')
+      .send({})
+      .expect(200);
+
+    // Criação de pedido tem bucket separado de 10/min por usuário
+    for (let i = 0; i < 10; i++)
+      await request(app.getHttpServer())
+        .post('/v1/limite-teste/pedidos')
+        .set('Authorization', 'Bearer valido')
+        .send({})
+        .expect(201);
+    const pedidoBloqueado = await request(app.getHttpServer())
+      .post('/v1/limite-teste/pedidos')
+      .set('Authorization', 'Bearer valido')
+      .send({})
+      .expect(429);
+    assert.equal(pedidoBloqueado.body.codigo, 'LIMITE_REQUISICOES_EXCEDIDO');
+    assert.ok(Number(pedidoBloqueado.headers['retry-after']) >= 1);
+    // Bucket global continua liberado
+    await request(app.getHttpServer())
+      .get('/v1/limite-teste/privada')
+      .set('Authorization', 'Bearer valido')
+      .expect(200);
   });
 });

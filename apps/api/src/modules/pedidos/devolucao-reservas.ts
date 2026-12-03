@@ -13,6 +13,7 @@ export async function devolverReservas(
   m: EntityManager,
   pedidoId: string,
   motivo = 'Devolução por cancelamento do Pedido',
+  autorId: string | null = null,
 ): Promise<void> {
   const itens = (await m.query(
     'SELECT produto_id, quantidade FROM itens_pedido WHERE pedido_id = $1 ORDER BY produto_id',
@@ -26,8 +27,8 @@ export async function devolverReservas(
     )) as Array<{ estoque: number }>;
     if (!produto) throw new Error('Produto do Pedido não encontrado.');
     await m.query(
-      `INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_resultante, pedido_id, motivo) VALUES ($1, 'DEVOLUCAO', $2, $3, $4, $5)`,
-      [item.produto_id, item.quantidade, produto.estoque, pedidoId, motivo],
+      `INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, estoque_resultante, pedido_id, motivo, autor_id) VALUES ($1, 'DEVOLUCAO', $2, $3, $4, $5, $6)`,
+      [item.produto_id, item.quantidade, produto.estoque, pedidoId, motivo, autorId],
     );
   }
   const [uso] = (await m.query(

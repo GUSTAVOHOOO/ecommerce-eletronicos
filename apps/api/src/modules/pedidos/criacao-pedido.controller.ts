@@ -4,11 +4,17 @@ import { DataSource } from 'typeorm';
 import { z } from 'zod';
 import { Papeis, SessaoAtual, type SessaoAutenticada } from '../../common/auth/acesso.js';
 import { executarIdempotente, validarIdempotencyKey } from '../../common/idempotencia/idempotencia.js';
+import { LimiteTaxa } from '../../common/rate-limit/limite-taxa.decorator.js';
 import { validarEntrada } from '../auth/validar-entrada.js';
 import { CriacaoPedidoService } from './criacao-pedido.service.js';
 import { revisaoPedidoSchema } from './revisao-pedido.controller.js';
 
-const criarPedidoSchema = revisaoPedidoSchema.extend({ revisaoHash: z.string().min(32).max(128) });
+export const criarPedidoSchema = revisaoPedidoSchema.extend({
+  revisaoHash: z
+    .string()
+    .regex(/^[0-9a-fA-F]{64}$/)
+    .transform((valor) => valor.toLowerCase()),
+});
 
 @Controller('pedidos')
 export class CriacaoPedidoController {
@@ -20,6 +26,7 @@ export class CriacaoPedidoController {
   @Post()
   @HttpCode(201)
   @Papeis('CLIENTE')
+  @LimiteTaxa('CRIAR_PEDIDO')
   async criar(
     @SessaoAtual() sessao: SessaoAutenticada,
     @Headers('idempotency-key') cabecalho: string | undefined,
