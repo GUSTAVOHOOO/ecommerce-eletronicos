@@ -3,7 +3,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { renovarSessao } from '@/lib/auth';
 import { ehApiError } from '@/lib/api-error';
 import { apagarSessao, gravarSessao, lerSessao, nomesCookies } from '@/lib/cookie';
+import { obterIpIngress } from '@/lib/ip-bff';
+import { criarLimiteBff } from '@/lib/limite-requisicoes-bff';
 import { retornoSeguro } from '@/lib/retorno';
+
+const verificarLimite = criarLimiteBff();
 
 const rotasPrivadas = [
   '/trocar-senha-obrigatoria',
@@ -65,6 +69,39 @@ function login(request: NextRequest, expirou: boolean, csp: string): NextRespons
 }
 
 export async function proxy(request: NextRequest) {
+  const ip = obterIpIngress(process.env.BFF_TRUST_INGRESS_CLIENT_IP === 'true', request.headers);
+  const segundos = ip ? verificarLimite(ip) : undefined;
+  if (segundos !== undefined) {
+    const correlationId = crypto.randomUUID();
+    return NextResponse.json(
+      {
+        type: 'https://api.loja-eletronicos.local/erros/limite-requisicoes-excedido',
+        title: 'Limite de requisições excedido',
+        status: 429,
+        detail: 'Aguarde o intervalo informado antes de tentar novamente.',
+        instance: request.nextUrl.pathname,
+        correlationId,
+        codigo: 'LIMITE_REQUISICOES_EXCEDIDO',
+      },
+      {
+        status: 429,
+        headers: {
+          'Cache-Control': 'no-store',
+          'Content-Type': 'application/problem+json',
+          'Retry-After': String(segundos),
+          'X-Correlation-Id': correlationId,
+        },
+      },
+    );
+  }
+  if (
+    request.nextUrl.pathname.startsWith('/imagens/') ||
+    request.headers.has('next-router-prefetch') ||
+    request.headers.get('purpose') === 'prefetch'
+  ) {
+    return NextResponse.next();
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const csp = montarPoliticaCsp(nonce);
   const sessao = lerSessao(request.cookies);
@@ -113,13 +150,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    {
-      source: '/((?!_next/static|_next/image|favicon.ico|imagens/).*)',
-      missing: [
-        { type: 'header', key: 'next-router-prefetch' },
-        { type: 'header', key: 'purpose', value: 'prefetch' },
-      ],
-    },
-  ],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };

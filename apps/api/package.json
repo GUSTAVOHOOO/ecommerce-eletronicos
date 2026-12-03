@@ -13,12 +13,14 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:rate-limit": "node --import tsx --test test/limite-global.http-test.ts",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest-e2e.config.ts --runInBand",
+    "test:contrato": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config jest-e2e.config.ts --runInBand contrato-prism",
     "migration:run": "typeorm-ts-node-esm migration:run -d src/database/data-source.migrations.ts",
     "db:migrate": "pnpm run migration:run",
     "migration:revert": "typeorm-ts-node-esm migration:revert -d src/database/data-source.migrations.ts",
     "migration:create": "typeorm migration:create",
     "seed": "tsx src/database/seed.ts",
     "db:seed": "pnpm run seed",
+    "db:seed:carga": "tsx src/database/seed-carga.ts",
     "dev:simular-webhook": "tsx src/cli/simular-webhook.ts"
   },
   "dependencies": {

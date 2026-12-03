@@ -4,6 +4,10 @@
  */
 process.env.NODE_ENV ??= 'test';
 process.env.LOG_LEVEL ??= 'fatal';
+// Jobs periódicos desligados: os e2e chamam o processamento de um lote diretamente.
+process.env.JOBS_HABILITADOS ??= 'false';
+// Simulador aceita Estornos sem emitir webhook: os e2e enviam o webhook que quiserem testar.
+process.env.GATEWAY_SIMULADO_EMITIR_WEBHOOKS ??= 'false';
 process.env.DATABASE_URL_MIGRATIONS ??=
   'postgresql://ecommerce_owner:ecommerce_owner_dev@localhost:5432/ecommerce';
 process.env.DATABASE_URL_API ??=

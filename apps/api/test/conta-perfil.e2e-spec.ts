@@ -7,6 +7,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { configurarAplicacao } from '../src/app.setup.js';
 import { SenhaService } from '../src/modules/auth/senha.service.js';
+import { removerUsuariosDeTeste } from './apoio-usuarios.js';
 
 const executar = process.env.AUTH_E2E_DATABASE === '1' ? describe : describe.skip;
 executar('Perfil e senha (PostgreSQL)', () => {
@@ -80,7 +81,8 @@ executar('Perfil e senha (PostgreSQL)', () => {
         internoId,
       ]);
       await owner.query('DELETE FROM tentativas_login WHERE email IN ($1,$2)', [email, internoEmail]);
-      await owner.query('DELETE FROM usuarios WHERE id IN ($1,$2)', [usuarioId, internoId]);
+      // O Cliente muda o consentimento e vira autor em `auditoria` (P4): fica anonimizado, não apagado.
+      await removerUsuariosDeTeste(owner, [usuarioId, internoId]);
       await owner.destroy();
     }
   });

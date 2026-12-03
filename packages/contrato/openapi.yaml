@@ -1392,7 +1392,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                oneOf:
+                anyOf:
                   - $ref: '#/components/schemas/Problema'
                   - $ref: '#/components/schemas/ProblemaEstoqueInsuficiente'
                   - $ref: '#/components/schemas/ProblemaLimitePedidosPendentes'
@@ -1534,7 +1534,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                oneOf:
+                anyOf:
                   - $ref: '#/components/schemas/ProblemaValoresAlterados'
                   - $ref: '#/components/schemas/ProblemaEstoqueInsuficiente'
                   - $ref: '#/components/schemas/ProblemaLimitePedidosPendentes'
@@ -1832,6 +1832,15 @@ paths:
                 $ref: '#/components/schemas/Problema'
         '422':
           description: Mesma `Idempotency-Key` com corpo diferente (`IDEMPOTENCIA_CORPO_DIFERENTE`) ou parcelamento inválido (`PARCELAMENTO_INVALIDO`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problema'
+        '503':
+          description: |
+            Gateway de pagamento não respondeu (`GATEWAY_PAGAMENTO_INDISPONIVEL`). Nada é gravado: nem Pagamento
+            nem resposta idempotente concluída. Repita com a mesma `Idempotency-Key` para obter o resultado sem
+            duplicar o Pagamento (RN-PAG-05, TC-PAG-04).
           content:
             application/problem+json:
               schema:
@@ -3903,7 +3912,7 @@ paths:
           content:
             application/problem+json:
               schema:
-                oneOf:
+                anyOf:
                   - $ref: '#/components/schemas/ProblemaOcorrenciaJaResolvida'
                   - $ref: '#/components/schemas/Problema'
 
@@ -4500,6 +4509,7 @@ components:
         - LIMITE_CONEXOES_SSE
         - ERRO_INTERNO
         - SERVICO_CEP_INDISPONIVEL
+        - GATEWAY_PAGAMENTO_INDISPONIVEL
         - SENHA_VAZADA
         - CADASTRO_NAO_CONCLUIDO
         - EMAIL_JA_VERIFICADO

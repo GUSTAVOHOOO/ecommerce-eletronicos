@@ -1,3 +1,4 @@
+import { tamanhoSenhaValido } from '../modules/auth/senha-validacao.js';
 import { z } from 'zod';
 
 const postgresUrl = z
@@ -15,7 +16,10 @@ const postgresUrl = z
         return false;
       }
     },
-    { error: 'Deve ser uma URL PostgreSQL válida com usuário (postgresql://usuario:senha@host:5432/banco)' },
+    {
+      error:
+        'Deve ser uma URL PostgreSQL válida com usuário (postgresql://usuario:senha@host:5432/banco)',
+    },
   );
 
 function extrairUsuarioPostgres(url: string): string | null {
@@ -34,9 +38,7 @@ const apiEnvBaseSchema = z.object({
   DATABASE_URL_MIGRATIONS: postgresUrl,
   DATABASE_URL_API: postgresUrl,
 
-  JWT_SECRET: z
-    .string()
-    .min(32, { error: 'JWT_SECRET exige no mínimo 32 bytes (256 bits)' }),
+  JWT_SECRET: z.string().min(32, { error: 'JWT_SECRET exige no mínimo 32 bytes (256 bits)' }),
   JWT_ISSUER: z.string().min(1).default('loja-eletronicos-api'),
   JWT_AUDIENCE: z.string().min(1).default('loja-eletronicos-bff'),
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
@@ -48,6 +50,21 @@ const apiEnvBaseSchema = z.object({
     .string()
     .min(32, { error: 'WEBHOOK_HMAC_SECRET exige no mínimo 32 bytes (256 bits)' }),
   WEBHOOK_TOLERANCE_SECONDS: z.coerce.number().int().min(1).max(600).default(300),
+  /** Destino dos webhooks de Estorno do simulador; padrão: a própria API em 127.0.0.1:PORT. */
+  GATEWAY_SIMULADO_WEBHOOK_URL: z
+    .url({ error: 'GATEWAY_SIMULADO_WEBHOOK_URL deve ser uma URL válida' })
+    .optional(),
+  /** Com false o simulador aceita Estornos, mas não emite o webhook de conclusão (e2e). */
+  GATEWAY_SIMULADO_EMITIR_WEBHOOKS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((valor) => valor === 'true'),
+
+  /** Liga os jobs periódicos (relay do outbox, expiração do Prazo de Pagamento). Os e2e desligam e chamam o lote direto. */
+  JOBS_HABILITADOS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((valor) => valor === 'true'),
 
   BFF_PROXY_SHARED_SECRET: z
     .string()
@@ -62,17 +79,23 @@ const apiEnvBaseSchema = z.object({
 
   SENHAS_VAZADAS_BASE_URL: z
     .url({ error: 'SENHAS_VAZADAS_BASE_URL deve ser uma URL HTTP(S) válida' })
-    .refine((valor) => {
-      try {
-        const url = new URL(valor);
-        return (
-          ['http:', 'https:'].includes(url.protocol) &&
-          !url.username && !url.password && !url.search && !url.hash
-        );
-      } catch {
-        return false;
-      }
-    }, { error: 'SENHAS_VAZADAS_BASE_URL deve ser uma URL HTTP(S) válida' })
+    .refine(
+      (valor) => {
+        try {
+          const url = new URL(valor);
+          return (
+            ['http:', 'https:'].includes(url.protocol) &&
+            !url.username &&
+            !url.password &&
+            !url.search &&
+            !url.hash
+          );
+        } catch {
+          return false;
+        }
+      },
+      { error: 'SENHAS_VAZADAS_BASE_URL deve ser uma URL HTTP(S) válida' },
+    )
     .transform((valor) => new URL(valor).href.replace(/\/+$/, ''))
     .default('https://api.pwnedpasswords.com'),
 
@@ -82,19 +105,25 @@ const apiEnvBaseSchema = z.object({
   SEED_ADMIN_EMAIL: z.email({ error: 'SEED_ADMIN_EMAIL deve ser um e-mail válido' }).optional(),
   SEED_ADMIN_TEMP_PASSWORD: z
     .string()
-    .min(12, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres' })
-    .max(64, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres' })
+    .refine((senha) => tamanhoSenhaValido(senha, 12), {
+      error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres',
+    })
     .optional(),
 });
 
 function validarRestricoesAmbiente(
-  dados: Pick<z.infer<typeof apiEnvBaseSchema>,
+  dados: Pick<
+    z.infer<typeof apiEnvBaseSchema>,
     'DATABASE_URL_MIGRATIONS' | 'DATABASE_URL_API' | 'NODE_ENV' | 'SENHAS_VAZADAS_BASE_URL'
   >,
   ctx: z.RefinementCtx,
 ): void {
   if (dados.NODE_ENV === 'production' && !dados.SENHAS_VAZADAS_BASE_URL.startsWith('https://')) {
-    ctx.addIssue({ code: 'custom', path: ['SENHAS_VAZADAS_BASE_URL'], message: 'SENHAS_VAZADAS_BASE_URL deve usar HTTPS em produção.' });
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SENHAS_VAZADAS_BASE_URL'],
+      message: 'SENHAS_VAZADAS_BASE_URL deve usar HTTPS em produção.',
+    });
   }
   const usuarioMigracoes = extrairUsuarioPostgres(dados.DATABASE_URL_MIGRATIONS);
   const usuarioApi = extrairUsuarioPostgres(dados.DATABASE_URL_API);
@@ -116,8 +145,9 @@ export const seedEnvSchema = apiEnvBaseSchema
     }),
     SEED_ADMIN_TEMP_PASSWORD: z
       .string()
-      .min(12, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres (RN-CON-03)' })
-      .max(64, { error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres (RN-CON-03)' }),
+      .refine((senha) => tamanhoSenhaValido(senha, 12), {
+        error: 'SEED_ADMIN_TEMP_PASSWORD exige entre 12 e 64 caracteres (RN-CON-03)',
+      }),
   })
   .superRefine(validarRestricoesAmbiente);
 

@@ -72,6 +72,15 @@ export class ArmazenamentoImagens {
     }
   }
 
+  /** Apaga o arquivo; ausente ou nome fora do padrão UUID não é erro (nunca sai do STORAGE_DIR). */
+  async remover(arquivo: string): Promise<void> {
+    if (!nomeImagemValido(arquivo)) return;
+    const raiz = await realpath(this.config.get('STORAGE_DIR', { infer: true }));
+    await unlink(join(raiz, arquivo)).catch((erro: NodeJS.ErrnoException) => {
+      if (erro.code !== 'ENOENT') throw erro;
+    });
+  }
+
   async gravar(bytes: Buffer): Promise<ImagemArmazenada> {
     if (bytes.length > LIMITE_BYTES) throw new PayloadTooLargeException();
     if (bytes.length === 0) throw new BadRequestException('Arquivo de imagem inválido');

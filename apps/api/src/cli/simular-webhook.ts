@@ -24,7 +24,14 @@ export interface ResultadoCliSimularWebhook {
     'X-Webhook-Signature': string;
   };
   payload?: Record<string, unknown>;
+  corpo?: string;
+  url?: string;
+  somenteAssinar?: boolean;
+  status?: number;
+  resposta?: unknown;
 }
+
+export type EnviarWebhook = (url: string, init: RequestInit) => Promise<Response>;
 
 function lerFlag(argv: string[], nome: string): string | undefined {
   const indice = argv.indexOf(nome);
@@ -87,17 +94,21 @@ export function executarCliSimularWebhook(
     referenciaExterna,
     valorCentavos,
     ocorridoEm: new Date().toISOString(),
-    ...(motivo ? { motivo } : {}),
+    ...(motivo ? { motivoRecusa: motivo } : {}),
   };
 
   const rawBody = JSON.stringify(payload);
   const { timestamp, signature } = assinarWebhook(rawBody, secret);
 
+  const base = (lerFlag(argv, '--url') ?? `http://localhost:${env.PORT ?? '3001'}`).replace(/\/+$/, '');
   return {
     ok: true,
     codigoSaida: 0,
     mensagem:
-      'Stub do Gateway Simulado (Marco 0): assinatura HMAC-SHA256 gerada com timestamp de 10 dígitos. O envio ativo para POST /v1/webhooks/pagamentos será habilitado no Marco 2.',
+      'Gateway Simulado: evento assinado (HMAC-SHA256, timestamp de 10 dígitos) e enviado para POST /v1/webhooks/pagamentos.',
+    corpo: rawBody,
+    url: `${base}/v1/webhooks/pagamentos`,
+    somenteAssinar: argv.includes('--somente-assinar'),
     cabecalhos: {
       'X-Webhook-Timestamp': timestamp,
       'X-Webhook-Signature': signature,
@@ -106,12 +117,52 @@ export function executarCliSimularWebhook(
   };
 }
 
+export async function simularWebhook(
+  argv: string[],
+  env: NodeJS.ProcessEnv,
+  enviar: EnviarWebhook = fetch,
+): Promise<ResultadoCliSimularWebhook> {
+  const montado = executarCliSimularWebhook(argv, env);
+  if (!montado.ok || montado.somenteAssinar) {
+    return montado;
+  }
+  const url = montado.url as string;
+  try {
+    const resposta = await enviar(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...montado.cabecalhos,
+        'X-Correlation-Id': randomUUID(),
+      },
+      body: montado.corpo,
+      signal: AbortSignal.timeout(5000),
+    });
+    const texto = await resposta.text();
+    let corpo: unknown = texto;
+    try {
+      corpo = JSON.parse(texto);
+    } catch {
+      // corpo não-JSON: mantém o texto
+    }
+    return {
+      ...montado,
+      ok: resposta.ok,
+      codigoSaida: resposta.ok ? 0 : 1,
+      status: resposta.status,
+      resposta: corpo,
+    };
+  } catch {
+    return { ...montado, ok: false, codigoSaida: 1, mensagem: `API não respondeu em ${url}` };
+  }
+}
+
 const executadoDiretamente =
   Boolean(process.argv[1]) && resolve(process.argv[1] as string) === fileURLToPath(import.meta.url);
 
 if (executadoDiretamente) {
   carregarDotenv({ path: resolve(process.cwd(), '.env') });
-  const resultado = executarCliSimularWebhook(process.argv.slice(2), process.env);
+  const resultado = await simularWebhook(process.argv.slice(2), process.env);
   const saida = JSON.stringify(
     {
       nivel: resultado.ok ? 'info' : 'error',

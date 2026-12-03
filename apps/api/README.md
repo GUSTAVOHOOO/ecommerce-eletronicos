@@ -49,10 +49,10 @@ Para incluir os testes HTTP de sessão localmente, use Node.js 24.9 ou superior,
 - **Transversais ativos:** `X-Correlation-Id` (gera UUID v4 se ausente/inválido e devolve no response), logger JSON estruturado com Pino e mascaramento automático de segredos/cartão (`D-39`, `RNF-SEG-15`, `RNF-SEG-22`), `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`, `RNF-SEG-03`), filtro global de exceções em Problem Details RFC 9457 (`application/problem+json`, `RNF-COM-02`, `RNF-SEG-24`), `rawBody: true` para validação HMAC-SHA256 (`ADR-0008`), `helmet` e ausência de CORS (`ADR-0002`).
 - **Módulos registrados (`D-68`):** `auth`, `conta`, `catalogo`, `carrinho`, `pedidos`, `pagamentos`, `logistica`, `notificacoes`, `administracao` e `integracoes`.
 
-## Marco 1 — em andamento
+## Marco 1
 
-- **Estado e escopo:** o Marco 1 permanece em andamento. As migrações manuais `1764374400000-ContaESessoes.ts`, `1764374401000-CatalogoEFrete.ts` e `1764374402000-Cupons.ts` estão no escopo do banco PostgreSQL 18, com `ecommerce_owner` e `synchronize: false`. Auth implementa login, renovação, logout, cadastro, verificação/reenvio de e-mail e recuperação de senha; as cinco rotas de cadastro/verificação/recuperação foram validadas no Prism com PostgreSQL 18 e serviços de teste para SMTP e consulta de senhas vazadas. As sete operações de Conta e Endereços e o guard global de autenticação/RBAC com bloqueio por troca obrigatória também estão implementados. A nova fatia implementa seis operações de Catálogo/Frete: busca, detalhe e comparação de Produtos, Avaliações públicas, entrega de imagens WebP e cálculo de Frete. As 23 operações HTTP previstas para o Marco 1 estão implementadas. O seed padrão carrega os dados de desenvolvimento e as 40 faixas de peso. A API aplica o limite global de 300 requisições por minuto. A integração com BFF e Front-end e o gate continuam pendentes.
-- **Migrações:** a migração de Conta cria `usuarios` (incluindo o estado atual de consentimento), `tokens_renovacao` (agrupados por `sessao_id`), tokens de verificação e recuperação, tentativas de login e Endereços de Entrega. `1764374401000-CatalogoEFrete.ts` cria as tabelas de Catálogo, Estoque, Frete e Avaliações, além das 10 Regiões de Frete e da linha de `configuracoes_loja`; `1764374402000-Cupons.ts` cria `cupons` para uso na cotação pública. O seed preenche `faixas_frete` nas Regiões que ainda não têm faixas cadastradas. `movimentacoes_estoque.pedido_id` tem `CHECK` temporário que impede referência prematura; no Marco 2, a migração que criar Pedidos deverá substituir esse `CHECK` pela FK para `pedidos(id)`.
+- **Estado e escopo:** as migrações manuais `1764374400000-ContaESessoes.ts`, `1764374401000-CatalogoEFrete.ts` e `1764374402000-Cupons.ts` estão no escopo do banco PostgreSQL 18, com `ecommerce_owner` e `synchronize: false`. Auth implementa login, renovação, logout, cadastro, verificação/reenvio de e-mail e recuperação de senha; as cinco rotas de cadastro/verificação/recuperação foram validadas no Prism com PostgreSQL 18 e serviços de teste para SMTP e consulta de senhas vazadas. As sete operações de Conta e Endereços e o guard global de autenticação/RBAC com bloqueio por troca obrigatória também estão implementados. A nova fatia implementa seis operações de Catálogo/Frete: busca, detalhe e comparação de Produtos, Avaliações públicas, entrega de imagens WebP e cálculo de Frete. As 23 operações HTTP previstas para o Marco 1 estão implementadas. O seed padrão carrega os dados de desenvolvimento e as 40 faixas de peso. A API aplica o limite global de 300 requisições por minuto. Os resultados do gate técnico estão no plano de implementação.
+- **Migrações:** a migração de Conta cria `usuarios` (incluindo o estado atual de consentimento), `tokens_renovacao` (agrupados por `sessao_id`), tokens de verificação e recuperação, tentativas de login e Endereços de Entrega. `1764374401000-CatalogoEFrete.ts` cria as tabelas de Catálogo, Estoque, Frete e Avaliações, além das 10 Regiões de Frete e da linha de `configuracoes_loja`. `1764374402000-Cupons.ts` cria `cupons` para uso na cotação pública. O seed preenche `faixas_frete` nas Regiões que ainda não têm faixas cadastradas.
 - **Catálogo e imagem:** as seis operações públicas de Produto, Avaliação, imagem e Frete estão implementadas. `sharp` converte imagens ao formato WebP e `GET /v1/imagens/{arquivo}` serve arquivos identificados por UUID; upload HTTP de imagens pertence ao Marco 4. No cálculo de cotação, Cupom é aplicado ao subtotal com preços vigentes sem consumir uso; o limite de um uso por Cliente é verificado junto ao Pedido no Marco 2. Frete grátis só é aplicado quando o subtotal após descontos ultrapassa o limiar configurado, e o prazo informado permanece igual.
 - **Escopo funcional do Marco 1 (23 operações OpenAPI):** `Auth` (Argon2id, JWT 15 min com `sessao_id`, renovação rotativa 7 dias com tolerância de 10 s, cadastro, verificação de e-mail e recuperação de senha), `Conta` (perfil, troca de senha, Endereços de Entrega com ViaCEP), `Catálogo` (Categorias, busca e detalhe de Produtos, comparação, Avaliações públicas, WebP e cálculo de Frete) e `Integrações` (SMTP/Mailpit e ViaCEP). O inventário contratual está em [`packages/contrato/openapi.yaml`](../../packages/contrato/openapi.yaml); as 23 operações HTTP previstas para o Marco 1 estão implementadas.
 
@@ -93,6 +93,29 @@ curl -i http://localhost:3001/v1/cep/01001000
 
 `GET /v1/cep/{cep}` é público (`security: []` no OpenAPI). A rota retorna `200` na consulta concluída, `400` para CEP inválido, `404` para CEP inexistente e `503 SERVICO_CEP_INDISPONIVEL` quando o ViaCEP falha ou excede o limite de 3 s. Os retornos `404` e `503` permitem que a interface libere o preenchimento manual.
 
-## Marcos 2 a 4
+## Marco 2
 
-Carrinho, Checkout/Pedidos/Pagamentos/Webhook/Outbox+SSE (Marco 2); Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico (Marco 3); Painel do Administrador, LGPD e seed de carga de 10.000 Produtos (Marco 4).
+- `1764374403000-CarrinhosEPedidos.ts` cria Carrinhos, Pedidos, seus itens, histórico e usos de Cupom. A migração substitui o `CHECK` temporário de `movimentacoes_estoque.pedido_id` pela chave estrangeira para Pedidos.
+- `1764374404000-PagamentosEEventos.ts` cria Pagamentos, Estornos, Notificações, outbox, registros de webhook e chaves de idempotência. A referência de Notificações a Ocorrências fica bloqueada até a migração de Logística do Marco 3.
+
+As duas migrações são aplicadas por `pnpm --filter api db:migrate` com `DATABASE_URL_MIGRATIONS`. O teste de reversão usa uma cópia descartável sem dados transacionais do Marco 2.
+
+O motor de totais em `src/modules/totais/calculo.ts` usa centavos em `bigint`. Calcula o preço vigente, aplica o Cupom aos itens elegíveis, rateia o desconto e compara o subtotal descontado ao limite de Frete grátis. As opções de parcelamento carregam o resto da divisão na primeira parcela. Catálogo e cotação de Frete usam a mesma aritmética.
+
+### Carrinho
+
+`GET /v1/carrinho`, `POST /v1/carrinho/itens`, `PATCH /v1/carrinho/itens/{produtoId}` e `DELETE /v1/carrinho/itens/{produtoId}` aceitam o token de Visitante em `X-Carrinho-Id` ou a sessão de Cliente. A API entrega um novo token ao criar o Carrinho de Visitante e guarda seu hash SHA-256. O Carrinho expira após 30 dias sem uso e o job remove os expirados.
+
+`POST /v1/carrinho/uniao` exige uma sessão de Cliente e o token do Carrinho de Visitante. A união soma quantidades até o limite de Estoque e da loja, remove Produtos desativados e retorna os avisos de alteração. As operações de Carrinho usam o preço vigente e não reservam Estoque. A leitura simula Cupom e Frete pelos parâmetros opcionais `cupomCodigo` e `cep`.
+
+### Pedidos
+
+`POST /v1/pedidos/revisao` exige Cliente com e-mail verificado e Endereço de Entrega próprio. A API verifica Estoque e limites, calcula Cupom, Frete e parcelas e retorna os valores revisados com `revisaoHash`. O hash combina os dados da revisão com o Estoque consultado para detectar alterações durante a confirmação. A revisão só consulta dados.
+
+`GET /v1/pedidos/{pedidoId}` e `GET /v1/pedidos/{pedidoId}/comprovante` exigem a sessão do titular. Os dois endpoints usam os itens, valores e Endereço de Entrega copiados na criação do Pedido. O comprovante inclui o nome cadastrado do Cliente e a identificação fictícia da loja usada no protótipo.
+
+`POST /v1/pedidos` exige `Idempotency-Key` UUID v4 e o `revisaoHash` devolvido na revisão. A confirmação recalcula os valores, reserva Estoque, registra o Cupom e o Histórico e esvazia os itens do Carrinho em uma transação. A mesma chave e os mesmos dados retornam o resultado gravado por até 24 horas. Se os dados da revisão mudarem, a API devolve os novos totais e pede nova confirmação.
+
+## Marcos 3 e 4
+
+O Marco 3 inclui Pós-venda, Cancelamento/Estorno, Avaliações, Lista de Desejos, Notificações REST e Operador Logístico. O Marco 4 inclui Painel do Administrador, LGPD e seed de carga de 10.000 Produtos.

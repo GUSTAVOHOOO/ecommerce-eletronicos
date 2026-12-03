@@ -4,8 +4,10 @@ import { AuthService } from '../../modules/auth/auth.service.js';
 import type { Request, Response } from 'express';
 import { SaudeController } from '../../health/saude.controller.js';
 import type { LimiteGlobalService } from '../rate-limit/limite-global.service.js';
+import { correlationIdStorage } from '../context/correlation-id.context.js';
 import { ProblemaException } from '../errors/problema.exception.js';
 import {
+  CLIENTE_OU_VISITANTE,
   PAPEIS,
   PERMITIR_TROCA_SENHA,
   PUBLICO,
@@ -27,14 +29,20 @@ export class AcessoGuard implements CanActivate {
     const papeisDaRota = this.reflector.get<PapelUsuario[]>(PAPEIS, rota);
     const papeisDoControlador = this.reflector.get<PapelUsuario[]>(PAPEIS, controlador);
     const rotaPublica = this.reflector.get<boolean>(PUBLICO, rota);
+    const clienteOuVisitante = this.reflector.get<boolean>(CLIENTE_OU_VISITANTE, rota);
     const publica =
       rotaPublica ??
       (papeisDoControlador === undefined && this.reflector.get<boolean>(PUBLICO, controlador));
     const http = contexto.switchToHttp();
     const requisicao = http.getRequest<Request & { sessao?: SessaoAutenticada }>();
     const resposta = http.getResponse<Response>();
-    if (papeisDaRota === undefined && publica) {
+    if (!clienteOuVisitante && papeisDaRota === undefined && publica) {
       if (controlador !== SaudeController) await this.limite.verificar(requisicao, resposta);
+      return true;
+    }
+
+    if (clienteOuVisitante && requisicao.headers.authorization === undefined) {
+      await this.limite.verificar(requisicao, resposta);
       return true;
     }
 
@@ -47,6 +55,8 @@ export class AcessoGuard implements CanActivate {
     }
     await this.limite.verificar(requisicao, resposta, sessao);
     requisicao.sessao = sessao;
+    const contextoRequisicao = correlationIdStorage.getStore();
+    if (contextoRequisicao) contextoRequisicao.usuarioId = sessao.usuarioId;
     const permitirTroca = this.reflector.getAllAndOverride<boolean>(PERMITIR_TROCA_SENHA, [
       rota,
       controlador,
@@ -59,7 +69,7 @@ export class AcessoGuard implements CanActivate {
         detail: 'Troque sua senha antes de acessar este recurso.',
       });
     }
-    const papeis = papeisDaRota ?? papeisDoControlador;
+    const papeis = clienteOuVisitante ? ['CLIENTE'] : papeisDaRota ?? papeisDoControlador;
     if (!papeis?.includes(sessao.papel)) {
       throw new ProblemaException({
         status: 403,

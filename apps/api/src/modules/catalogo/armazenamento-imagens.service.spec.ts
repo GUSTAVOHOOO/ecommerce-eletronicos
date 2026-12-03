@@ -51,6 +51,16 @@ describe('ArmazenamentoImagens', () => {
       .toBuffer();
     await expect(service.gravar(gigante)).rejects.toMatchObject({ status: 400 });
   });
+  it('remove o arquivo gravado; ausente ou nome inválido não falha', async () => {
+    const png = await sharp({ create: { width: 2, height: 2, channels: 3, background: 'blue' } }).png().toBuffer();
+    const { arquivo } = await service.gravar(png);
+    await service.remover(arquivo);
+    await expect(service.ler(arquivo)).rejects.toMatchObject({ status: 404 });
+    await expect(service.remover(arquivo)).resolves.toBeUndefined();
+    await writeFile(join(diretorio, 'segredo.txt'), 'x');
+    await expect(service.remover('../segredo.txt')).resolves.toBeUndefined();
+    expect(await readFile(join(diretorio, 'segredo.txt'), 'utf8')).toBe('x');
+  });
   it('retorna 404 para nome inválido, ausente e link externo', async () => {
     await expect(service.ler('../segredo.webp')).rejects.toMatchObject({ status: 404 });
     await expect(service.ler(nome)).rejects.toMatchObject({ status: 404 });

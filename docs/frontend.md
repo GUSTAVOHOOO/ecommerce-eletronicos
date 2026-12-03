@@ -70,7 +70,7 @@ flowchart LR
 
 ### 2.1 Papel exato de cada fronteira
 
-O cliente HTTP do BFF limita respostas JSON a 1 MiB e aguarda até 15 segundos. O encaminhamento de IP fica desativado por padrão. Com `BFF_TRUST_INGRESS_CLIENT_IP=true`, o servidor aceita um único IP de `X-Ingress-Client-IP`, que deve ser sobrescrito pelo proxy de entrada controlado. O Next deve receber tráfego externo pelo proxy. A API recebe esse IP em `X-Forwarded-For` com `X-BFF-Proxy-Secret`.
+O cliente HTTP do BFF limita respostas JSON a 1 MiB e aguarda até 15 segundos. Com `BFF_TRUST_INGRESS_CLIENT_IP=true`, o servidor aceita um único IP de `X-Ingress-Client-IP`, sobrescrito pelo proxy de entrada controlado. O Next deve receber tráfego externo por esse proxy. O BFF limita o IP a 300 requisições por janela móvel de 60 segundos e responde excesso com `429 LIMITE_REQUISICOES_EXCEDIDO` e `Retry-After`. A API recebe esse IP normalizado em `X-Forwarded-For` com `X-BFF-Proxy-Secret`. No ambiente local, o padrão é `false` e a API conta pelo IP da conexão.
 
 | Fronteira | Pode ler cookies? | Pode gravar/apagar cookies? | Proteção CSRF | Responsabilidade exata em `apps/web` |
 |---|---|---|---|---|
@@ -682,7 +682,7 @@ A tabela normativa completa de `tags`, TTLs (`revalidate`) e invalidações por 
 **2. `proxy.ts` (`PROD-03`, `AUTH-01`):** gera nonce criptográfico por requisição (`Buffer.from(crypto.randomUUID()).toString('base64')`) e injeta `x-nonce` e `Content-Security-Policy` exclusivamente em `requestHeaders` (`NextResponse.next({ request: { headers: requestHeaders } })`) — nunca expondo `x-nonce` nos cabeçalhos de resposta ao navegador — além de gravar a diretiva `Content-Security-Policy` na resposta:
 - Diretivas base: `default-src 'self'`, `script-src 'self' 'nonce-<valor>' 'strict-dynamic'` (adicionando `'unsafe-eval'` **apenas** quando `NODE_ENV === 'development'`), `style-src 'self' 'nonce-<valor>'`, `img-src 'self' data: blob:`, `font-src 'self'`, `connect-src 'self'` (navegador só fala com o BFF, inclusive SSE), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`.
 - **Implantação gradual (`PROD-03`):** ativar inicialmente como `Content-Security-Policy-Report-Only`, validar zero violações em todas as rotas (incluindo login, formulários, fontes e QR code PIX) e então alternar para imposição (`Content-Security-Policy`).
-- **Matcher otimizado:** excluir `_next/static`, `_next/image`, `favicon.ico`, `/imagens/:path*`, `/sessao-expirada` (da checagem de cookie) e requisições com cabeçalhos `next-router-prefetch` ou `purpose: prefetch`, evitando geração inútil de nonces e respeitando a regra de que o Next continua aplicando `proxy.ts` em `_next/data`.
+- **Matcher:** os recursos `_next/static`, `_next/image` e `favicon.ico` ficam fora. Requisições a `/imagens/:path*` e prefetch passam pelo limite e seguem diretamente para o Next. `/sessao-expirada` usa o fluxo público do proxy.
 
 ### 10.3 Requisitos CSS Base UI e Acessibilidade WCAG 2.2 AA (`CSS-*`, `PROD-08`, `D-35`)
 

@@ -12,13 +12,7 @@ import { AppLoggerService } from './common/logger/app-logger.service.js';
 import { CorrelationIdMiddleware } from './common/middleware/correlation-id.middleware.js';
 import { criarValidationPipeGlobal } from './common/pipes/validacao-global.pipe.js';
 import { SaudeController } from './health/saude.controller.js';
-import { AdministracaoModule } from './modules/administracao/administracao.module.js';
-import { CarrinhoModule } from './modules/carrinho/carrinho.module.js';
 import { IntegracoesModule } from './modules/integracoes/integracoes.module.js';
-import { LogisticaModule } from './modules/logistica/logistica.module.js';
-import { NotificacoesModule } from './modules/notificacoes/notificacoes.module.js';
-import { PagamentosModule } from './modules/pagamentos/pagamentos.module.js';
-import { PedidosModule } from './modules/pedidos/pedidos.module.js';
 
 /**
  * Núcleo da aplicação sem conexão obrigatória ao banco de dados, permitindo
@@ -32,12 +26,6 @@ import { PedidosModule } from './modules/pedidos/pedidos.module.js';
       validate: validarEnvApi,
       ignoreEnvFile: process.env.NODE_ENV === 'test',
     }),
-    CarrinhoModule,
-    PedidosModule,
-    PagamentosModule,
-    LogisticaModule,
-    NotificacoesModule,
-    AdministracaoModule,
     IntegracoesModule,
   ],
   controllers: [SaudeController],
