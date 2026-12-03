@@ -306,3 +306,5 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - a suíte supunha uma Região de Frete além da 6 com Faixas (da suíte, voltou ao worker);
   - `adminResolverOcorrencia` 409: **defeito do contrato**. O `oneOf [ProblemaOcorrenciaJaResolvida, Problema]` casa os dois esquemas, porque o primeiro é `allOf` do segundo, e o Prism recusa a resposta. Levado ao dono (mudança de contrato pede os dois devs);
   - os outros 2 (cobertura das 98 e auditoria) são cascata.
+- 02/12, ~22:05: X8 corrigida pelo worker (`58905ae` e `7bf1f40`): Produtos sob raízes diferentes no `compararProdutos` e a Região 8 com estado próprio e faixas contíguas.
+  - `test:contrato` sozinho: 21 de 24. Restam só o 409 do `adminResolverOcorrencia` (contrato, com o dono) e as cascatas dele (`adminOcultarAvaliacao` e `adminExibirAvaliacao`, que rodam depois no mesmo teste).
