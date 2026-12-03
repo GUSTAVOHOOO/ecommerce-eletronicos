@@ -1,6 +1,7 @@
 /**
  * Leitura das operações de packages/contrato/openapi.yaml para os e2e do gate (TC-SEG-03 passo 1).
- * Não é um spec: o jest-e2e só executa arquivos `*.e2e-spec.ts`.
+ * Não é um spec: o jest-e2e só executa arquivos `*.e2e-spec.ts`. No fim, os apoios do gate do Marco 4 (X8):
+ * stubs do ViaCEP e da lista de senhas vazadas, gerador de CPF e a checagem de Problem Details.
  *
  * Por que um leitor de linhas e não um parser YAML: `apps/api` não declara `yaml` nem `js-yaml`
  * (eles só existem em node_modules/.pnpm como dependências transitivas de outras ferramentas, sem
@@ -13,7 +14,10 @@
  * cada operação tem `operationId` e `x-papeis` e que o total bate com as ocorrências de `operationId:`
  * dentro de `paths:`.
  */
+import { createHash, randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -94,4 +98,122 @@ export function lerOperacoes(caminhoArquivo: string = CAMINHO_CONTRATO): Operaca
   if (comCorpo !== corposNoTrecho)
     throw new Error(`Leitor achou tipo de mídia em ${comCorpo} corpos, mas há ${corposNoTrecho} "requestBody:" em paths`);
   return operacoes as OperacaoContrato[];
+}
+
+// ---------------------------------------------------------------- Gate do Marco 4 (X8)
+
+/** CPF com dígitos verificadores válidos (o cadastro recusa CPF inválido com 400). */
+export function gerarCpf(): string {
+  const base = Array.from({ length: 9 }, () => randomInt(10));
+  if (new Set(base).size === 1) base[0] = (base[0]! + 1) % 10;
+  const digito = (numeros: number[]) => {
+    const soma = numeros.reduce((total, n, i) => total + n * (numeros.length + 1 - i), 0);
+    const resto = (soma * 10) % 11;
+    return resto === 10 ? 0 : resto;
+  };
+  const primeiro = digito(base);
+  return [...base, primeiro, digito([...base, primeiro])].join('');
+}
+
+/** Senha que o stub da lista de senhas vazadas aponta como vazada (422 SENHA_VAZADA). */
+export const SENHA_VAZADA = 'Senha vazada do contrato 1';
+/** CEP que o stub do ViaCEP dá como inexistente (404) e o que ele responde com 503. */
+export const CEP_INEXISTENTE = '00000001';
+export const CEP_INDISPONIVEL = '11111111';
+
+export interface StubsExternos {
+  /** Para VIACEP_BASE_URL. */
+  viaCepUrl: string;
+  /** Para SENHAS_VAZADAS_BASE_URL (só aceito em http fora de produção). */
+  senhasUrl: string;
+  encerrar(): Promise<void>;
+}
+
+/**
+ * ViaCEP e lista de senhas vazadas (k-anonimato) num servidor local, para os e2e não dependerem da
+ * internet. Precisa subir ANTES de `amb.iniciar()`: as URLs entram no process.env que o ConfigModule lê.
+ */
+export async function iniciarStubsExternos(): Promise<StubsExternos> {
+  const digest = createHash('sha1').update(SENHA_VAZADA.normalize('NFC'), 'utf8').digest('hex').toUpperCase();
+  const servidor = createServer((req, res) => {
+    const url = req.url ?? '';
+    const faixa = /^\/senhas\/range\/([0-9A-F]{5})$/.exec(url);
+    if (faixa) {
+      const linhas = [`${'0'.repeat(35)}:0`];
+      if (faixa[1] === digest.slice(0, 5)) linhas.push(`${digest.slice(5)}:7`);
+      res.setHeader('Content-Type', 'text/plain');
+      res.end(linhas.join('\r\n'));
+      return;
+    }
+    res.setHeader('Content-Type', 'application/json');
+    const cep = /^\/ws\/(\d{8})\/json\/$/.exec(url)?.[1];
+    if (cep === CEP_INDISPONIVEL) {
+      res.statusCode = 503;
+      res.end(JSON.stringify({ erro: 'temporariamente indisponível' }));
+    } else if (cep === CEP_INEXISTENTE) {
+      res.end(JSON.stringify({ erro: true }));
+    } else if (cep) {
+      res.end(
+        JSON.stringify({
+          cep: `${cep.slice(0, 5)}-${cep.slice(5)}`,
+          logradouro: 'Rua do Contrato',
+          bairro: 'Centro',
+          localidade: 'Fortaleza',
+          uf: 'CE',
+        }),
+      );
+    } else {
+      res.statusCode = 404;
+      res.end('{}');
+    }
+  });
+  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
+  const { port } = servidor.address() as AddressInfo;
+  return {
+    viaCepUrl: `http://127.0.0.1:${port}/ws`,
+    senhasUrl: `http://127.0.0.1:${port}/senhas`,
+    encerrar: () => new Promise<void>((ok) => servidor.close(() => ok())),
+  };
+}
+
+export interface RespostaComCorpo {
+  status: number;
+  headers: Record<string, unknown>;
+  body: unknown;
+}
+
+/**
+ * Sinais de vazamento de detalhe interno num Problem Details (RNF-COM-02, RNF-SEG-24): frame de pilha,
+ * caminho de arquivo com linha, erro do driver e SQL. Sensível a maiúsculas de propósito, para não casar
+ * com o texto em português do `detail`.
+ */
+const VAZAMENTO = / at [\w$.<>]+ \(|node_modules|[\w-]+\.(?:ts|js|mjs):\d+|QueryFailedError|\bSELECT\b|\bINSERT INTO\b|\bDELETE FROM\b|\bUPDATE \w+ SET\b|duplicate key|violates|syntax error/;
+
+function temChave(valor: unknown, chave: string): boolean {
+  if (Array.isArray(valor)) return valor.some((item) => temChave(item, chave));
+  if (valor === null || typeof valor !== 'object') return false;
+  return Object.entries(valor).some(([k, v]) => k === chave || temChave(v, chave));
+}
+
+/**
+ * Falhas do formato de erro numa resposta 4xx/5xx (vazio quando está certo): Content-Type
+ * application/problem+json; type, title, detail e correlationId preenchidos; `status` igual ao HTTP;
+ * correlationId igual ao cabeçalho X-Correlation-Id; nada de `stack` nem de SQL ou pilha no corpo.
+ */
+export function falhasProblemDetails(resposta: RespostaComCorpo): string[] {
+  const falhas: string[] = [];
+  const tipo = String(resposta.headers['content-type'] ?? '');
+  if (!/^application\/problem\+json\b/.test(tipo)) falhas.push(`Content-Type "${tipo}"`);
+  const corpo = resposta.body;
+  if (corpo === null || typeof corpo !== 'object' || Array.isArray(corpo)) return [...falhas, 'corpo não é um objeto JSON'];
+  const campos = corpo as Record<string, unknown>;
+  for (const campo of ['type', 'title', 'detail', 'correlationId']) {
+    if (typeof campos[campo] !== 'string' || campos[campo] === '') falhas.push(`sem ${campo}`);
+  }
+  if (campos.status !== resposta.status) falhas.push(`status ${String(campos.status)} no corpo e ${resposta.status} no HTTP`);
+  if (campos.correlationId !== resposta.headers['x-correlation-id']) falhas.push('correlationId diferente do X-Correlation-Id');
+  if (temChave(corpo, 'stack')) falhas.push('campo stack no corpo');
+  const vazamento = VAZAMENTO.exec(JSON.stringify(corpo));
+  if (vazamento) falhas.push(`detalhe interno no corpo: "${vazamento[0]}"`);
+  return falhas;
 }
