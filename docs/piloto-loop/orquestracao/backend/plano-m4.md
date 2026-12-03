@@ -329,3 +329,5 @@ Branch única: **`feat/backend-marco4`**, criada em 02/12/2026 a partir de `feat
   - `.env.example`: o dono inclui na PR `GATEWAY_SIMULADO_EMITIR_WEBHOOKS=true` e `# GATEWAY_SIMULADO_WEBHOOK_URL=http://127.0.0.1:3001/v1/webhooks/pagamentos`.
   - Limpeza dos testes: fatia TL1 (`ctx_e6b78f84657e`), entra na mesma PR.
   - PR aberta antes da TL1, a pedido do dono.
+- 02/12: PR #35 aberto (`feat/backend-marco4` → `main`).
+- 02/12: TL1 integrada (`a8bb012`): `AmbientePedidos.encerrar`, `AmbientePagamentos.encerrar` e os afterAll de `contrato-prism` e `problem-details-producao` fecham app e banco mesmo com falha na limpeza. Verificação: 892 unitários e 144 e2e (36 suítes).
