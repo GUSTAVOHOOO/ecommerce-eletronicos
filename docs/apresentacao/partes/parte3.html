@@ -1,0 +1,838 @@
+<!-- =========================================================================
+     PARTE 3 — BACK-END COMPLETO & ENCERRAMENTO (SLIDES 15 A 22)
+     Estética: Hardware Lab Industrial + Laranja Engenharia AA (DESIGN.md)
+     ========================================================================= -->
+
+<!-- SLIDE 15: DIVISÓRIA PARTE 3 -->
+<section class="slide divider-slide" data-part="3" data-part-label="PARTE 3 · BACK-END COMPLETO" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="divider-num" data-anim="up">03</div>
+    <div class="eyebrow" data-anim="up">PARTE 3 · APPS/API + @LOJA/CONTRATO + POSTGRESQL 18</div>
+    <h1 class="hero-title" data-anim="up">Back-end Completo &amp; PostgreSQL 18</h1>
+    <p class="slide-lead" data-anim="up">
+      <span class="code-pill">apps/api</span> — NestJS 12, 98 rotas Contract-First, Concorrência ACID, Segurança OWASP/LGPD e Carga <span class="code-pill">k6</span>.
+    </p>
+    <div class="meta-row" data-anim="pop">
+      <span class="badge badge-primary">NestJS 12.6.3 · TypeORM 1.1.3</span>
+      <span class="badge badge-neutral">PostgreSQL 18 · 34 tabelas · 9 migrações</span>
+      <span class="badge badge-success">98 rotas /v1 · 0% 5xx no k6</span>
+      <span class="badge badge-neutral">Zero Redis · Sem CORS (ADR-0002)</span>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Agora entramos na Parte 3: o Back-end completo em apps/api. Construímos uma API modular em NestJS 12 conectada ao PostgreSQL 18, sem Redis e sem CORS, implementando exatamente as 98 operações do contrato OpenAPI com foco em integridade ACID, concorrência determinística, segurança OWASP/LGPD, eventos via Outbox + SSE e desempenho medido no k6.
+  </aside>
+</section>
+
+<!-- SLIDE 16: ARQUITETURA MODULAR NESTJS 12 & ESTEIRA HTTP -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · ARQUITETURA NESTJS 12" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">ARQUITETURA &amp; ESTEIRA HTTP · APPS/API</div>
+      <h2 class="slide-title">Arquitetura Modular NestJS 12 &amp; Esteira HTTP</h2>
+    </div>
+
+    <div class="svg-stage" data-anim="card">
+      <svg viewBox="0 0 1100 310" role="img" aria-label="Pipeline HTTP global e mapa dos 13 módulos, 40 controllers e 98 rotas da API NestJS 12" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+        <defs>
+          <marker id="p3-s16-arrow-pri" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--primary)" />
+          </marker>
+          <marker id="p3-s16-arrow-mut" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--border-strong)" />
+          </marker>
+        </defs>
+
+        <!-- FAIXA SUPERIOR: ESTEIRA HTTP GLOBAL -->
+        <text x="16" y="22" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)" letter-spacing="0.06em">ESTEIRA HTTP GLOBAL · TODA REQUISIÇÃO /v1/* (+ GET /saude)</text>
+
+        <!-- Origem BFF -->
+        <rect x="16" y="36" width="114" height="74" rx="10" fill="var(--muted)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <text x="73" y="64" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Next.js BFF</text>
+        <text x="73" y="81" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted-foreground)">X-BFF-Proxy-Secret</text>
+        <text x="73" y="96" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--primary-text)">rawBody: true</text>
+
+        <line x1="130" y1="73" x2="150" y2="73" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s16-arrow-pri)" data-anim="draw" />
+
+        <!-- Step 1: CorrelationId -->
+        <rect x="154" y="36" width="160" height="74" rx="10" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="164" y="45" width="22" height="16" rx="4" fill="var(--primary-soft)" />
+        <text x="175" y="57" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">01</text>
+        <text x="193" y="57" font-size="11.5" font-weight="700" fill="var(--foreground)">CorrelationId</text>
+        <text x="164" y="76" font-size="10.5" fill="var(--muted-foreground)">Middleware + Pino JSON</text>
+        <text x="164" y="94" font-size="10" font-family="var(--font-mono)" fill="var(--primary-text)">AsyncLocalStorage</text>
+
+        <line x1="314" y1="73" x2="334" y2="73" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s16-arrow-pri)" data-anim="draw" />
+
+        <!-- Step 2: ValidationPipe -->
+        <rect x="338" y="36" width="166" height="74" rx="10" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="348" y="45" width="22" height="16" rx="4" fill="var(--primary-soft)" />
+        <text x="359" y="57" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">02</text>
+        <text x="377" y="57" font-size="11.5" font-weight="700" fill="var(--foreground)">ValidationPipe</text>
+        <text x="348" y="76" font-size="10.5" fill="var(--muted-foreground)">whitelist · transform</text>
+        <text x="348" y="94" font-size="10" font-family="var(--font-mono)" fill="var(--destructive)">anti-Mass Assignment</text>
+
+        <line x1="504" y1="73" x2="524" y2="73" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s16-arrow-pri)" data-anim="draw" />
+
+        <!-- Step 3: AcessoGuard -->
+        <rect x="528" y="36" width="166" height="74" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5" />
+        <rect x="538" y="45" width="22" height="16" rx="4" fill="var(--primary)" />
+        <text x="549" y="57" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-foreground)">03</text>
+        <text x="567" y="57" font-size="11.5" font-weight="700" fill="var(--primary-text)">AcessoGuard</text>
+        <text x="538" y="76" font-size="10.5" fill="var(--foreground)">JWT (jose) + RBAC</text>
+        <text x="538" y="94" font-size="10" font-family="var(--font-mono)" fill="var(--primary-text)">Rate Limit 300 req/min</text>
+
+        <line x1="694" y1="73" x2="714" y2="73" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s16-arrow-pri)" data-anim="draw" />
+
+        <!-- Step 4: AuditoriaObrigatoriaInterceptor -->
+        <rect x="718" y="36" width="174" height="74" rx="10" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="728" y="45" width="22" height="16" rx="4" fill="var(--success-soft)" />
+        <text x="739" y="57" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">04</text>
+        <text x="757" y="57" font-size="11" font-weight="700" fill="var(--foreground)">AuditoriaInterceptor</text>
+        <text x="728" y="76" font-size="10.5" fill="var(--muted-foreground)">Vigia /v1/admin/*</text>
+        <text x="728" y="94" font-size="10" font-family="var(--font-mono)" fill="var(--success)">Rede de segurança</text>
+
+        <line x1="892" y1="73" x2="912" y2="73" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s16-arrow-pri)" data-anim="draw" />
+
+        <!-- Step 5: ProblemDetails RFC 9457 -->
+        <rect x="916" y="36" width="168" height="74" rx="10" fill="var(--warning-soft)" stroke="var(--warning-strong)" stroke-width="1.25" />
+        <rect x="926" y="45" width="22" height="16" rx="4" fill="var(--warning)" />
+        <text x="937" y="57" text-anchor="middle" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--card)">05</text>
+        <text x="955" y="57" font-size="11" font-weight="700" fill="var(--warning)">ProblemDetails</text>
+        <text x="926" y="76" font-size="10.5" fill="var(--foreground)">RFC 9457 padrão</text>
+        <text x="926" y="94" font-size="9.8" font-family="var(--font-mono)" fill="var(--warning)">application/problem+json</text>
+
+        <!-- Separador -->
+        <line x1="16" y1="128" x2="1084" y2="128" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />
+
+        <!-- FAIXA INFERIOR: MAPA COMPACTO DOS 13 MÓDULOS -->
+        <text x="16" y="150" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)" letter-spacing="0.06em">DOMÍNIO MODULAR · 13 MÓDULOS · 40 CONTROLLERS · 98 ROTAS /v1</text>
+
+        <!-- Bloco Núcleo -->
+        <rect x="16" y="164" width="186" height="130" rx="10" fill="var(--muted)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <text x="30" y="186" font-size="12" font-weight="700" fill="var(--foreground)">AppCoreModule</text>
+        <text x="30" y="203" font-size="10.5" fill="var(--muted-foreground)">Config Zod · Helmet · Pino</text>
+        <rect x="30" y="216" width="158" height="26" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <text x="40" y="233" font-size="11" font-family="var(--font-mono)" fill="var(--foreground)">GET /saude (health)</text>
+        <rect x="30" y="250" width="158" height="30" rx="6" fill="var(--card)" stroke="var(--border)" />
+        <text x="40" y="269" font-size="11" font-weight="600" fill="var(--primary-text)">integracoes</text>
+        <text x="122" y="269" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">ViaCEP·HIBP</text>
+
+        <line x1="202" y1="229" x2="222" y2="229" stroke="var(--border-strong)" stroke-width="1.5" marker-end="url(#p3-s16-arrow-mut)" data-anim="draw" />
+
+        <!-- Grid 11 módulos de negócio -->
+        <rect x="226" y="164" width="602" height="130" rx="10" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <text x="242" y="184" font-size="11" font-weight="700" fill="var(--foreground)">11 Módulos de Domínio · Vitrine, Compra, Pós-venda &amp; Operação</text>
+
+        <!-- Linha 1 de módulos (6 chips) -->
+        <rect x="242" y="196" width="88" height="36" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="286" y="218" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">auth</text>
+
+        <rect x="338" y="196" width="90" height="36" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="383" y="218" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">conta</text>
+
+        <rect x="436" y="196" width="96" height="36" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="484" y="218" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">catalogo</text>
+
+        <rect x="540" y="196" width="94" height="36" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="587" y="218" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">carrinho</text>
+
+        <rect x="642" y="196" width="106" height="36" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="695" y="218" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">lista-desejos</text>
+
+        <rect x="756" y="196" width="58" height="36" rx="7" fill="var(--primary-soft)" stroke="var(--primary)" />
+        <text x="785" y="218" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--primary-text)">totais</text>
+
+        <!-- Linha 2 de módulos (5 chips) -->
+        <rect x="242" y="242" width="104" height="38" rx="7" fill="var(--primary-soft)" stroke="var(--primary)" />
+        <text x="294" y="265" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="var(--primary-text)">pedidos</text>
+
+        <rect x="354" y="242" width="114" height="38" rx="7" fill="var(--primary-soft)" stroke="var(--primary)" />
+        <text x="411" y="265" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="700" fill="var(--primary-text)">pagamentos</text>
+
+        <rect x="476" y="242" width="106" height="38" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="529" y="265" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">logistica</text>
+
+        <rect x="590" y="242" width="106" height="38" rx="7" fill="var(--muted)" stroke="var(--border)" />
+        <text x="643" y="265" text-anchor="middle" font-size="11" font-family="var(--font-mono)" font-weight="600" fill="var(--foreground)">avaliacoes</text>
+
+        <rect x="704" y="242" width="110" height="38" rx="7" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="759" y="265" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" font-weight="700" fill="var(--success)">notificacoes</text>
+
+        <!-- Bloco Administracao (12 submódulos) -->
+        <line x1="828" y1="229" x2="846" y2="229" stroke="var(--border-strong)" stroke-width="1.5" marker-end="url(#p3-s16-arrow-mut)" data-anim="draw" />
+
+        <rect x="850" y="164" width="234" height="130" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5" />
+        <text x="866" y="186" font-size="12" font-weight="700" fill="var(--primary-text)">administracao</text>
+        <text x="866" y="203" font-size="10.5" fill="var(--foreground)">12 submódulos · 42 ops /admin</text>
+        <text x="866" y="226" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">categorias · produtos · imagens</text>
+        <text x="866" y="243" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">estoque · promocoes · cupons</text>
+        <text x="866" y="260" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">frete · contas · pedidos · painel</text>
+        <text x="866" y="277" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">ocorrencias · avaliacoes</text>
+      </svg>
+    </div>
+
+    <div class="grid-4" data-anim="card">
+      <div class="card-muted">
+        <h3>Stack &amp; Migrações</h3>
+        <p>NestJS <span class="code-pill">12.6.3</span> + TypeORM <span class="code-pill">1.1.3</span> com <span class="code-pill">synchronize: false</span> e 9 migrações SQL manuais.</p>
+      </div>
+      <div class="card-muted">
+        <h3>Zero Redis</h3>
+        <p>Todo estado compartilhado (sessões, locks, rate limit, outbox e jobs) vive no PostgreSQL 18.</p>
+      </div>
+      <div class="card-muted">
+        <h3>Sem CORS (ADR-0002)</h3>
+        <p>A API aceita somente chamadas server-to-server do BFF (<span class="code-pill">helmet</span> + segredo compartilhado).</p>
+      </div>
+      <div class="card-muted">
+        <h3>rawBody &amp; RFC 9457</h3>
+        <p><span class="code-pill">rawBody: true</span> preserva bytes para HMAC de webhooks; erros padronizados em Problem Details.</p>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    A API roda em NestJS 12.6.3 com TypeORM 1.1.3 em modo synchronize false e 9 migrações manuais, sem Redis e sem CORS, pois só conversa com o BFF. Toda requisição atravessa cinco barreiras globais: CorrelationId com AsyncLocalStorage, ValidationPipe com forbidNonWhitelisted bloqueando Mass Assignment, AcessoGuard para JWT, RBAC e rate limit, AuditoriaObrigatoriaInterceptor e filtro RFC 9457. Ao todo são 13 módulos e 40 controllers entregando as 98 rotas /v1 do contrato.
+  </aside>
+</section>
+
+<!-- SLIDE 17: POSTGRESQL 18 COMO PRIMEIRA LINHA DE INTEGRIDADE -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · POSTGRESQL 18" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">MODELO DE DADOS &amp; MENOR PRIVILÉGIO</div>
+      <h2 class="slide-title">PostgreSQL 18 como Primeira Linha de Integridade</h2>
+      <p class="slide-lead">
+        <strong class="num">34</strong> tabelas em <strong class="num">9</strong> migrações com 2 papéis isolados: <span class="code-pill">ecommerce_owner</span> (DDL/migrações) vs <span class="code-pill">ecommerce_app</span> (somente DML em runtime).
+      </p>
+    </div>
+
+    <div class="svg-stage" data-anim="card">
+      <svg viewBox="0 0 1100 320" role="img" aria-label="Quatro recursos de engenharia no PostgreSQL 18: UUID v7, bigint centavos, trigger impedir_alteracao e EXCLUDE USING gist com busca unaccent e pg_trgm" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+        <defs>
+          <marker id="p3-s17-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--primary)" />
+          </marker>
+        </defs>
+
+        <!-- QUADRANTE 1: UUID v7 vs v4 -->
+        <rect x="12" y="10" width="528" height="142" rx="12" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="26" y="22" width="26" height="20" rx="5" fill="var(--primary)" />
+        <text x="39" y="36" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-foreground)">01</text>
+        <text x="62" y="36" font-size="13" font-weight="700" fill="var(--foreground)">UUID v7 Nativo vs UUID v4 na Árvore B-Tree</text>
+
+        <!-- Linha v4 fragmentado -->
+        <text x="26" y="64" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--destructive)">UUID v4</text>
+        <rect x="92" y="50" width="46" height="22" rx="4" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+        <text x="115" y="65" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--destructive)">p.8</text>
+        <rect x="148" y="50" width="46" height="22" rx="4" fill="var(--muted)" stroke="var(--border-strong)" />
+        <text x="171" y="65" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">p.2</text>
+        <rect x="204" y="50" width="46" height="22" rx="4" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+        <text x="227" y="65" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--destructive)">p.19</text>
+        <rect x="260" y="50" width="46" height="22" rx="4" fill="var(--muted)" stroke="var(--border-strong)" />
+        <text x="283" y="65" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">p.5</text>
+        <text x="320" y="65" font-size="10.5" fill="var(--muted-foreground)">Inserção aleatória → fragmenta B-Tree</text>
+
+        <!-- Linha v7 sequencial -->
+        <text x="26" y="102" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">UUID v7</text>
+        <rect x="92" y="88" width="46" height="22" rx="4" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="115" y="103" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--success)">t1</text>
+        <rect x="148" y="88" width="46" height="22" rx="4" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="171" y="103" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--success)">t2</text>
+        <rect x="204" y="88" width="46" height="22" rx="4" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="227" y="103" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--success)">t3</text>
+        <rect x="260" y="88" width="46" height="22" rx="4" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="283" y="103" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--success)">t4</text>
+        <path d="M 92 120 L 304 120" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#p3-s17-arrow)" data-anim="draw" />
+        <text x="320" y="103" font-size="10.5" font-weight="600" fill="var(--foreground)">DEFAULT uuidv7() · append sequencial</text>
+        <text x="92" y="135" font-size="10" font-family="var(--font-mono)" fill="var(--primary-text)">Prefixo temporal em ms + IDs não previsíveis</text>
+
+        <!-- QUADRANTE 2: BIGINT CENTAVOS -->
+        <rect x="560" y="10" width="528" height="142" rx="12" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="574" y="22" width="26" height="20" rx="5" fill="var(--primary)" />
+        <text x="587" y="36" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-foreground)">02</text>
+        <text x="610" y="36" font-size="13" font-weight="700" fill="var(--foreground)">Dinheiro em bigint Centavos + timestamptz UTC</text>
+
+        <rect x="574" y="52" width="236" height="44" rx="8" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+        <text x="586" y="70" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--destructive)">FLOAT / DOUBLE (PROIBIDO)</text>
+        <text x="586" y="87" font-size="11" font-family="var(--font-mono)" fill="var(--foreground)">0.1 + 0.2 = 0.30000000004</text>
+
+        <rect x="826" y="52" width="248" height="44" rx="8" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="838" y="70" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">BIGINT _centavos (EXATO)</text>
+        <text x="838" y="87" font-size="11" font-family="var(--font-mono)" fill="var(--foreground)">10n + 20n = 30n (R$ 0,30)</text>
+
+        <rect x="574" y="106" width="500" height="32" rx="7" fill="var(--card)" stroke="var(--border)" />
+        <text x="588" y="126" font-size="10.5" fill="var(--muted-foreground)">
+          Domínios SQL (<tspan font-family="var(--font-mono)" fill="var(--foreground)">papel_usuario, status_pedido, cep, uf</tspan>) + datas em <tspan font-family="var(--font-mono)" fill="var(--primary-text)">UTC</tspan>
+        </text>
+
+        <!-- QUADRANTE 3: TRIGGER IMPEDIR_ALTERACAO -->
+        <rect x="12" y="168" width="528" height="142" rx="12" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="26" y="180" width="26" height="20" rx="5" fill="var(--primary)" />
+        <text x="39" y="194" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-foreground)">03</text>
+        <text x="62" y="194" font-size="13" font-weight="700" fill="var(--foreground)">Trigger impedir_alteracao() · Ledger Append-Only</text>
+
+        <!-- Fluxo INSERT ok vs UPDATE/DELETE bloqueado -->
+        <rect x="26" y="212" width="118" height="34" rx="7" fill="var(--success-soft)" stroke="var(--success)" />
+        <text x="85" y="233" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">INSERT ✓</text>
+
+        <rect x="26" y="256" width="118" height="34" rx="7" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+        <text x="85" y="277" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--destructive)">UPDATE / DEL ✕</text>
+
+        <line x1="144" y1="229" x2="188" y2="229" stroke="var(--success)" stroke-width="1.8" data-anim="draw" />
+        <line x1="144" y1="273" x2="188" y2="273" stroke="var(--destructive)" stroke-width="1.8" data-anim="draw" />
+
+        <rect x="192" y="212" width="332" height="78" rx="9" fill="var(--card)" stroke="var(--border-strong)" />
+        <text x="206" y="232" font-size="11" font-weight="700" fill="var(--foreground)">5 Tabelas Imutáveis (REVOKE + Trigger)</text>
+        <text x="206" y="250" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">movimentacoes_estoque · historico_pedido</text>
+        <text x="206" y="266" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">itens_pedido · auditoria · webhook_eventos</text>
+        <text x="206" y="282" font-size="10" font-family="var(--font-mono)" fill="var(--destructive)">ERRCODE = 'restrict_violation'</text>
+
+        <!-- QUADRANTE 4: EXCLUDE USING GIST + BUSCA -->
+        <rect x="560" y="168" width="528" height="142" rx="12" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" />
+        <rect x="574" y="180" width="26" height="20" rx="5" fill="var(--primary)" />
+        <text x="587" y="194" text-anchor="middle" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-foreground)">04</text>
+        <text x="610" y="194" font-size="13" font-weight="700" fill="var(--foreground)">EXCLUDE USING gist + Busca unaccent &amp; pg_trgm</text>
+
+        <!-- Intervalos de promoção / frete -->
+        <rect x="574" y="210" width="142" height="24" rx="5" fill="var(--primary-soft)" stroke="var(--primary)" />
+        <text x="645" y="226" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--primary-text)">Promo A [01..10]</text>
+        <rect x="652" y="240" width="146" height="24" rx="5" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+        <text x="725" y="256" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--destructive)">Promo B [05..15] ✕</text>
+        <text x="574" y="284" font-size="9.5" font-family="var(--font-mono)" fill="var(--muted-foreground)">GiST bloqueia sobreposição (promo/frete)</text>
+
+        <!-- Busca PT-BR -->
+        <rect x="832" y="210" width="242" height="80" rx="9" fill="var(--card)" stroke="var(--border-strong)" />
+        <text x="846" y="230" font-size="10.5" font-weight="700" fill="var(--foreground)">Busca PT-BR Tolerante (GIN)</text>
+        <text x="846" y="249" font-size="10.5" font-family="var(--font-mono)" fill="var(--primary-text)">"notbook"</text>
+        <text x="920" y="249" font-size="10.5" fill="var(--muted-foreground)">→</text>
+        <text x="938" y="249" font-size="10.5" font-family="var(--font-mono)" fill="var(--success)">"Notebook"</text>
+        <text x="846" y="272" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">citext · f_unaccent · pg_trgm</text>
+      </svg>
+    </div>
+
+    <div class="meta-row" data-anim="pop">
+      <span class="badge badge-primary">01-papeis.sql: Menor Privilégio</span>
+      <span class="badge badge-neutral">ecommerce_owner: apenas DDL &amp; migrações</span>
+      <span class="badge badge-success">ecommerce_app: somente DML em runtime</span>
+      <span class="badge badge-neutral">Extensões: citext · unaccent · pg_trgm · btree_gist</span>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    No banco de dados, o PostgreSQL 18 é a primeira linha de integridade. São 34 tabelas em 9 migrações manuais com dois papéis: ecommerce_owner só roda DDL, e a API conecta como ecommerce_app, restrito a DML. Usamos UUID v7 nativo para inserções sequenciais na B-Tree sem fragmentação, valores monetários em bigint centavos, triggers impedir_alteracao() blindando cinco tabelas append-only (incluindo auditoria e ledger de estoque), constraints EXCLUDE USING gist impedindo sobreposição de promoções e faixas de frete, e busca em português com unaccent e pg_trgm em índices GIN.
+  </aside>
+</section>
+
+<!-- SLIDE 18: CONCORRÊNCIA, ESTOQUE ATÔMICO & IDEMPOTÊNCIA -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · CONCORRÊNCIA ACID" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">CHECKOUT TRANSACIONAL · ZERO ESTOQUE NEGATIVO &amp; ZERO DEADLOCK</div>
+      <h2 class="slide-title">Concorrência, Estoque Atômico &amp; Idempotência</h2>
+    </div>
+
+    <div class="split-60-40">
+      <div class="svg-stage" data-anim="card">
+        <svg viewBox="0 0 650 356" role="img" aria-label="Diagrama de sequência mostrando duas requisições concorrentes no checkout com advisory lock de idempotência, ordem determinística FOR UPDATE e baixa atômica de estoque" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+          <defs>
+            <marker id="p3-s18-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--primary)" />
+            </marker>
+            <marker id="p3-s18-arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--success)" />
+            </marker>
+            <marker id="p3-s18-arr-err" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--destructive)" />
+            </marker>
+          </defs>
+
+          <!-- Cabeçalhos das raias -->
+          <rect x="16" y="10" width="142" height="34" rx="8" fill="var(--primary-soft)" stroke="var(--primary)" />
+          <text x="87" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--primary-text)">Req A (Cliente 1)</text>
+
+          <rect x="254" y="10" width="146" height="34" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="327" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">PostgreSQL 18 (TX)</text>
+
+          <rect x="492" y="10" width="142" height="34" rx="8" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="563" y="31" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Req B (Simultânea)</text>
+
+          <!-- Linhas de vida verticais -->
+          <line x1="87" y1="44" x2="87" y2="342" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 4" />
+          <line x1="327" y1="44" x2="327" y2="342" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="4 4" />
+          <line x1="563" y1="44" x2="563" y2="342" stroke="var(--border-strong)" stroke-width="1.2" stroke-dasharray="4 4" />
+
+          <!-- Passo 1: Advisory lock de idempotência -->
+          <line x1="87" y1="68" x2="321" y2="68" stroke="var(--primary)" stroke-width="1.6" marker-end="url(#p3-s18-arr)" data-anim="draw" />
+          <rect x="108" y="54" width="194" height="22" rx="5" fill="var(--card)" stroke="var(--border)" />
+          <text x="205" y="69" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--foreground)">pg_try_advisory_xact_lock()</text>
+
+          <line x1="563" y1="88" x2="333" y2="88" stroke="var(--destructive)" stroke-width="1.6" marker-end="url(#p3-s18-arr-err)" data-anim="draw" />
+          <rect x="356" y="75" width="194" height="34" rx="6" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+          <text x="453" y="90" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--destructive)">Mesma Key? 409 EM_ANDAMENTO</text>
+          <text x="453" y="103" text-anchor="middle" font-size="9" font-family="var(--font-mono)" fill="var(--foreground)">Corpo ≠ 422 · Replay 24h</text>
+
+          <!-- Passo 2: Ordem determinística de locks + revisaoHash -->
+          <rect x="177" y="122" width="300" height="58" rx="8" fill="var(--card)" stroke="var(--primary)" stroke-width="1.4" />
+          <text x="327" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--primary-text)">Ordem Determinística FOR UPDATE</text>
+          <text x="327" y="156" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--foreground)">usuarios → carrinhos → itens →</text>
+          <text x="327" y="170" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--primary-text)">produtos ORDER BY id FOR UPDATE</text>
+
+          <!-- Passo 3: Verificação revisaoHash -->
+          <rect x="177" y="190" width="300" height="34" rx="7" fill="var(--warning-soft)" stroke="var(--warning-strong)" />
+          <text x="327" y="211" text-anchor="middle" font-size="9.8" font-weight="700" fill="var(--warning)">revisaoHash SHA-256 ≠ ? → 409 VALORES_ALTERADOS</text>
+
+          <!-- Passo 4: Baixa atômica de estoque (estoque = 1) -->
+          <rect x="177" y="236" width="300" height="44" rx="8" fill="var(--muted)" stroke="var(--border-strong)" stroke-width="1.25" />
+          <text x="327" y="254" text-anchor="middle" font-size="10" font-weight="700" fill="var(--foreground)">Última Unidade (estoque = 1)</text>
+          <text x="327" y="270" text-anchor="middle" font-size="9.3" font-family="var(--font-mono)" fill="var(--primary-text)">UPDATE estoque = estoque - 1 WHERE estoque &gt;= 1</text>
+
+          <!-- Resultado Req A: 201 Created -->
+          <line x1="327" y1="316" x2="188" y2="316" stroke="var(--success)" stroke-width="1.8" marker-end="url(#p3-s18-arr-ok)" data-anim="draw" />
+          <rect x="16" y="294" width="166" height="44" rx="8" fill="var(--success-soft)" stroke="var(--success)" />
+          <text x="99" y="313" text-anchor="middle" font-size="11" font-weight="700" fill="var(--success)">201 Pedido Criado</text>
+          <text x="99" y="329" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--foreground)">estoque=0 + RESERVA ledger</text>
+
+          <!-- Resultado Req B (outro cliente): 409 ESTOQUE_INSUFICIENTE -->
+          <line x1="327" y1="316" x2="458" y2="316" stroke="var(--destructive)" stroke-width="1.8" marker-end="url(#p3-s18-arr-err)" data-anim="draw" />
+          <rect x="464" y="294" width="170" height="44" rx="8" fill="var(--destructive-soft)" stroke="var(--destructive)" />
+          <text x="549" y="313" text-anchor="middle" font-size="10.2" font-weight="700" fill="var(--destructive)">409 ESTOQUE_INSUFICIENTE</text>
+          <text x="549" y="329" text-anchor="middle" font-size="9.2" font-family="var(--font-mono)" fill="var(--foreground)">0 linhas afetadas (sem negativo)</text>
+        </svg>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card-accent" data-anim="card">
+          <h3>Motor Financeiro 100% Server-Side</h3>
+          <p>O cliente nunca envia preço ou total: <span class="code-pill">totais/calculo.ts</span> calcula em <span class="code-pill">bigint</span> + <em>half-even</em>, cupom × promoção e frete grátis após desconto.</p>
+        </div>
+        <div class="card" data-anim="card">
+          <h3><span class="code-pill">revisaoHash</span> &amp; Zero Deadlock</h3>
+          <p>Hash SHA-256 garante que o preço exibido na revisão não mudou (<span class="code-pill">409 VALORES_ALTERADOS</span>); travas em ordem fixa (<span class="code-pill">ORDER BY id</span>) eliminam deadlocks.</p>
+        </div>
+        <div class="card" data-anim="card">
+          <h3>Idempotência 24h</h3>
+          <p>Cabeçalho <span class="code-pill">Idempotency-Key</span> obrigatório em pedido e pagamento com <span class="code-pill">pg_try_advisory_xact_lock</span> e <span class="code-pill">timingSafeEqual</span> do corpo SHA-256.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    No checkout, nenhum valor financeiro vem do navegador: o cálculo roda em bigint com arredondamento half-even e o revisaoHash SHA-256 barra mudanças silenciosas com 409 VALORES_ALTERADOS. Sob concorrência, duas requisições simultâneas passam primeiro pelo pg_try_advisory_xact_lock da Idempotency-Key (409 se simultânea, 422 se corpo diferente, replay por 24h). Em seguida, travamos as tabelas sempre na mesma ordem determinística, com produtos ordenados por ID em FOR UPDATE, eliminando deadlocks, e fazemos a baixa atômica com WHERE estoque >= qtd e registro RESERVA no ledger na mesma transação.
+  </aside>
+</section>
+
+<!-- SLIDE 19: SEGURANÇA PROFUNDA (OWASP), WEBHOOKS, AUDITORIA & LGPD -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · SEGURANÇA OWASP &amp; LGPD" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">DEFESA EM PROFUNDIDADE · OWASP ASVS + PRIVACIDADE LEGAL</div>
+      <h2 class="slide-title">Segurança Profunda (OWASP), Webhooks, Auditoria &amp; LGPD</h2>
+    </div>
+
+    <div class="grid-2">
+      <!-- Card 1: Auth & Senhas -->
+      <div class="card-accent" data-anim="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h3>Auth, Senhas &amp; Sessão</h3>
+          <svg viewBox="0 0 24 24" role="img" aria-label="Ícone de cadeado de autenticação" style="width:100%;height:auto;max-width:24px;max-height:360px;flex-shrink:0" fill="none">
+            <rect x="4" y="10" width="16" height="11" rx="3" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.8" />
+            <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round" />
+            <circle cx="12" cy="15.5" r="1.5" fill="var(--primary-text)" />
+          </svg>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Argon2id + Unicode NFC:</strong> memória <span class="code-pill">19 MiB</span> com validação de tamanho entre 8–64 (ou 12–64 p/ internos).</li>
+          <li><strong>Have I Been Pwned:</strong> consulta <em>k-Anonymity</em> pelos 5 primeiros hex do SHA-1, sem enviar a senha.</li>
+          <li><strong>Refresh Rotativo &amp; Lockout:</strong> revogação imediata no banco e bloqueio após <strong>5 falhas / 15 min</strong> com advisory lock.</li>
+        </ul>
+      </div>
+
+      <!-- Card 2: Webhooks HMAC-SHA256 -->
+      <div class="card-accent" data-anim="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h3>Webhooks HMAC-SHA256</h3>
+          <svg viewBox="0 0 24 24" role="img" aria-label="Ícone de assinatura criptográfica" style="width:100%;height:auto;max-width:24px;max-height:360px;flex-shrink:0" fill="none">
+            <path d="M12 3L4 6.5v5.5c0 4.8 3.4 8.7 8 10 4.6-1.3 8-5.2 8-10V6.5L12 3z" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.8" />
+            <path d="M8.8 12.2l2.2 2.2 4.3-4.5" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Payload bruto:</strong> valida <span class="code-pill">&lt;timestamp&gt;.&lt;rawBody&gt;</span> com <span class="code-pill">timingSafeEqual</span> e janela anti-replay de <strong>5 min</strong>.</li>
+          <li><strong>Deduplicação atômica:</strong> <span class="code-pill">UNIQUE (provedor, evento_id)</span> dentro da mesma transação do efeito.</li>
+          <li><strong>Pagamento tardio (RN-PAG-08):</strong> se o pedido já expirou/cancelou, dispara <strong>estorno automático</strong> sem reabrir estoque.</li>
+        </ul>
+      </div>
+
+      <!-- Card 3: Auditoria Dupla Camada -->
+      <div class="card" data-anim="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h3>Auditoria Dupla Camada</h3>
+          <svg viewBox="0 0 24 24" role="img" aria-label="Ícone de trilha de auditoria" style="width:100%;height:auto;max-width:24px;max-height:360px;flex-shrink:0" fill="none">
+            <rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="var(--warning-soft)" stroke="var(--warning-strong)" stroke-width="1.8" />
+            <path d="M8 9h8M8 13h8M8 17h5" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Camada 1 (Transacional):</strong> helper <span class="code-pill">registrarAuditoria</span> grava na tabela <span class="code-pill">auditoria</span> <strong>imutável</strong> com <span class="code-pill">correlationId</span>.</li>
+          <li><strong>Camada 2 (Rede de Segurança):</strong> <span class="code-pill">AuditoriaObrigatoriaInterceptor</span> monitora mutações em <span class="code-pill">/v1/admin/*</span>.</li>
+          <li><strong>Alerta sem quebra:</strong> qualquer escrita administrativa bem-sucedida sem trilha gera log <span class="code-pill">error</span> (<span class="code-pill">auditoria_ausente</span>).</li>
+        </ul>
+      </div>
+
+      <!-- Card 4: LGPD Real, Logs & Mídia -->
+      <div class="card" data-anim="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h3>LGPD Real, Pino &amp; Upload WebP</h3>
+          <svg viewBox="0 0 24 24" role="img" aria-label="Ícone de privacidade e proteção de dados" style="width:100%;height:auto;max-width:24px;max-height:360px;flex-shrink:0" fill="none">
+            <circle cx="12" cy="8.5" r="3.5" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.8" />
+            <path d="M5 19.5c.8-3.4 3.5-5 7-5s6.2 1.6 7 5" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M16.5 5l2.5 2.5" stroke="var(--success)" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </div>
+        <ul class="clean-list">
+          <li><strong>Exportação &amp; Exclusão LGPD:</strong> JSON cacheado por <strong>24h</strong>; anonimização <span class="code-pill">FOR UPDATE</span> preserva guarda fiscal de <strong>5 anos</strong>.</li>
+          <li><strong>Redação Pino:</strong> campos sensíveis (<span class="code-pill">senha</span>, <span class="code-pill">token</span>, <span class="code-pill">cvv</span>, headers) mascarados com <span class="code-pill">[REDIGIDO]</span>.</li>
+          <li><strong>Upload seguro (<span class="code-pill">sharp</span>):</strong> checagem por <em>magic bytes</em> + conversão para <strong>WebP</strong> removendo metadados EXIF/GPS.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Na segurança em profundidade: senhas passam por normalização Unicode NFC, verificação Have I Been Pwned via k-Anonymity de 5 hex e hash Argon2id, com refresh rotativo e lockout de 5 tentativas em 15 minutos. Webhooks verificam HMAC-SHA256 sobre timestamp mais rawBody, janela anti-replay de 5 minutos, deduplicação atômica e estorno automático para pagamento tardio pela RN-PAG-08. A auditoria atua em duas camadas: registro transacional em tabela imutável mais um interceptor vigia nas rotas admin. Por fim, a LGPD entrega exportação JSON cacheada por 24h e anonimização preservando pedidos fiscais de 5 anos, somada à redação automática no Pino e upload de imagens com sharp WebP sem EXIF.
+  </aside>
+</section>
+
+<!-- SLIDE 20: TRANSACTIONAL OUTBOX, 5 JOBS SKIP LOCKED & CARGA K6 -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · OUTBOX, JOBS &amp; CARGA K6" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">ORIENTAÇÃO A EVENTOS &amp; TESTE DE CARGA EM POSTGRES 18</div>
+      <h2 class="slide-title">Transactional Outbox, 5 Jobs SKIP LOCKED &amp; Carga k6</h2>
+    </div>
+
+    <div class="grid-2">
+      <!-- ESQUERDA: OUTBOX + SSE + 5 JOBS -->
+      <div class="card" data-anim="card" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h3>Transactional Outbox &amp; 5 Jobs</h3>
+          <span class="badge badge-success">Zero perda pós-commit</span>
+        </div>
+
+        <svg viewBox="0 0 540 248" role="img" aria-label="Fluxo Transactional Outbox para SSE via RelayOutboxJob com SKIP LOCKED e os 5 jobs em background" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+          <defs>
+            <marker id="p3-s20-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--primary)" />
+            </marker>
+          </defs>
+
+          <!-- Passo 1: Transação SQL -->
+          <rect x="8" y="14" width="144" height="106" rx="10" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" />
+          <text x="80" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--foreground)">Transação SQL</text>
+          <rect x="20" y="48" width="120" height="24" rx="5" fill="var(--card)" stroke="var(--border)" />
+          <text x="80" y="64" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--foreground)">pedidos / status</text>
+          <rect x="20" y="79" width="120" height="28" rx="5" fill="var(--primary-soft)" stroke="var(--primary)" />
+          <text x="80" y="97" text-anchor="middle" font-size="10" font-family="var(--font-mono)" font-weight="700" fill="var(--primary-text)">outbox_eventos</text>
+
+          <line x1="152" y1="67" x2="180" y2="67" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s20-arr)" data-anim="draw" />
+
+          <!-- Passo 2: RelayOutboxJob -->
+          <rect x="184" y="14" width="168" height="106" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5" />
+          <text x="268" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--primary-text)">RelayOutboxJob</text>
+          <text x="268" y="54" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">poll 1s · lote 50</text>
+          <rect x="196" y="64" width="144" height="22" rx="5" fill="var(--card)" stroke="var(--border)" />
+          <text x="268" y="79" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--primary-text)">FOR UPDATE SKIP LOCKED</text>
+          <text x="268" y="106" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">até 10 tentativas + notificacoes</text>
+
+          <line x1="352" y1="67" x2="380" y2="67" stroke="var(--primary)" stroke-width="1.8" marker-end="url(#p3-s20-arr)" data-anim="draw" />
+
+          <!-- Passo 3: SSE Stream -->
+          <rect x="384" y="14" width="148" height="106" rx="10" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.4" />
+          <text x="458" y="36" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--success)">Stream SSE</text>
+          <text x="458" y="54" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--foreground)">/v1/notificacoes/stream</text>
+          <rect x="396" y="64" width="124" height="22" rx="5" fill="var(--card)" stroke="var(--border)" />
+          <text x="458" y="79" text-anchor="middle" font-size="9.5" font-family="var(--font-mono)" fill="var(--success)">Last-Event-ID 24h</text>
+          <text x="458" y="106" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">Replay exato pós-queda</text>
+
+          <!-- Linha separadora -->
+          <line x1="8" y1="138" x2="532" y2="138" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4 4" />
+          <text x="8" y="158" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">5 JOBS NATIVOS NESTJS (FOR UPDATE SKIP LOCKED)</text>
+
+          <!-- 5 Chips de Jobs -->
+          <rect x="8" y="170" width="166" height="32" rx="7" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="91" y="190" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">1. RelayOutbox (1s)</text>
+
+          <rect x="184" y="170" width="170" height="32" rx="7" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="269" y="190" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">2. ExpiracaoPrazo (60s)</text>
+
+          <rect x="364" y="170" width="168" height="32" rx="7" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="448" y="190" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">3. EnvioEstornos (60s)</text>
+
+          <rect x="8" y="210" width="256" height="32" rx="7" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="136" y="230" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">4. LimpezaIdempotencia (1h · TTL 24h)</text>
+
+          <rect x="274" y="210" width="258" height="32" rx="7" fill="var(--muted)" stroke="var(--border-strong)" />
+          <text x="403" y="230" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">5. LimpezaCarrinhos (24h · &gt;30d)</text>
+        </svg>
+      </div>
+
+      <!-- DIREITA: TESTE DE CARGA K6 & -C JIT=OFF -->
+      <div class="card" data-anim="card" style="justify-content:space-between;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <h3>Teste de Carga <span class="code-pill">k6</span> &amp; <span class="code-pill">-c jit=off</span></h3>
+          <span class="badge badge-primary">10.000 produtos · 20 VUs / 2 min</span>
+        </div>
+
+        <svg viewBox="0 0 540 248" role="img" aria-label="Comparativo de desempenho no k6 antes e depois de -c jit=off no PostgreSQL 18: busca caiu de 2200ms para 81ms p95" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+          <!-- Caixa de descoberta JIT -->
+          <rect x="8" y="8" width="524" height="58" rx="9" fill="var(--warning-soft)" stroke="var(--warning-strong)" stroke-width="1.25" />
+          <text x="20" y="28" font-size="11" font-weight="700" fill="var(--warning)">Achado Real no postgres:18-alpine (DS1)</text>
+          <text x="20" y="45" font-size="10.5" fill="var(--foreground)">
+            JIT compilando 115 funções custava <tspan font-family="var(--font-mono)" font-weight="700" fill="var(--destructive)">615 ms</tspan> para query de <tspan font-family="var(--font-mono)" font-weight="700" fill="var(--success)">28 ms</tspan> (p95 era <tspan font-family="var(--font-mono)" font-weight="700">2,2 s</tspan>).
+          </text>
+          <text x="20" y="59" font-size="9.5" font-family="var(--font-mono)" fill="var(--warning)">Solução: extra: { options: '-c jit=off' } no pool da API (typeorm-options.ts)</text>
+
+          <!-- Barras comparativas p95 -->
+          <text x="8" y="88" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">LATÊNCIA p95 MEDIDA COM -c jit=off</text>
+
+          <!-- Barra 1: Busca -->
+          <text x="8" y="114" font-size="11" font-weight="600" fill="var(--foreground)">Busca acento/trgm</text>
+          <rect x="150" y="102" width="260" height="16" rx="4" fill="var(--muted)" />
+          <rect x="150" y="102" width="70" height="16" rx="4" fill="var(--primary)" />
+          <text x="422" y="114" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">81 ms</text>
+          <text x="470" y="114" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">(&lt;300)</text>
+
+          <!-- Barra 2: Listagem -->
+          <text x="8" y="144" font-size="11" font-weight="600" fill="var(--foreground)">Listagem categoria</text>
+          <rect x="150" y="132" width="260" height="16" rx="4" fill="var(--muted)" />
+          <rect x="150" y="132" width="18" height="16" rx="4" fill="var(--success)" />
+          <text x="422" y="144" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">16 ms</text>
+          <text x="470" y="144" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">(&lt;300)</text>
+
+          <!-- Barra 3: Detalhe PDP -->
+          <text x="8" y="174" font-size="11" font-weight="600" fill="var(--foreground)">Detalhe produto</text>
+          <rect x="150" y="162" width="260" height="16" rx="4" fill="var(--muted)" />
+          <rect x="150" y="162" width="8" height="16" rx="4" fill="var(--success)" />
+          <text x="422" y="174" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">6 ms</text>
+          <text x="470" y="174" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">(&lt;300)</text>
+
+          <!-- Barra 4: POST /v1/pedidos -->
+          <text x="8" y="204" font-size="11" font-weight="600" fill="var(--foreground)">POST /v1/pedidos</text>
+          <rect x="150" y="192" width="260" height="16" rx="4" fill="var(--muted)" />
+          <rect x="150" y="192" width="32" height="16" rx="4" fill="var(--primary)" />
+          <text x="422" y="204" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">82 ms</text>
+          <text x="470" y="204" font-size="10" font-family="var(--font-mono)" fill="var(--muted-foreground)">(&lt;800)</text>
+
+          <!-- Rodapé 0% 5xx -->
+          <rect x="8" y="218" width="166" height="24" rx="6" fill="var(--success-soft)" stroke="var(--success)" />
+          <text x="91" y="234" text-anchor="middle" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">0% 5xx (count==0)</text>
+
+          <rect x="184" y="218" width="170" height="24" rx="6" fill="var(--muted)" stroke="var(--border)" />
+          <text x="269" y="234" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">15 leitura + 5 pedido</text>
+
+          <rect x="364" y="218" width="168" height="24" rx="6" fill="var(--muted)" stroke="var(--border)" />
+          <text x="448" y="234" text-anchor="middle" font-size="10.5" font-family="var(--font-mono)" fill="var(--foreground)">seed mulberry32</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Para eventos em tempo real sem perder mensagens nem depender de Redis, usamos o padrão Transactional Outbox: a mudança no pedido grava na tabela outbox_eventos dentro da mesma transação SQL, e o RelayOutboxJob lê lotes a cada 1 segundo com FOR UPDATE SKIP LOCKED e entrega ao SSE com retenção de 24 horas para Last-Event-ID. Outros quatro jobs usam o mesmo padrão para expirar pedidos, reenviar estornos e limpar idempotência e carrinhos anônimos. No teste de carga k6 com 10 mil produtos e 20 usuários virtuais por 2 minutos, descobrimos no container postgres:18-alpine que o JIT do Postgres gastava 615 ms compilando uma busca de 28 ms. Desligando o JIT no pool (-c jit=off), o p95 da busca despencou de 2,2 segundos para 81 ms, o POST /v1/pedidos ficou em 82 ms e tivemos zero erros 5xx.
+  </aside>
+</section>
+
+<!-- SLIDE 21: QUALIDADE, TESTES & VALIDAÇÃO DE CONTRATO NO BACK -->
+<section class="slide" data-part="3" data-part-label="PARTE 3 · QUALIDADE &amp; CONTRATO" data-presenter="Apresentador 3">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">PIRÂMIDE DE TESTES &amp; GATE DE CONTRATO</div>
+      <h2 class="slide-title">Qualidade, Testes &amp; Validação de Contrato no Back</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card" data-anim="pop">
+        <span class="kpi-value" data-count="80">80</span>
+        <span class="kpi-label"><strong>Suítes unitárias (Jest 30)</strong> — 892 testes de motor financeiro, validações, segurança e jobs.</span>
+      </div>
+      <div class="card-accent" data-anim="pop">
+        <span class="kpi-value accent" data-count="36">36</span>
+        <span class="kpi-label"><strong>Suítes E2E contra PG 18 real</strong> — 144 cenários integrados, sem mocks de banco de dados.</span>
+      </div>
+      <div class="card" data-anim="pop">
+        <span class="kpi-value success" data-count="98" data-suffix="/98">98/98</span>
+        <span class="kpi-label"><strong>Rotas auditadas por <span class="code-pill">contrato-prism.e2e-spec.ts</span></strong> atrás de <span class="code-pill">prism proxy --errors</span>.</span>
+      </div>
+    </div>
+
+    <div class="split-60-40">
+      <div class="svg-stage" data-anim="card">
+        <svg viewBox="0 0 680 228" role="img" aria-label="Matriz de blindagem das 8 suítes E2E críticas do back-end" style="width:100%;height:auto;max-height:360px" font-family="var(--font-sans)">
+          <text x="14" y="22" font-size="11" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)" letter-spacing="0.06em">MATRIZ DE BLINDAGEM E2E · SUÍTES CRÍTICAS CONTRA POSTGRESQL 18</text>
+
+          <!-- Linha 1 (4 cards) -->
+          <rect x="14" y="36" width="154" height="82" rx="9" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.4" />
+          <text x="26" y="56" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--primary-text)">pedidos-concorrencia</text>
+          <text x="26" y="75" font-size="10" fill="var(--foreground)">Disputa na última unidade</text>
+          <text x="26" y="91" font-size="10" fill="var(--muted-foreground)">+ Idempotency-Key</text>
+          <text x="26" y="107" font-size="9.5" font-family="var(--font-mono)" fill="var(--primary-text)">0 estoque negativo</text>
+
+          <rect x="180" y="36" width="154" height="82" rx="9" fill="var(--destructive-soft)" stroke="var(--destructive)" stroke-width="1.4" />
+          <text x="192" y="56" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--destructive)">seguranca-bola</text>
+          <text x="192" y="75" font-size="10" fill="var(--foreground)">Cliente A acessando</text>
+          <text x="192" y="91" font-size="10" fill="var(--muted-foreground)">pedido/endereço de B</text>
+          <text x="192" y="107" font-size="9.5" font-family="var(--font-mono)" fill="var(--destructive)">403/404 garantido</text>
+
+          <rect x="346" y="36" width="154" height="82" rx="9" fill="var(--destructive-soft)" stroke="var(--destructive)" stroke-width="1.4" />
+          <text x="358" y="56" font-size="10" font-weight="700" font-family="var(--font-mono)" fill="var(--destructive)">mass-assignment</text>
+          <text x="358" y="75" font-size="10" fill="var(--foreground)">Campos extras proibidos</text>
+          <text x="358" y="91" font-size="10" fill="var(--muted-foreground)">(papel, preco, status)</text>
+          <text x="358" y="107" font-size="9.5" font-family="var(--font-mono)" fill="var(--destructive)">400 VALIDACAO_ENTRADA</text>
+
+          <rect x="512" y="36" width="154" height="82" rx="9" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="524" y="56" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--foreground)">rbac-rotas-internas</text>
+          <text x="524" y="75" font-size="10" fill="var(--foreground)">Matriz Cliente × Operador</text>
+          <text x="524" y="91" font-size="10" fill="var(--muted-foreground)">× Administrador</text>
+          <text x="524" y="107" font-size="9.5" font-family="var(--font-mono)" fill="var(--primary-text)">Menor privilégio HTTP</text>
+
+          <!-- Linha 2 (4 cards) -->
+          <rect x="14" y="132" width="154" height="82" rx="9" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="26" y="152" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--foreground)">webhook-pagamentos</text>
+          <text x="26" y="171" font-size="10" fill="var(--foreground)">HMAC, replay &gt; 5 min</text>
+          <text x="26" y="187" font-size="10" fill="var(--muted-foreground)">e pagamento tardio</text>
+          <text x="26" y="203" font-size="9.5" font-family="var(--font-mono)" fill="var(--success)">Estorno auto RN-PAG-08</text>
+
+          <rect x="180" y="132" width="154" height="82" rx="9" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="192" y="152" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--foreground)">lgpd</text>
+          <text x="192" y="171" font-size="10" fill="var(--foreground)">Exportação cache 24h</text>
+          <text x="192" y="187" font-size="10" fill="var(--muted-foreground)">e exclusão c/ pendência</text>
+          <text x="192" y="203" font-size="9.5" font-family="var(--font-mono)" fill="var(--primary-text)">Anonimização FOR UPDATE</text>
+
+          <rect x="346" y="132" width="154" height="82" rx="9" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" />
+          <text x="358" y="152" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--foreground)">relay-sse</text>
+          <text x="358" y="171" font-size="10" fill="var(--foreground)">Outbox → notificações</text>
+          <text x="358" y="187" font-size="10" fill="var(--muted-foreground)">+ replay Last-Event-ID</text>
+          <text x="358" y="203" font-size="9.5" font-family="var(--font-mono)" fill="var(--success)">100% entrega pós-commit</text>
+
+          <rect x="512" y="132" width="154" height="82" rx="9" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.5" />
+          <text x="524" y="152" font-size="10.5" font-weight="700" font-family="var(--font-mono)" fill="var(--success)">contrato-prism</text>
+          <text x="524" y="171" font-size="10" fill="var(--foreground)">98/98 operationIds</text>
+          <text x="524" y="187" font-size="10" fill="var(--muted-foreground)">+ RFC 9457 + auditoria</text>
+          <text x="524" y="203" font-size="9.5" font-family="var(--font-mono)" fill="var(--success)">Zero violação OpenAPI</text>
+        </svg>
+      </div>
+
+      <div class="card-accent" data-anim="card" style="justify-content:space-between;">
+        <h3>Infraestrutura &amp; Gate Real</h3>
+        <ul class="clean-list">
+          <li><strong>Docker Compose:</strong> <span class="code-pill">postgres:18-alpine</span> (init com papéis) + <span class="code-pill">axllent/mailpit</span> (SMTP 1025 / Web 8025).</li>
+          <li><strong>Semântica de conexão:</strong> <span class="code-pill">conexao-banco.e2e-spec.ts</span> valida <span class="code-pill">SHOW jit = off</span> no DataSource.</li>
+          <li><strong>Ida e volta em SQL:</strong> <span class="code-pill">migration:revert</span> + <span class="code-pill">migration:run</span> e gate global de rate limit (<span class="code-pill">300 req/min</span>).</li>
+        </ul>
+        <div class="meta-row">
+          <span class="badge badge-success">892 unitários</span>
+          <span class="badge badge-primary">144 E2E reais</span>
+          <span class="badge badge-neutral">Mailpit + PG 18</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    A qualidade do back-end é validada por 80 suítes unitárias em Jest 30 (892 testes) e 36 suítes E2E (144 cenários) rodando contra PostgreSQL 18 real e Mailpit via Docker Compose. Destacamos as suítes de concorrência no estoque, segurança BOLA, bloqueio de Mass Assignment, RBAC, webhooks HMAC, LGPD, relay SSE e, principalmente, contrato-prism.e2e-spec.ts, que audita todas as 98 operações do contrato sob prism proxy --errors verificando ainda RFC 9457 e trilha SQL de auditoria.
+  </aside>
+</section>
+
+<!-- SLIDE 22: ENCERRAMENTO & SÍNTESE PONTA A PONTA -->
+<section class="slide" data-part="0" data-part-label="ENCERRAMENTO" data-presenter="Todos">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">FECHAMENTO · VISÃO INTEGRADA PONTA A PONTA</div>
+      <h2 class="slide-title">Do Requisito ao PostgreSQL 18: Sistema Web Verificado</h2>
+    </div>
+
+    <!-- 3 Pilares Conectados -->
+    <div class="grid-3">
+      <div class="card" data-anim="card">
+        <span class="badge badge-neutral" style="align-self:flex-start;">Parte 1 · Engenharia &amp; Loop</span>
+        <h3>100% Rastreabilidade &amp; Loops</h3>
+        <p>Requisitos ISO, 11 ADRs, <span class="code-pill">Contract-First</span> OpenAPI 3.1 e <em>Self-Improving Loops</em> com <span class="code-pill">77,51%</span> de mutação StrykerJS.</p>
+      </div>
+      <div class="card" data-anim="card">
+        <span class="badge badge-primary" style="align-self:flex-start;">Parte 2 · Front-end BFF</span>
+        <h3>Next.js 16 WCAG 2.2 AA</h3>
+        <p>Cookies <span class="code-pill">__Host-</span>, CSP com <em>nonce</em>, Design System industrial (<span class="code-pill">LCP 826 ms</span> · <span class="code-pill">CLS 0</span>) e SSE singleton.</p>
+      </div>
+      <div class="card-accent" data-anim="card">
+        <span class="badge badge-success" style="align-self:flex-start;">Parte 3 · Back-end ACID</span>
+        <h3>NestJS 12, PG 18 &amp; k6</h3>
+        <p>Locks determinísticos, <span class="code-pill">UUID v7</span>, Outbox <span class="code-pill">SKIP LOCKED</span>, OWASP/LGPD e carga <span class="code-pill">k6</span> (<span class="code-pill">81 ms</span> c/ <span class="code-pill">jit=off</span>).</p>
+      </div>
+    </div>
+
+    <!-- 4 Números-Âncora -->
+    <div class="grid-4">
+      <div class="card-muted" data-anim="pop">
+        <span class="kpi-value accent" data-count="98">98</span>
+        <span class="kpi-label">Operações OpenAPI 3.1 validadas pelo Prism</span>
+      </div>
+      <div class="card-muted" data-anim="pop">
+        <span class="kpi-value" data-count="44">44</span>
+        <span class="kpi-label">Telas App Router nos 4 perfis de acesso</span>
+      </div>
+      <div class="card-muted" data-anim="pop">
+        <span class="kpi-value" data-count="34">34</span>
+        <span class="kpi-label">Tabelas PostgreSQL 18 em 9 migrações</span>
+      </div>
+      <div class="card-muted" data-anim="pop">
+        <span class="kpi-value success" data-count="100" data-suffix="%">100%</span>
+        <span class="kpi-label">Cobertura de rastreabilidade sem órfãos</span>
+      </div>
+    </div>
+
+    <!-- Convite Elegante para Demo & Perguntas -->
+    <div class="card-accent" data-anim="up" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <h3 style="font-size:1.08rem;">Demonstração ao Vivo &amp; Perguntas</h3>
+        <p>Fluxo ponta a ponta: <span class="code-pill">Navegador (__Host- + CSP)</span> → <span class="code-pill">Next.js BFF</span> → <span class="code-pill">NestJS /v1</span> → <span class="code-pill">PG 18 + SSE</span></p>
+      </div>
+      <div class="meta-row">
+        <span class="badge badge-primary">Vitrine · Checkout · Webhook · Logística · Admin</span>
+        <span class="badge badge-success">Obrigado!</span>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Fechando nossa apresentação de ponta a ponta: conectamos engenharia de requisitos com 100% de rastreabilidade e Self-Improving Loops na Parte 1, um Front-end BFF seguro e acessível WCAG 2.2 AA em Next.js 16 na Parte 2, e um Back-end NestJS 12 com PostgreSQL 18 ACID, OWASP/LGPD, Outbox + SSE e carga k6 na Parte 3. São 98 rotas OpenAPI, 44 telas, 34 tabelas e zero itens órfãos.
+  </aside>
+</section>
+
+<!-- SLIDE 23: OBRIGADO -->
+<section class="slide divider-slide" data-part="0" data-part-label="OBRIGADO" data-presenter="Todos">
+  <div class="slide-inner" style="align-items:center;text-align:center;">
+    <svg viewBox="0 0 220 72" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Selo técnico de conclusão" style="width:100%;height:auto;max-width:220px;max-height:72px;" data-anim="pop">
+      <line x1="12" y1="36" x2="72" y2="36" stroke="var(--border-strong)" stroke-width="1.5" data-anim="draw" />
+      <line x1="148" y1="36" x2="208" y2="36" stroke="var(--border-strong)" stroke-width="1.5" data-anim="draw" />
+      <circle cx="12" cy="36" r="3" fill="var(--primary)" />
+      <circle cx="208" cy="36" r="3" fill="var(--primary)" />
+      <rect x="78" y="8" width="64" height="56" rx="14" fill="var(--card)" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+      <path d="M97 37 L106 46 L124 27" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" data-anim="draw" />
+    </svg>
+
+    <div class="eyebrow" data-anim="up" style="justify-content:center;">SISTEMAS WEB · 2026</div>
+
+    <h1 class="hero-title" data-anim="up" style="font-size:clamp(3rem, 7vw, 5.5rem);letter-spacing:-0.04em;">
+      Obrigado<span style="color:var(--primary);">.</span>
+    </h1>
+
+    <p class="slide-lead" data-anim="up" style="text-align:center;max-width:52ch;">
+      <strong>Loja de Eletrônicos</strong> — E-commerce B2C Full-Stack com Documentação Rastreável, Self-Improving Loops, Next.js 16 BFF e NestJS 12 + PostgreSQL 18.
+    </p>
+
+    <div class="meta-row" data-anim="pop" style="justify-content:center;margin-top:6px;">
+      <span class="badge badge-primary">Demonstração ao Vivo</span>
+      <span class="badge badge-success">Aberto para Perguntas</span>
+      <span class="badge badge-neutral">01 Docs · 02 Front · 03 Back</span>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Muito obrigado pela atenção, professor e turma! Ficamos à disposição agora para a demonstração ao vivo do sistema e para responder às perguntas.
+  </aside>
+</section>

@@ -1,0 +1,822 @@
+<!-- =========================================================================
+     PARTE 1 — CAPA + DOCUMENTAÇÃO DO PROJETO & SELF-IMPROVING LOOPS
+     Slides 01 a 07 | Estética: Hardware Lab Industrial + Laranja Engenharia AA
+     ========================================================================= -->
+
+<!-- SLIDE 01: CAPA PRINCIPAL -->
+<section class="slide is-active" data-part="0" data-part-label="SISTEMAS WEB · 2026" data-presenter="Todos">
+  <div class="slide-inner">
+    <div class="split-55-45" style="gap:clamp(18px,2.4vw,32px);">
+      <div style="display:flex;flex-direction:column;gap:clamp(12px,1.7vh,18px);">
+        <div class="eyebrow" data-anim="up">Sistemas Web · Engenharia Verificável</div>
+
+        <div data-anim="up">
+          <h1 class="hero-title">Loja de Eletrônicos</h1>
+          <p class="slide-lead" style="margin-top:8px;color:var(--foreground);font-weight:500;">
+            E-commerce B2C Full-Stack com Engenharia Verificável
+          </p>
+        </div>
+
+        <p class="slide-lead" data-anim="up" style="font-size:clamp(0.84rem,1.02vw,0.96rem);">
+          Arquitetura em monorepo orientada a contrato, construída com disciplina documental, segurança em profundidade e loops mensuráveis.
+        </p>
+
+        <div style="display:flex;flex-direction:column;gap:8px;" data-anim="card">
+          <div class="card-muted" style="padding:10px 14px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="code-pill" style="background:var(--primary-soft);color:var(--primary-text);">01</span>
+              <span style="font-size:0.84rem;font-weight:600;color:var(--foreground);">Documentação &amp; Self-Improving Loops</span>
+            </div>
+            <span class="mono" style="font-size:0.72rem;color:var(--muted-foreground);">100% rastreável · 77,51% mutação</span>
+          </div>
+
+          <div class="card-muted" style="padding:10px 14px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="code-pill">02</span>
+              <span style="font-size:0.84rem;font-weight:600;color:var(--foreground);">Front-end BFF Next.js 16</span>
+            </div>
+            <span class="mono" style="font-size:0.72rem;color:var(--muted-foreground);">__Host- · CSP Nonce · 44 telas AA</span>
+          </div>
+
+          <div class="card-muted" style="padding:10px 14px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="code-pill">03</span>
+              <span style="font-size:0.84rem;font-weight:600;color:var(--foreground);">Back-end NestJS 12 &amp; PostgreSQL 18</span>
+            </div>
+            <span class="mono" style="font-size:0.72rem;color:var(--muted-foreground);">98 rotas /v1 · 34 tabelas · Outbox</span>
+          </div>
+        </div>
+
+        <div class="meta-row" data-anim="pop" style="margin-top:2px;">
+          <span class="badge badge-primary">Apresentador 1 · Docs &amp; Loops</span>
+          <span class="badge badge-neutral">Apresentador 2 · Front-end BFF</span>
+          <span class="badge badge-neutral">Apresentador 3 · Back-end &amp; PG 18</span>
+        </div>
+      </div>
+
+      <!-- SVG AUTORAL HERO: Arquitetura em Linhas Técnicas -->
+      <div class="svg-stage" data-anim="card" style="padding:clamp(14px,1.6vw,22px);">
+        <svg viewBox="0 0 490 360" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Diagrama arquitetural: Navegador, Next.js BFF, NestJS API, PostgreSQL 18 e Contrato OpenAPI 3.1 ao centro">
+          <!-- Moldura técnica sutil -->
+          <rect x="6" y="6" width="478" height="348" rx="10" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1" />
+          <path d="M 18 18 H 28 M 18 18 V 28 M 472 18 H 462 M 472 18 V 28 M 18 342 H 28 M 18 342 V 332 M 472 342 H 462 M 472 342 V 332" fill="none" stroke="var(--border-strong)" stroke-width="1.4" stroke-linecap="round" />
+
+          <!-- Rótulo de esquema -->
+          <text x="24" y="30" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5" font-weight="600" letter-spacing="0.8">ARQUITETURA FULL-STACK · VISÃO DE BORDA</text>
+
+          <!-- Camada 1: Browser -->
+          <rect x="24" y="46" width="236" height="54" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <circle cx="42" cy="73" r="5" fill="var(--muted-foreground)" />
+          <text x="56" y="69" fill="var(--foreground)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">Navegador (4 Perfis)</text>
+          <text x="56" y="85" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">Sem JWT · WCAG 2.2 AA · SSE</text>
+
+          <!-- Linha Browser -> BFF -->
+          <line x1="142" y1="100" x2="142" y2="128" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="137,124 142,131 147,124" fill="var(--primary)" />
+          <text x="150" y="118" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="8.5" font-weight="600">HTTPS · __Host- · Nonce</text>
+
+          <!-- Camada 2: Next.js BFF -->
+          <rect x="24" y="132" width="236" height="56" rx="8" fill="var(--card)" stroke="var(--primary)" stroke-width="1.5" data-anim="draw" />
+          <circle cx="42" cy="160" r="5" fill="var(--primary)" />
+          <text x="56" y="156" fill="var(--foreground)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">Next.js 16 BFF (apps/web)</text>
+          <text x="56" y="172" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">proxy.ts · DAL · 28 Actions</text>
+
+          <!-- Linha BFF -> NestJS API -->
+          <line x1="142" y1="188" x2="142" y2="216" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="137,212 142,219 147,212" fill="var(--primary)" />
+          <text x="150" y="206" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="8.5" font-weight="600">Bearer + X-BFF-Proxy-Secret</text>
+
+          <!-- Camada 3: NestJS API -->
+          <rect x="24" y="220" width="236" height="56" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <circle cx="42" cy="248" r="5" fill="var(--success)" />
+          <text x="56" y="244" fill="var(--foreground)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">NestJS 12 API (apps/api)</text>
+          <text x="56" y="260" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">13 módulos · 98 rotas /v1</text>
+
+          <!-- Linha API -> PG 18 -->
+          <line x1="142" y1="276" x2="142" y2="300" stroke="var(--success)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="137,296 142,303 147,296" fill="var(--success)" />
+          <text x="150" y="293" fill="var(--success)" font-family="var(--font-mono)" font-size="8.5" font-weight="600">DML · jit=off · SKIP LOCKED</text>
+
+          <!-- Camada 4: PostgreSQL 18 -->
+          <rect x="24" y="304" width="236" height="38" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.35" data-anim="draw" />
+          <text x="42" y="327" fill="var(--success)" font-family="var(--font-sans)" font-size="12" font-weight="700">PostgreSQL 18</text>
+          <text x="148" y="327" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.5">34 tabelas · UUID v7</text>
+
+          <!-- Núcleo Central/Lateral: Contrato OpenAPI 3.1 -->
+          <rect x="296" y="128" width="172" height="150" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.6" data-anim="draw" />
+          <rect x="310" y="142" width="144" height="22" rx="5" fill="var(--primary)" />
+          <text x="382" y="157" text-anchor="middle" fill="var(--primary-foreground)" font-family="var(--font-mono)" font-size="10" font-weight="700">OPENAPI 3.1</text>
+
+          <text x="382" y="184" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">@loja/contrato</text>
+          <text x="382" y="201" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-sans)" font-size="10.5" font-weight="600">Fonte Única da Verdade</text>
+
+          <line x1="312" y1="214" x2="452" y2="214" stroke="var(--border-strong)" stroke-width="1" />
+          <text x="314" y="232" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.2">• Tipos TS gerados</text>
+          <text x="314" y="248" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.2">• Prism proxy --errors</text>
+          <text x="314" y="264" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.2">• 98 ops · 89 TCs</text>
+
+          <!-- Conexões do Contrato ao BFF e à API -->
+          <path d="M 296 160 H 264" fill="none" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="268,156 261,160 268,164" fill="var(--primary)" />
+
+          <path d="M 296 248 H 264" fill="none" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="268,244 261,248 268,252" fill="var(--primary)" />
+
+          <!-- Selo inferior direito: Qualidade -->
+          <rect x="296" y="294" width="172" height="48" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1" />
+          <text x="382" y="314" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">SELF-IMPROVING</text>
+          <text x="382" y="330" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9">3 cadências · 0 escapes</text>
+
+          <!-- Linha de governança para o contrato -->
+          <path d="M 382 294 V 280" fill="none" stroke="var(--border-strong)" stroke-width="1.4" data-anim="draw" />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Abertura (Todos / Apresentador 1): Apresentar a Loja de Eletrônicos, e-commerce B2C full-stack em monorepo estruturado em 3 pilares: Documentação &amp; Self-Improving Loops, Front-end BFF Next.js 16 e Back-end NestJS 12 com PostgreSQL 18, unidos pelo contrato OpenAPI 3.1 (@loja/contrato).
+  </aside>
+</section>
+
+<!-- SLIDE 02: DIVISÓRIA PARTE 1 -->
+<section class="slide divider-slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="eyebrow" data-anim="up">Parte 1 · Apresentador 1</div>
+
+    <div style="display:flex;align-items:baseline;gap:clamp(16px,2.4vw,28px);flex-wrap:wrap;" data-anim="up">
+      <span class="divider-num">01</span>
+      <div style="max-width:780px;">
+        <h2 class="hero-title" style="font-size:clamp(2rem,3.9vw,3.4rem);">
+          Documentação &amp; Metodologia de Self-Improving Loops
+        </h2>
+      </div>
+    </div>
+
+    <p class="slide-lead" data-anim="up" style="max-width:66ch;">
+      Como transformamos requisitos, decisões arquiteturais e agentes de IA em um processo determinístico, rastreável e auditado por métricas reais.
+    </p>
+
+    <div class="meta-row" data-anim="pop">
+      <span class="badge badge-primary">Engenharia de Requisitos</span>
+      <span class="badge badge-neutral">Contract-First</span>
+      <span class="badge badge-neutral">Loops Mensuráveis</span>
+    </div>
+
+    <!-- Régua técnica minimalista de roteiro da Parte 1 -->
+    <div class="svg-stage" data-anim="card" style="width:100%;padding:12px 18px;margin-top:4px;">
+      <svg viewBox="0 0 960 66" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Roteiro da Parte 1: Requisitos, Contract-First e Self-Improving Loops">
+        <line x1="48" y1="22" x2="912" y2="22" stroke="var(--border-strong)" stroke-width="2" />
+        <line x1="48" y1="22" x2="912" y2="22" stroke="var(--primary)" stroke-width="2" data-anim="draw" />
+
+        <circle cx="48" cy="22" r="7" fill="var(--primary)" />
+        <text x="48" y="48" text-anchor="start" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">1.1–1.2 · MONOREPO &amp; RASTREABILIDADE</text>
+
+        <circle cx="480" cy="22" r="7" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" />
+        <text x="480" y="48" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">1.3 · MARCOS M0–M4 &amp; CONTRACT-FIRST</text>
+
+        <circle cx="912" cy="22" r="7" fill="var(--card)" stroke="var(--success)" stroke-width="2.5" />
+        <text x="912" y="48" text-anchor="end" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">1.4–1.5 · HARNESS, PILOTO &amp; EVIDÊNCIAS</text>
+      </svg>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Divisória Parte 1: O sistema não nasceu de improviso. Veremos a base de engenharia de requisitos com 100% de rastreabilidade, a abordagem Contract-First nos 5 Marcos e a metodologia científica de Self-Improving Loops.
+  </aside>
+</section>
+
+<!-- SLIDE 03: VISÃO GERAL & ARQUITETURA DO MONOREPO -->
+<section class="slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">1.1 · Domínio &amp; Estrutura</div>
+      <h2 class="slide-title">4 Perfis RBAC, Problemas Reais &amp; Monorepo</h2>
+    </div>
+
+    <div class="split-55-45" style="align-items:stretch;">
+      <!-- Coluna esquerda: Perfis + Problemas reais -->
+      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">
+        <div class="grid-2" style="gap:10px;">
+          <div class="card" data-anim="card" style="padding:12px 14px;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3>Visitante</h3>
+              <span class="code-pill">Público</span>
+            </div>
+            <p>Vitrine, comparador, frete pré-login e carrinho persistido (30d).</p>
+          </div>
+
+          <div class="card" data-anim="card" style="padding:12px 14px;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3>Cliente</h3>
+              <span class="badge badge-primary" style="padding:2px 8px;">Compra</span>
+            </div>
+            <p>Checkout atômico, PIX/Cartão/Boleto, pedidos ao vivo e LGPD.</p>
+          </div>
+
+          <div class="card" data-anim="card" style="padding:12px 14px;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3>Operador</h3>
+              <span class="badge badge-warning" style="padding:2px 8px;">Logística</span>
+            </div>
+            <p>Fila FIFO, separação, ocorrências bloqueantes e expedição.</p>
+          </div>
+
+          <div class="card" data-anim="card" style="padding:12px 14px;gap:4px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h3>Administrador</h3>
+              <span class="badge badge-neutral" style="padding:2px 8px;">Gestão</span>
+            </div>
+            <p>Catálogo, estoque, frete, cupons, estornos, contas e moderação.</p>
+          </div>
+        </div>
+
+        <div class="card-accent" data-anim="card" style="padding:13px 16px;gap:8px;">
+          <h3>Problemas Críticos de E-commerce Resolvidos</h3>
+          <div class="grid-2" style="gap:6px 14px;">
+            <ul class="clean-list" style="gap:5px;">
+              <li><strong>Concorrência:</strong> locks ordenados + estoque atômico</li>
+              <li><strong>Idempotência:</strong> zero compra/cobrança duplicada</li>
+              <li><strong>Webhooks HMAC:</strong> confirmação e estorno assíncronos</li>
+            </ul>
+            <ul class="clean-list" style="gap:5px;">
+              <li><strong>BFF sem JWT:</strong> sessão apenas em cookies <span class="code-pill">__Host-</span></li>
+              <li><strong>Conformidade BR:</strong> CDC, Dec. 7.962/13 e LGPD</li>
+              <li><strong>Acessibilidade:</strong> contraste e teclado WCAG 2.2 AA</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coluna direita: SVG Autoral do Monorepo pnpm -->
+      <div class="svg-stage" data-anim="card" style="padding:14px 16px;">
+        <svg viewBox="0 0 470 356" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Mapa visual do monorepo pnpm com apps/web, apps/api, packages/contrato, infra, docs e fluxo de 3 comandos">
+          <rect x="6" y="6" width="458" height="344" rx="10" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1" />
+
+          <!-- Header do monorepo -->
+          <rect x="20" y="18" width="430" height="30" rx="6" fill="var(--muted)" />
+          <text x="32" y="37" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">loja-eletronicos/ · pnpm workspaces</text>
+          <text x="438" y="37" text-anchor="end" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="9.5" font-weight="700">workspace:*</text>
+
+          <!-- Nó central Contrato -->
+          <rect x="135" y="64" width="200" height="52" rx="8" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.6" data-anim="draw" />
+          <text x="235" y="86" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="11" font-weight="700">packages/contrato</text>
+          <text x="235" y="103" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="10">@loja/contrato · OpenAPI 3.1</text>
+
+          <!-- Ramificações para apps/web e apps/api -->
+          <path d="M 180 116 V 136 H 115 V 156" fill="none" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <path d="M 290 116 V 136 H 355 V 156" fill="none" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+
+          <!-- apps/web -->
+          <rect x="20" y="156" width="198" height="68" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.3" data-anim="draw" />
+          <text x="34" y="178" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">apps/web</text>
+          <text x="34" y="195" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">Next.js 16 BFF · React 19</text>
+          <text x="34" y="211" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="9.5">44 rotas · Vitest · Playwright</text>
+
+          <!-- apps/api -->
+          <rect x="252" y="156" width="198" height="68" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.3" data-anim="draw" />
+          <text x="266" y="178" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">apps/api</text>
+          <text x="266" y="195" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">NestJS 12 · TypeORM manual</text>
+          <text x="266" y="211" fill="var(--success)" font-family="var(--font-mono)" font-size="9.5">13 módulos · 98 rotas /v1</text>
+
+          <!-- Conexão BFF <-> API -->
+          <line x1="218" y1="190" x2="252" y2="190" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+
+          <!-- infra e docs -->
+          <path d="M 355 224 V 242 H 126 V 252" fill="none" stroke="var(--border-strong)" stroke-width="1.4" data-anim="draw" />
+          <path d="M 355 224 V 252" fill="none" stroke="var(--border-strong)" stroke-width="1.4" data-anim="draw" />
+
+          <rect x="20" y="252" width="206" height="44" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.1" />
+          <text x="34" y="271" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">infra/</text>
+          <text x="34" y="286" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">PG 18 (2 papéis) · Mailpit · Compose</text>
+
+          <rect x="244" y="252" width="206" height="44" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.1" />
+          <text x="258" y="271" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">docs/</text>
+          <text x="258" y="286" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">Requisitos · ADRs · Protótipos · Piloto</text>
+
+          <!-- Barra inferior: Sobe em 3 comandos -->
+          <rect x="20" y="308" width="430" height="32" rx="7" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.2" />
+          <text x="32" y="328" fill="var(--success)" font-family="var(--font-mono)" font-size="9.8" font-weight="700">SOBE EM 3 COMANDOS:</text>
+          <text x="164" y="328" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.5">1. pnpm i → 2. docker compose up -d → 3. pnpm dev</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Bloco 1.1: Destacar o RBAC real nos 4 perfis, os problemas reais resolvidos além de um CRUD simples (concorrência, idempotência, HMAC, BFF sem JWT, CDC/LGPD, WCAG 2.2 AA) e a estrutura do monorepo pnpm com tipos compartilhados localmente via workspace:*, subindo do zero em 3 comandos.
+  </aside>
+</section>
+
+<!-- SLIDE 04: ENGENHARIA DE REQUISITOS & RASTREABILIDADE 100% -->
+<section class="slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">1.2 · Engenharia Antes do Código</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <h2 class="slide-title">Requisitos &amp; Rastreabilidade 100% Verificável</h2>
+        <span class="badge badge-success">7 Pesquisas Base · GLOSSARY.md · 0 Órfãos</span>
+      </div>
+    </div>
+
+    <!-- Grid de 8 KPIs -->
+    <div class="grid-4" style="gap:10px;">
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value accent" data-count="71">71</span>
+        <span class="kpi-label"><strong>Decisões</strong> (<span class="mono">D-01..71</span>) em 4 rodadas de grilling</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value" data-count="11">11</span>
+        <span class="kpi-label"><strong>ADRs</strong> formais (<span class="mono">ADR-0001..0011</span>)</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value" data-count="108">108</span>
+        <span class="kpi-label"><strong>Regras de Negócio</strong> (<span class="mono">RN-CAT</span> a <span class="mono">RN-LEG</span>)</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value" data-count="41">41</span>
+        <span class="kpi-label"><strong>Casos de Uso</strong> (<span class="mono">UC-</span>) em 6 grupos de atores</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <div style="display:flex;align-items:baseline;gap:6px;">
+          <span class="kpi-value" data-count="90">90</span>
+          <span class="kpi-value" style="font-size:clamp(1.1rem,1.6vw,1.45rem);color:var(--muted-foreground);" data-count="80" data-prefix="+ ">+ 80</span>
+        </div>
+        <span class="kpi-label"><strong>RFs</strong> (ISO 29148) + <strong>RNFs</strong> (ISO 25010 / ASVS)</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value" data-count="34">34</span>
+        <span class="kpi-label"><strong>Tabelas PG 18</strong> em 9 diagramas ER</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value" data-count="89">89</span>
+        <span class="kpi-label"><strong>Casos de Teste</strong> (<span class="mono">TC-</span>) de aceitação</span>
+      </div>
+
+      <div class="card" data-anim="card" style="padding:11px 14px;gap:4px;">
+        <span class="kpi-value success" data-count="98">98</span>
+        <span class="kpi-label"><strong>Operações OpenAPI</strong> sob <span class="mono">/v1</span></span>
+      </div>
+    </div>
+
+    <!-- SVG Autoral: Cadeia de Rastreabilidade Bidirecional -->
+    <div class="svg-stage" data-anim="card" style="padding:14px 18px;">
+      <svg viewBox="0 0 1060 156" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Cadeia bidirecional de rastreabilidade: Pesquisa para D/ADR para RN/UC para RF/RNF para OpenAPI para TC com 100% de cobertura e 0 órfãos">
+        <!-- Conexões horizontais diretas -->
+        <line x1="146" y1="54" x2="188" y2="54" stroke="var(--primary)" stroke-width="2" data-anim="draw" />
+        <polygon points="184,49 192,54 184,59" fill="var(--primary)" />
+
+        <line x1="318" y1="54" x2="360" y2="54" stroke="var(--primary)" stroke-width="2" data-anim="draw" />
+        <polygon points="356,49 364,54 356,59" fill="var(--primary)" />
+
+        <line x1="490" y1="54" x2="532" y2="54" stroke="var(--primary)" stroke-width="2" data-anim="draw" />
+        <polygon points="528,49 536,54 528,59" fill="var(--primary)" />
+
+        <line x1="662" y1="54" x2="704" y2="54" stroke="var(--primary)" stroke-width="2" data-anim="draw" />
+        <polygon points="700,49 708,54 700,59" fill="var(--primary)" />
+
+        <line x1="834" y1="54" x2="876" y2="54" stroke="var(--success)" stroke-width="2" data-anim="draw" />
+        <polygon points="872,49 880,54 872,59" fill="var(--success)" />
+
+        <!-- Nós da cadeia -->
+        <g>
+          <rect x="18" y="22" width="128" height="64" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <text x="82" y="47" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="13" font-weight="700">Pesquisa</text>
+          <text x="82" y="67" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="10.5">7 estudos base</text>
+        </g>
+
+        <g>
+          <rect x="190" y="22" width="128" height="64" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <text x="254" y="47" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="13" font-weight="700">D / ADR</text>
+          <text x="254" y="67" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="10.5">71 D · 11 ADR</text>
+        </g>
+
+        <g>
+          <rect x="362" y="22" width="128" height="64" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <text x="426" y="47" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="13" font-weight="700">RN / UC</text>
+          <text x="426" y="67" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="10.5">108 RN · 41 UC</text>
+        </g>
+
+        <g>
+          <rect x="534" y="22" width="128" height="64" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.25" data-anim="draw" />
+          <text x="598" y="47" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="13" font-weight="700">RF / RNF</text>
+          <text x="598" y="67" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="10.5">90 RF · 80 RNF</text>
+        </g>
+
+        <g>
+          <rect x="706" y="22" width="128" height="64" rx="8" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5" data-anim="draw" />
+          <text x="770" y="47" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-sans)" font-size="13" font-weight="700">OpenAPI</text>
+          <text x="770" y="67" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5">98 operações</text>
+        </g>
+
+        <g>
+          <rect x="878" y="22" width="164" height="64" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.5" data-anim="draw" />
+          <text x="960" y="47" text-anchor="middle" fill="var(--success)" font-family="var(--font-sans)" font-size="13" font-weight="700">TC &amp; E2E</text>
+          <text x="960" y="67" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5">89 TCs + Prism</text>
+        </g>
+
+        <!-- Arco bidirecional inferior (TC -> Pesquisa) -->
+        <path d="M 960 86 V 124 H 82 V 92" fill="none" stroke="var(--border-strong)" stroke-width="1.6" data-anim="draw" />
+        <polygon points="77,95 82,87 87,95" fill="var(--border-strong)" />
+
+        <!-- Selo de Cobertura no retorno -->
+        <rect x="298" y="106" width="464" height="34" rx="17" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.4" />
+        <text x="530" y="127" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="12" font-weight="700">RASTREABILIDADE BIDIRECIONAL · 100% COBERTURA · 0 ÓRFÃOS</text>
+      </svg>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Bloco 1.2: Toda a documentação nasceu em 3 fases antes do código. Glossário com linguagem ubíqua evita ambiguidade entre termos; 11 ADRs registram trade-offs; a matriz bidirecional em docs/requisitos/rastreabilidade.md garante 100% de cobertura entre pesquisa, decisões, RN/UC, RF/RNF, OpenAPI e TCs sem órfãos.
+  </aside>
+</section>
+
+<!-- SLIDE 05: MARCOS (M0–M4) & DESENVOLVIMENTO CONTRACT-FIRST -->
+<section class="slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">1.3 · Execução Incremental &amp; Contrato</div>
+      <h2 class="slide-title">Marcos M0–M4 &amp; Integração Contract-First</h2>
+    </div>
+
+    <!-- Linha do tempo SVG dos 5 Marcos -->
+    <div class="svg-stage" data-anim="card" style="padding:12px 18px;">
+      <svg viewBox="0 0 1060 132" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Linha do tempo dos 5 marcos verticais: M0 fundação, M1 23 rotas, M2 37 rotas, M3 55 rotas, M4 98 rotas">
+        <!-- Eixo horizontal contínuo -->
+        <line x1="90" y1="42" x2="970" y2="42" stroke="var(--border-strong)" stroke-width="2.5" />
+        <line x1="90" y1="42" x2="970" y2="42" stroke="var(--primary)" stroke-width="2.5" data-anim="draw" />
+
+        <!-- M0 -->
+        <rect x="20" y="16" width="160" height="104" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1.2" />
+        <circle cx="100" cy="42" r="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="2.5" />
+        <text x="100" y="70" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="12" font-weight="700">M0 · Fundação</text>
+        <text x="100" y="88" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">Monorepo, PG 18,</text>
+        <text x="100" y="103" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">contrato e CI</text>
+
+        <!-- M1 -->
+        <rect x="230" y="16" width="168" height="104" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.2" />
+        <circle cx="314" cy="42" r="8" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" />
+        <text x="314" y="70" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="12" font-weight="700">M1 · 23 rotas</text>
+        <text x="314" y="88" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">Auth BFF, Catálogo,</text>
+        <text x="314" y="103" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">+23 ops · 18 TCs</text>
+
+        <!-- M2 -->
+        <rect x="446" y="16" width="168" height="104" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.2" />
+        <circle cx="530" cy="42" r="8" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" />
+        <text x="530" y="70" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="12" font-weight="700">M2 · 37 rotas</text>
+        <text x="530" y="88" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">Checkout, Pedido,</text>
+        <text x="530" y="103" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">+14 ops · Outbox+SSE</text>
+
+        <!-- M3 -->
+        <rect x="662" y="16" width="168" height="104" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.2" />
+        <circle cx="746" cy="42" r="8" fill="var(--card)" stroke="var(--primary)" stroke-width="2.5" />
+        <text x="746" y="70" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="12" font-weight="700">M3 · 55 rotas</text>
+        <text x="746" y="88" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="10">Pós-venda, Estorno,</text>
+        <text x="746" y="103" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">+18 ops · Logística</text>
+
+        <!-- M4 -->
+        <rect x="878" y="16" width="162" height="104" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.5" />
+        <circle cx="959" cy="42" r="8" fill="var(--success)" />
+        <text x="959" y="70" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="12" font-weight="700">M4 · 98 rotas</text>
+        <text x="959" y="88" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="10">Admin, LGPD, CSP,</text>
+        <text x="959" y="103" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="9.5">89/89 TCs · k6</text>
+      </svg>
+    </div>
+
+    <!-- Split inferior: Diagrama Contract-First + Protocolo Front x Back -->
+    <div class="split-55-45" style="align-items:stretch;">
+      <div class="svg-stage" data-anim="card" style="padding:12px 16px;">
+        <svg viewBox="0 0 560 228" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Diagrama Contract-First: openapi.yaml gera @loja/contrato para apps/web e apps/api validados por prism proxy --errors">
+          <rect x="4" y="4" width="552" height="220" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1" />
+
+          <!-- Topo: openapi.yaml -> @loja/contrato -->
+          <rect x="20" y="18" width="196" height="46" rx="7" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.5" data-anim="draw" />
+          <text x="118" y="38" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="11" font-weight="700">openapi.yaml (3.1)</text>
+          <text x="118" y="53" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.5">ADR-0001 · editado antes do código</text>
+
+          <line x1="216" y1="41" x2="262" y2="41" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="258,36 265,41 258,46" fill="var(--primary)" />
+
+          <rect x="266" y="18" width="274" height="46" rx="7" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.3" data-anim="draw" />
+          <text x="403" y="38" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11" font-weight="700">@loja/contrato (openapi-typescript)</text>
+          <text x="403" y="53" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5">pnpm contrato:verificar bloqueia drift</text>
+
+          <!-- Ramos para Web e API -->
+          <path d="M 330 64 V 84 H 146 V 98" fill="none" stroke="var(--primary)" stroke-width="1.6" data-anim="draw" />
+          <path d="M 465 64 V 84 H 414 V 98" fill="none" stroke="var(--primary)" stroke-width="1.6" data-anim="draw" />
+
+          <rect x="20" y="98" width="246" height="48" rx="7" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="143" y="119" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">apps/web · Front BFF</text>
+          <text x="143" y="135" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">Desenvolve em paralelo via prism mock</text>
+
+          <rect x="294" y="98" width="246" height="48" rx="7" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.2" />
+          <text x="417" y="119" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">apps/api · Back NestJS</text>
+          <text x="417" y="135" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">Implementa DTOs e regras contra PG 18</text>
+
+          <!-- Convergência no Prism Proxy -->
+          <line x1="143" y1="146" x2="143" y2="162" stroke="var(--success)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="138,159 143,166 148,159" fill="var(--success)" />
+          <line x1="417" y1="146" x2="417" y2="162" stroke="var(--success)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="412,159 417,166 422,159" fill="var(--success)" />
+
+          <rect x="76" y="166" width="408" height="46" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.5" data-anim="draw" />
+          <text x="280" y="186" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="11" font-weight="700">ÁRBITRO IMPARCIAL: prism proxy --errors</text>
+          <text x="280" y="202" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.8">Qualquer campo, status ou cabeçalho divergente falha no E2E na hora</text>
+        </svg>
+      </div>
+
+      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div class="card-accent" data-anim="card" style="padding:13px 16px;gap:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <h3>Protocolo Front × Back</h3>
+            <span class="badge badge-success">4/4 Resolvidas</span>
+          </div>
+          <p>
+            Lacunas contratuais registradas em <span class="code-pill">docs/mensagens-para-o-caio.md</span> e encerradas apenas com commits coordenados em Contrato, API e Web.
+          </p>
+        </div>
+
+        <div class="card" data-anim="card" style="padding:13px 16px;gap:8px;">
+          <h3 style="font-size:0.9rem;">Pendências Fechadas (<span class="mono">P-43..P-46</span>)</h3>
+          <ul class="clean-list" style="gap:5px;">
+            <li><strong>P-43:</strong> <span class="code-pill">oneOf → anyOf</span> em respostas <span class="code-pill">409</span></li>
+            <li><strong>P-44:</strong> <span class="code-pill">produtoSlug</span> obrigatório em avaliações</li>
+            <li><strong>P-45:</strong> Filtro <span class="code-pill">estornoComFalha</span> no painel Admin</li>
+            <li><strong>P-46:</strong> Itens e destino na fila logística sem N+1</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Bloco 1.3: Fatiamento em 5 marcos verticais até fechar 98/98 rotas e 89/89 TCs. Contract-First (ADR-0001) destravou desenvolvimento paralelo com tipos compartilhados e validação imparcial via Prism (--errors). Protocolo mensagens-para-o-caio.md rastreou P-43 a P-46 até o fechamento coordenado.
+  </aside>
+</section>
+
+<!-- SLIDE 06: METODOLOGIA DE SELF-IMPROVING LOOPS -->
+<section class="slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">1.4 · Engenharia com Agentes de IA</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <h2 class="slide-title">Metodologia de Self-Improving Loops</h2>
+        <span class="badge badge-primary">Princípio: Código e Automação antes de Prosa</span>
+      </div>
+    </div>
+
+    <div class="split-60-40" style="align-items:stretch;">
+      <!-- SVG AUTORAL EM DESTAQUE: 3 Cadências + Loop Solver-Evolver + Quarentena Q1-Q6 -->
+      <div class="svg-stage" data-anim="card" style="padding:12px 14px;">
+        <svg viewBox="0 0 640 360" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Diagrama estrutural do Harness: 3 cadências de verificação e ciclo Solver-Evolver isolado por Quarentena Q1-Q6">
+          <rect x="6" y="6" width="628" height="348" rx="10" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1" />
+
+          <!-- Seção superior: 3 Cadências -->
+          <text x="22" y="27" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5" font-weight="700" letter-spacing="0.6">3 CADÊNCIAS DE VERIFICAÇÃO CONTÍNUA</text>
+
+          <rect x="22" y="38" width="182" height="72" rx="8" fill="var(--card)" stroke="var(--primary)" stroke-width="1.4" data-anim="draw" />
+          <text x="34" y="57" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">C1 · ~12 s</text>
+          <text x="34" y="74" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10" font-weight="700">verify:tarefa</text>
+          <text x="34" y="90" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.2">tsc · eslint · vitest · ≤250 LOC</text>
+          <text x="34" y="102" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="8.5">a cada edição na worktree</text>
+
+          <line x1="204" y1="74" x2="226" y2="74" stroke="var(--primary)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="222,69 229,74 222,79" fill="var(--primary)" />
+
+          <rect x="230" y="38" width="182" height="72" rx="8" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.3" data-anim="draw" />
+          <text x="242" y="57" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">C2 · Build + Stub</text>
+          <text x="242" y="74" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10" font-weight="700">E2E + Prism</text>
+          <text x="242" y="90" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.2">next build · prism --errors</text>
+          <text x="242" y="102" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="8.5">axe-core AA · multi-viewport</text>
+
+          <line x1="412" y1="74" x2="434" y2="74" stroke="var(--success)" stroke-width="1.8" data-anim="draw" />
+          <polygon points="430,69 437,74 430,79" fill="var(--success)" />
+
+          <rect x="438" y="38" width="180" height="72" rx="8" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.4" data-anim="draw" />
+          <text x="450" y="57" fill="var(--success)" font-family="var(--font-mono)" font-size="10.5" font-weight="700">C3 · ~3 min</text>
+          <text x="450" y="74" fill="var(--foreground)" font-family="var(--font-mono)" font-size="10" font-weight="700">verify:main</text>
+          <text x="450" y="90" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.2">LHCI · holdouts imutáveis</text>
+          <text x="450" y="102" fill="var(--success)" font-family="var(--font-mono)" font-size="8.5">+ StrykerJS (77,51%)</text>
+
+          <!-- Divisor horizontal -->
+          <line x1="22" y1="126" x2="618" y2="126" stroke="var(--border)" stroke-width="1" />
+          <text x="22" y="146" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9.5" font-weight="700" letter-spacing="0.6">DESACOPLAMENTO SOLVER–EVOLVER &amp; QUARENTENA ANTI-POISONING</text>
+
+          <!-- Ciclo Solver -> Quarentena -> Evolver -> Solver -->
+          <!-- Arco superior: Solver -> Quarentena -> Evolver -->
+          <path d="M 118 198 C 154 166, 224 166, 256 184" fill="none" stroke="var(--primary)" stroke-width="1.9" data-anim="draw" />
+          <polygon points="251,186 259,187 256,178" fill="var(--primary)" />
+          <rect x="132" y="149" width="96" height="16" rx="8" fill="var(--background)" />
+          <text x="180" y="160" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="8.8" font-weight="700">traços brutos</text>
+
+          <path d="M 384 184 C 416 166, 486 166, 522 198" fill="none" stroke="var(--primary)" stroke-width="1.9" data-anim="draw" />
+          <polygon points="516,198 525,202 523,193" fill="var(--primary)" />
+          <rect x="406" y="149" width="104" height="16" rx="8" fill="var(--background)" />
+          <text x="458" y="160" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="8.8" font-weight="700">validado Q1–Q6</text>
+
+          <!-- Nó Solver -->
+          <rect x="22" y="198" width="166" height="84" rx="10" fill="var(--card)" stroke="var(--border-strong)" stroke-width="1.4" data-anim="draw" />
+          <text x="105" y="220" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">SOLVER</text>
+          <text x="105" y="237" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">Implementa em worktree</text>
+          <text x="105" y="252" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-sans)" font-size="9.5">isolada (Orca + WSL2)</text>
+          <text x="105" y="270" text-anchor="middle" fill="var(--destructive)" font-family="var(--font-mono)" font-size="8.8" font-weight="700">proibido editar regras</text>
+
+          <!-- Nó Quarentena Q1-Q6 -->
+          <rect x="234" y="186" width="172" height="106" rx="10" fill="var(--warning-soft)" stroke="var(--warning-strong)" stroke-width="1.5" data-anim="draw" />
+          <text x="320" y="208" text-anchor="middle" fill="var(--warning)" font-family="var(--font-mono)" font-size="11" font-weight="700">QUARENTENA Q1–Q6</text>
+          <text x="320" y="226" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.2">• Sem WebSearch/untrusted</text>
+          <text x="320" y="241" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.2">• Evidência executável bruta</text>
+          <text x="320" y="256" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.2">• Lote C congelado (pass^3)</text>
+          <text x="320" y="271" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.2">• Revisão humana ativa</text>
+          <text x="320" y="284" text-anchor="middle" fill="var(--warning)" font-family="var(--font-mono)" font-size="8.4" font-weight="700">anti-memory poisoning</text>
+
+          <!-- Nó Evolver -->
+          <rect x="452" y="198" width="166" height="84" rx="10" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="1.4" data-anim="draw" />
+          <text x="535" y="220" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">EVOLVER</text>
+          <text x="535" y="237" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.5">Curadoria quinzenal em</text>
+          <text x="535" y="252" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="9.5">sessão separada + humano</text>
+          <text x="535" y="270" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="8.8" font-weight="700">promove para Camada 0..3</text>
+
+          <!-- Arco inferior de retorno: Evolver -> Solver -->
+          <path d="M 535 282 C 495 334, 145 334, 105 286" fill="none" stroke="var(--success)" stroke-width="2" data-anim="draw" />
+          <polygon points="101,290 105,282 110,289" fill="var(--success)" />
+          <rect x="206" y="310" width="228" height="24" rx="12" fill="var(--success-soft)" stroke="var(--success)" stroke-width="1.2" />
+          <text x="320" y="326" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="9.2" font-weight="700">NOVOS CONTROLES · DELTA 1–3 LINHAS</text>
+        </svg>
+      </div>
+
+      <!-- Coluna direita: Pirâmide "Código antes de Prosa" + Blindagem -->
+      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div class="card" data-anim="card" style="padding:14px 16px;gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <h3>Pirâmide "Código antes de Prosa"</h3>
+            <span class="code-pill">4 Camadas</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <div style="background:var(--primary-soft);border-left:3px solid var(--primary);border-radius:8px;padding:9px 11px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.8rem;color:var(--primary-text);">Camada 0 · Determinística</strong>
+                <span class="mono" style="font-size:0.68rem;color:var(--destructive);font-weight:700;">exit 2</span>
+              </div>
+              <p style="font-size:0.75rem;margin-top:2px;">ESLint AST, TS strict, Hooks fail-closed e testes.</p>
+            </div>
+
+            <div style="background:var(--muted);border-radius:8px;padding:8px 11px;width:94%;margin-left:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.8rem;color:var(--foreground);">Camada 1 · <span class="mono">AGENTS.md</span></strong>
+                <span class="mono" style="font-size:0.68rem;color:var(--muted-foreground);">60 linhas</span>
+              </div>
+              <p style="font-size:0.75rem;margin-top:2px;">Comandos reais e critérios de review de <span class="mono">apps/web</span>.</p>
+            </div>
+
+            <div style="background:var(--muted);border-radius:8px;padding:8px 11px;width:88%;margin-left:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.8rem;color:var(--foreground);">Camada 2 · <span class="mono">.claude/rules/</span></strong>
+                <span class="mono" style="font-size:0.68rem;color:var(--muted-foreground);">&lt; 12 KB</span>
+              </div>
+              <p style="font-size:0.75rem;margin-top:2px;">3 arquivos escopados por glob (<span class="mono">bff</span>, <span class="mono">e2e</span>, <span class="mono">vitest</span>).</p>
+            </div>
+
+            <div style="background:var(--muted);border-radius:8px;padding:8px 11px;width:82%;margin-left:auto;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.8rem;color:var(--foreground);">Camada 3 · Skills sob Demanda</strong>
+                <span class="mono" style="font-size:0.68rem;color:var(--muted-foreground);">3 skills</span>
+              </div>
+              <p style="font-size:0.75rem;margin-top:2px;">Guias procedimentais (<span class="mono">frontend-web</span>, <span class="mono">verify</span>, <span class="mono">a11y</span>).</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-muted" data-anim="card" style="padding:11px 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:0.78rem;font-weight:700;color:var(--foreground);">Guardrails Fail-Closed</span>
+            <span class="badge badge-destructive" style="padding:2px 8px;">Bloqueio de Sabotagem</span>
+          </div>
+          <p style="font-size:0.75rem;">
+            Proíbe <span class="code-pill">--no-verify</span>, <span class="code-pill">.skip</span>, <span class="code-pill">@ts-ignore</span> e escrita fora de <span class="code-pill">apps/web/</span> com worktrees Git isoladas.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Bloco 1.4: Em vez de "vibe coding", o princípio é código antes de prosa. As 3 cadências garantem feedback em 12 s na tarefa e portão rígido no verify:main. O desacoplamento Solver–Evolver com Quarentena Q1–Q6 impede que o agente afrouxe seus próprios testes ou envenene a memória.
+  </aside>
+</section>
+
+<!-- SLIDE 07: EVIDÊNCIAS CIENTÍFICAS: PILOTO CONTROLADO & BUGS BARRADOS -->
+<section class="slide" data-part="1" data-part-label="PARTE 1 · DOCUMENTAÇÃO & LOOPS" data-presenter="Apresentador 1">
+  <div class="slide-inner">
+    <div class="slide-header" data-anim="up">
+      <div class="eyebrow">1.5 · Resultados Mensurados &amp; Honestidade Científica</div>
+      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <h2 class="slide-title">Piloto Controlado &amp; Bugs Reais Barrados</h2>
+        <span class="badge badge-warning">Veredito do Piloto: Go com condições</span>
+      </div>
+    </div>
+
+    <div class="split-45-55" style="align-items:stretch;">
+      <!-- Coluna esquerda: Gráfico de Anel + KPIs do piloto -->
+      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div class="svg-stage" data-anim="card" style="padding:12px 14px;">
+          <svg viewBox="0 0 460 218" style="width:100%;height:auto;max-height:360px" role="img" aria-label="Gráfico de anel: StrykerJS 77,51% sobre 787 mutantes e consistência pass^3 de 83,3%">
+            <rect x="4" y="4" width="452" height="210" rx="8" fill="var(--background)" stroke="var(--border-strong)" stroke-width="1" />
+
+            <!-- Anel 1: StrykerJS 77,51% -->
+            <circle cx="120" cy="92" r="56" fill="none" stroke="var(--muted)" stroke-width="12" />
+            <path d="M 120 36 A 56 56 0 1 1 64.69 83.21" fill="none" stroke="var(--primary)" stroke-width="12" stroke-linecap="round" data-anim="draw" />
+            <text x="120" y="90" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="18" font-weight="700">77,51%</text>
+            <text x="120" y="106" text-anchor="middle" fill="var(--primary-text)" font-family="var(--font-mono)" font-size="9" font-weight="700">META ≥ 75%</text>
+            <text x="120" y="168" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">StrykerJS Mutação</text>
+            <text x="120" y="183" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9">609/787 mutantes</text>
+
+            <!-- Divisor vertical sutil -->
+            <line x1="230" y1="26" x2="230" y2="192" stroke="var(--border)" stroke-width="1" />
+
+            <!-- Anel 2: pass^3 83,3% -->
+            <circle cx="340" cy="92" r="56" fill="none" stroke="var(--muted)" stroke-width="12" />
+            <path d="M 340 36 A 56 56 0 1 1 291.50 64.00" fill="none" stroke="var(--success)" stroke-width="12" stroke-linecap="round" data-anim="draw" />
+            <text x="340" y="90" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-mono)" font-size="18" font-weight="700">83,3%</text>
+            <text x="340" y="106" text-anchor="middle" fill="var(--success)" font-family="var(--font-mono)" font-size="9" font-weight="700">5/6 TAREFAS 3/3</text>
+            <text x="340" y="168" text-anchor="middle" fill="var(--foreground)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">Consistência pass³</text>
+            <text x="340" y="183" text-anchor="middle" fill="var(--muted-foreground)" font-family="var(--font-mono)" font-size="9">17/18 execuções OK</text>
+          </svg>
+        </div>
+
+        <div class="grid-3" style="gap:10px;">
+          <div class="card" data-anim="card" style="padding:10px 12px;gap:2px;">
+            <span class="kpi-value" style="font-size:clamp(1.3rem,2vw,1.7rem);" data-count="18">18</span>
+            <span class="kpi-label">Micro-tarefas no piloto (<span class="mono">M1</span>)</span>
+          </div>
+          <div class="card" data-anim="card" style="padding:10px 12px;gap:2px;">
+            <span class="kpi-value accent" style="font-size:clamp(1.3rem,2vw,1.7rem);" data-count="72">72</span>
+            <span class="kpi-label">Traços reais (<span class="mono">M1–M4</span>)</span>
+          </div>
+          <div class="card" data-anim="card" style="padding:10px 12px;gap:2px;">
+            <span class="kpi-value success" style="font-size:clamp(1.3rem,2vw,1.7rem);" data-count="0">0</span>
+            <span class="kpi-label">Escapes de fronteira</span>
+          </div>
+        </div>
+
+        <div class="card-muted" data-anim="card" style="padding:10px 14px;">
+          <p style="font-size:0.78rem;color:var(--foreground);">
+            <strong>Por que "Go com condições"?</strong> O loop elevou o <em>lead time</em> mediano em <strong>+50%</strong> (<span class="mono">17 → 25,5 min</span> pelo custo de <span class="mono">verify:main</span>). Mantido supervisionado nos Marcos 2–4.
+          </p>
+        </div>
+      </div>
+
+      <!-- Coluna direita: 4 Bugs reais barrados -->
+      <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+        <div class="grid-2" style="gap:10px;flex:1;">
+          <div class="card-accent" data-anim="card" style="padding:13px 15px;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <h3>Bundle JS na Home</h3>
+              <span class="badge badge-primary" style="padding:2px 8px;">LHCI</span>
+            </div>
+            <p>Comparador no layout elevou a Home a <strong style="color:var(--destructive);">189 KB</strong> (teto <span class="mono">185 KB</span>).</p>
+            <div class="mono" style="font-size:0.74rem;color:var(--success);font-weight:700;">189 → 181 KB via React.lazy</div>
+          </div>
+
+          <div class="card-accent" data-anim="card" style="padding:13px 15px;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <h3>Bug P0 RSC em Build</h3>
+              <span class="badge badge-destructive" style="padding:2px 8px;">Produção</span>
+            </div>
+            <p>Constante de <span class="code-pill">'use client'</span> virava <strong style="color:var(--destructive);">NaN</strong> no <span class="mono">next build</span>, zerando endereços.</p>
+            <div class="mono" style="font-size:0.74rem;color:var(--success);font-weight:700;">Pego pelo E2E sobre build</div>
+          </div>
+
+          <div class="card-accent" data-anim="card" style="padding:13px 15px;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <h3>CSP Nonce × Zod 4</h3>
+              <span class="badge badge-warning" style="padding:2px 8px;">Segurança</span>
+            </div>
+            <p><span class="code-pill">new Function</span> do Zod 4 foi barrado pelo CSP sem <span class="code-pill">'unsafe-eval'</span>.</p>
+            <div class="mono" style="font-size:0.74rem;color:var(--success);font-weight:700;">Fix: jitless = true (0 B)</div>
+          </div>
+
+          <div class="card-accent" data-anim="card" style="padding:13px 15px;justify-content:space-between;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+              <h3>WCAG 2.5.3 &amp; React 19</h3>
+              <span class="badge badge-success" style="padding:2px 8px;">A11y / UX</span>
+            </div>
+            <p><span class="code-pill">aria-label</span> divergente na fila logística e corrida de <span class="code-pill">useTransition</span> no CEP.</p>
+            <div class="mono" style="font-size:0.74rem;color:var(--success);font-weight:700;">Barrados antes do merge</div>
+          </div>
+        </div>
+
+        <div class="card" data-anim="card" style="padding:11px 16px;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;">
+          <span style="font-size:0.8rem;color:var(--muted-foreground);">
+            Próximo bloco: <strong style="color:var(--foreground);">Parte 2 · Front-end Completo (Next.js 16 BFF)</strong>
+          </span>
+          <span class="badge badge-primary">Apresentador 2 →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="speaker-notes" hidden>
+    Bloco 1.5: Piloto com 18 micro-tarefas e 72 traços reais nos 4 marcos. 0 escapes, 83,3% de consistência pass^3 e 77,51% no StrykerJS. Veredito honesto "Go com condições" porque o lead time subiu +50% (17 para 25,5 min). O investimento pagou-se barrando bugs reais (LHCI 189→181 KB, bug P0 NaN em RSC, CSP vs Zod 4 jitless, WCAG 2.5.3 e useTransition). Handoff para o Apresentador 2.
+  </aside>
+</section>

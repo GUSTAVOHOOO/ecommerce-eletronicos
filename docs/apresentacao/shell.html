@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loja de Eletrônicos — Apresentação de Sistemas Web</title>
+
+  <!-- Anti-FOUC: aplica o tema antes da primeira pintura (padrão DESIGN.md) -->
+  <script>
+    (function () {
+      try {
+        var salvo = localStorage.getItem('apresentacao-tema') || 'system';
+        var escuro = salvo === 'dark' || (salvo === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (escuro) document.documentElement.classList.add('dark');
+        document.documentElement.dataset.tema = salvo;
+      } catch (e) {}
+    })();
+  </script>
+
+  <!-- Tipografia do Design System: DM Sans + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       TOKENS OFICIAIS DO PROJETO (DESIGN.md — Hardware Lab Industrial + Laranja AA)
+       ========================================================================= */
+    :root {
+      color-scheme: light;
+
+      --background: oklch(0.967 0 0);          /* #f4f4f4 */
+      --foreground: oklch(0.205 0 0);          /* #171717 */
+      --card: oklch(1 0 0);                    /* #ffffff */
+      --card-foreground: oklch(0.205 0 0);
+      --popover: oklch(1 0 0);
+      --muted: oklch(0.94 0 0);                /* #ebebeb */
+      --muted-foreground: oklch(0.439 0 0);    /* #525252 */
+
+      --primary: oklch(0.553 0.174 38.4);      /* #c2410c */
+      --primary-hover: oklch(0.47 0.143 37.3); /* #9a3412 */
+      --primary-foreground: oklch(1 0 0);
+      --primary-text: oklch(0.47 0.143 37.3);  /* #9a3412 */
+      --primary-soft: oklch(0.967 0.019 55.2); /* #fff1e8 */
+
+      --success: oklch(0.454 0.115 153.9);     /* #006837 */
+      --success-soft: oklch(0.958 0.018 161.1);
+      --warning: oklch(0.473 0.125 46.2);      /* #92400e */
+      --warning-strong: oklch(0.555 0.146 49); /* #b45309 */
+      --warning-soft: oklch(0.968 0.024 79.7);
+      --destructive: oklch(0.503 0.19 29.4);   /* #b81d13 */
+      --destructive-foreground: oklch(1 0 0);
+      --destructive-soft: oklch(0.956 0.019 25.6);
+
+      --border: oklch(0 0 0 / 0.08);
+      --border-strong: oklch(0 0 0 / 0.15);
+      --ring: oklch(0.553 0.174 38.4);
+      --ring-offset: oklch(1 0 0);
+
+      --chart-1: oklch(0.553 0.174 38.4);
+      --chart-2: oklch(0.205 0 0);
+      --chart-3: oklch(0.454 0.115 153.9);
+      --chart-4: oklch(0.555 0.146 49);
+      --chart-5: oklch(0.439 0 0);
+
+      --shadow-hairline: 0 0 0 1px oklch(0 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.04);
+      --shadow-popover: 0 0 0 1px oklch(0 0 0 / 0.08), 0 8px 24px oklch(0 0 0 / 0.08);
+      --dot-color: oklch(0 0 0 / 0.055);
+      --glow-primary: oklch(0.553 0.174 38.4 / 0.065);
+      --chrome-bg: oklch(1 0 0 / 0.78);
+
+      --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --ease-snappy: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+
+    .dark {
+      color-scheme: dark;
+
+      --background: oklch(0.139 0.003 246.3);  /* #08090a */
+      --foreground: oklch(0.978 0.001 0);      /* #f7f8f8 */
+      --card: oklch(0.187 0.006 271.1);        /* #121316 */
+      --card-foreground: oklch(0.978 0.001 0);
+      --popover: oklch(0.218 0.01 268.2);      /* #181a1f */
+      --muted: oklch(0.218 0.01 268.2);
+      --muted-foreground: oklch(0.712 0.013 286.1); /* #a1a1aa */
+
+      --primary: oklch(0.758 0.159 55.9);      /* #fb923c */
+      --primary-hover: oklch(0.837 0.117 66.3);
+      --primary-foreground: oklch(0.141 0.004 285.8); /* #09090b */
+      --primary-text: oklch(0.758 0.159 55.9); /* #fb923c */
+      --primary-soft: oklch(0.227 0.039 55.7); /* #2a1709 */
+
+      --success: oklch(0.773 0.153 163.2);     /* #34d399 */
+      --success-soft: oklch(0.23 0.034 165.5);
+      --warning: oklch(0.837 0.164 84.4);      /* #fbbf24 */
+      --warning-strong: oklch(0.837 0.164 84.4);
+      --warning-soft: oklch(0.247 0.042 85.1);
+      --destructive: oklch(0.711 0.166 22.2);  /* #f87171 */
+      --destructive-foreground: oklch(0.141 0.004 285.8);
+      --destructive-soft: oklch(0.217 0.043 21.3);
+
+      --border: oklch(1 0 0 / 0.08);
+      --border-strong: oklch(1 0 0 / 0.15);
+      --ring: oklch(0.758 0.159 55.9);
+      --ring-offset: oklch(0.139 0.003 246.3);
+
+      --chart-1: oklch(0.758 0.159 55.9);
+      --chart-2: oklch(0.978 0.001 0);
+      --chart-3: oklch(0.773 0.153 163.2);
+      --chart-4: oklch(0.837 0.164 84.4);
+      --chart-5: oklch(0.712 0.013 286.1);
+
+      --shadow-hairline: inset 0 0 0 1px oklch(1 0 0 / 0.08), 0 1px 2px oklch(0 0 0 / 0.45);
+      --shadow-popover: inset 0 0 0 1px oklch(1 0 0 / 0.10), 0 12px 32px oklch(0 0 0 / 0.55);
+      --dot-color: oklch(1 0 0 / 0.055);
+      --glow-primary: oklch(0.758 0.159 55.9 / 0.08);
+      --chrome-bg: oklch(0.187 0.006 271.1 / 0.82);
+    }
+
+    /* =========================================================================
+       RESET & PALCO
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 220ms var(--ease-snappy), color 220ms var(--ease-snappy);
+    }
+
+    /* Fundo técnico sutil (grade de pontos Hardware Lab + glow radial leve) */
+    .stage-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        radial-gradient(ellipse 60% 45% at 88% 8%, var(--glow-primary), transparent 70%),
+        radial-gradient(circle, var(--dot-color) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px;
+    }
+
+    /* =========================================================================
+       BARRA DE PROGRESSO & CHROME MINIMALISTA
+       ========================================================================= */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--border);
+      z-index: 60;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      transform-origin: left center;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 14px;
+      left: clamp(20px, 3vw, 44px);
+      right: clamp(20px, 3vw, 44px);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease-snappy), transform 260ms var(--ease-snappy);
+    }
+
+    body.chrome-hidden .top-bar {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+
+    body.chrome-hidden .top-bar > * {
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .part-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-hairline);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground);
+    }
+
+    .part-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .part-pill strong {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+
+    .part-pill-sep {
+      opacity: 0.35;
+    }
+
+    .controls-cluster {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 999px;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-hairline);
+      gap: 2px;
+    }
+
+    .theme-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 150ms var(--ease-snappy), color 150ms var(--ease-snappy);
+    }
+
+    .theme-btn:hover {
+      color: var(--foreground);
+    }
+
+    .theme-btn[aria-pressed="true"] {
+      background: var(--foreground);
+      color: var(--background);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-hairline);
+      color: var(--muted-foreground);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      transition: color 140ms var(--ease-snappy), background-color 140ms var(--ease-snappy), transform 140ms var(--ease-snappy);
+    }
+
+    .icon-btn:hover {
+      color: var(--foreground);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .icon-btn:focus-visible,
+    .theme-btn:focus-visible,
+    .dock-btn:focus-visible {
+      outline: 2px solid var(--ring);
+      outline-offset: 2px;
+    }
+
+    /* Dock inferior minimalista */
+    .bottom-dock {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: var(--chrome-bg);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-hairline);
+      transition: opacity 260ms var(--ease-snappy), transform 260ms var(--ease-snappy);
+    }
+
+    body.chrome-hidden .bottom-dock {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
+    }
+
+    /* Contador discreto fixo (único elemento visível quando o mouse sai/fica parado) */
+    .page-number-minimal {
+      position: fixed;
+      right: clamp(20px, 3vw, 44px);
+      bottom: 16px;
+      z-index: 45;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--muted-foreground);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--ease-snappy);
+    }
+
+    body.chrome-hidden .page-number-minimal {
+      opacity: 0.78;
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background-color 140ms var(--ease-snappy), color 140ms var(--ease-snappy);
+    }
+
+    .dock-btn:hover {
+      background: var(--muted);
+      color: var(--foreground);
+    }
+
+    .dock-btn.active-part {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+
+    .dock-counter {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--foreground);
+      padding: 0 8px;
+      min-width: 58px;
+      text-align: center;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border-strong);
+    }
+
+    /* =========================================================================
+       DECK & SLIDES (100dvh absoluto, zero scroll)
+       ========================================================================= */
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: transform, opacity;
+    }
+
+    .slide.is-active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide-inner {
+      width: 100%;
+      max-width: 1240px;
+      height: 100%;
+      padding: clamp(58px, 7.5vh, 78px) clamp(24px, 4vw, 56px) clamp(58px, 7vh, 72px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(14px, 2vh, 24px);
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       SISTEMA TIPOGRÁFICO E COMPONENTES COMPARTILHADOS
+       ========================================================================= */
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: clamp(0.68rem, 0.85vw, 0.78rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--primary-text);
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 18px;
+      height: 2px;
+      background: var(--primary);
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-size: clamp(2.15rem, 4.4vw, 3.85rem);
+      font-weight: 700;
+      line-height: 1.06;
+      letter-spacing: -0.035em;
+      color: var(--foreground);
+    }
+
+    .slide-title {
+      font-size: clamp(1.45rem, 2.7vw, 2.35rem);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.028em;
+      color: var(--foreground);
+    }
+
+    .slide-lead {
+      font-size: clamp(0.88rem, 1.15vw, 1.05rem);
+      line-height: 1.5;
+      color: var(--muted-foreground);
+      max-width: 72ch;
+    }
+
+    .slide-header {
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 0.9vh, 10px);
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums lining-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* Divisórias de Parte */
+    .divider-slide .slide-inner {
+      justify-content: center;
+      align-items: flex-start;
+      gap: clamp(16px, 2.4vh, 28px);
+    }
+
+    .divider-num {
+      font-family: var(--font-mono);
+      font-size: clamp(3.5rem, 8vw, 6.5rem);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.05em;
+      color: var(--primary);
+      opacity: 0.92;
+    }
+
+    /* Grids e Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(12px, 1.6vw, 20px);
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(12px, 1.5vw, 18px);
+      align-items: stretch;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(10px, 1.3vw, 16px);
+      align-items: stretch;
+    }
+
+    .split-60-40 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: clamp(14px, 2vw, 26px);
+      align-items: center;
+    }
+
+    .split-55-45 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      gap: clamp(14px, 2vw, 26px);
+      align-items: center;
+    }
+
+    .split-45-55 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+      gap: clamp(14px, 2vw, 26px);
+      align-items: center;
+    }
+
+    /* Cards Hardware Lab */
+    .card {
+      background: var(--card);
+      color: var(--card-foreground);
+      border-radius: 12px;
+      box-shadow: var(--shadow-hairline);
+      padding: clamp(14px, 1.6vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: background-color 200ms var(--ease-snappy), box-shadow 200ms var(--ease-snappy);
+    }
+
+    .card-muted {
+      background: var(--muted);
+      color: var(--foreground);
+      border-radius: 10px;
+      box-shadow: inset 0 0 0 1px var(--border);
+      padding: clamp(12px, 1.4vw, 18px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-accent {
+      background: var(--card);
+      border-radius: 12px;
+      box-shadow: var(--shadow-hairline);
+      border-left: 3px solid var(--primary);
+      padding: clamp(14px, 1.6vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card h3, .card-muted h3, .card-accent h3 {
+      font-size: clamp(0.92rem, 1.15vw, 1.05rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--foreground);
+    }
+
+    .card p, .card-muted p, .card-accent p {
+      font-size: clamp(0.78rem, 0.95vw, 0.88rem);
+      line-height: 1.48;
+      color: var(--muted-foreground);
+    }
+
+    /* Palco de SVG */
+    .svg-stage {
+      background: var(--card);
+      border-radius: 14px;
+      box-shadow: var(--shadow-hairline);
+      padding: clamp(12px, 1.6vw, 22px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .svg-stage svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* KPIs */
+    .kpi-value {
+      font-size: clamp(1.5rem, 2.5vw, 2.25rem);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums lining-nums;
+      color: var(--foreground);
+    }
+
+    .kpi-value.accent {
+      color: var(--primary-text);
+    }
+
+    .kpi-value.success {
+      color: var(--success);
+    }
+
+    .kpi-label {
+      font-size: clamp(0.72rem, 0.88vw, 0.82rem);
+      color: var(--muted-foreground);
+      line-height: 1.35;
+    }
+
+    /* Badges & Code Pills */
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: clamp(0.68rem, 0.82vw, 0.76rem);
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .badge-primary {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 26%, transparent);
+    }
+
+    .badge-success {
+      background: var(--success-soft);
+      color: var(--success);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--success) 26%, transparent);
+    }
+
+    .badge-warning {
+      background: var(--warning-soft);
+      color: var(--warning);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--warning-strong) 28%, transparent);
+    }
+
+    .badge-destructive {
+      background: var(--destructive-soft);
+      color: var(--destructive);
+      box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--destructive) 26%, transparent);
+    }
+
+    .badge-neutral {
+      background: var(--muted);
+      color: var(--foreground);
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    .code-pill {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.76em;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--muted);
+      color: var(--foreground);
+      box-shadow: inset 0 0 0 1px var(--border);
+    }
+
+    /* Listas limpas */
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(6px, 0.9vh, 10px);
+    }
+
+    .clean-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: clamp(0.78rem, 0.95vw, 0.89rem);
+      line-height: 1.45;
+      color: var(--muted-foreground);
+    }
+
+    .clean-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.56em;
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      background: var(--primary);
+    }
+
+    .clean-list li strong {
+      color: var(--foreground);
+      font-weight: 600;
+    }
+
+    /* Barras de métrica */
+    .metric-bar-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--muted);
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--primary);
+    }
+
+    .metric-bar-fill.success {
+      background: var(--success);
+    }
+
+    /* =========================================================================
+       MODAL DE GRADE (G) & GAVETA DE NOTAS DO APRESENTADOR (N)
+       ========================================================================= */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: color-mix(in oklch, var(--background) 92%, transparent);
+      backdrop-filter: blur(14px);
+      display: none;
+      flex-direction: column;
+      padding: 28px clamp(20px, 4vw, 56px);
+      overflow-y: auto;
+    }
+
+    .overview-modal.open {
+      display: flex;
+    }
+
+    .overview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .overview-item {
+      appearance: none;
+      border: 0;
+      text-align: left;
+      background: var(--card);
+      color: var(--foreground);
+      border-radius: 10px;
+      box-shadow: var(--shadow-hairline);
+      padding: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: transform 140ms var(--ease-snappy), box-shadow 140ms var(--ease-snappy);
+    }
+
+    .overview-item:hover {
+      transform: translateY(-2px);
+    }
+
+    .overview-item.current {
+      box-shadow: 0 0 0 2px var(--primary);
+    }
+
+    .notes-drawer {
+      position: fixed;
+      right: clamp(16px, 2.5vw, 36px);
+      bottom: 64px;
+      width: min(440px, calc(100vw - 32px));
+      max-height: 40vh;
+      overflow-y: auto;
+      z-index: 80;
+      background: var(--popover);
+      color: var(--foreground);
+      border-radius: 14px;
+      box-shadow: var(--shadow-popover);
+      padding: 16px 18px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .notes-drawer.open {
+      display: flex;
+    }
+
+    .notes-drawer-title {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--primary-text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .notes-drawer-body {
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: var(--muted-foreground);
+    }
+
+    /* =========================================================================
+       RESPONSIVIDADE & REDUCED MOTION
+       ========================================================================= */
+    @media (max-width: 960px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-60-40, .split-55-45, .split-45-55 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-height: 700px) {
+      .slide-inner {
+        padding: 54px clamp(20px, 3.5vw, 44px) 54px;
+        gap: 12px;
+      }
+      .card, .card-accent { padding: 12px 15px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="chrome-hidden">
+  <div class="stage-bg" aria-hidden="true"></div>
+
+  <!-- Barra de progresso superior -->
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <!-- Barra superior minimalista -->
+  <header class="top-bar">
+    <div class="part-pill" id="partPill">
+      <span class="part-pill-dot" aria-hidden="true"></span>
+      <strong id="partLabel">SISTEMAS WEB · 2026</strong>
+      <span class="part-pill-sep">|</span>
+      <span id="presenterLabel">Todos</span>
+    </div>
+
+    <div class="controls-cluster">
+      <div class="theme-switch" role="group" aria-label="Alternar tema">
+        <button type="button" class="theme-btn" data-set-theme="light" aria-pressed="false" title="Tema Claro (T)">Claro</button>
+        <button type="button" class="theme-btn" data-set-theme="dark" aria-pressed="false" title="Tema Escuro (T)">Escuro</button>
+      </div>
+      <button type="button" class="icon-btn" id="btnNotes" aria-pressed="false" title="Notas do apresentador (N)">N</button>
+      <button type="button" class="icon-btn" id="btnGrid" aria-pressed="false" title="Visão geral dos slides (G)">G</button>
+      <button type="button" class="icon-btn" id="btnFullscreen" aria-pressed="false" title="Tela cheia (F)">F</button>
+    </div>
+  </header>
+
+  <!-- Palco dos Slides -->
+  <main class="deck" id="deck" aria-live="polite">
+    <!-- SLIDES_INJECT_HERE -->
+  </main>
+
+  <!-- Dock inferior de navegação -->
+  <nav class="bottom-dock" aria-label="Navegação de slides">
+    <button type="button" class="dock-btn" id="btnPrev" aria-label="Slide anterior">←</button>
+    <span class="dock-counter" id="slideCounter">01 / 22</span>
+    <button type="button" class="dock-btn" id="btnNext" aria-label="Próximo slide">→</button>
+    <span class="dock-sep" aria-hidden="true"></span>
+    <button type="button" class="dock-btn" data-jump-part="1">01 Docs</button>
+    <button type="button" class="dock-btn" data-jump-part="2">02 Front</button>
+    <button type="button" class="dock-btn" data-jump-part="3">03 Back</button>
+  </nav>
+
+  <!-- Número discreto da página (único elemento visível no modo foco) -->
+  <div class="page-number-minimal" id="pageNumberMinimal" aria-hidden="true">01 / 22</div>
+
+  <!-- Gaveta de Notas do Apresentador -->
+  <aside class="notes-drawer" id="notesDrawer" aria-label="Notas do apresentador">
+    <div class="notes-drawer-title">
+      <span>Roteiro do Slide</span>
+      <button type="button" class="dock-btn" id="btnCloseNotes" aria-label="Fechar notas">✕</button>
+    </div>
+    <div class="notes-drawer-body" id="notesBody"></div>
+  </aside>
+
+  <!-- Modal de Visão Geral -->
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="Visão geral dos slides">
+    <div class="overview-header">
+      <div>
+        <div class="eyebrow">Visão Geral</div>
+        <h2 class="slide-title" style="margin-top:4px;">Todos os Slides</h2>
+      </div>
+      <button type="button" class="icon-btn" id="btnCloseGrid" aria-label="Fechar visão geral">✕</button>
+    </div>
+    <div class="overview-grid" id="overviewGrid"></div>
+  </div>
+
+  <!-- GSAP 3 para motion design direcional, staggers e desenho de SVG -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+  <script>
+    (function () {
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const hasGsap = typeof window.gsap !== 'undefined' && !reducedMotion;
+
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const progressFill = document.getElementById('progressFill');
+      const partLabel = document.getElementById('partLabel');
+      const presenterLabel = document.getElementById('presenterLabel');
+      const slideCounter = document.getElementById('slideCounter');
+      const pageNumberMinimal = document.getElementById('pageNumberMinimal');
+      const notesDrawer = document.getElementById('notesDrawer');
+      const notesBody = document.getElementById('notesBody');
+      const overviewModal = document.getElementById('overviewModal');
+      const overviewGrid = document.getElementById('overviewGrid');
+      const btnNotes = document.getElementById('btnNotes');
+      const btnGrid = document.getElementById('btnGrid');
+      const btnFullscreen = document.getElementById('btnFullscreen');
+
+      let current = 0;
+      let isAnimating = false;
+      let activeTimeline = null;
+
+      /* === TEMA CLARO / ESCURO === */
+      function isDarkActive() {
+        return document.documentElement.classList.contains('dark');
+      }
+
+      function applyTheme(mode) {
+        const dark = mode === 'dark';
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.dataset.tema = mode;
+        try { localStorage.setItem('apresentacao-tema', mode); } catch (e) {}
+        document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === mode));
+        });
+      }
+
+      applyTheme(isDarkActive() ? 'dark' : 'light');
+
+      document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => applyTheme(btn.dataset.setTheme));
+      });
+
+      /* === CHOREOGRAPHY ENGINE (GSAP 3) === */
+      function prepareSvgDraw(slide) {
+        const drawEls = slide.querySelectorAll('[data-anim="draw"]');
+        drawEls.forEach((el) => {
+          if (typeof el.getTotalLength === 'function') {
+            const len = el.getTotalLength();
+            el.dataset.pathLen = String(len);
+            el.style.strokeDasharray = `${len}`;
+            el.style.strokeDashoffset = `${len}`;
+          }
+        });
+        return drawEls;
+      }
+
+      function animateSlideIn(slide) {
+        if (activeTimeline) activeTimeline.kill();
+
+        const upEls = slide.querySelectorAll('[data-anim="up"]');
+        const cardEls = slide.querySelectorAll('[data-anim="card"]');
+        const popEls = slide.querySelectorAll('[data-anim="pop"]');
+        const barEls = slide.querySelectorAll('[data-anim="bar"]');
+        const countEls = slide.querySelectorAll('[data-count]');
+        const drawEls = prepareSvgDraw(slide);
+
+        if (!hasGsap) {
+          drawEls.forEach((el) => { el.style.strokeDashoffset = '0'; });
+          barEls.forEach((el) => { el.style.width = el.dataset.width || '100%'; });
+          return;
+        }
+
+        const tl = gsap.timeline();
+        activeTimeline = tl;
+
+        if (upEls.length) {
+          tl.fromTo(
+            upEls,
+            { y: 20, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.48, stagger: 0.055, ease: 'power4.out', clearProps: 'transform' },
+            0.04
+          );
+        }
+
+        if (cardEls.length) {
+          tl.fromTo(
+            cardEls,
+            { y: 22, scale: 0.985, opacity: 0 },
+            { y: 0, scale: 1, opacity: 1, duration: 0.5, stagger: 0.06, ease: 'power3.out', clearProps: 'transform' },
+            0.12
+          );
+        }
+
+        if (popEls.length) {
+          tl.fromTo(
+            popEls,
+            { scale: 0.9, opacity: 0 },
+            { scale: 1, opacity: 1, duration: 0.44, stagger: 0.05, ease: 'back.out(1.4)', clearProps: 'transform' },
+            0.18
+          );
+        }
+
+        if (drawEls.length) {
+          tl.to(
+            drawEls,
+            { strokeDashoffset: 0, duration: 0.85, stagger: 0.065, ease: 'power2.inOut' },
+            0.16
+          );
+        }
+
+        if (barEls.length) {
+          barEls.forEach((bar, i) => {
+            const targetW = bar.dataset.width || '100%';
+            tl.fromTo(
+              bar,
+              { width: '0%' },
+              { width: targetW, duration: 0.72, ease: 'expo.out' },
+              0.22 + i * 0.07
+            );
+          });
+        }
+
+        countEls.forEach((el) => {
+          const raw = el.dataset.count || '0';
+          const isComma = raw.includes(',');
+          const numTarget = parseFloat(raw.replace(',', '.'));
+          const decimals = raw.includes('.') || isComma ? (raw.split(/[.,]/)[1] || '').length : 0;
+          const prefix = el.dataset.prefix || '';
+          const suffix = el.dataset.suffix || '';
+          const obj = { val: 0 };
+          tl.to(
+            obj,
+            {
+              val: numTarget,
+              duration: 0.85,
+              ease: 'power3.out',
+              onUpdate: () => {
+                const formatted = decimals > 0
+                  ? obj.val.toFixed(decimals).replace('.', isComma ? ',' : '.')
+                  : String(Math.round(obj.val));
+                el.textContent = `${prefix}${formatted}${suffix}`;
+              }
+            },
+            0.18
+          );
+        });
+      }
+
+      function updateChrome(index) {
+        const s = slides[index];
+        const part = s.dataset.part || '0';
+        partLabel.textContent = s.dataset.partLabel || 'SISTEMAS WEB';
+        presenterLabel.textContent = s.dataset.presenter || 'Todos';
+        const counterText = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+        slideCounter.textContent = counterText;
+        if (pageNumberMinimal) pageNumberMinimal.textContent = counterText;
+
+        const pct = total > 1 ? ((index + 1) / total) * 100 : 100;
+        if (hasGsap) {
+          gsap.to(progressFill, { width: `${pct}%`, duration: 0.38, ease: 'power3.out' });
+        } else {
+          progressFill.style.width = `${pct}%`;
+        }
+
+        document.querySelectorAll('[data-jump-part]').forEach((btn) => {
+          btn.classList.toggle('active-part', btn.dataset.jumpPart === part);
+        });
+
+        const noteEl = s.querySelector('.speaker-notes');
+        notesBody.textContent = noteEl ? noteEl.textContent.trim() : 'Sem notas adicionais para este slide.';
+
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', `#slide-${index + 1}`);
+        }
+      }
+
+      function goTo(nextIndex, instant = false) {
+        if (nextIndex < 0 || nextIndex >= total) return;
+        if (nextIndex === current && !instant) return;
+        if (isAnimating && !instant) return;
+
+        const dir = nextIndex > current ? 1 : -1;
+        const prevSlide = slides[current];
+        const nextSlide = slides[nextIndex];
+
+        if (instant || !hasGsap) {
+          slides.forEach((s) => {
+            s.classList.remove('is-active');
+            s.style.opacity = '';
+            s.style.transform = '';
+            s.style.visibility = '';
+          });
+          nextSlide.classList.add('is-active');
+          current = nextIndex;
+          updateChrome(current);
+          animateSlideIn(nextSlide);
+          return;
+        }
+
+        isAnimating = true;
+        gsap.set(nextSlide, { visibility: 'visible', opacity: 0, x: dir * 42, scale: 0.992, zIndex: 3 });
+
+        const trans = gsap.timeline({
+          onComplete: () => {
+            prevSlide.classList.remove('is-active');
+            gsap.set(prevSlide, { clearProps: 'all' });
+            nextSlide.classList.add('is-active');
+            gsap.set(nextSlide, { clearProps: 'transform,zIndex' });
+            isAnimating = false;
+          }
+        });
+
+        trans.to(prevSlide, {
+          x: -dir * 32,
+          scale: 0.986,
+          opacity: 0,
+          duration: 0.34,
+          ease: 'power3.inOut'
+        }, 0);
+
+        trans.to(nextSlide, {
+          x: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.44,
+          ease: 'power4.out'
+        }, 0.08);
+
+        current = nextIndex;
+        updateChrome(current);
+        animateSlideIn(nextSlide);
+      }
+
+      /* === VISÃO GERAL (G) === */
+      function buildOverview() {
+        overviewGrid.innerHTML = '';
+        slides.forEach((s, idx) => {
+          const titleEl = s.querySelector('.hero-title, .slide-title');
+          const title = titleEl ? titleEl.textContent.trim() : `Slide ${idx + 1}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'overview-item' + (idx === current ? ' current' : '');
+          btn.innerHTML = `
+            <span class="mono" style="font-size:0.7rem;color:var(--primary-text);font-weight:600;">${String(idx + 1).padStart(2, '0')} · ${s.dataset.partLabel || ''}</span>
+            <strong style="font-size:0.86rem;line-height:1.3;">${title}</strong>
+            <span style="font-size:0.72rem;color:var(--muted-foreground);">${s.dataset.presenter || ''}</span>
+          `;
+          btn.addEventListener('click', () => {
+            toggleOverview(false);
+            goTo(idx);
+          });
+          overviewGrid.appendChild(btn);
+        });
+      }
+
+      function toggleOverview(force) {
+        const open = typeof force === 'boolean' ? force : !overviewModal.classList.contains('open');
+        if (open) buildOverview();
+        overviewModal.classList.toggle('open', open);
+        btnGrid.setAttribute('aria-pressed', String(open));
+      }
+
+      function toggleNotes(force) {
+        const open = typeof force === 'boolean' ? force : !notesDrawer.classList.contains('open');
+        notesDrawer.classList.toggle('open', open);
+        btnNotes.setAttribute('aria-pressed', String(open));
+      }
+
+      /* === EVENTOS === */
+      document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+      document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+      btnGrid.addEventListener('click', () => toggleOverview());
+      document.getElementById('btnCloseGrid').addEventListener('click', () => toggleOverview(false));
+      btnNotes.addEventListener('click', () => toggleNotes());
+      document.getElementById('btnCloseNotes').addEventListener('click', () => toggleNotes(false));
+
+      btnFullscreen.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        btnFullscreen.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement)));
+      });
+
+      document.querySelectorAll('[data-jump-part]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetPart = btn.dataset.jumpPart;
+          const idx = slides.findIndex((s) => s.dataset.part === targetPart);
+          if (idx >= 0) goTo(idx);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key;
+        if (key === 'Escape') {
+          toggleOverview(false);
+          toggleNotes(false);
+          return;
+        }
+        if (overviewModal.classList.contains('open')) return;
+
+        if (key === 'ArrowRight' || key === ' ' || key === 'PageDown') {
+          e.preventDefault();
+          goTo(current + 1);
+        } else if (key === 'ArrowLeft' || key === 'PageUp') {
+          e.preventDefault();
+          goTo(current - 1);
+        } else if (key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (key === 'End') {
+          e.preventDefault();
+          goTo(total - 1);
+        } else if (key === 't' || key === 'T') {
+          applyTheme(isDarkActive() ? 'light' : 'dark');
+        } else if (key === 'g' || key === 'G') {
+          toggleOverview();
+        } else if (key === 'n' || key === 'N') {
+          toggleNotes();
+        } else if (key === 'f' || key === 'F') {
+          btnFullscreen.click();
+        }
+      });
+
+      /* Swipe touch */
+      let touchStartX = 0;
+      document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].clientX; }, { passive: true });
+      document.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(dx) > 50) goTo(dx < 0 ? current + 1 : current - 1);
+      }, { passive: true });
+
+      /* === AUTO-HIDE DO CHROME (foco total na apresentação quando o mouse não está ativo) === */
+      const topBarEl = document.querySelector('.top-bar');
+      const bottomDockEl = document.querySelector('.bottom-dock');
+      let chromeHideTimer = null;
+      let hoveringChrome = false;
+
+      function hideChromeNow() {
+        if (hoveringChrome || overviewModal.classList.contains('open') || notesDrawer.classList.contains('open')) return;
+        document.body.classList.add('chrome-hidden');
+      }
+
+      function revealChromeTemporarily() {
+        document.body.classList.remove('chrome-hidden');
+        clearTimeout(chromeHideTimer);
+        chromeHideTimer = setTimeout(hideChromeNow, 1800);
+      }
+
+      document.addEventListener('mousemove', revealChromeTemporarily, { passive: true });
+      document.addEventListener('pointerdown', revealChromeTemporarily, { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => {
+        clearTimeout(chromeHideTimer);
+        hoveringChrome = false;
+        chromeHideTimer = setTimeout(hideChromeNow, 120);
+      });
+
+      [topBarEl, bottomDockEl].forEach((el) => {
+        if (!el) return;
+        el.addEventListener('mouseenter', () => {
+          hoveringChrome = true;
+          clearTimeout(chromeHideTimer);
+          document.body.classList.remove('chrome-hidden');
+        });
+        el.addEventListener('mouseleave', () => {
+          hoveringChrome = false;
+          clearTimeout(chromeHideTimer);
+          chromeHideTimer = setTimeout(hideChromeNow, 1000);
+        });
+      });
+
+      /* Inicialização por hash */
+      const hashMatch = window.location.hash.match(/^#slide-(\d+)$/);
+      const initial = hashMatch ? Math.min(Math.max(parseInt(hashMatch[1], 10) - 1, 0), total - 1) : 0;
+      goTo(initial, true);
+
+      /* Exposição controlada para auditoria Playwright */
+      window.__deck = {
+        goTo: (i) => goTo(i, true),
+        applyTheme,
+        getTotal: () => total,
+        getCurrent: () => current
+      };
+    })();
+  </script>
+</body>
+</html>
