@@ -279,8 +279,10 @@ function serializarProdutoDetalhe(estado, produto, agoraMs) {
     descricao: produto.descricao,
     categoriaId: produto.categoriaId,
     categoriaNome: produto.categoriaNome,
+    categoriaSlug: estado.categorias.find((c) => c.id === produto.categoriaId)?.slug ?? '',
     subcategoriaId: produto.subcategoriaId,
     subcategoriaNome: produto.subcategoriaNome,
+    subcategoriaSlug: estado.categorias.flatMap((c) => c.subcategorias).find((sc) => sc.id === produto.subcategoriaId)?.slug ?? '',
     precoOriginalCentavos: produto.precoOriginalCentavos,
     precoAtualCentavos,
     promocaoVigente,
@@ -360,25 +362,9 @@ function normalizarCaminho(pathname) {
   return pathname;
 }
 
-const TTL_409_MS = 30_000, ROTAS_POST_PEDIDOS_P43 = new Set(['/pedidos', '/v1/pedidos', '/pedidos/revisao', '/v1/pedidos/revisao']), RE_OCORRENCIA_RESOLUCAO_P43 = /^(\/v1)?\/admin\/ocorrencias\/[^/]+\/resolucao$/;
-const ehRotaPostP43 = (pathname) => ROTAS_POST_PEDIDOS_P43.has(pathname) || RE_OCORRENCIA_RESOLUCAO_P43.test(pathname);
-const registrar409 = (mapa, corrId, status, headers, corpoSerializado) => {
-  if (!mapa || status !== 409) return;
-  const agora = Date.now();
-  for (const [k, v] of mapa) if (v.expiraEm <= agora) mapa.delete(k);
-  mapa.set(corrId, { status: 409, headers, corpoSerializado, expiraEm: agora + TTL_409_MS });
-};
-const consumir409 = (mapa, corrId) => {
-  const e = mapa && corrId ? mapa.get(corrId) : null;
-  if (!e) return null;
-  mapa.delete(corrId);
-  return e.expiraEm > Date.now() ? e : null;
-};
-
-function escreverJson(res, status, corpo, correlationId, headersExtras = {}, aoEnviar = null) {
+function escreverJson(res, status, corpo, correlationId, headersExtras = {}) {
   const payload = JSON.stringify(corpo);
   const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload), 'X-Correlation-Id': correlationId, ...headersExtras };
-  aoEnviar?.(status, headers, payload);
   res.writeHead(status, headers);
   res.end(payload);
 }
@@ -392,7 +378,7 @@ function enviarSemConteudo(res, correlationId) {
   res.end();
 }
 
-function enviarProblema(res, { status, codigo, title, detail, instance, correlationId, erros = [], headersExtras = {}, aoEnviar = null }) {
+function enviarProblema(res, { status, codigo, title, detail, instance, correlationId, erros = [], headersExtras = {} }) {
   const slugErro = codigo.toLowerCase().replace(/_/g, '-');
   const problema = {
     type: `https://loja-eletronicos.local/erros/${slugErro}`,
@@ -404,7 +390,7 @@ function enviarProblema(res, { status, codigo, title, detail, instance, correlat
     codigo,
     erros,
   };
-  escreverJson(res, status, problema, correlationId, { 'Content-Type': 'application/problem+json', ...headersExtras }, aoEnviar);
+  escreverJson(res, status, problema, correlationId, { 'Content-Type': 'application/problem+json', ...headersExtras });
 }
 
 function lerCorpoJson(req) {
@@ -692,7 +678,7 @@ function encontrarCenarioCorrespondente(cenarios, metodo, caminho) {
   return melhorIndice;
 }
 
-function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId, aoEnviar = null) {
+function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId) {
   const indice = encontrarCenarioCorrespondente(estado.cenariosErro, metodo, caminho);
   if (indice === -1) return false;
 
@@ -727,14 +713,12 @@ function aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correla
     correlationId,
     erros: cenario.erros,
     headersExtras,
-    aoEnviar,
   });
   return true;
 }
 
 export function criarServidorStub(opcoes = {}) {
   let estado = inicializarEstadoStub();
-  const respostas409Pedidos = opcoes.respostas409Pedidos ?? new Map();
 
   async function tratarRequisicao(req, res) {
     const correlationId = resolverCorrelationId(req);
@@ -878,18 +862,12 @@ export function criarServidorStub(opcoes = {}) {
       return;
     }
 
-    const aoEnviar = metodo === 'POST' && ehRotaPostP43(caminho)
-      ? (st, hdr, pay) => registrar409(respostas409Pedidos, correlationId, st, hdr, pay)
-      : null;
-
-    // Injeção determinística de falhas HTTP / indisponibilidade (T11)
-    if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId, aoEnviar)) {
+    if (aplicarCenarioErro(req, res, estado, metodo, caminho, instance, correlationId)) {
       return;
     }
-    const enviarJsonRota = aoEnviar ? (r, st, cp, corrId, hx = {}) => escreverJson(r, st, cp, corrId, hx, aoEnviar) : enviarJson;
-    const enviarProblemaRota = aoEnviar ? (r, op) => enviarProblema(r, { ...op, aoEnviar }) : enviarProblema;
+
     for (const tratar of MODULOS_ROTAS) {
-      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson: enviarJsonRota, enviarProblema: enviarProblemaRota, lerCorpoJson })) return;
+      if (await tratar({ req, res, estado, metodo, caminho, url, instance, correlationId, enviarJson, enviarProblema, lerCorpoJson })) return;
     }
 
     // =========================================================================
@@ -2646,7 +2624,7 @@ function obterPortaLivre(host) {
 
 const RE_UPLOAD_IMAGEM_PRODUTO = /^(?:\/v1)?\/admin\/produtos\/[^/]+\/imagens$/;
 
-function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stubPort, respostas409Pedidos }) {
+function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stubPort }) {
   return http.createServer((req, res) => {
     const metodo = (req.method ?? 'GET').toUpperCase();
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
@@ -2654,7 +2632,6 @@ function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stu
     // TODO(DEF-08): encaminhar POST multipart de imagens de produto direto ao stub porque o Prism proxy corrompe bytes > 0x7F (PNG/JPEG) no corpo multipart; remover quando o Prism preservar payloads binários.
     const ehUploadImagemMultipart = metodo === 'POST' && RE_UPLOAD_IMAGEM_PRODUTO.test(pathname);
     const bypassPrism = ehSse || ehUploadImagemMultipart;
-    const ehPostPedidosP43 = metodo === 'POST' && ehRotaPostP43(pathname);
     const hostAlvo = bypassPrism ? stubHost : prismHost;
     const portAlvo = bypassPrism ? stubPort : obterPortaPrism();
     if (!portAlvo) {
@@ -2663,26 +2640,9 @@ function criarProxyPrismComBypassSse({ prismHost, obterPortaPrism, stubHost, stu
       return;
     }
     const headers = { ...req.headers, host: `${hostAlvo}:${portAlvo}` };
-    const hdrCorr = req.headers['x-correlation-id'], valCorr = Array.isArray(hdrCorr) ? hdrCorr[0] : hdrCorr;
-    const correlationIdReq = ehPostPedidosP43 ? (typeof valCorr === 'string' && UUID_REGEX.test(valCorr) ? valCorr : !valCorr ? (headers['x-correlation-id'] = randomUUID()) : null) : null;
     const upReq = http.request(
       { hostname: hostAlvo, port: portAlvo, method: req.method, path: req.url, headers },
       (upRes) => {
-        if (ehPostPedidosP43 && upRes.statusCode === 500) {
-          const chunks = [];
-          upRes.on('data', (c) => chunks.push(c));
-          upRes.on('error', () => { if (!res.writableEnded) res.destroy(); });
-          upRes.on('end', () => {
-            const corpoPrism = Buffer.concat(chunks), corrResp = Array.isArray(upRes.headers['x-correlation-id']) ? upRes.headers['x-correlation-id'][0] : upRes.headers['x-correlation-id'];
-            // TODO(P-43): remover quando openapi.yaml trocar oneOf por anyOf em 409
-            const r409 = corpoPrism.toString('utf8').includes('must match exactly one schema in oneOf') ? (consumir409(respostas409Pedidos, corrResp) ?? consumir409(respostas409Pedidos, correlationIdReq)) : null;
-            if (r409) { res.writeHead(r409.status, r409.headers); res.end(r409.corpoSerializado); return; }
-            consumir409(respostas409Pedidos, corrResp ?? correlationIdReq);
-            res.writeHead(upRes.statusCode ?? 500, upRes.headers); res.end(corpoPrism);
-          });
-          return;
-        }
-        if (ehPostPedidosP43 && correlationIdReq) respostas409Pedidos?.delete(correlationIdReq);
         res.writeHead(upRes.statusCode ?? 502, upRes.headers);
         if (ehSse) res.flushHeaders?.();
         upRes.on('error', () => {
@@ -2725,8 +2685,7 @@ if (ehExecucaoDireta) {
   const prismHost = process.env.PRISM_HOST || '127.0.0.1';
   const prismPort = Number(process.env.PRISM_PORT || '4010');
 
-  const respostas409Pedidos = new Map();
-  const instancia = criarServidorStub({ host: stubHost, port: stubPort, respostas409Pedidos });
+  const instancia = criarServidorStub({ host: stubHost, port: stubPort });
   await instancia.iniciar(stubPort, stubHost);
   const upstreamUrl = `http://${stubHost}:${stubPort}`;
   console.log(`[stub-api] Marco 1 stateful ativo em ${upstreamUrl} (reset: POST ${upstreamUrl}/__reset)`);
@@ -2752,7 +2711,6 @@ if (ehExecucaoDireta) {
       obterPortaPrism: () => portaPrismInterna,
       stubHost,
       stubPort,
-      respostas409Pedidos,
     });
     await new Promise((resolve, reject) => {
       proxyFrontal.once('error', reject);

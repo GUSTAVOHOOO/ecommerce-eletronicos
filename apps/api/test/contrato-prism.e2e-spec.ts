@@ -874,19 +874,22 @@ executar('Contrato OpenAPI sob prism proxy --errors (PostgreSQL)', () => {
     const criada = await avaliar(produtoId, { nota: 5, comentario: 'Chegou rápido e funciona bem' });
     conferir('criarAvaliacaoProduto', criada, 201);
     avaliacaoId = criada.body.id;
+    expect(criada.body.produtoSlug).toBe(slug);
     conferir('criarAvaliacaoProduto', await avaliar(produtoId, { nota: 1, comentario: null }), 409);
     conferir('criarAvaliacaoProduto', await avaliar(produtoId, { nota: 5 }, BEARER_INVALIDO), 401);
 
     const minhas = (autorizacao: string) => via().get('/avaliacoes/minhas').set('Authorization', autorizacao);
     const lista = await minhas(auth);
     conferir('listarMinhasAvaliacoes', lista, 200);
-    expect(lista.body.itens).toMatchObject([{ id: avaliacaoId }]);
+    expect(lista.body.itens).toMatchObject([{ id: avaliacaoId, produtoSlug: slug }]);
     conferir('listarMinhasAvaliacoes', await minhas(BEARER_INVALIDO), 401);
     conferir('listarMinhasAvaliacoes', await minhas(operador.auth), 403);
 
     const editar = (id: string, autorizacao = auth) =>
       via().patch(`/avaliacoes/${id}`).set('Authorization', autorizacao).send({ nota: 4, comentario: 'Bom, mas esquenta' });
-    conferir('editarAvaliacaoProduto', await editar(avaliacaoId), 200);
+    const editada = await editar(avaliacaoId);
+    conferir('editarAvaliacaoProduto', editada, 200);
+    expect(editada.body.produtoSlug).toBe(slug);
     conferir('editarAvaliacaoProduto', await editar(avaliacaoId, semCompra.auth), 404); // alheia é 404
     conferir('editarAvaliacaoProduto', await editar(randomUUID()), 404);
     conferir('editarAvaliacaoProduto', await editar(avaliacaoId, operador.auth), 403);

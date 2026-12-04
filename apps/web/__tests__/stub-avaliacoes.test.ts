@@ -23,7 +23,7 @@ describe('stub-m3-avaliacoes', () => {
     expect([naoEntregue?.status, naoEntregue?.corpo.codigo, foraPedido?.status, foraPedido?.corpo.codigo, inexistente?.status]).toEqual([403, 'AVALIACAO_NAO_PERMITIDA', 403, 'AVALIACAO_NAO_PERMITIDA', 404]);
 
     const criada = chamar<S['AvaliacaoClienteSaida']>({ metodo: 'POST', caminho: `/v1/produtos/${P.mouseOptico}/avaliacoes`, headers: a, corpo: { nota: 5, comentario: 'Preciso e leve.' }, estado, agoraMs: AGORA });
-    expect([criada?.status, criada?.corpo.produtoId, criada?.corpo.nota, criada?.corpo.oculta, criada?.corpo.motivoOcultacao]).toEqual([201, P.mouseOptico, 5, false, null]);
+    expect([criada?.status, criada?.corpo.produtoId, criada?.corpo.produtoSlug, criada?.corpo.nota, criada?.corpo.oculta, criada?.corpo.motivoOcultacao]).toEqual([201, P.mouseOptico, estado.produtos.find((p) => p.id === P.mouseOptico)?.slug, 5, false, null]);
     expect(estado.avaliacoes.some((av) => av.id === criada?.corpo.id && av.produtoId === P.mouseOptico)).toBe(true);
 
     const dup = chamar<S['Problema']>({ metodo: 'POST', caminho: `/produtos/${P.mouseOptico}/avaliacoes`, headers: a, corpo: { nota: 3 }, estado, agoraMs: AGORA + 1000 });
@@ -62,7 +62,7 @@ describe('stub-m3-avaliacoes', () => {
 
     const minhasB = chamar<S['AvaliacoesClientePaginadasSaida']>({ metodo: 'GET', caminho: '/v1/avaliacoes/minhas', query: new URLSearchParams({ page: '1', size: '1' }), headers: b, estado, agoraMs: AGORA + 4000 });
     const item = minhasB?.corpo.itens[0];
-    expect([minhasB?.status, minhasB?.corpo.size, minhasB?.corpo.itens.length, item?.id, item?.oculta, item?.motivoOcultacao]).toEqual([200, 1, 1, avB?.corpo.id, true, 'Linguagem ofensiva']);
+    expect([minhasB?.status, minhasB?.corpo.size, minhasB?.corpo.itens.length, item?.id, item?.produtoSlug, item?.oculta, item?.motivoOcultacao]).toEqual([200, 1, 1, avB?.corpo.id, estado.produtos.find((p) => p.id === P.hubUsbC)?.slug, true, 'Linguagem ofensiva']);
   });
 
   it('exige papel CLIENTE e delega GET /produtos/{id}/avaliacoes em tratarRota', async () => {

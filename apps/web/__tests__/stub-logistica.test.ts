@@ -71,6 +71,7 @@ describe('stub-m3-logistica', () => {
 
     const fila = req<S['PedidosOperacaoPaginadosSaida']>({ metodo: 'GET', caminho: '/operacao/pedidos', headers: op, estado, agoraMs: AGORA_MS });
     expect(fila?.corpo.itens.map((i) => [i.id, i.atrasado, i.temOcorrenciaAberta])).toEqual([[idAntigo, true, false], [idSep, false, false], [idNovo, false, true]]);
+    expect([fila?.corpo.itens[0]?.itens[0]?.nomeProduto, fila?.corpo.itens[0]?.cidade, fila?.corpo.itens[0]?.uf, fila?.corpo.itens[0]?.cep]).toEqual(['Hub USB-C', 'S\u00E3o Paulo', 'SP', '01310100']);
     expect([fila?.corpo.total, fila?.corpo.itens[0]?.totalItens]).toEqual([3, 2]);
     expect(req<S['PedidosOperacaoPaginadosSaida']>({ metodo: 'GET', caminho: '/operacao/pedidos?atrasado=true', headers: op, estado, agoraMs: AGORA_MS })?.corpo.itens.map((i) => i.id)).toEqual([idAntigo]);
     expect(req<S['PedidosOperacaoPaginadosSaida']>({ metodo: 'GET', caminho: '/operacao/pedidos?ocorrenciaAberta=true', headers: op, estado, agoraMs: AGORA_MS })?.corpo.itens.map((i) => i.id)).toEqual([idNovo]);
